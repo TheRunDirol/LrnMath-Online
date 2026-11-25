@@ -1,0 +1,203 @@
+{
+  "id": "lineynaya_i_vysshaya_algebra.skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya",
+  "subject_id": "lineynaya_i_vysshaya_algebra",
+  "topic_id": "skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya",
+  "title": "Скалярное, векторное и смешанное произведения",
+  "learning_objectives": [
+    "Вычислять скалярное произведение по координатам и через угол.",
+    "Использовать векторное произведение для площади и нормали.",
+    "Интерпретировать смешанное произведение как ориентированный объём."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Координаты и длина вектора.",
+    "Тригонометрия и определитель 3×3."
+  ],
+  "definition": "Скалярное произведение двух векторов — число u·v=‖u‖‖v‖cosφ. Векторное произведение u×v в R³ — вектор, перпендикулярный u и v, с длиной ‖u‖‖v‖sinφ. Смешанное произведение [u,v,w]=(u×v)·w — число, равное ориентированному объёму параллелепипеда.",
+  "explanation": "Скалярное произведение измеряет, насколько один вектор направлен вдоль другого: ноль означает перпендикулярность. Векторное произведение строит перпендикулярную нормаль, а его длина равна площади параллелограмма. Смешанное произведение добавляет третий вектор и измеряет объём; ноль означает компланарность.",
+  "notations": [
+    {
+      "symbol": "u·v",
+      "meaning": "Скалярное произведение; результат — число."
+    },
+    {
+      "symbol": "u×v",
+      "meaning": "Векторное произведение в R³."
+    },
+    {
+      "symbol": "[u,v,w]",
+      "meaning": "Смешанное произведение."
+    },
+    {
+      "symbol": "φ",
+      "meaning": "Угол между ненулевыми векторами."
+    },
+    {
+      "symbol": "e₁,e₂,e₃",
+      "meaning": "Правая ортонормированная система координат."
+    }
+  ],
+  "formulas": [
+    {
+      "id": "skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya_formula_1",
+      "latex": "u\\cdot v=u_1v_1+u_2v_2+u_3v_3",
+      "plain_text": "u·v = u₁v₁+u₂v₂+u₃v₃",
+      "description": "Координатная формула скалярного произведения.",
+      "variables": [
+        {
+          "symbol": "uᵢ,vᵢ",
+          "meaning": "Координаты векторов."
+        }
+      ]
+    },
+    {
+      "id": "skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya_formula_2",
+      "latex": "u\\cdot v=\\|u\\|\\|v\\|\\cos\\varphi",
+      "plain_text": "u·v = ‖u‖‖v‖cos φ",
+      "description": "Геометрическая формула скалярного произведения.",
+      "variables": [
+        {
+          "symbol": "φ",
+          "meaning": "Угол 0≤φ≤π."
+        }
+      ]
+    },
+    {
+      "id": "skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya_formula_3",
+      "latex": "\\|u\\times v\\|=\\|u\\|\\|v\\|\\sin\\varphi",
+      "plain_text": "‖u×v‖ = ‖u‖‖v‖sin φ",
+      "description": "Длина векторного произведения — площадь параллелограмма.",
+      "variables": [
+        {
+          "symbol": "u×v",
+          "meaning": "Векторное произведение."
+        }
+      ]
+    },
+    {
+      "id": "skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya_formula_4",
+      "latex": "[u,v,w]=(u\\times v)\\cdot w",
+      "plain_text": "[u,v,w] = (u×v)·w",
+      "description": "Смешанное произведение; его модуль равен объёму.",
+      "variables": [
+        {
+          "symbol": "u,v,w",
+          "meaning": "Три вектора."
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya_derivation_1",
+      "title": "Скалярное произведение из проекции",
+      "steps": [
+        "Проекция v на направление u имеет длину ‖v‖cosφ.",
+        "Умножаем эту проекцию на длину u: получаем ‖u‖‖v‖cosφ.",
+        "В ортонормированном базисе координатное вычисление даёт сумму попарных произведений компонент."
+      ]
+    },
+    {
+      "id": "skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya_derivation_2",
+      "title": "Площадь через векторное произведение",
+      "steps": [
+        "Площадь параллелограмма равна основанию на высоту.",
+        "Если основание ‖u‖, то высота равна ‖v‖sinφ.",
+        "Поэтому площадь и норма u×v равны ‖u‖‖v‖sinφ."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya_example_1",
+      "problem": "Найдите угол между u=(1,2,2) и v=(2,1,−2).",
+      "solution_steps": [
+        "u·v=1·2+2·1+2·(−2)=0.",
+        "Оба вектора ненулевые, а нулевое скалярное произведение означает cosφ=0.",
+        "В диапазоне 0≤φ≤π это даёт φ=π/2."
+      ],
+      "answer": "Векторы перпендикулярны; угол 90°."
+    },
+    {
+      "id": "skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya_example_2",
+      "problem": "Найдите площадь параллелограмма на a=(1,0,0), b=(0,2,0) и объём параллелепипеда с c=(0,0,3).",
+      "solution_steps": [
+        "a×b=(0,0,2), поэтому площадь параллелограмма ‖a×b‖=2.",
+        "Смешанное произведение (a×b)·c=(0,0,2)·(0,0,3)=6.",
+        "Объём равен модулю смешанного произведения: 6."
+      ],
+      "answer": "Площадь 2; объём 6."
+    }
+  ],
+  "visual_interpretation": {
+    "description": "Скалярное произведение измеряет, насколько один вектор направлен вдоль другого: ноль означает перпендикулярность. Векторное произведение строит перпендикулярную нормаль, а его длина равна площади параллелограмма. Смешанное произведение добавляет третий вектор и измеряет объём; ноль означает компланарность.",
+    "suggested_visual": "Показать угол и проекцию для dot product, параллелограмм для cross product и параллелепипед для triple product."
+  },
+  "practical_applications": [
+    "Скалярное произведение вычисляет работу постоянной силы: F·s.",
+    "Векторное произведение задаёт момент силы и нормали к поверхностям; смешанное — объём и тест компланарности."
+  ],
+  "common_mistakes": [
+    {
+      "id": "skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya_mistake_1",
+      "text": "Путать скалярное произведение (число) с векторным (вектор)."
+    },
+    {
+      "id": "skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya_mistake_2",
+      "text": "Забывать модуль в площади/объёме: площадь и объём неотрицательны."
+    },
+    {
+      "id": "skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya_mistake_3",
+      "text": "Менять порядок векторного произведения: v×u=−(u×v)."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya_practice_1",
+      "prompt": "Вычислите (1,−2,3)·(4,0,−1).",
+      "expected_answer": "1."
+    },
+    {
+      "id": "skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya_practice_2",
+      "prompt": "Найдите площадь параллелограмма на (1,0,0) и (0,0,5).",
+      "expected_answer": "5."
+    },
+    {
+      "id": "skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya_practice_3",
+      "prompt": "Какой тест показывает, что три вектора компланарны?",
+      "expected_answer": "Смешанное произведение равно нулю."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya_check_1",
+      "question": "Когда два ненулевых вектора перпендикулярны?",
+      "answer": "Когда их скалярное произведение равно нулю.",
+      "explanation": "Из u·v=‖u‖‖v‖cosφ следует cosφ=0."
+    },
+    {
+      "id": "skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya_check_2",
+      "question": "Что измеряет ‖u×v‖?",
+      "answer": "Площадь параллелограмма на u и v.",
+      "explanation": "Высота равна длине второго вектора, умноженной на sin угла."
+    },
+    {
+      "id": "skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya_check_3",
+      "question": "Что означает [u,v,w]=0?",
+      "answer": "Векторы линейно зависимы и лежат в одной плоскости.",
+      "explanation": "Ориентированный объём параллелепипеда равен нулю."
+    }
+  ],
+  "review_topics": [
+    {
+      "subject_id": "lineynaya_i_vysshaya_algebra",
+      "topic_id": "vektornaya_algebra"
+    },
+    {
+      "subject_id": "lineynaya_i_vysshaya_algebra",
+      "topic_id": "matritsy_i_opredeliteli"
+    }
+  ],
+  "estimated_minutes": 35,
+  "status": "complete"
+}

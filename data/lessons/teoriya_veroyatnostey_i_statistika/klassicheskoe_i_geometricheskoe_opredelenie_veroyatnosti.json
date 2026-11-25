@@ -1,0 +1,42 @@
+{
+  "id": "teoriya_veroyatnostey_i_statistika.klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti",
+  "subject_id": "teoriya_veroyatnostey_i_statistika",
+  "topic_id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti",
+  "title": "Классическое и геометрическое определение вероятности",
+  "learning_objectives": [],
+  "prerequisites": [],
+  "definition": "",
+  "explanation": "Если все исходы равновозможны, вероятность события равна отношению числа благоприятных исходов к общему числу исходов. Значение находится между 0 и 1.",
+  "notations": [],
+  "formulas": [
+    {
+      "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_primary_formula",
+      "latex": "P(A)=\\frac{|A|}{|\\Omega|}",
+      "plain_text": "P(A)=|A|/|Ω|",
+      "description": "Классическая вероятность",
+      "variables": []
+    }
+  ],
+  "derivations": [],
+  "examples": [
+    {
+      "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_legacy_example",
+      "problem": "При честном кубике P(чётное)=3/6=1/2.",
+      "solution_steps": [],
+      "answer": ""
+    }
+  ],
+  "visual_interpretation": null,
+  "common_mistakes": [],
+  "practice_tasks": [],
+  "self_check": [],
+  "review_topics": [],
+  "estimated_minutes": 0,
+  "status": "partial",
+  "legacy_source": {
+    "title": "Классическая вероятность",
+    "explanation": "Если все исходы равновозможны, вероятность события равна отношению числа благоприятных исходов к общему числу исходов. Значение находится между 0 и 1.",
+    "formula": "P(A)=|A|/|Ω|",
+    "example": "При честном кубике P(чётное)=3/6=1/2."
+  }
+}

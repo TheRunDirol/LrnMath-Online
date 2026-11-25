@@ -1,0 +1,42 @@
+{
+  "id": "matematicheskiy_analiz.predely_funktsiy",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "predely_funktsiy",
+  "title": "Пределы функций",
+  "learning_objectives": [],
+  "prerequisites": [],
+  "definition": "",
+  "explanation": "Число L — предел f(x) при x→a, если значения f(x) можно сделать сколь угодно близкими к L, выбирая x достаточно близким к a. Предел зависит от поведения около точки, а не обязательно от значения в ней.",
+  "notations": [],
+  "formulas": [
+    {
+      "id": "predely_funktsiy_primary_formula",
+      "latex": "\\lim_{x\\to a}f(x)=L",
+      "plain_text": "lim(x→a) f(x)=L",
+      "description": "Предел функции",
+      "variables": []
+    }
+  ],
+  "derivations": [],
+  "examples": [
+    {
+      "id": "predely_funktsiy_legacy_example",
+      "problem": "lim(x→2)(x²−4)/(x−2)=lim(x→2)(x+2)=4.",
+      "solution_steps": [],
+      "answer": ""
+    }
+  ],
+  "visual_interpretation": null,
+  "common_mistakes": [],
+  "practice_tasks": [],
+  "self_check": [],
+  "review_topics": [],
+  "estimated_minutes": 0,
+  "status": "partial",
+  "legacy_source": {
+    "title": "Предел функции",
+    "explanation": "Число L — предел f(x) при x→a, если значения f(x) можно сделать сколь угодно близкими к L, выбирая x достаточно близким к a. Предел зависит от поведения около точки, а не обязательно от значения в ней.",
+    "formula": "lim(x→a) f(x)=L",
+    "example": "lim(x→2)(x²−4)/(x−2)=lim(x→2)(x+2)=4."
+  }
+}

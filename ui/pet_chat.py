@@ -1,0 +1,255 @@
+"""Non-blocking in-app tutor chat using the shared configured AI gateway."""
+
+import json
+
+from PySide6.QtCore import QEvent, Qt, QThread, Signal, QTimer
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import (
+    QDialog, QFrame, QGraphicsDropShadowEffect, QHBoxLayout, QLabel, QMessageBox, QPlainTextEdit,
+    QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
+)
+from ui.math_text import MathTextWidget
+from core.ai_config import active_ai_configured, active_provider_label
+
+
+class GeminiWorker(QThread):
+    succeeded = Signal(str, list)
+    failed = Signal(str)
+
+    def __init__(self, prompt, history, system_instruction, gateway_factory=None, parent=None):
+        super().__init__(parent)
+        self.gateway_factory = gateway_factory
+        self.prompt = prompt
+        self.history = history
+        self.system_instruction = system_instruction
+
+    def run(self):
+        try:
+            if self.gateway_factory: gateway=self.gateway_factory()
+            else:
+                from core.ai_gateway import create_ai_gateway
+                gateway=create_ai_gateway()
+            answer, history = gateway.chat(self.prompt,self.history,self.system_instruction)
+            self.succeeded.emit(answer,history)
+        except Exception as exc:
+            self.failed.emit(str(exc)[:500])
+
+
+class PetChatDialog(QDialog):
+    settingsRequested = Signal()
+
+    def __init__(self, pet_name, topic=None, parent=None, *, initial_prompt=None, system_context=None, gateway_factory=None):
+        super().__init__(parent)
+        self.setWindowTitle(f"ИИ-помощник · {pet_name}")
+        self.setMinimumSize(0, 0)
+        self.pet_name = pet_name
+        self.topic = topic
+        self.history = []
+        self.worker = None
+        self.initial_prompt=initial_prompt
+        self.system_context=system_context or ""
+        self.gateway_factory=gateway_factory
+        self.pending_prompt=""
+
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(18, 16, 18, 16)
+        outer.setSpacing(10)
+
+        heading = QHBoxLayout()
+        titlebox = QVBoxLayout()
+        title = QLabel(f"{pet_name} — ИИ-учитель")
+        title.setStyleSheet("font-size:18px;font-weight:800;color:#00d8e7")
+        subtitle = QLabel("Спросите о теме, формуле или решении задачи.")
+        subtitle.setObjectName("Muted")
+        titlebox.addWidget(title)
+        titlebox.addWidget(subtitle)
+        heading.addLayout(titlebox, 1)
+        clear = QPushButton("Очистить чат")
+        clear.clicked.connect(self.clear_chat)
+        heading.addWidget(clear, 0, Qt.AlignmentFlag.AlignTop)
+        outer.addLayout(heading)
+
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.transcript = QWidget()
+        self.messages = QVBoxLayout(self.transcript)
+        self.messages.setContentsMargins(2, 4, 2, 4)
+        self.messages.setSpacing(8)
+        self.transcript.setMinimumWidth(0); self.transcript.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Preferred)
+        self.messages.addStretch(1)
+        self.scroll.setWidget(self.transcript)
+        outer.addWidget(self.scroll, 1)
+
+        self.status = QLabel()
+        self.status.setObjectName("Muted")
+        self.status.setWordWrap(True)
+        outer.addWidget(self.status)
+        self.settings_link = QPushButton("Настройки ИИ")
+        self.settings_link.setObjectName("Ghost")
+        self.settings_link.clicked.connect(self.settingsRequested.emit)
+        self.settings_link.setVisible(not active_ai_configured())
+        outer.addWidget(self.settings_link, 0, Qt.AlignmentFlag.AlignLeft)
+
+        composer = QHBoxLayout()
+        self.input = QPlainTextEdit()
+        self.input.setPlaceholderText("Напишите вопрос… (Ctrl+Enter — отправить)")
+        self.input.setFixedHeight(72)
+        self.input.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        composer.addWidget(self.input, 1)
+        self.send = QPushButton("Отправить  ➤")
+        self.send.setObjectName("Accent")
+        self.send.setMinimumHeight(42)
+        self.send.clicked.connect(self.send_message)
+        composer.addWidget(self.send)
+        outer.addLayout(composer)
+        self.input.installEventFilter(self)
+
+        configured = active_ai_configured()
+        if configured:
+            self.add_message(
+                "assistant",
+                f"Я {pet_name}, ваш ИИ-учитель. Задайте вопрос, и я объясню по шагам."
+                + (f" Сейчас открыта тема: «{topic}»." if topic else ""),
+            )
+        else:
+            self.add_message("assistant", "ИИ не настроен. Укажите ключ доступа в локальных настройках запуска приложения.")
+        if not configured:
+            self.status.setText("Подключение недоступно: проверьте локальную настройку ИИ.")
+        else:
+            self.status.setText("Подключение настроено. Готов к вопросам.")
+            if initial_prompt:
+                self.input.setPlainText(initial_prompt)
+                QTimer.singleShot(100,self.send_message)
+
+    def eventFilter(self, watched, event):
+        if watched is self.input and event.type() == QEvent.Type.KeyPress:
+            if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+                self.send_message()
+                return True
+        return super().eventFilter(watched, event)
+
+    def add_message(self, role, text):
+        bubble = QFrame()
+        bubble.setObjectName("ChatUser" if role == "user" else "ChatAssistant")
+        bubble.setMinimumWidth(0); bubble.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Preferred)
+        bubble.setMaximumWidth(max(160,self.scroll.viewport().width()-18))
+        shadow=QGraphicsDropShadowEffect(bubble); shadow.setBlurRadius(14); shadow.setOffset(0,2)
+        shadow.setColor(QColor(0,0,0,38)); bubble.setGraphicsEffect(shadow)
+        layout = QVBoxLayout(bubble)
+        layout.setContentsMargins(12, 9, 12, 9)
+        layout.setSpacing(4)
+        label = QLabel("Вы" if role == "user" else self.pet_name)
+        label.setStyleSheet("font-size:10px;font-weight:800;color:#00d8e7")
+        body = MathTextWidget(text,bubble,max_width=max(150,self.scroll.viewport().width()-44))
+        body.setMinimumWidth(0); body.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Preferred)
+        layout.addWidget(label)
+        layout.addWidget(body)
+        self.messages.insertWidget(self.messages.count() - 1, bubble)
+        QTimer.singleShot(0,self._scroll_to_bottom)
+
+    def _scroll_to_bottom(self):
+        bar=self.scroll.verticalScrollBar(); bar.setValue(bar.maximum())
+
+    def resizeEvent(self,event):
+        super().resizeEvent(event)
+        bar=self.scroll.verticalScrollBar(); was_at_bottom=bar.value()>=bar.maximum()-4
+        width=max(160,self.scroll.viewport().width()-18)
+        for index in range(self.messages.count()-1):
+            bubble=self.messages.itemAt(index).widget()
+            if not bubble:continue
+            bubble.setMaximumWidth(width)
+            body=bubble.findChild(MathTextWidget)
+            if body:body.setMaximumWidth(max(130,width-24))
+        if was_at_bottom:QTimer.singleShot(0,self._scroll_to_bottom)
+
+    def send_message(self):
+        prompt = self.input.toPlainText().strip()
+        if not prompt:
+            return
+        if len(prompt)>6000:
+            self.status.setText("Сообщение слишком длинное. Ограничение — 6000 символов.")
+            return
+        if not active_ai_configured():
+            self.settings_link.setVisible(True)
+            self.status.setText(f"Настройте {active_provider_label()}: введите API-ключ в разделе настроек ИИ.")
+            return
+        if self.worker and self.worker.isRunning():
+            return
+
+        self.add_message("user", prompt)
+        self.pending_prompt=prompt
+        self.input.clear()
+        self.status.setText(f"{self.pet_name} печатает…")
+        self.send.setEnabled(False)
+        self.input.setEnabled(False)
+        topic_context = f"Текущая тема ученика: {self.topic}." if self.topic else ""
+        system_instruction = (
+            f"Ты — {self.pet_name}, доброжелательный ИИ-учитель приложения LrnMath. "
+            "Отвечай по-русски, если ученик не попросил другой язык. Объясняй математику "
+            "понятно и по шагам, проверяй вычисления, задавай уточняющий вопрос при нехватке "
+            "условия. Не выдумывай факты о программе или успеваемости ученика. "
+            "Формулы оформляй корректным LaTeX: $...$ внутри текста и $$...$$ отдельной строкой. "
+            "Матрицы записывай через \\begin{pmatrix}...\\end{pmatrix}, определители через \\det(A). "
+            "Не пиши степени и дроби обычным текстом, если можно использовать LaTeX. "
+            "Длинные преобразования разбивай на отдельные строки и объясняй обозначения. "
+            f"{topic_context} {self.system_context}"
+        )
+        bounded_history=list(self.history[-12:])
+        while bounded_history and len(json.dumps(bounded_history,ensure_ascii=False))>16000:
+            bounded_history.pop(0)
+        self.worker = GeminiWorker(prompt, bounded_history, system_instruction, self.gateway_factory, self)
+        self.worker.succeeded.connect(self.on_answer)
+        self.worker.failed.connect(self.on_error)
+        self.worker.finished.connect(self._worker_finished)
+        self.worker.start()
+
+    def on_answer(self, answer, history):
+        self.history = history
+        self.add_message("assistant", answer)
+        self.pending_prompt=""
+        self.status.setText("Ответ получен. Готов к вопросам.")
+        self._finish_request()
+
+    def on_error(self, error):
+        self.status.setText(error if error.startswith(("ИИ ", "Достигнут лимит")) else f"Не удалось получить ответ: {error}")
+        if self.pending_prompt:
+            self.input.setPlainText(self.pending_prompt)
+            cursor=self.input.textCursor(); cursor.movePosition(cursor.MoveOperation.End); self.input.setTextCursor(cursor)
+        self._finish_request()
+
+    def _finish_request(self):
+        self.send.setEnabled(True)
+        self.input.setEnabled(True)
+        self.input.setFocus()
+
+    def _worker_finished(self):
+        worker = self.worker
+        self.worker = None
+        if worker:
+            worker.deleteLater()
+
+    def clear_chat(self):
+        if self.worker and self.worker.isRunning():
+            return
+        while self.messages.count() > 1:
+            item = self.messages.takeAt(0)
+            widget = item.widget()
+            if widget:
+                widget.deleteLater()
+        self.history.clear()
+        configured = active_ai_configured()
+        if configured:
+            self.add_message("assistant", "Чат очищен. Чем я могу помочь?")
+            self.status.setText("")
+        else:
+            self.add_message("assistant", "ИИ не настроен. Укажите ключ доступа в локальных настройках запуска приложения.")
+            self.status.setText("Подключение недоступно: проверьте локальную настройку ИИ.")
+
+    def closeEvent(self, event):
+        if self.worker and self.worker.isRunning():
+            self.status.setText("Дождитесь завершения ответа, затем закройте чат.")
+            event.ignore()
+            return
+        super().closeEvent(event)

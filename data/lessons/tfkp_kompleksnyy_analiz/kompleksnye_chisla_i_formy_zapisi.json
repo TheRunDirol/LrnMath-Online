@@ -1,0 +1,42 @@
+{
+  "id": "tfkp_kompleksnyy_analiz.kompleksnye_chisla_i_formy_zapisi",
+  "subject_id": "tfkp_kompleksnyy_analiz",
+  "topic_id": "kompleksnye_chisla_i_formy_zapisi",
+  "title": "Комплексные числа и формы записи",
+  "learning_objectives": [],
+  "prerequisites": [],
+  "definition": "",
+  "explanation": "Комплексное число z=a+bi задаётся парой действительных координат. Модуль |z|=√(a²+b²), аргумент задаёт направление. Умножение на e^{iφ} поворачивает вектор на φ.",
+  "notations": [],
+  "formulas": [
+    {
+      "id": "kompleksnye_chisla_i_formy_zapisi_primary_formula",
+      "latex": "i^2=-1;\\quad|a+bi|=\\sqrt{a^2+b^2}",
+      "plain_text": "i²=−1; |a+bi|=√(a²+b²)",
+      "description": "Комплексная плоскость",
+      "variables": []
+    }
+  ],
+  "derivations": [],
+  "examples": [
+    {
+      "id": "kompleksnye_chisla_i_formy_zapisi_legacy_example",
+      "problem": "Для z=3+4i модуль равен 5.",
+      "solution_steps": [],
+      "answer": ""
+    }
+  ],
+  "visual_interpretation": null,
+  "common_mistakes": [],
+  "practice_tasks": [],
+  "self_check": [],
+  "review_topics": [],
+  "estimated_minutes": 0,
+  "status": "partial",
+  "legacy_source": {
+    "title": "Комплексная плоскость",
+    "explanation": "Комплексное число z=a+bi задаётся парой действительных координат. Модуль |z|=√(a²+b²), аргумент задаёт направление. Умножение на e^{iφ} поворачивает вектор на φ.",
+    "formula": "i²=−1; |a+bi|=√(a²+b²)",
+    "example": "Для z=3+4i модуль равен 5."
+  }
+}

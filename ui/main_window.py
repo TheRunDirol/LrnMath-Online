@@ -1,0 +1,1143 @@
+import json
+import math
+import random
+from pathlib import Path
+from PySide6.QtCore import Qt, QTimer, QPropertyAnimation, QEasingCurve, QSize, QAbstractAnimation
+from PySide6.QtGui import QColor, QPalette, QTextCursor
+from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QFrame,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,
+    QTreeWidget,QTreeWidgetItem,QStackedWidget,QTabWidget,QLineEdit,QTextEdit,QComboBox,QMessageBox,
+    QScrollArea,QGridLayout,QListWidget,QListWidgetItem,QInputDialog,QProgressBar,QSizePolicy,
+    QRadioButton,QCheckBox,QButtonGroup,QGraphicsDropShadowEffect,QGraphicsOpacityEffect,QSpacerItem,QSlider,QToolButton,QSplitter,QCompleter)
+from database.db import Database
+from ui.fibonacci_game import FibonacciGame
+from core.questions import TASKS, check_question_answer, mixed_practice_questions, questions_for_topic
+from core.xp import level_progress
+from core.lesson_loader import LessonLoader
+from ui.exam_page import ExamPage
+from ui.pet_chat import PetChatDialog
+from ui.formula_widget import FormulaWidget
+from ui.matrix_transform import MatrixTransformWidget
+from core.lesson_ids import stable_id
+from ui.math_lab import MathLabWidget
+from ui.assessment import AssessmentSessionWidget, MistakesWidget, TheorySelfCheckWidget, _answer_display, _expected_value
+from ui.icons import icon, icon_size
+from ui.fibonacci_spiral import FibonacciGoldenWidget
+from core.fibonacci_geometry import fibonacci_values
+from core.preferences import load_preferences, resolve_theme
+from ui.settings_page import SettingsPage
+from ui.sound_manager import SoundManager
+from ui.ai_practice import AiPracticeWidget
+from ui.expert_evaluation import ExpertEvaluationWidget
+from ui.loading_overlay import PageLoadingManager
+from ui.style import build_stylesheet, adapt_inline_stylesheet
+
+ROOT=Path(__file__).resolve().parents[1]
+SUBJECTS=json.loads((ROOT/"data/subjects.json").read_text(encoding="utf-8"))
+SUBJECT_ICONS={
+    "Линейная и высшая алгебра":"grid","Аналитическая геометрия":"triangle",
+    "Математический анализ":"chart_line","Дифференциальные уравнения":"chart_spline",
+    "Числовые и функциональные ряды":"sigma","ТФКП (Комплексный анализ)":"infinity",
+    "Операционное исчисление":"function_square","Теория вероятностей и статистика":"pie_chart",
+}
+
+LESSONS={
+ "Матрицы и определители":("Определитель матрицы 2×2","Для матрицы A = [[a,b],[c,d]] определитель равен det(A)=ad−bc. Он показывает, во сколько раз линейное преобразование меняет ориентированную площадь. Если det(A)=0, строки линейно зависимы и матрица необратима.","det([[a,b],[c,d]]) = ad − bc", "Для [[2,1],[3,4]]: 2·4−1·3=5."),
+ "Производные":("Производная и касательная","Производная f′(x₀) — предел отношения приращения функции к приращению аргумента. Геометрически это наклон касательной к графику, а в задачах движения — мгновенная скорость.","(xⁿ)′ = n·xⁿ⁻¹; (sin x)′=cos x", "Для f(x)=x³−2x производная f′(x)=3x²−2."),
+ "Правила дифференцирования":("Правила дифференцирования","Производная суммы равна сумме производных; постоянный множитель можно вынести. Для произведения используется правило (fg)′=f′g+fg′, для композиции — цепное правило.","(fg)′=f′g+fg′; (f∘g)′=f′(g)g′", "Для x²·sin x: 2x·sin x + x²·cos x."),
+ "Неопределённые интегралы":("Первообразная и интеграл","F является первообразной f на промежутке, если F′=f. Неопределённый интеграл — семейство всех первообразных, поэтому к результату добавляют произвольную константу C.","∫xⁿ dx = xⁿ⁺¹/(n+1)+C, n≠−1", "∫(2x+1)dx=x²+x+C."),
+ "Пределы функций":("Предел функции","Число L — предел f(x) при x→a, если значения f(x) можно сделать сколь угодно близкими к L, выбирая x достаточно близким к a. Предел зависит от поведения около точки, а не обязательно от значения в ней.","lim(x→a) f(x)=L", "lim(x→2)(x²−4)/(x−2)=lim(x→2)(x+2)=4."),
+ "Комплексные числа и формы записи":("Комплексная плоскость","Комплексное число z=a+bi задаётся парой действительных координат. Модуль |z|=√(a²+b²), аргумент задаёт направление. Умножение на e^{iφ} поворачивает вектор на φ.","i²=−1; |a+bi|=√(a²+b²)", "Для z=3+4i модуль равен 5."),
+ "Классическое и геометрическое определение вероятности":("Классическая вероятность","Если все исходы равновозможны, вероятность события равна отношению числа благоприятных исходов к общему числу исходов. Значение находится между 0 и 1.","P(A)=|A|/|Ω|", "При честном кубике P(чётное)=3/6=1/2."),
+}
+
+def card(title, value, caption=""):
+    box=QFrame(); box.setObjectName("Card"); lay=QVBoxLayout(box); lay.setContentsMargins(14,12,14,12); lay.setSpacing(6)
+    h=QLabel(title); h.setObjectName("KpiCaption"); h.setWordWrap(True); v=QLabel(str(value)); v.setObjectName("KpiValue"); v.setWordWrap(True)
+    lay.addWidget(h); lay.addWidget(v)
+    if caption: c=QLabel(caption); c.setObjectName("Muted"); c.setStyleSheet("font-size:10px"); lay.addWidget(c)
+    return box
+
+def clear_layout(layout):
+    """Detach and schedule deletion of every widget and nested layout item."""
+    while layout.count():
+        item = layout.takeAt(0)
+        widget = item.widget()
+        child_layout = item.layout()
+        if widget is not None:
+            widget.hide()
+            widget.setParent(None)
+            widget.deleteLater()
+        elif child_layout is not None:
+            clear_layout(child_layout)
+            child_layout.setParent(None)
+            child_layout.deleteLater()
+    layout.invalidate()
+
+class MainWindow(QMainWindow):
+    def __init__(self, db:Database):
+        super().__init__(); self.db=db; self.current=None; self.lesson_loader=LessonLoader(ROOT); self.preferences=load_preferences(db); self.sound_manager=SoundManager(db); self.sound_manager.install(QApplication.instance()); self.setWindowTitle("LrnMath — высшая математика"); self.resize(1440,900); self.setMinimumSize(760,560)
+        root=QWidget(); root.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding); self.setCentralWidget(root); shell=QVBoxLayout(root); shell.setContentsMargins(0,0,0,0); shell.setSpacing(0)
+        top=QWidget(); top.setObjectName("TopBar"); top.setFixedHeight(52); top_l=QHBoxLayout(top); top_l.setContentsMargins(14,0,14,0); top_l.setSpacing(11)
+        mark=QLabel("Lm"); mark.setObjectName("BrandMark"); mark.setFixedSize(30,30); mark.setAlignment(Qt.AlignmentFlag.AlignCenter); top_l.addWidget(mark)
+        brand=QLabel("LrnMath · Высшая математика"); brand.setStyleSheet("font-weight:800;font-size:15px"); brand.setMinimumWidth(0); top_l.addWidget(brand); top_l.addSpacing(20)
+        self.topic_search=QLineEdit(); self.topic_search.setObjectName("TopSearch"); self.topic_search.setPlaceholderText("Поиск по темам…     Ctrl+K"); self.topic_search.addAction(icon("search",17),QLineEdit.ActionPosition.LeadingPosition); self.topic_search.setMaximumWidth(390); self.topic_search.setMinimumWidth(170); top_l.addWidget(self.topic_search,1)
+        self.ai_toggle=QPushButton("ИИ",top); self.ai_toggle.setObjectName("AiRestore"); self.ai_toggle.setIcon(icon("brain",18,"#00dce9")); self.ai_toggle.setToolTip("Развернуть ИИ-помощника"); self.ai_toggle.setFixedSize(54,34); self.ai_toggle.clicked.connect(self.toggle_ai_panel); self.ai_toggle.hide(); top_l.addWidget(self.ai_toggle)
+        topic_names=[topic for subject in SUBJECTS for topic in subject["topics"]]
+        completer=QCompleter(topic_names,self); completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive); completer.setFilterMode(Qt.MatchFlag.MatchContains); self.topic_search.setCompleter(completer)
+        self.topic_search.returnPressed.connect(self._open_searched_topic)
+        from PySide6.QtGui import QShortcut, QKeySequence
+        search_shortcut=QShortcut(QKeySequence("Ctrl+K"),self); search_shortcut.activated.connect(lambda:(self.topic_search.setFocus(),self.topic_search.selectAll()))
+        shell.addWidget(top)
+        lower=QWidget(); lower.setMinimumHeight(0); lower.setMaximumHeight(16777215); lower.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding); row=QHBoxLayout(lower); row.setContentsMargins(0,0,0,0); row.setSpacing(0); shell.addWidget(lower,1); shell.setStretch(3,1)
+        self.workspace=lower
+        self.columns=QSplitter(Qt.Orientation.Horizontal); self.columns.setChildrenCollapsible(False); self.columns.setObjectName("WorkspaceColumns"); row.addWidget(self.columns,1)
+        sidebar=QFrame(); sidebar.setObjectName("Sidebar"); self.sidebar=sidebar; sidebar.setMinimumWidth(62); sidebar.setMaximumWidth(270); sidebar.setFixedWidth(250); sl=QVBoxLayout(sidebar); sl.setContentsMargins(8,12,8,9); sl.setSpacing(5)
+        self.quick_label=QLabel("ОБУЧЕНИЕ"); self.quick_label.setObjectName("Section"); sl.addWidget(self.quick_label)
+        self.nav=QTreeWidget(); self.nav.setHeaderHidden(True); self.nav.setIndentation(10); self.nav.setIconSize(QSize(19,19)); self.nav.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); self.nav.setUniformRowHeights(False); sl.addWidget(self.nav,1)
+        self.nav_icon_items=[]
+        menu_items=[("Главная панель","home","home"),("ИИ-аналитика и ошибки","stats","brain"),("Экспертная оценка","expert","brain"),("Фибоначчи и Игра 2584","fib","spiral"),("LrnMath GRAPH (2D/3D)","lab","activity"),("Конспекты","notes","book_open"),("Работа над ошибками","mistakes","clipboard_list")]
+        for label,key,icon_name in menu_items:
+            if key=="notes": label=f"Конспекты ({self.db.conn.execute('SELECT COUNT(*) FROM notes').fetchone()[0]})"
+            item=QTreeWidgetItem([label]); item.setIcon(0,icon(icon_name,19)); item.setData(0,Qt.ItemDataRole.UserRole,(key,None)); self.nav.addTopLevelItem(item); self.nav_icon_items.append((item,icon_name))
+        heading=QTreeWidgetItem(["РАЗДЕЛЫ ВЫСШЕЙ МАТЕМАТИКИ"]); heading.setFlags(Qt.ItemFlag.ItemIsEnabled); self.nav.addTopLevelItem(heading)
+        for index,sub in enumerate(SUBJECTS,1):
+            icon_name=SUBJECT_ICONS.get(sub["name"],"grid")
+            parent=QTreeWidgetItem([f"{index}.  {sub['name']}"]); parent.setIcon(0,icon(icon_name,19)); parent.setData(0,Qt.ItemDataRole.UserRole,("subject",sub["name"])); self.nav.addTopLevelItem(parent); self.nav_icon_items.append((parent,icon_name))
+            for topic in sub["topics"]:
+                child=QTreeWidgetItem([topic]); child.setIcon(0,icon("activity",16,"#778397")); child.setData(0,Qt.ItemDataRole.UserRole,("topic",(sub["name"],topic))); parent.addChild(child); self.nav_icon_items.append((child,"activity"))
+            parent.setExpanded(index==1)
+        self._nav_icons_by_id={id(nav_item):(nav_item,icon_name) for nav_item,icon_name in self.nav_icon_items}; self._active_nav_item=None
+        self.nav.currentItemChanged.connect(lambda current, previous: self.navigate(current))
+        profile=QFrame(); profile.setObjectName("Card"); prof=QVBoxLayout(profile); prof.setContentsMargins(8,7,8,7); prof.setSpacing(3)
+        prof_head=QHBoxLayout(); self.profile_badge=QLabel(); prof_head.addWidget(self.profile_badge); self.profile_label=QLabel(); self.profile_label.setWordWrap(True); self.profile_label.setStyleSheet("font-weight:750;font-size:12px"); prof_head.addWidget(self.profile_label,1); prof.addLayout(prof_head)
+        self.profile_status=QLabel(); self.profile_status.setObjectName("Muted"); prof.addWidget(self.profile_status)
+        self.profile_progress=QProgressBar(); self.profile_progress.setRange(0,100); self.profile_progress.setTextVisible(False); self.profile_progress.setFixedHeight(7); prof.addWidget(self.profile_progress)
+        self.profile_button=QPushButton("Профиль"); self.profile_button.setObjectName("Ghost"); self.profile_button.setIcon(icon("user",18)); self.profile_button.clicked.connect(self.show_profile); prof.addWidget(self.profile_button)
+        self.settings_button=QPushButton("Настройки"); self.settings_button.setObjectName("Ghost"); self.settings_button.setIcon(icon("settings",18)); self.settings_button.setToolTip("Настройки"); self.settings_button.clicked.connect(lambda:self._open_named_page("settings")); prof.addWidget(self.settings_button); sl.addWidget(profile); self.columns.addWidget(sidebar)
+        self.stack=QStackedWidget(); self.stack.setMinimumWidth(0); self.stack.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding)
+        host=QWidget(); self.host=host; host_l=QVBoxLayout(host); host_l.setContentsMargins(20,12,20,12); host_l.addWidget(self.stack,1)
+        self.page_loading=PageLoadingManager(host)
+        self.page_loading.loadComplete.connect(lambda:self._animate_page_transition(self.stack.currentIndex()))
+        host.setMinimumWidth(0); self.columns.addWidget(host)
+        self.ai_panel=QFrame(); self.ai_panel.setObjectName("AiPanel"); self.ai_panel.setMinimumWidth(260); self.ai_panel.setMaximumWidth(480); ai_layout=QVBoxLayout(self.ai_panel); ai_layout.setContentsMargins(10,10,10,10); ai_layout.setSpacing(8)
+        ai_head=QHBoxLayout(); ai_identity=QVBoxLayout(); ai_title=QLabel("ИИ-помощник"); ai_title.setStyleSheet("font-weight:800;font-size:16px"); ai_identity.addWidget(ai_title); ai_status=QLabel("ИИ-учитель · подключение при отправке"); ai_status.setObjectName("Muted"); ai_identity.addWidget(ai_status); ai_head.addLayout(ai_identity,1)
+        self.ai_collapse=QPushButton(); self.ai_collapse.setObjectName("Ghost"); self.ai_collapse.setIcon(icon("panel_right_close",18)); self.ai_collapse.setToolTip("Свернуть ИИ-панель"); self.ai_collapse.clicked.connect(self.toggle_ai_panel); ai_head.addWidget(self.ai_collapse); ai_layout.addLayout(ai_head)
+        self.ai_chat=PetChatDialog(self.db.profile()["pet"],parent=self); self.ai_chat.setMinimumSize(0,0); self.ai_chat.setMaximumSize(16777215,16777215); self.ai_chat.setWindowFlags(Qt.WindowType.Widget); self.ai_chat.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding); ai_layout.addWidget(self.ai_chat,1)
+        quick_row=QGridLayout(); quick_row.setSpacing(4)
+        for index,(text,action_name) in enumerate([("Объясни проще","simpler"),("Другой пример","example"),("Реши задачу","solve"),("Дай подсказку","hint")]):
+            action=QPushButton(text); action.setObjectName("QuickAction"); action.clicked.connect(lambda _=False,name=action_name:self._quick_chat(name)); quick_row.addWidget(action,index//2,index%2)
+        quick_row.setColumnStretch(0,1); quick_row.setColumnStretch(1,1)
+        ai_layout.addLayout(quick_row); self.columns.addWidget(self.ai_panel)
+        self._ai_collapsed=not self.preferences.get("ai_panel_open",True); self._ai_force_open=False; self._ai_closing_animation=False
+        self.ai_panel.setVisible(not self._ai_collapsed)
+        self.columns.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding)
+        self.columns.setStretchFactor(0,0); self.columns.setStretchFactor(1,1); self.columns.setStretchFactor(2,0); self.columns.setSizes([250,850,340])
+        self.pages={}; self.page_factories={"home":self.home_page,"stats":self.stats_page,"fib":self.fibonacci_page,
+            "expert":self.expert_page,"lab":self.lab_page,"notes":self.notes_page,"profile":self.profile_page,"settings":self.settings_page}
+        self.subject_pages={}; self.topic_pages={}; self.lesson_cache={}; self.mistakes_pages={}; self.exam_page_scrolls={}
+        self.exam_pages={}
+        self._ensure_page("home")
+        self.ai_chat.settingsRequested.connect(lambda:self._open_named_page("settings"))
+        self.stack.currentChanged.connect(self._animate_page_transition)
+        self.stack.currentChanged.connect(lambda _index: QTimer.singleShot(0,self._adapt_lab_workspace))
+        self.home()
+        self.refresh_chrome()
+        self.nav.setCurrentItem(self.nav.topLevelItem(0))
+        app=QApplication.instance(); hints=app.styleHints() if app else None
+        if hints and hasattr(hints,"colorSchemeChanged"): hints.colorSchemeChanged.connect(lambda *_:self.apply_ui_preferences())
+        self.apply_ui_preferences()
+
+    def closeEvent(self, event):
+        active_threads=[]
+        if self.ai_chat.worker and self.ai_chat.worker.isRunning(): active_threads.append(self.ai_chat.worker)
+        from ui.ai_practice import GeminiGenerationWorker
+        active_threads.extend(worker for worker in self.findChildren(GeminiGenerationWorker) if worker.isRunning())
+        if active_threads:
+            event.ignore()
+            self.ai_chat.status.setText("Завершаю текущий запрос. Окно закроется после его остановки.")
+            for worker in active_threads:
+                worker.finished.connect(lambda:self.close())
+            return
+        for exam in self.exam_pages.values():
+            exam.timer.stop()
+        # Practice widgets stay cached in topic pages while the user navigates.
+        # Persist and stop every active timer before the shared SQLite connection closes.
+        for session in self.findChildren(AssessmentSessionWidget):
+            session.shutdown()
+        super().closeEvent(event)
+
+    def page_shell(self,title,subtitle=""):
+        page=QWidget(); page.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Preferred); lay=QVBoxLayout(page); lay.setContentsMargins(0,0,0,16); lay.setSpacing(14)
+        if title: h=QLabel(title); h.setObjectName("Title"); lay.addWidget(h)
+        if subtitle: m=QLabel(subtitle); m.setObjectName("Muted"); m.setWordWrap(True); lay.addWidget(m)
+        return page,lay
+
+    @staticmethod
+    def _page_scroll(page):
+        scroll=QScrollArea(); scroll.setWidgetResizable(True); scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding)
+        scroll.setWidget(page)
+        return scroll
+
+    def _ensure_page(self,key):
+        if key not in self.pages:
+            if key not in self.page_factories:raise KeyError(f"Раздел «{key}» не найден.")
+            self.pages[key]=self._page_scroll(self.page_factories[key]()); self.stack.addWidget(self.pages[key])
+        return self.pages[key]
+
+    def _open_cached_page(self,cache,cache_key,title,builder,after=None):
+        if cache_key in cache:
+            widget=cache[cache_key]
+            if self.stack.indexOf(widget)<0:self.stack.addWidget(widget)
+            self.stack.setCurrentWidget(widget)
+            if after:after()
+            return
+        request_id=self.page_loading.begin(title,lambda:self._open_cached_page(cache,cache_key,title,builder,after))
+        def build():
+            if request_id!=self.page_loading.request_id:return
+            try:
+                widget=builder(); self._apply_page_preferences(widget); cache[cache_key]=widget
+                if self.stack.indexOf(widget)<0:self.stack.addWidget(widget)
+                self.stack.setCurrentWidget(widget)
+                if after:after()
+                self.page_loading.complete(request_id)
+            except Exception as exc:
+                self.page_loading.fail(request_id,f"Не удалось открыть раздел: {str(exc)[:240]}")
+        QTimer.singleShot(0,build)
+
+    def _open_named_page(self,key):
+        title={"home":"Главная панель","stats":"Статистика","fib":"Фибоначчи","lab":"Math Lab",
+            "notes":"Конспекты","profile":"Профиль","settings":"Настройки"}.get(key,key)
+        self._open_cached_page(self.pages,key,title,lambda:self._page_scroll(self.page_factories[key]()),
+            after=(self.refresh_home if key=="home" else self.refresh_stats if key=="stats" else self.refresh_profile_page if key=="profile" else None))
+
+    def _adapt_lab_workspace(self):
+        current=self.stack.currentWidget()
+        workspace=current.widget().findChild(MathLabWidget) if isinstance(current,QScrollArea) and current.widget() else None
+        if workspace: workspace.adapt_to_width(self.stack.width())
+
+    def refresh_chrome(self):
+        p=self.db.profile(); level=level_progress(p['xp'])
+        old_xp=getattr(self,"_last_displayed_xp",p["xp"]); old_level=getattr(self,"_last_displayed_level",level["level"])
+        if p["xp"]>old_xp:
+            self.sound_manager.play("xp")
+            if self.preferences.get("reward_animations",True): self._animate_reward()
+        if level["level"]>old_level: self.sound_manager.play("level_up")
+        self._last_displayed_xp=p["xp"]; self._last_displayed_level=level["level"]
+        self.profile_badge.setPixmap(icon("sparkles",22,"#00dce9").pixmap(22,22)); self.profile_label.setText(f"{p['pet']} · уровень {level['level']}")
+        self.profile_status.setText(f"{p['xp']} XP · ещё {level['xp_to_next']} XP до уровня {level['level']+1}"); self.profile_progress.setValue(level['progress_percent'])
+        if hasattr(self,"pet_selector") and self.stack.currentWidget()==self.pages.get("profile"):
+            self.refresh_profile_page()
+
+    def _animate_reward(self):
+        effect=QGraphicsOpacityEffect(self.profile_badge); self.profile_badge.setGraphicsEffect(effect); effect.setOpacity(.35)
+        animation=QPropertyAnimation(effect,b"opacity",self); animation.setDuration(420); animation.setStartValue(.35); animation.setEndValue(1.0)
+        self._reward_animation=animation; animation.start()
+
+    def refresh_notes_label(self):
+        for index in range(self.nav.topLevelItemCount()):
+            item=self.nav.topLevelItem(index)
+            value=item.data(0,Qt.ItemDataRole.UserRole)
+            if value and value[0]=="notes":
+                item.setText(0,f"Конспекты ({self.db.conn.execute('SELECT COUNT(*) FROM notes').fetchone()[0]})")
+                break
+
+    def resizeEvent(self,event):
+        width=event.size().width(); compact=width<940; sidebar_width=64 if compact else max(205,min(250,int(width*.19))); self.sidebar.setFixedWidth(sidebar_width)
+        self._set_compact_navigation(compact)
+        if hasattr(self,"ai_panel"):
+            show_ai=(self._ai_closing_animation or self.preferences.get("ai_panel_open",True)) and (width>=1000 or getattr(self,"_ai_force_open",False) or self._ai_closing_animation)
+            self.ai_panel.setVisible(show_ai and (not self._ai_collapsed or self._ai_closing_animation))
+            self.ai_toggle.setVisible(not self.ai_panel.isVisible() and not self._ai_closing_animation)
+            if not self.ai_toggle.isVisible(): self.ai_panel.setMinimumWidth(250 if width<1250 else 290)
+        if hasattr(self,"lab_subtitle"):
+            self.lab_subtitle.setVisible(width>=820)
+        lab_page=self.pages.get("lab") if hasattr(self,"pages") else None
+        if lab_page:
+            workspace=lab_page.widget().findChild(MathLabWidget)
+            if workspace: workspace.adapt_to_width(width-sidebar_width-56)
+        if hasattr(self,"home_grid") and self.stack.currentWidget()==self.pages.get("home") and getattr(self,"home_columns",None)!=(4 if width>=1180 else 2): self.refresh_home()
+        if hasattr(self,"stats_content") and self.stack.currentWidget()==self.pages.get("stats") and getattr(self,"stats_columns",None)!=(4 if width>=1180 else 2): self.refresh_stats()
+        super().resizeEvent(event)
+        QTimer.singleShot(0,self._size_workspace_columns)
+
+    def _set_compact_navigation(self,compact):
+        if getattr(self,"_compact_navigation",None)==compact:return
+        self._compact_navigation=compact
+        self.nav.setToolTip("Наведите курсор на значок, чтобы увидеть название")
+        self.nav.setIndentation(3 if compact else 10)
+        for index in range(self.nav.topLevelItemCount()):
+            item=self.nav.topLevelItem(index)
+            self._update_nav_item(item,compact)
+        for widget in (self.quick_label,self.profile_label,self.profile_status,self.profile_progress,self.profile_button):widget.setVisible(not compact)
+        self.settings_button.setText("" if compact else "Настройки")
+        if compact:self.settings_button.setFixedWidth(42)
+        else:self.settings_button.setMaximumWidth(16777215)
+        self.settings_button.setToolTip("Настройки")
+        self.profile_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+    def _update_nav_item(self,item,compact):
+        original=item.data(0,Qt.ItemDataRole.UserRole+1)
+        if original is None:
+            original=item.text(0); item.setData(0,Qt.ItemDataRole.UserRole+1,original)
+        item.setToolTip(0,original); item.setText(0,"" if compact else original)
+        is_heading=item.data(0,Qt.ItemDataRole.UserRole) is None
+        if is_heading:item.setHidden(compact)
+        for child_index in range(item.childCount()):self._update_nav_item(item.child(child_index),compact)
+
+    def toggle_ai_panel(self):
+        if self.ai_panel.isVisible():
+            self._ai_collapsed=True; self._ai_force_open=False; self.preferences["ai_panel_open"]=False
+            from core.preferences import save_preferences
+            save_preferences(self.db,self.preferences)
+            self._animate_ai_panel(opening=False)
+        else:
+            self._ai_collapsed=False; self._ai_force_open=True; self.preferences["ai_panel_open"]=True
+            from core.preferences import save_preferences
+            save_preferences(self.db,self.preferences)
+            self.ai_panel.show(); self.ai_toggle.hide()
+            self._size_workspace_columns()
+            self._animate_ai_panel(opening=True)
+
+    def _animate_ai_panel(self, opening):
+        self._ai_closing_animation=not opening
+        if not self.preferences.get("transition_animations",True):
+            if not opening:self._ai_closing_animation=False; self.ai_panel.hide(); self.ai_toggle.show(); self._size_workspace_columns()
+            return
+        previous=getattr(self,"_ai_panel_animation",None)
+        if previous:
+            previous.stop(); previous.deleteLater(); self._ai_panel_animation=None
+        effect=QGraphicsOpacityEffect(self.ai_panel); self.ai_panel.setGraphicsEffect(effect)
+        effect.setOpacity(0.0 if opening else 1.0)
+        animation=QPropertyAnimation(effect,b"opacity",self); animation.setDuration(150)
+        animation.setStartValue(0.0 if opening else 1.0); animation.setEndValue(1.0 if opening else 0.0)
+        def finished():
+            self._ai_closing_animation=False
+            self.ai_panel.setGraphicsEffect(None)
+            if not opening:
+                self.ai_panel.hide(); self.ai_toggle.show(); self._size_workspace_columns()
+            if getattr(self,"_ai_panel_animation",None) is animation:self._ai_panel_animation=None
+            animation.deleteLater()
+        animation.finished.connect(finished); self._ai_panel_animation=animation; animation.start()
+
+    def _animate_page_transition(self, index):
+        if not self.preferences.get("transition_animations",True) or index < 0:return
+        if getattr(self.page_loading,"_active",False):return
+        page=self.stack.widget(index)
+        previous=getattr(self,"_animated_page",None)
+        animation=getattr(self,"_page_animation",None)
+        if animation:
+            if animation.state()==QAbstractAnimation.State.Running:animation.stop()
+            animation.deleteLater()
+        if previous and previous is not page:previous.setGraphicsEffect(None)
+        effect=QGraphicsOpacityEffect(page); page.setGraphicsEffect(effect); effect.setOpacity(0.88)
+        animation=QPropertyAnimation(effect,b"opacity",page); animation.setDuration(120); animation.setStartValue(.88); animation.setEndValue(1.0)
+        animation.finished.connect(lambda p=page,a=animation:(p.setGraphicsEffect(None),setattr(self,"_page_animation",None) if self._page_animation is a else None,a.deleteLater()))
+        self._animated_page=page; self._page_animation=animation; animation.start()
+
+    def _size_workspace_columns(self):
+        if not hasattr(self,"ai_panel") or not self.columns.isVisible():return
+        width=max(0,self.columns.width()); sidebar=self.sidebar.width()
+        if self.ai_panel.isVisible():
+            ai_width=max(280,min(380,round(width*.24)))
+            self.columns.setSizes([sidebar,max(0,width-sidebar-ai_width),ai_width])
+        else:
+            self.columns.setSizes([sidebar,max(0,width-sidebar),0])
+
+    def _quick_chat(self,action):
+        subject,topic=self.current if self.current else ("Высшая математика",None)
+        context=(f"теме «{topic}» из дисциплины «{subject}»" if topic else f"дисциплине «{subject}»")
+        templates={
+            "simpler":f"Объясни проще материал урока по {context}. Опирайся на определения и примеры этого урока.",
+            "example":f"Дай подробный пример с пошаговым решением по {context}.",
+            "solve":f"Помоги решить задачу по {context}. Условие задачи: ",
+            "hint":f"Дай одну небольшую подсказку по {context}, не раскрывая полный ответ.",
+        }
+        self.ai_chat.topic=topic; self.ai_chat.input.setPlainText(templates[action]); self.ai_chat.input.setFocus()
+        cursor=self.ai_chat.input.textCursor(); cursor.movePosition(QTextCursor.MoveOperation.End); self.ai_chat.input.setTextCursor(cursor)
+
+    def _open_searched_topic(self):
+        query=self.topic_search.text().strip().casefold()
+        if not query:return
+        matches=[(subject["name"],topic) for subject in SUBJECTS for topic in subject["topics"] if query in topic.casefold()]
+        if matches:
+            self.topic_search.clear(); self.show_topic(*matches[0])
+
+    def open_pet(self):
+        self.ai_chat.topic=self.current[1] if self.current else None
+        self._ai_collapsed=False; self._ai_force_open=True; self.preferences["ai_panel_open"]=True
+        from core.preferences import save_preferences
+        save_preferences(self.db,self.preferences); self.ai_panel.show(); self.ai_toggle.hide()
+        QTimer.singleShot(0,self._size_workspace_columns)
+        self.ai_chat.input.setFocus()
+
+    def navigate(self,item):
+        value=item.data(0,Qt.ItemDataRole.UserRole)
+        if not value:return
+        key,arg=value
+        previous=self._nav_icons_by_id.get(id(self._active_nav_item)) if self._active_nav_item is not None else None
+        if previous and previous[0] is not item:
+            nav_item,icon_name=previous; nav_item.setIcon(0,icon(icon_name,16 if nav_item.parent() is not None else 19,"#778397" if nav_item.parent() is not None else "#a8b2c3"))
+        selected=self._nav_icons_by_id.get(id(item))
+        if selected:item.setIcon(0,icon(selected[1],16 if item.parent() is not None else 19,"#00dce9"))
+        self._active_nav_item=item
+        if key in self.page_factories:
+            self._open_named_page(key)
+        elif key=="subject": self.show_subject(arg)
+        elif key=="topic": self.show_topic(*arg)
+        elif key=="mistakes": self.show_mistakes()
+
+    def home(self): self._open_named_page("home")
+
+    def show_profile(self):
+        self._open_named_page("profile")
+
+    def settings_page(self):
+        page,layout=self.page_shell("")
+        self.settings_workspace=SettingsPage(self.db,self.sound_manager)
+        self.settings_workspace.preferencesChanged.connect(self.apply_ui_preferences)
+        layout.addWidget(self.settings_workspace); layout.addStretch(1); return page
+
+    def expert_page(self):
+        page,layout=self.page_shell("")
+        self.expert_workspace=ExpertEvaluationWidget(self.db,SUBJECTS)
+        layout.addWidget(self.expert_workspace); layout.addStretch(1); return page
+
+    def _system_uses_dark_theme(self):
+        app=QApplication.instance()
+        if not app:return True
+        scheme=app.styleHints().colorScheme()
+        if scheme==Qt.ColorScheme.Dark:return True
+        if scheme==Qt.ColorScheme.Light:return False
+        return app.palette().color(QPalette.ColorRole.Window).lightness()<128
+
+    def apply_ui_preferences(self,*_):
+        self.preferences=load_preferences(self.db)
+        effective=resolve_theme(self.preferences["theme"],system_dark=self._system_uses_dark_theme())
+        self._effective_theme=effective
+        app=QApplication.instance()
+        if app:
+            app.setProperty("_lrnmath_theme",effective)
+            app.setStyleSheet(build_stylesheet(effective,self.preferences["scale"],self.preferences["text_size"]))
+        self._apply_widget_preferences(self)
+        self._apply_plot_palette(effective)
+
+    def _apply_widget_preferences(self,root):
+        effective=getattr(self,"_effective_theme","dark")
+        for widget in [root,*root.findChildren(QWidget)]:
+            base=widget.property("_lrnmath_style_source")
+            if base is None:
+                base=widget.styleSheet(); widget.setProperty("_lrnmath_style_source",base)
+            if base: widget.setStyleSheet(adapt_inline_stylesheet(base,effective,self.preferences["scale"]))
+            if isinstance(widget,QFrame) and widget.objectName() in {"Card","Hero","ChatAssistant","ChatUser"} and not widget.property("_lrnmath_shadow_applied"):
+                shadow=QGraphicsDropShadowEffect(widget); shadow.setBlurRadius(18); shadow.setOffset(0,3)
+                shadow.setColor(QColor(0,0,0,48)); widget.setGraphicsEffect(shadow)
+                widget.setProperty("_lrnmath_shadow_applied",True)
+
+    def _apply_page_preferences(self,root):
+        if root is None:return
+        self._apply_widget_preferences(root)
+        self._apply_plot_palette(getattr(self,"_effective_theme","dark"),root)
+
+    def _apply_plot_palette(self,theme,root=None):
+        bg="#f4f6fa" if theme=="light" else "#11141c"
+        fg="#273447" if theme=="light" else "#d5dbea"
+        grid="#c7d1de" if theme=="light" else "#343b49"
+        scope=root or self
+        for child in [scope,*scope.findChildren(QWidget)]:
+            figure=getattr(child,"figure",None)
+            if figure is None: continue
+            figure.set_facecolor(bg)
+            for axes in figure.axes:
+                axes.set_facecolor(bg); axes.tick_params(colors=fg)
+                axes.title.set_color(fg); axes.xaxis.label.set_color(fg); axes.yaxis.label.set_color(fg)
+                if hasattr(axes,"zaxis"):
+                    axes.zaxis.label.set_color(fg); axes.zaxis.set_tick_params(colors=fg)
+                for spine in getattr(axes,"spines",{}).values(): spine.set_color("#aeb9c8" if theme=="light" else "#515a6b")
+                for text in axes.texts:text.set_color(fg)
+                for axis in (axes.xaxis,axes.yaxis,getattr(axes,"zaxis",None)):
+                    if axis:
+                        for line in axis.get_gridlines():line.set_color(grid)
+                legend=axes.get_legend()
+                if legend:
+                    legend.get_frame().set_facecolor("#ffffff" if theme=="light" else "#171a24")
+                    legend.get_frame().set_edgecolor("#c8d0dc" if theme=="light" else "#353b49")
+                    for text in legend.get_texts():text.set_color(fg)
+            if getattr(figure,"canvas",None): figure.canvas.draw_idle()
+
+    def profile_page(self):
+        page,layout=self.page_shell("Профиль питомца","Уровень и XP синхронизируются с блоком питомца и учебной статистикой.")
+        frame=QFrame(); frame.setObjectName("Card"); box=QVBoxLayout(frame); box.setContentsMargins(24,22,24,22); box.setSpacing(12)
+        self.profile_page_pet=QLabel(); self.profile_page_pet.setStyleSheet("font-size:24px;font-weight:800;color:#00dce9"); box.addWidget(self.profile_page_pet)
+        self.profile_page_xp=QLabel(); self.profile_page_xp.setObjectName("Muted"); box.addWidget(self.profile_page_xp)
+        self.profile_page_progress=QProgressBar(); self.profile_page_progress.setRange(0,100); box.addWidget(self.profile_page_progress)
+        box.addWidget(QLabel("Выбрать питомца")); self.pet_selector=QComboBox(); self.pet_selector.addItems(["Луми","Луна","Искра","Пиксель"]); box.addWidget(self.pet_selector)
+        self.profile_saved=QLabel(""); self.profile_saved.setObjectName("Muted"); box.addWidget(self.profile_saved)
+        save=QPushButton("Сохранить профиль"); save.setObjectName("Accent"); save.clicked.connect(self.save_pet_profile); box.addWidget(save,0,Qt.AlignmentFlag.AlignLeft)
+        layout.addWidget(frame); layout.addStretch(); return page
+
+    def refresh_profile_page(self):
+        if not hasattr(self,"pet_selector"): return
+        profile=self.db.profile(); level=level_progress(profile["xp"])
+        self.profile_page_pet.setText(f"{profile['pet']} · уровень {level['level']}")
+        self.profile_page_xp.setText(f"Всего: {profile['xp']} XP · {level['xp_in_level']}/{level['level_xp']} на уровне · ещё {level['xp_to_next']} XP до следующего")
+        self.profile_page_progress.setValue(level["progress_percent"])
+        if self.pet_selector.findText(profile["pet"]) < 0: self.pet_selector.addItem(profile["pet"])
+        self.pet_selector.setCurrentText(profile["pet"])
+
+    def save_pet_profile(self):
+        self.db.update_pet(self.pet_selector.currentText()); self.profile_saved.setText("Питомец обновлён.")
+        self.refresh_chrome(); self.refresh_profile_page()
+    def home_page(self):
+        page,lay=self.page_shell("")
+        hero=QFrame(); hero.setObjectName("Hero"); hl=QVBoxLayout(hero); hl.setContentsMargins(22,20,22,19); hl.setSpacing(9)
+        eyebrow=QLabel("LrnMath  ·  ВЫСШАЯ МАТЕМАТИКА"); eyebrow.setObjectName("Eyebrow"); hl.addWidget(eyebrow)
+        title=QLabel("Платформа Высшей Математики LrnMath"); title.setWordWrap(True); title.setStyleSheet("font-size:26px;font-weight:800;color:#00dce9"); hl.addWidget(title)
+        desc=QLabel("Полный академический курс от Линейной Алгебры до ТФКП и Теории Вероятностей. Изучайте теорию, практикуйтесь и отслеживайте реальный прогресс."); desc.setWordWrap(True); desc.setStyleSheet("color:#9ca5b4;font-size:11px"); hl.addWidget(desc)
+        actions=QHBoxLayout(); start=QPushButton("Начать: Линейная алгебра"); start.setIcon(icon("play",18,"#07151b")); start.setObjectName("Gradient"); start.clicked.connect(lambda:self.show_topic(SUBJECTS[0]["name"],SUBJECTS[0]["topics"][0])); actions.addWidget(start,0,Qt.AlignmentFlag.AlignLeft)
+        graph=QPushButton("LrnMath GRAPH"); graph.setIcon(icon("activity",18)); graph.clicked.connect(lambda:self._open_named_page("lab")); actions.addWidget(graph,0,Qt.AlignmentFlag.AlignLeft); actions.addStretch(); hl.addLayout(actions); lay.addWidget(hero)
+        self.home_grid=QGridLayout(); self.home_grid.setSpacing(10); lay.addLayout(self.home_grid)
+        progress_card=QFrame(); progress_card.setObjectName("Card"); pl=QVBoxLayout(progress_card); pl.setContentsMargins(15,12,15,12); pl.setSpacing(7); ptitle=QLabel("ПРОГРЕСС КУРСА"); ptitle.setObjectName("KpiCaption"); pl.addWidget(ptitle); self.home_progress=QLabel(); self.home_progress.setObjectName("Muted"); pl.addWidget(self.home_progress); self.course_bar=QProgressBar(); self.course_bar.setTextVisible(False); pl.addWidget(self.course_bar); lay.addWidget(progress_card)
+        lay.addStretch(); return page
+    def refresh_home(self):
+        while self.home_grid.count():
+            item=self.home_grid.takeAt(0); widget=item.widget()
+            if widget: widget.hide(); widget.setParent(None); widget.deleteLater()
+        s=self.db.summary(); p=self.db.profile(); topics=sum(len(x['topics']) for x in SUBJECTS); done=s['completed']
+        values=[("ОПЫТ (XP)",p['xp'],"Накопленный опыт"),("ДИСЦИПЛИНЫ",len(SUBJECTS),"В учебной программе"),("ПИТОМЕЦ",p['pet'],"Ваш спутник обучения"),("СЕРИЯ ОБУЧЕНИЯ",f"{p['streak']} дней","Дни занятий подряд")]
+        columns=4 if self.width()>=1180 else 2
+        self.home_columns=columns
+        for i,(a,b,c) in enumerate(values): self.home_grid.addWidget(card(a,b,c),i//columns,i%columns)
+        self.home_progress.setText(f"Общий прогресс: {done} из {topics} тем  ·  {round(done/topics*100) if topics else 0}%  ·  {s['attempts']} заданий решено"); self.course_bar.setRange(0,topics); self.course_bar.setValue(done); self.refresh_chrome()
+    def show_subject(self,subject):
+        self.current=(subject,None); self.ai_chat.topic=None
+        self._open_cached_page(self.subject_pages,subject,subject,
+            lambda:self._page_scroll(self._build_subject_page(subject)))
+
+    def _build_subject_page(self,subject):
+        data=next(s for s in SUBJECTS if s['name']==subject); total=len(data['topics']); done=self.db.conn.execute("SELECT COUNT(*) FROM progress WHERE subject=? AND completed=1",(subject,)).fetchone()[0]
+        page,lay=self.page_shell(""); hero=QFrame(); hero.setObjectName("Hero"); hl=QVBoxLayout(hero); hl.setContentsMargins(18,16,18,15); eyebrow=QLabel(f"ДИСЦИПЛИНА {SUBJECTS.index(data)+1}  ·  LrnMath"); eyebrow.setObjectName("Eyebrow"); hl.addWidget(eyebrow); title=QLabel(subject); title.setObjectName("Title"); title.setWordWrap(True); hl.addWidget(title); desc=QLabel("Изучайте темы последовательно. Откройте урок, изучите материал и закрепите его практическими заданиями."); desc.setWordWrap(True); desc.setObjectName("Muted"); hl.addWidget(desc); lay.addWidget(hero)
+        exam_button=QPushButton(f"Сдать экзамен по дисциплине «{subject}»"); exam_button.setObjectName("Accent"); exam_button.clicked.connect(lambda _=False,s=subject:self.show_exam(s)); lay.addWidget(exam_button,0,Qt.AlignmentFlag.AlignLeft)
+        row=QHBoxLayout(); row.addWidget(card("ТЕМЫ ДИСЦИПЛИНЫ",total,"в учебной программе")); row.addWidget(card("ЗАВЕРШЕНО",done,f"из {total} тем")); row.addWidget(card("ПРОГРЕСС",f"{round(done/total*100) if total else 0}%","подтверждено завершением")); lay.addLayout(row)
+        header=QLabel("Темы дисциплины"); header.setStyleSheet("font-size:15px;font-weight:750"); lay.addWidget(header); grid=QGridLayout(); grid.setSpacing(8); cols=2 if self.width()>=1050 else 1
+        completed_topics={row[0] for row in self.db.conn.execute("SELECT topic FROM progress WHERE subject=? AND completed=1",(subject,))}
+        for i,topic in enumerate(data['topics']):
+            completed=topic in completed_topics; button=QPushButton(topic); button.setIcon(icon("check" if completed else "activity",17,"#00dce9" if completed else "#8294a5")); button.setMinimumHeight(39); button.setStyleSheet("QPushButton{text-align:left;background:#171a24;border:1px solid #252936;border-radius:8px;padding:9px 12px} QPushButton:hover{border-color:#0b9aa9;color:#00e3ef}"); button.clicked.connect(lambda _=False,t=topic:self.show_topic(subject,t)); grid.addWidget(button,i//cols,i%cols)
+        lay.addLayout(grid); lay.addStretch(); return page
+
+    def show_topic(self,subject,topic):
+        self.current=(subject,topic); self.ai_chat.topic=topic
+        lesson_key=(subject,topic)
+        self._open_cached_page(self.topic_pages,lesson_key,f"Тема: {topic}",
+            lambda:self._page_scroll(self._build_topic_page(subject,topic,self._topic_lesson(subject,topic))),
+            after=lambda:self._set_topic_chat_context(subject,topic))
+
+    def _topic_lesson(self,subject,topic):
+        lesson_key=(subject,topic)
+        if lesson_key not in self.lesson_cache:
+            self.lesson_cache[lesson_key]=self.lesson_loader.load(subject,topic)
+        return self.lesson_cache[lesson_key]
+
+    def _set_topic_chat_context(self,subject,topic):
+        lesson=self._topic_lesson(subject,topic)
+        lesson_context={"definition":lesson.get("definition"),"explanation":lesson.get("explanation"),"formulas":lesson.get("formulas",[]),"examples":lesson.get("examples",[])} if lesson else {}
+        self.ai_chat.system_context=(f"Текущая дисциплина: {subject}. Текущая тема: {topic}. Материал урока: "
+            +json.dumps(lesson_context,ensure_ascii=False)[:12000])
+
+    def _build_topic_page(self,subject,topic,lesson):
+        page,lay=self.page_shell(""); page.setMinimumWidth(0); page.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Preferred)
+        p=self.db.conn.execute("SELECT completed,correct,attempts FROM progress WHERE subject=? AND topic=?",(subject,topic)).fetchone(); p=dict(p) if p else {"completed":0,"correct":0,"attempts":0}
+        header=QFrame(); header.setObjectName("Card"); hbox=QHBoxLayout(header); hbox.setContentsMargins(14,11,14,11)
+        heading=QVBoxLayout(); crumb=QLabel(f"{SUBJECTS.index(next(s for s in SUBJECTS if s['name']==subject))+1}  ·  {subject.upper()}"); crumb.setObjectName("Eyebrow"); heading.addWidget(crumb); title=QLabel(topic); title.setObjectName("Title"); title.setWordWrap(True); heading.addWidget(title); hbox.addLayout(heading,1)
+        ask=QPushButton(f"Спросить {self.db.profile()['pet']}"); ask.setIcon(icon("message",18)); ask.clicked.connect(self.open_pet); hbox.addWidget(ask)
+        percent=round(p['correct']/p['attempts']*100) if p['attempts'] else 0; badge=QLabel(f"{percent}%"); badge.setAlignment(Qt.AlignmentFlag.AlignCenter); badge.setFixedSize(42,42); badge.setStyleSheet("background:#11141c;border:1px solid #282d39;border-radius:12px;font-weight:800;color:#00dce9"); hbox.addWidget(badge)
+        lay.addWidget(header)
+        line=QHBoxLayout(); info=QLabel(f"{p['correct']} правильных ответов из {p['attempts']}  ·  {'Тема завершена' if p['completed'] else 'В процессе'}"); info.setObjectName("Muted"); line.addWidget(info); line.addStretch()
+        reset=QPushButton("Сбросить прогресс"); reset.setIcon(icon("rotate",18)); reset.setObjectName("Ghost"); reset.clicked.connect(lambda:self.reset_topic(subject,topic)); line.addWidget(reset)
+        done=QPushButton("Отметить изученной  (+20 XP)"); done.setIcon(icon("check",18,"#07151b")); done.setObjectName("Accent"); done.clicked.connect(lambda:self.mark_complete(subject,topic)); line.addWidget(done)
+        note=QPushButton("В конспект"); note.setIcon(icon("file_text",18)); note.clicked.connect(lambda:self.quick_note(subject,topic)); line.addWidget(note); lay.addLayout(line)
+        if self.width()<1000:
+            reset.setText(""); reset.setToolTip("Сбросить прогресс"); done.setText("Изучена (+20 XP)"); note.setText(""); note.setToolTip("Добавить в конспект")
+        tabs=QTabWidget(); tabs.setMinimumWidth(0); tabs.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding); tabs.setDocumentMode(True); tabs.setIconSize(QSize(18,18)); lazy_tabs={}
+        def add_lazy_tab(label,tab_icon,builder,initial=False):
+            placeholder=QWidget(); placeholder_layout=QVBoxLayout(placeholder); placeholder_layout.setContentsMargins(0,0,0,0)
+            tabs.addTab(placeholder,icon(tab_icon),label); index=tabs.count()-1
+            lazy_tabs[index]={"placeholder":placeholder,"layout":placeholder_layout,"builder":builder,"loaded":False,"label":label}
+            if initial:
+                lazy_tabs[index]["layout"].addWidget(builder()); lazy_tabs[index]["loaded"]=True
+        add_lazy_tab("Теория","book_open",lambda:self._page_scroll(self._theory_widget(subject,topic,lesson)),initial=True)
+        add_lazy_tab("Практика","clipboard_list",lambda:self.practice_workspace(subject,topic))
+        add_lazy_tab("Запоминание","layers",lambda:self._memory_widget(topic,lesson))
+        add_lazy_tab("AI-практика","brain",lambda:AiPracticeWidget(
+            self.db,SUBJECTS,subject,topic,sound_manager=self.sound_manager,
+            on_mistakes=lambda session_id:self.show_mistakes(session_id=session_id),
+            on_topics=lambda:self.show_subject(subject),on_xp_changed=self.refresh_chrome,
+            preferences_applier=self.apply_ui_preferences,lesson_provider=self.lesson_loader.load))
+        def topic_exam():
+            cache_key=("topic",subject,topic)
+            if cache_key not in self.exam_pages:
+                self.exam_pages[cache_key]=ExamPage(
+                    self.db,subject,on_xp_changed=self.refresh_chrome,
+                    sound_manager=self.sound_manager,
+                    on_mistakes=lambda session_id:self.show_mistakes(session_id=session_id),
+                    on_topics=lambda:self.show_subject(subject))
+            return self._page_scroll(self.exam_pages[cache_key])
+        add_lazy_tab("Экзамен","file_text",topic_exam)
+        tabs.currentChanged.connect(lambda index:self._load_topic_tab(tabs,index,lazy_tabs) if index in lazy_tabs else None)
+        # The lesson owns its own scroller, so the outer page's height is now
+        # based on the active workspace. The shell can scroll only when a small
+        # window cannot fit the header and question controls together.
+        lay.addWidget(tabs,1); return page
+
+    def _load_topic_tab(self,tabs,index,lazy_tabs):
+        state=lazy_tabs.get(index)
+        if not state or state["loaded"]:return
+        request_id=self.page_loading.begin(state["label"],lambda:self._load_topic_tab(tabs,index,lazy_tabs))
+        def build():
+            if request_id!=self.page_loading.request_id:return
+            try:
+                widget=state["builder"](); self._apply_page_preferences(widget)
+                state["layout"].addWidget(widget); state["loaded"]=True
+                self.page_loading.complete(request_id)
+            except Exception as exc:self.page_loading.fail(request_id,f"Не удалось загрузить вкладку: {str(exc)[:240]}")
+        QTimer.singleShot(0,build)
+
+    def show_exam(self,subject):
+        created=[False]
+        def build():
+            exam=ExamPage(self.db,subject,on_xp_changed=self.refresh_chrome,sound_manager=self.sound_manager,
+                on_mistakes=lambda session_id:self.show_mistakes(session_id=session_id),
+                on_topics=lambda:self.show_subject(subject))
+            self.exam_pages[subject]=exam; page=self._page_scroll(exam); self.exam_page_scrolls[subject]=page; created[0]=True
+            return page
+        self._open_cached_page(self.exam_page_scrolls,subject,f"Экзамен: {subject}",build,
+            after=lambda:self.exam_pages[subject].refresh_gate() if subject in self.exam_pages and not created[0] else None)
+
+    def _theory_widget(self,subject,topic,lesson):
+        page=QWidget(); lay=QVBoxLayout(page); lay.setContentsMargins(0,12,0,0); lay.setSpacing(12)
+
+        def section(title, color="#00dce9"):
+            frame=QFrame(); frame.setObjectName("Card"); content=QVBoxLayout(frame); content.setContentsMargins(14,12,14,12); content.setSpacing(8)
+            heading=QLabel(title); heading.setStyleSheet(f"font-size:14px;font-weight:750;color:{color}"); content.addWidget(heading)
+            lay.addWidget(frame)
+            return content
+
+        def text_block(content, value, muted=False):
+            label=QLabel(value); label.setWordWrap(True)
+            if muted: label.setObjectName("Muted")
+            content.addWidget(label)
+            return label
+
+        if not lesson:
+            content=section("Материал темы")
+            text_block(content, "Учебный материал находится в разработке.", True)
+            lay.addStretch(); return page
+
+        status=QLabel("Материал готов" if lesson["status"] == "complete" else "Материал подготовлен частично")
+        status.setObjectName("Eyebrow"); lay.addWidget(status)
+        if lesson["status"] != "complete":
+            content=section("Статус материала", "#e8bb69")
+            text_block(content, "Часть учебных разделов ещё готовится. Приведённые ниже материалы перенесены без сокращения.", True)
+
+        content=section("1. Цели обучения")
+        if lesson["learning_objectives"]:
+            for item in lesson["learning_objectives"]: text_block(content, "•  "+item)
+        else: text_block(content, "Цели для этой темы ещё готовятся.", True)
+
+        if lesson.get("prerequisite_knowledge"):
+            content=section("Предварительные знания", "#e8bb69")
+            for item in lesson["prerequisite_knowledge"]: text_block(content, "•  "+item)
+
+        content=section("2. Определение")
+        text_block(content, lesson["definition"] or "Определение для этой темы ещё готовится.", not bool(lesson["definition"]))
+
+        content=section("3. Объяснение")
+        text_block(content, lesson["explanation"] or "Объяснение для этой темы ещё готовится.", not bool(lesson["explanation"]))
+
+        content=section("4. Формулы и обозначения", "#c594ff")
+        if lesson["formulas"]:
+            for formula in lesson["formulas"]:
+                formula_card=QFrame(); formula_card.setObjectName("Inset"); fc=QVBoxLayout(formula_card); fc.setContentsMargins(10,8,10,8)
+                description=QLabel(formula["description"]); description.setObjectName("KpiCaption"); fc.addWidget(description)
+                fc.addWidget(FormulaWidget(formula["latex"],formula["plain_text"]))
+                for variable in formula.get("variables", []):
+                    text_block(fc, f"{variable['symbol']} — {variable['meaning']}", True)
+                content.addWidget(formula_card)
+        else: text_block(content, "Формулы для этой темы ещё готовятся.", True)
+        if lesson["notations"]:
+            grid=QGridLayout(); grid.setHorizontalSpacing(10); grid.setVerticalSpacing(6)
+            for index, notation in enumerate(lesson["notations"]):
+                symbol=QLabel(notation["symbol"]); symbol.setAlignment(Qt.AlignmentFlag.AlignCenter); symbol.setStyleSheet("background:#07333d;border:1px solid #075664;border-radius:6px;padding:5px;color:#00e0ed;font-weight:800")
+                meaning=QLabel(notation["meaning"]); meaning.setWordWrap(True); meaning.setObjectName("Muted")
+                grid.addWidget(symbol,index,0); grid.addWidget(meaning,index,1)
+            content.addLayout(grid)
+
+        content=section("Пошаговый вывод")
+        if lesson["derivations"]:
+            for derivation in lesson["derivations"]:
+                text_block(content, derivation["title"])
+                for index, step in enumerate(derivation["steps"],1): text_block(content, f"{index}. {step}")
+        else: text_block(content, "Для этой темы отдельный вывод формул пока не подготовлен.", True)
+
+        content=section("5. Разобранные примеры", "#47d996")
+        if lesson["examples"]:
+            for example in lesson["examples"]:
+                text_block(content, example["problem"])
+                for index, step in enumerate(example["solution_steps"],1): text_block(content, f"{index}. {step}")
+                if example["answer"]: text_block(content, "Ответ: "+example["answer"])
+        else: text_block(content, "Пример для этой темы ещё готовится.", True)
+
+        if lesson["visual_interpretation"]:
+            content=section("6. Геометрическая интерпретация", "#b58bff")
+            text_block(content, lesson["visual_interpretation"].get("description", ""))
+            suggestion=lesson["visual_interpretation"].get("suggested_visual")
+            visualization=self._topic_visualization(subject,topic)
+            if visualization:
+                text_block(content, "Интерактивная карта показывает образ единичного квадрата и базисных векторов, а также изменение ориентированной площади.", True)
+                content.addWidget(visualization)
+            elif suggestion: text_block(content, "Для будущей визуализации: "+suggestion, True)
+
+        content=section("7. Типичные ошибки", "#ff9b88")
+        if lesson["common_mistakes"]:
+            for mistake in lesson["common_mistakes"]: text_block(content, "•  "+mistake["text"])
+        else: text_block(content, "Типичные ошибки для этой темы ещё собираются.", True)
+
+        content=section("Практические задания")
+        if lesson["practice_tasks"]:
+            for index, task in enumerate(lesson["practice_tasks"],1):
+                text_block(content, f"{index}. {task['prompt']}")
+                if task.get("hint"): text_block(content, "Подсказка: "+task["hint"], True)
+        else: text_block(content, "Практические задания для этой темы ещё готовятся.", True)
+
+        if lesson.get("practical_applications"):
+            content=section("Практическое применение", "#47d996")
+            for item in lesson["practical_applications"]: text_block(content, "•  "+item)
+
+        content=section("Вопросы для самопроверки")
+        if lesson["self_check"]:
+            for question in lesson["self_check"]:
+                row=QHBoxLayout(); prompt=QLabel(question["question"]); prompt.setWordWrap(True); row.addWidget(prompt,1)
+                reveal=QPushButton("Показать ответ"); reveal.setObjectName("Ghost"); row.addWidget(reveal)
+                answer=QLabel(question["answer"]); answer.setWordWrap(True); answer.setObjectName("Muted"); answer.hide()
+                if question.get("explanation"):
+                    answer.setText(question["answer"]+"\n\nПочему: "+question["explanation"])
+                reveal.clicked.connect(lambda _=False,button=reveal,label=answer: (label.setVisible(not label.isVisible()),button.setText("Скрыть ответ" if label.isVisible() else "Показать ответ")))
+                content.addLayout(row); content.addWidget(answer)
+        else: text_block(content, "Вопросы для самопроверки ещё готовятся.", True)
+
+        content=section("Темы для повторения")
+        if lesson["review_topics"]:
+            for reference in lesson["review_topics"]:
+                name=self.lesson_loader.name_for_ids(reference["subject_id"],reference["topic_id"])
+                if name: text_block(content, name)
+        else: text_block(content, "Предварительные темы для повторения не указаны.", True)
+        text_block(content, f"Примерное время изучения: {lesson['estimated_minutes']} мин.", True)
+        lay.addStretch(); return page
+
+    def _topic_visualization(self,subject,topic=None):
+        # Accept the former one-argument form while lesson pages pass both IDs.
+        if topic is None:
+            topic=subject
+            subject=None
+        if topic == "Матрицы и определители" and subject in (None,"Линейная и высшая алгебра"):
+            return MatrixTransformWidget()
+        page=QWidget(); outer=QVBoxLayout(page); outer.setContentsMargins(0,12,0,0)
+        frame=QFrame(); frame.setObjectName("Card"); layout=QVBoxLayout(frame); layout.setContentsMargins(14,13,14,10)
+        kind="point"
+        if any(name in topic for name in ("Эллипс","Окружность","Гипербола","Парабола")): kind="conic"
+        elif "матриц" in topic.lower(): kind="matrix"
+        elif "вектор" in topic.lower() or "координат" in topic.lower(): kind="vector"
+        elif "комплекс" in topic.lower(): kind="complex"
+        elif "ряд" in topic.lower(): kind="series"
+        elif "лаплас" in topic.lower() or "операционное исчисление" in topic.lower(): kind="laplace"
+        elif "вероят" in topic.lower() or "статист" in topic.lower() or "распредел" in topic.lower(): kind="probability"
+        elif "предел" in topic.lower(): kind="limit"
+        elif "производ" in topic.lower() or "функци" in topic.lower() or "интеграл" in topic.lower(): kind="function"
+        specs={
+            "conic":[("ПОЛУОСЬ A",5,40,20,10),("ПОЛУОСЬ B",5,30,12,10)],
+            "matrix":[("МАСШТАБ ПО X",5,30,15,10),("МАСШТАБ ПО Y",5,30,10,10)],
+            "vector":[("ДЛИНА ВЕКТОРА",5,40,25,10),("УГОЛ (ГРАДУСЫ)",0,360,35,1)],
+            "complex":[("ДЕЙСТВИТЕЛЬНАЯ ЧАСТЬ",-30,30,20,10),("МНИМАЯ ЧАСТЬ",-30,30,12,10)],
+            "series":[("ЧИСЛО ЧЛЕНОВ",3,30,12,1),("ОТНОШЕНИЕ q × 10",2,9,5,10)],
+            "laplace":[("ПАРАМЕТР ЗАТУХАНИЯ a",2,30,10,10),("ДИАПАЗОН s",5,40,20,10)],
+            "probability":[("ВЕРОЯТНОСТЬ p",5,95,50,100),("ОБЪЁМ ВЫБОРКИ",10,100,50,1)],
+            "limit":[("ТОЧКА ПРЕДЕЛА a",-30,30,10,10),("МАСШТАБ ОКРЕСТНОСТИ",5,30,15,10)],
+            "function":[("ТОЧКА x₀",-30,30,12,10),("КОЭФФИЦИЕНТ",2,30,10,10)],
+            "point":[("КООРДИНАТА X",-40,40,15,10),("КООРДИНАТА Y",-40,40,12,10)],
+        }
+        labels_title={"conic":"Интерактивная кривая: "+topic,"matrix":"Линейное преобразование матрицей 2×2","vector":"Вектор: направление, длина и координаты","complex":"Комплексная плоскость: z = a + bi","series":"Сходимость частичных сумм ряда","laplace":"Преобразование Лапласа: сигнал и изображение","probability":"Экспериментальная модель вероятности","limit":"Поведение функции в окрестности предела","function":"Функция и касательная в точке","point":"Интерактивная координатная плоскость"}
+        title=QLabel(labels_title[kind]); title.setStyleSheet("font-size:14px;font-weight:750"); layout.addWidget(title)
+        controls=QHBoxLayout(); sliders=[]
+        for name,low,high,start,scale in specs[kind]:
+            col=QVBoxLayout(); label=QLabel(f"{name}: {start/scale:g}"); label.setObjectName("KpiCaption"); slider=QSlider(Qt.Orientation.Horizontal); slider.setRange(low,high); slider.setValue(start); col.addWidget(label); col.addWidget(slider); controls.addLayout(col); sliders.append((label,slider,name,scale))
+        layout.addLayout(controls)
+        try:
+            from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+            from matplotlib.figure import Figure
+            import numpy as np
+            fig=Figure(figsize=(6.8,3.1),facecolor="#171a24"); canvas=FigureCanvasQTAgg(fig); canvas.setMinimumHeight(260); layout.addWidget(canvas,1)
+            def draw(*_):
+                v=[slider.value()/scale for _,slider,_,scale in sliders]; a,b=v; sliders[0][0].setText(f"{sliders[0][2]}: {a:g}"); sliders[1][0].setText(f"{sliders[1][2]}: {b:g}")
+                fig.clear(); ax=fig.add_subplot(111); ax.set_facecolor("#171a24"); caption=""
+                if kind=="conic":
+                    x=np.linspace(-a,a,500)
+                    if "Эллипс" in topic:
+                        y=b*np.sqrt(np.maximum(0,1-(x/a)**2)); ax.fill_between(x,-y,y,color="#8c70d8",alpha=.62); ax.plot(x,y,color="#c2a8ff",lw=1.4); ax.plot(x,-y,color="#c2a8ff",lw=1.4); caption=f"Площадь эллипса S = πab = {math.pi*a*b:.2f}"
+                    elif "Окружность" in topic:
+                        y=a*np.sqrt(np.maximum(0,1-(x/a)**2)); ax.fill_between(x,-y,y,color="#8c70d8",alpha=.55); ax.plot(x,y,color="#c2a8ff"); ax.plot(x,-y,color="#c2a8ff"); caption=f"Окружность: x² + y² = {a*a:.2f}"
+                    elif "Гипербола" in topic:
+                        x=np.linspace(a+.05,4*a,300); y=b*np.sqrt(x*x/(a*a)-1); ax.plot(x,y,color="#9b7bff"); ax.plot(x,-y,color="#9b7bff"); ax.plot(-x,y,color="#9b7bff"); ax.plot(-x,-y,color="#9b7bff"); caption="Гипербола: x²/a² − y²/b² = 1"
+                    else:
+                        y=x*x/max(a,0.5); ax.plot(x,y,color="#9b7bff",lw=2); caption="Парабола: y = x²/(4p)"
+                elif kind=="matrix":
+                    for k in range(-3,4):
+                        q=np.linspace(-2,2,80); ax.plot(a*q,np.full_like(q,k*b/10),color="#866cf2",alpha=.6); ax.plot(np.full_like(q,k*a/10),b*q,color="#866cf2",alpha=.6)
+                    square=np.array([[0,0],[1,0],[1,1],[0,1],[0,0]]); ax.fill(square[:,0]*a,square[:,1]*b,color="#8263d3",alpha=.45); caption=f"A = [[{a:.1f}, 0], [0, {b:.1f}]]  ·  det(A) = {a*b:.2f}"
+                elif kind=="vector":
+                    angle=math.radians(b); x=a*math.cos(angle); y=a*math.sin(angle); ax.quiver(0,0,x,y,angles='xy',scale_units='xy',scale=1,color="#9b7bff",width=.012); caption=f"v = ({x:.2f}, {y:.2f})  ·  |v| = {a:.1f}"
+                elif kind=="complex":
+                    ax.quiver(0,0,a,b,angles='xy',scale_units='xy',scale=1,color="#9b7bff",width=.012); ax.scatter([a],[b],color="#00dce9"); caption=f"z = {a:g} + {b:g}i  ·  |z| = {math.hypot(a,b):.2f}"
+                elif kind=="series":
+                    n=int(a); q=b; terms=q**np.arange(n); sums=np.cumsum(terms); ax.bar(np.arange(1,n+1),terms,color="#735bc2",alpha=.6,label="члены"); ax.plot(np.arange(1,n+1),sums,color="#00dce9",marker='o',ms=3,label="частичные суммы"); ax.legend(facecolor="#171a24",labelcolor="#dfe4ed"); caption=f"1 + q + q² + …  ·  q={q:g}  ·  S → 1/(1−q) = {1/(1-q):.2f}"
+                elif kind=="laplace":
+                    t=np.linspace(0,8,300); x=np.linspace(0,max(2,b*2),300); ax.plot(t,np.exp(-a*t),color="#8768ed",label="f(t)=e⁻ᵃᵗ"); ax.plot(x,1/(x+a),color="#00dce9",label="F(s)=1/(s+a)"); ax.legend(facecolor="#171a24",labelcolor="#dfe4ed"); caption="Экспоненциальный сигнал и его образ Лапласа"
+                elif kind=="probability":
+                    p=a; ax.bar([0,1],[1-p,p],color=["#705bb7","#00b7c6"],width=.55); ax.set_xticks([0,1],labels=["0","1"]); caption=f"Модель Бернулли · P(X=1) = {p:.2f} · выборка n={int(b)}"
+                elif kind=="limit":
+                    x=np.linspace(-4,4,500); x=x[np.abs(x-a)>.06]; y=np.sin(x-a)/(x-a); ax.plot(x,y,color="#926df4"); ax.axvline(a,color="#00dce9",ls='--'); caption=f"lim(x→{a:g}) sin(x−a)/(x−a) = 1"
+                elif kind=="function":
+                    x=np.linspace(-4,4,500); y=b/10*x*x; y0=b/10*a*a; ax.plot(x,y,color="#926df4",lw=2); ax.plot(x,b/5*a*(x-a)+y0,color="#00dce9",lw=1.5); ax.scatter([a],[y0],color="#00dce9"); caption=f"f(x)={b/10:g}x²  ·  касательная в x₀={a:g}"
+                else:
+                    ax.scatter([a],[b],color="#00dce9",s=60); ax.annotate(f"P({a:g}, {b:g})",(a,b),xytext=(8,8),textcoords="offset points",color="#f1effa"); caption=f"Точка P = ({a:g}, {b:g})"
+                ax.axhline(0,color="#00dce9",alpha=.45,lw=.7); ax.axvline(0,color="#00dce9",alpha=.45,lw=.7); ax.grid(True,color="#5b6270",alpha=.2); ax.tick_params(colors="#9aa2b2",labelsize=8); ax.set_title(caption,color="#dfe4ed",fontsize=9); fig.tight_layout(); canvas.draw_idle()
+            for _,slider,_,_scale in sliders: slider.valueChanged.connect(draw)
+            draw()
+        except ImportError:
+            layout.addWidget(QLabel("Для интерактивного графика установите matplotlib из requirements.txt."))
+        outer.addWidget(frame,1); return page
+
+    def _topic_game(self,subject,topic):
+        page=QWidget(); outer=QVBoxLayout(page); outer.setContentsMargins(0,12,0,0); frame=QFrame(); frame.setObjectName("Card"); layout=QVBoxLayout(frame); layout.setContentsMargins(14,13,14,14)
+        title=QLabel("♟  Мини-игра: Math Detective — найди правильный шаг"); title.setStyleSheet("font-size:14px;font-weight:750;color:#b78aff"); layout.addWidget(title)
+        task=next((t for t in TASKS if t[0]==subject and t[1]==topic),None)
+        if task:
+            prompt=QLabel("Решите контрольный вопрос: "+task[2]); prompt.setWordWrap(True); prompt.setObjectName("Muted"); layout.addWidget(prompt)
+            opts=QButtonGroup(page); choices=[task[3],task[3]+" + 1",task[3]+" − 1",task[3]+" · 2"]; random.Random(task[2]).shuffle(choices)
+            for i,text in enumerate(choices):
+                radio=QRadioButton(f"Шаг {i+1}: {text}"); radio.setStyleSheet("background:#11141c;border:1px solid #282d39;border-radius:8px;padding:9px"); layout.addWidget(radio); opts.addButton(radio,i)
+            result=QLabel(""); result.setWordWrap(True); layout.addWidget(result); check=QPushButton("Проверить выбор"); check.setObjectName("Accent")
+            def validate():
+                chosen=opts.checkedButton()
+                if not chosen: result.setText("Выберите один из вариантов."); return
+                correct=chosen.text().endswith(": "+task[3]); result.setText(("Верно! +10 XP. " if correct else f"Ищите исходное выражение без лишнего слагаемого. Ответ: {task[3]}. ")+task[4]); result.setStyleSheet("color:#48da9b" if correct else "color:#ff9b88")
+                if correct:
+                    reward_key=f"game_reward:{subject}:{topic}"; earned=self.db.conn.execute("SELECT value FROM settings WHERE key=?",(reward_key,)).fetchone()
+                    if not earned:
+                        self.db.award_xp(10); self.db.conn.execute("INSERT INTO settings(key,value) VALUES(?, '1')",(reward_key,)); self.db.conn.commit(); result.setText("Верно! +10 XP. "+task[4]); self.refresh_chrome()
+                    else: result.setText("Верно! Награда за это задание уже получена. "+task[4])
+            check.clicked.connect(validate); layout.addWidget(check)
+        else:
+            title=QLabel("Для этой темы ещё не добавлено игровое задание."); title.setWordWrap(True); layout.addWidget(title); layout.addWidget(QLabel("Откройте практику: там доступны задания дисциплины и проверка ответов."))
+        layout.addStretch(); outer.addWidget(frame,0); outer.addStretch(); return page
+
+    def _memory_widget(self,topic,lesson):
+        page=QWidget(); layout=QVBoxLayout(page); layout.setContentsMargins(0,12,0,0); layout.setSpacing(12)
+        cards=[]
+        if lesson:
+            if lesson.get("definition"): cards.append(("ОПРЕДЕЛЕНИЕ",f"Сформулируйте основное определение темы «{topic}».",lesson["definition"]))
+            for formula in lesson.get("formulas",[]): cards.append(("ФОРМУЛА",formula["description"],formula["plain_text"]+"\n\n"+"\n".join(f"{v['symbol']} — {v['meaning']}" for v in formula.get("variables",[]))))
+            for example in lesson.get("examples",[]): cards.append(("РАЗОБРАННЫЙ ПРИМЕР",example["problem"],"\n".join(example["solution_steps"])+"\nОтвет: "+example.get("answer","")))
+            for check in lesson.get("self_check",[]): cards.append(("САМОПРОВЕРКА",check["question"],check["answer"]+(("\n\n"+check["explanation"]) if check.get("explanation") else "")))
+        if not cards:
+            empty=QLabel(f"Карточки для темы «{topic}» появятся после подготовки учебного материала."); empty.setWordWrap(True); empty.setObjectName("Muted"); layout.addWidget(empty); layout.addStretch(); return page
+        progress=QLabel(); progress.setObjectName("Muted"); layout.addWidget(progress,0,Qt.AlignmentFlag.AlignHCenter)
+        card=QFrame(); card.setObjectName("Card"); card.setMinimumHeight(0); card.setMaximumHeight(320); card.setMaximumWidth(750)
+        card_layout=QVBoxLayout(card); card_layout.setContentsMargins(24,20,24,20); card_layout.setSpacing(12)
+        kind=QLabel(); kind.setObjectName("Eyebrow"); kind.setAlignment(Qt.AlignmentFlag.AlignCenter); card_layout.addWidget(kind)
+        question=QLabel(); question.setWordWrap(True); question.setAlignment(Qt.AlignmentFlag.AlignCenter); question.setStyleSheet("font-size:18px;font-weight:700"); card_layout.addWidget(question,1)
+        answer_label=QLabel(); answer_label.setWordWrap(True); answer_label.setAlignment(Qt.AlignmentFlag.AlignCenter); answer_label.setObjectName("Muted"); answer_label.hide(); card_layout.addWidget(answer_label,1)
+        layout.addWidget(card,0,Qt.AlignmentFlag.AlignHCenter)
+        controls=QHBoxLayout(); previous=QPushButton("Предыдущая"); previous.setIcon(icon("arrow_left",17)); flip=QPushButton("Показать ответ"); flip.setObjectName("Accent"); following=QPushButton("Следующая"); following.setIcon(icon("arrow_right",17))
+        know=QPushButton("Знаю"); repeat=QPushButton("Повторить"); controls.addWidget(previous); controls.addWidget(flip); controls.addWidget(following); layout.addLayout(controls)
+        decisions=QHBoxLayout(); decisions.addStretch(); decisions.addWidget(know); decisions.addWidget(repeat); decisions.addStretch(); layout.addLayout(decisions); layout.addStretch()
+        state={"index":0,"shown":False,"decisions":{}}
+        def draw():
+            front,question_text,back=cards[state["index"]]; state["shown"]=False
+            kind.setText(front); question.setText(question_text); answer_label.setText(back); question.show(); answer_label.hide(); flip.setText("Показать ответ")
+            status=state["decisions"].get(state["index"]); learned=sum(value=="known" for value in state["decisions"].values()); progress.setText(f"Карточка {state['index']+1} из {len(cards)} · знаю: {learned} · повторить: {len(state['decisions'])-learned}")
+        def turn():
+            state["shown"]=not state["shown"]; question.setVisible(not state["shown"]); answer_label.setVisible(state["shown"]); flip.setText("Показать вопрос" if state["shown"] else "Показать ответ")
+        def move(delta): state["index"]=(state["index"]+delta)%len(cards); draw()
+        def decide(value): state["decisions"][state["index"]]=value; move(1)
+        flip.clicked.connect(turn); previous.clicked.connect(lambda:move(-1)); following.clicked.connect(lambda:move(1)); know.clicked.connect(lambda:decide("known")); repeat.clicked.connect(lambda:decide("repeat")); draw()
+        page.memory_state=state
+        return page
+
+    def practice_widget(self,subject,topic):
+        w=QWidget(); layout=QVBoxLayout(w); layout.setContentsMargins(0,12,0,0); candidates=questions_for_topic(subject,topic)
+        panel=QFrame(); panel.setObjectName("Card"); box=QVBoxLayout(panel); box.setContentsMargins(18,16,18,16); box.setSpacing(12)
+        header=QHBoxLayout(); title=QLabel("✎  Практика"); title.setStyleSheet("font-size:17px;font-weight:750"); header.addWidget(title,1); counter=QLabel(); counter.setObjectName("Muted"); header.addWidget(counter); box.addLayout(header)
+        if not candidates:
+            empty=QLabel(f"Банк заданий для темы «{topic}» ещё не подготовлен."); empty.setWordWrap(True); empty.setObjectName("Muted"); box.addWidget(empty); layout.addWidget(panel); layout.addStretch(); return w
+        prompt=QLabel(); prompt.setWordWrap(True); prompt.setStyleSheet("font-size:17px;font-weight:700"); box.addWidget(prompt)
+        answer_host=QWidget(); answer_layout=QVBoxLayout(answer_host); answer_layout.setContentsMargins(0,0,0,0); box.addWidget(answer_host)
+        feedback=QLabel(); feedback.setWordWrap(True); feedback.setMinimumHeight(30); box.addWidget(feedback)
+        controls=QHBoxLayout(); check=QPushButton("Проверить ответ"); check.setObjectName("Accent"); hint=QPushButton("Подсказка"); retry=QPushButton("Повторить ошибки"); nxt=QPushButton("Следующее задание →"); controls.addWidget(check); controls.addWidget(hint); controls.addWidget(retry); controls.addWidget(nxt); box.addLayout(controls); layout.addWidget(panel)
+        wrong_rows=self.db.conn.execute("SELECT DISTINCT prompt FROM attempts WHERE subject=? AND topic=? AND correct=0",(subject,topic)).fetchall()
+        retry.setVisible(bool(wrong_rows))
+        state={"order":list(candidates),"index":0,"answered":False,"seen":[],"completed":0}
+        random.shuffle(state["order"])
+        def clear_answer():
+            while answer_layout.count():
+                item=answer_layout.takeAt(0)
+                widget=item.widget()
+                if widget: widget.setParent(None); widget.deleteLater()
+        def current(): return state["order"][state["index"]]
+        def show_question():
+            clear_answer(); feedback.clear(); state["answered"]=False
+            if state["index"] >= len(state["order"]):
+                prompt.setText("Сеанс завершён — вы прошли весь набор заданий."); counter.setText(f"Показано: {len(state['seen'])} из {len(state['order'])} · ответов: {state['completed']}")
+                check.setEnabled(False); hint.setEnabled(False); nxt.setText("Начать новый сеанс"); return
+            question=current(); state["seen"].append(question.id); prompt.setText(question.prompt)
+            counter.setText(f"Задание {state['index']+1}/{len(state['order'])} · {question.difficulty.capitalize()} · решено: {state['completed']}")
+            if question.answer_type == "multi_choice":
+                checks = []
+                for option in question.options:
+                    check_box = QCheckBox(option["text"]); check_box.setProperty("answer_id", option["id"]); answer_layout.addWidget(check_box); checks.append(check_box)
+                answer_host.answer_group = None; answer_host.answer_radios = []; answer_host.answer_checks = checks; answer_host.answer_edit = None
+            elif question.answer_type in {"choice","visual_choice"}:
+                group=QButtonGroup(answer_host); radios=[]
+                for option in question.options:
+                    radio=QRadioButton(option["text"]); radio.setProperty("answer_id",option["id"]); group.addButton(radio); answer_layout.addWidget(radio); radios.append(radio)
+                answer_host.answer_group=group; answer_host.answer_radios=radios; answer_host.answer_checks=[]; answer_host.answer_edit=None
+            else:
+                edit=QLineEdit(); edit.setPlaceholderText("Введите ответ"); answer_layout.addWidget(edit); answer_host.answer_group=None; answer_host.answer_edit=edit; answer_host.answer_radios=[]; answer_host.answer_checks=[]
+                edit.returnPressed.connect(check.click)
+            if question.visualization:
+                visual=MatrixTransformWidget(question.visualization["matrix"],controls=False); answer_layout.addWidget(visual)
+            check.setEnabled(True); hint.setEnabled(True); nxt.setText("Следующее задание →")
+        def submitted_answer():
+            if getattr(answer_host, "answer_checks", None):
+                return [cb.property("answer_id") for cb in answer_host.answer_checks if cb.isChecked()]
+            if answer_host.answer_group:
+                selected=answer_host.answer_group.checkedButton(); return selected.property("answer_id") if selected else ""
+            return answer_host.answer_edit.text() if answer_host.answer_edit else ""
+        def check_answer():
+            if state["index"]>=len(state["order"]) or state["answered"]: return
+            question=current(); answer_value=submitted_answer()
+            if not answer_value: feedback.setText("Введите ответ или выберите вариант."); return
+            ok=check_question_answer(question,answer_value); state["answered"]=True; state["completed"]+=1
+            answer_display=_answer_display(question,answer_value)
+            expected_vals=_expected_value(question)
+            expected_label="Правильные варианты ("+str(len(expected_vals))+"): " if question.answer_type=="multi_choice" and len(expected_vals)>1 else "Правильный ответ: "
+            expected_display=expected_label+_answer_display(question,expected_vals)
+            self.db.record_attempt(subject,topic,question.prompt,answer_display,expected_display,ok)
+            feedback.setText(("✓ Верно. " if ok else f"✗ {expected_display}. ")+question.explanation)
+            feedback.setStyleSheet("color:#65dfb1" if ok else "color:#ff9b88")
+            check.setEnabled(False); hint.setEnabled(False)
+            if answer_host.answer_group:
+                for radio in answer_host.answer_radios: radio.setEnabled(False)
+            if getattr(answer_host, "answer_checks", None):
+                for cb in answer_host.answer_checks: cb.setEnabled(False)
+            if state["index"] == len(state["order"]) - 1:
+                state["index"] = len(state["order"])
+                prompt.setText("Сеанс завершён — вы прошли весь набор заданий.")
+                counter.setText(f"Показано: {len(state['seen'])} из {len(state['order'])} · ответов: {state['completed']}")
+                nxt.setText("Начать новый сеанс")
+            self.refresh_home()
+        def show_hint():
+            question=current()
+            if question.hint: feedback.setText("Подсказка: "+question.hint); feedback.setStyleSheet("color:#91a0b6")
+        def next_question(): state["index"]+=1; show_question()
+        def restart(question_pool=None):
+            state.update(order=list(question_pool if question_pool is not None else candidates),index=0,answered=False,seen=[],completed=0); random.shuffle(state["order"]); check.setEnabled(True); hint.setEnabled(True); nxt.setText("Следующее задание →"); show_question()
+        def repeat_errors():
+            failed_prompts={row[0] for row in self.db.conn.execute("SELECT DISTINCT prompt FROM attempts WHERE subject=? AND topic=? AND correct=0",(subject,topic))}
+            failed=[question for question in candidates if question.prompt in failed_prompts]
+            if failed: restart(failed)
+            else: feedback.setText("В этой теме пока нет ошибок для повторения.")
+        def advance(): restart() if state["index"]>=len(state["order"]) else next_question()
+        check.clicked.connect(check_answer); hint.clicked.connect(show_hint); retry.clicked.connect(repeat_errors); nxt.clicked.connect(advance); show_question(); layout.addStretch()
+        w.practice_state=state; w.practice_controls={"check":check,"hint":hint,"retry":retry,"next":nxt,"prompt":prompt,"feedback":feedback,"answer_host":answer_host,"counter":counter}
+        return w
+
+    def practice_workspace(self,subject,topic):
+        """Topic practice uses the same navigable assessment screen as AI and exams."""
+        try:
+            pool=mixed_practice_questions(questions_for_topic(subject,topic))
+        except (OSError,ValueError,json.JSONDecodeError) as exc:
+            return self._assessment_message(f"Не удалось загрузить задания темы «{topic}»: {exc}")
+        if not pool:
+            return self._assessment_message(f"Для темы «{topic}» пока нет банка заданий.")
+
+        count=min(15,len(pool))
+        questions=random.sample(pool,count) if len(pool)>count else list(pool)
+        session=AssessmentSessionWidget(
+            self.db,questions,mode="practice",subject=subject,topic=topic,
+            question_count=count,
+            on_mistakes=lambda session_id:self.show_mistakes(session_id=session_id),
+            on_topics=lambda:self.show_subject(subject),
+            on_xp_changed=self.refresh_chrome,sound_manager=self.sound_manager,
+        )
+        if count<15:
+            note=QLabel(f"В банке темы {count} заданий. Используются все доступные вопросы; для теста из 15 заданий нужно дополнить банк на {15-count}.")
+            note.setWordWrap(True); note.setObjectName("Muted")
+            container=QWidget(); layout=QVBoxLayout(container); layout.setContentsMargins(0,0,0,0)
+            layout.addWidget(note); layout.addWidget(session,1)
+            container.practice_session=session
+            return container
+        return session
+
+    @staticmethod
+    def _assessment_message(text):
+        page=QWidget(); layout=QVBoxLayout(page); layout.setContentsMargins(0,12,0,0)
+        message=QLabel(text); message.setWordWrap(True); message.setObjectName("Muted")
+        layout.addWidget(message); layout.addStretch(1)
+        return page
+
+    def self_check_widget(self,subject,topic):
+        page=QWidget(); outer=QVBoxLayout(page); outer.setContentsMargins(0,10,0,0); frame=QFrame(); frame.setObjectName("Card"); layout=QVBoxLayout(frame); layout.setContentsMargins(14,12,14,14); head=QHBoxLayout(); title=QLabel("♜  Мгновенное тестирование"); title.setStyleSheet("font-size:14px;font-weight:750"); head.addWidget(title); head.addStretch(); progress=QLabel("Вопрос 1"); progress.setObjectName("Muted"); head.addWidget(progress); layout.addLayout(head)
+        pool=tasks_for_topic(subject,topic)
+        if not pool:
+            empty=QLabel(f"Банк вопросов для темы «{topic}» ещё не подготовлен.")
+            empty.setWordWrap(True); empty.setObjectName("Muted"); layout.addWidget(empty)
+            outer.addWidget(frame); outer.addStretch(); return page
+        state={"index":0,"score":0,"answered":0,"question":None}; prompt=QLabel(); prompt.setWordWrap(True); prompt.setStyleSheet("font-size:14px;font-weight:700"); layout.addWidget(prompt); choices=QButtonGroup(page); option_widgets=[]
+        for index in range(4):
+            option=QRadioButton(); option.setStyleSheet("background:#11141c;border:1px solid #252936;border-radius:8px;padding:9px;font-size:11px"); choices.addButton(option,index); option_widgets.append(option); layout.addWidget(option)
+        result=QLabel(""); result.setWordWrap(True); layout.addWidget(result); action=QPushButton("Следующий вопрос  →"); action.setObjectName("Accent"); layout.addWidget(action)
+        def load():
+            task=pool[state['index']%len(pool)]; state['question']=task; prompt.setText(task[2]); options=[task[3],task[3]+" + 1",task[3]+" − 1",task[3]+" × 2"]; random.Random(f"{task[2]}-{state['index']}").shuffle(options)
+            for option,text in zip(option_widgets,options):option.setText(text); option.setChecked(False); option.setEnabled(True)
+            choices.setExclusive(True); result.clear(); action.setText("Проверить решение"); progress.setText(f"Вопрос {state['index']+1}  ·  Баллы {state['score']}/{state['answered']}")
+        def validate():
+            if action.text().startswith("Проверить"):
+                selected=choices.checkedButton()
+                if not selected:result.setText("Выберите один из вариантов ответа."); return
+                task=state['question']; answer=selected.text()
+                try:correct=equivalent(answer,task[3])
+                except Exception:correct=answer.strip().casefold()==task[3].strip().casefold()
+                self.db.record_attempt(subject,topic,task[2],answer,task[3],correct); state['answered']+=1; state['score']+=int(correct); result.setText(("✓  Верно! +5 XP. " if correct else f"✗  Правильный ответ: {task[3]}. ")+task[4]); result.setStyleSheet("color:#48da9b" if correct else "color:#ff9b88"); action.setText("Следующий вопрос  →")
+                for option in option_widgets:option.setEnabled(False)
+                self.refresh_home()
+            else:state['index']+=1; load()
+        action.clicked.connect(validate); load(); outer.addWidget(frame); outer.addStretch(); return page
+
+    def show_mistakes(self,subject=None,topic=None,session_id=None):
+        cache_key=(subject,topic,session_id)
+        def build():
+            page,layout=self.page_shell(
+                "Работа над ошибками",
+                "Повторите неверные и пропущенные задания. Ошибка останется в списке, пока вы не решите её правильно и не отметите исправленной.",
+            )
+            layout.addWidget(MistakesWidget(self.db,subject=subject,topic=topic,session_id=session_id),1)
+            widget=self._page_scroll(page)
+            self.mistakes_screen=widget
+            return widget
+        self._open_cached_page(self.mistakes_pages,cache_key,"Работа над ошибками",build)
+        return self.mistakes_pages.get(cache_key)
+
+    def mark_complete(self,s,t):
+        result=self.db.complete_topic(s,t)
+        if result["completed"]:
+            message="Тема отмечена как завершённая."+(" +20 XP." if result["xp_awarded"] else " Награда за эту тему уже была получена ранее.")
+        else:
+            message="Эта тема уже завершена."
+        QMessageBox.information(self,"Тема завершена",message); self.refresh_home()
+    def reset_topic(self,s,t):
+        answer=QMessageBox.question(self,"Сброс прогресса",f"Удалить прогресс и журнал попыток только по теме «{t}»?")
+        if answer==QMessageBox.StandardButton.Yes:
+            self.db.reset_topic(s,t); self.show_topic(s,t); self.refresh_home()
+    def quick_note(self,s,t):
+        text,ok=QInputDialog.getMultiLineText(self,"Новая заметка",f"Конспект · {t}")
+        if ok and text.strip(): self.db.save_note(None,s,t,t,text.strip()); self.refresh_notes_label(); QMessageBox.information(self,"Сохранено","Запись добавлена в конспект.")
+
+    def stats_page(self):
+        page,lay=self.page_shell("Статистика и ИИ-Диагностика Ошибок"); self.stats_content=QVBoxLayout(); self.stats_content.setSpacing(12); lay.addLayout(self.stats_content); self.refresh_stats(); return page
+    def refresh_stats(self):
+        clear_layout(self.stats_content)
+        s=self.db.summary(); p=self.db.profile(); accuracy=round(s['correct']/s['attempts']*100) if s['attempts'] else 0
+        grid=QGridLayout(); completed_subjects=0
+        for subject in SUBJECTS:
+            done=self.db.conn.execute("SELECT COUNT(*) FROM progress WHERE subject=? AND completed=1",(subject['name'],)).fetchone()[0]
+            if done==len(subject['topics']):completed_subjects+=1
+        self.stats_columns=4 if self.width()>=1180 else 2
+        xp_level=level_progress(p['xp'])
+        for i,(a,b,c) in enumerate([("ТОЧНОСТЬ ОТВЕТОВ",f"{accuracy}%","на основе истории попыток"),("ВСЕГО РЕШЕНО ЗАДАЧ",s['attempts'],f"{s['correct']} правильных"),("ВЫЯВЛЕНО ПРОБЛЕМ",s['errors'],"сохранено в журнале"),("ОБЩИЙ ОПЫТ (XP)",p['xp'],f"Уровень {xp_level['level']}")]): grid.addWidget(card(a,b,c),i//self.stats_columns,i%self.stats_columns)
+        self.stats_content.addLayout(grid); progress_title=QLabel("Прогресс по дисциплинам"); progress_title.setStyleSheet("font-size:18px;font-weight:650"); self.stats_content.addWidget(progress_title)
+        for subject in SUBJECTS:
+            done=self.db.conn.execute("SELECT COUNT(*) FROM progress WHERE subject=? AND completed=1",(subject['name'],)).fetchone()[0]; total=len(subject['topics'])
+            row=QHBoxLayout(); name=QLabel(subject['name']); name.setMinimumWidth(300); bar=QProgressBar(); bar.setRange(0,total); bar.setValue(done); bar.setFormat(f"{done}/{total} тем"); row.addWidget(name); row.addWidget(bar,1); self.stats_content.addLayout(row)
+        rec_card=QFrame(); rec_card.setObjectName("Card"); rc=QVBoxLayout(rec_card); rc.setContentsMargins(14,12,14,12); rh=QHBoxLayout(); avatar=QLabel(); avatar.setPixmap(icon("brain",24,"#00dce9").pixmap(24,24)); avatar.setStyleSheet("background:#07353e;border:1px solid #087386;border-radius:10px;padding:7px"); rh.addWidget(avatar); rec_head=QLabel(f"Заключение ИИ-наставника {p['pet']}"); rec_head.setStyleSheet("font-size:13px;font-weight:750"); rh.addWidget(rec_head,1); tag=QLabel("АНАЛИЗ ОБНОВЛЁН"); tag.setObjectName("Eyebrow"); rh.addWidget(tag); rc.addLayout(rh)
+        if s['weak']:
+            weak=s['weak'][0]; rec=QLabel(f"В теме «{weak['topic']}» дисциплины «{weak['subject']}» зафиксировано {weak['errors']} ошибок. Повторите определение и решите несколько задач по теме."); rec.setWordWrap(True); rec.setObjectName("Muted"); rc.addWidget(rec)
+        elif not s['attempts']:
+            rc.addWidget(QLabel("После первых сохранённых ответов здесь появится персональная рекомендация. Сейчас статистика начинается с нуля."))
+        else: rc.addWidget(QLabel("Сохраненные ответы пока не указывают на одну выраженную слабую тему. Продолжайте учиться — анализ обновится."))
+        buttons=QHBoxLayout(); ifweak=s['weak'][0] if s['weak'] else None
+        if ifweak:
+            action=QPushButton(f"Повторить: {ifweak['topic']}"); action.setObjectName("Accent"); action.clicked.connect(lambda:self.show_topic(ifweak['subject'],ifweak['topic'])); buttons.addWidget(action)
+        plan=QPushButton("Составить план повторения"); plan.clicked.connect(lambda:self.show_topic(ifweak['subject'],ifweak['topic']) if ifweak else QMessageBox.information(self,"План повторения","Решите несколько заданий в практике, чтобы собрать персональный план.")); buttons.addWidget(plan); buttons.addStretch(); rc.addLayout(buttons); self.stats_content.addWidget(rec_card)
+        title=QLabel("Журнал зафиксированных ошибок"); title.setStyleSheet("font-size:14px;font-weight:750"); self.stats_content.addWidget(title)
+        errors=list(self.db.conn.execute("SELECT subject,topic,prompt,answer,expected,created_at FROM attempts WHERE correct=0 ORDER BY id DESC LIMIT 30"))
+        for row in errors:
+            frame=QFrame(); frame.setObjectName("Card"); line=QHBoxLayout(frame); line.setContentsMargins(12,10,12,10); text=QVBoxLayout(); subject_label=QLabel(f"{row['subject']}  ·  {row['topic']}"); subject_label.setObjectName("Eyebrow"); text.addWidget(subject_label); lbl=QLabel(f"{row['prompt']}\nВаш ответ: {row['answer']}  ·  Ожидалось: {row['expected']}"); lbl.setWordWrap(True); lbl.setObjectName("Muted"); text.addWidget(lbl); text.addWidget(QLabel(row['created_at'])); line.addLayout(text,1); repeat=QPushButton("Повторить"); repeat.clicked.connect(lambda _=False,s=row['subject'],t=row['topic']:self.show_topic(s,t)); line.addWidget(repeat); self.stats_content.addWidget(frame)
+        if not errors:self.stats_content.addWidget(QLabel("Здесь появятся ошибки из ваших практических попыток."))
+        self.stats_content.addStretch()
+
+    def notes_page(self):
+        page,lay=self.page_shell("Личный конспект","Ваши записи, определения и формулы — в одном месте."); row=QHBoxLayout(); search=QLineEdit(); search.setPlaceholderText("Поиск по заметкам"); search.addAction(icon("search",17),QLineEdit.ActionPosition.LeadingPosition); row.addWidget(search,1); add=QPushButton("Новая запись"); add.setIcon(icon("plus",18,"#07151b")); add.setObjectName("Accent"); row.addWidget(add); lay.addLayout(row)
+        scroll=QScrollArea(); scroll.setWidgetResizable(True); body=QWidget(); grid=QGridLayout(body); grid.setContentsMargins(0,0,4,0); grid.setSpacing(10); scroll.setWidget(body); lay.addWidget(scroll,1)
+        def refresh():
+            clear_layout(grid)
+            notes=self.db.notes(search.text()); columns=2 if self.width()>=1180 else 1
+            if not notes:
+                empty=QFrame(); empty.setObjectName("Card"); empty.setMaximumHeight(100); el=QVBoxLayout(empty); el.addWidget(QLabel("Пока нет сохранённых записей")); hint=QLabel("Сохраняйте теорию и формулы с любой страницы темы."); hint.setObjectName("Muted"); el.addWidget(hint); grid.addWidget(empty,0,0,1,columns)
+            for i,n in enumerate(notes):
+                item=QFrame(); item.setObjectName("Card"); box=QVBoxLayout(item); box.setContentsMargins(13,12,13,11); top=QHBoxLayout(); subject=QLabel(f"{n['subject'] or 'ЛИЧНЫЕ ЗАПИСИ'}  ·  {n['topic'] or ''}"); subject.setObjectName("Eyebrow"); top.addWidget(subject,1)
+                edit=QPushButton(); edit.setIcon(icon("edit",17)); edit.setObjectName("Ghost"); edit.setFixedWidth(32); edit.setToolTip("Редактировать запись"); edit.clicked.connect(lambda _=False,rec=dict(n):edit_note(rec)); top.addWidget(edit); delete=QPushButton(); delete.setIcon(icon("trash",17)); delete.setObjectName("Ghost"); delete.setFixedWidth(32); delete.setToolTip("Удалить запись"); delete.clicked.connect(lambda _=False,nid=n['id']:delete_note(nid)); top.addWidget(delete); box.addLayout(top)
+                heading=QLabel(n['title']); heading.setStyleSheet("font-size:13px;font-weight:750"); box.addWidget(heading); excerpt=QLabel(n['body']); excerpt.setWordWrap(True); excerpt.setMaximumHeight(72); excerpt.setObjectName("Muted"); box.addWidget(excerpt); grid.addWidget(item,i//columns,i%columns)
+        def create():
+            title,ok=QInputDialog.getText(self,"Новая запись","Название")
+            if ok and title.strip():
+                body,ok=QInputDialog.getMultiLineText(self,"Новая запись",title)
+                if ok and body.strip(): self.db.save_note(None,"","",title.strip(),body.strip()); refresh(); self.refresh_notes_label()
+        def edit_note(n):
+            title,ok=QInputDialog.getText(self,"Редактировать запись","Название",text=n['title'])
+            if not ok:return
+            body,ok=QInputDialog.getMultiLineText(self,title,"Текст заметки",n['body'])
+            if ok: self.db.save_note(n['id'],n['subject'],n['topic'],title,body); refresh(); self.refresh_notes_label()
+        def delete_note(note_id): self.db.delete_note(note_id); refresh(); self.refresh_notes_label()
+        search.textChanged.connect(refresh); add.clicked.connect(create); refresh(); return page
+
+    def fibonacci_page(self):
+        page,lay=self.page_shell(""); hero=QFrame(); hero.setObjectName("Card"); hl=QHBoxLayout(hero); hl.setContentsMargins(14,11,14,11); heading=QVBoxLayout(); eyebrow=QLabel("◈  СПЕЦИАЛЬНЫЙ РАЗДЕЛ"); eyebrow.setObjectName("Eyebrow"); heading.addWidget(eyebrow); title=QLabel("Числа Фибоначчи & Золотое Сечение"); title.setObjectName("Title"); heading.addWidget(title); hl.addLayout(heading,1); ask=QPushButton(f"🦉  Задать вопрос {self.db.profile()['pet']}"); ask.clicked.connect(self.open_pet); hl.addWidget(ask); lay.addWidget(hero)
+        tabs=QTabWidget(); tabs.setDocumentMode(True); tabs.setIconSize(QSize(18,18))
+        tabs=QTabWidget(); tabs.setDocumentMode(True); tabs.setIconSize(QSize(18,18))
+        theory=QWidget(); tl=QVBoxLayout(theory); tl.setContentsMargins(0,10,0,0); tl.setSpacing(10)
+        seq=QFrame(); seq.setObjectName("Card"); sl=QVBoxLayout(seq); sl.setContentsMargins(14,12,14,12); sh=QLabel("Последовательность Фибоначчи"); sh.setStyleSheet("font-size:15px;font-weight:750;color:#00dce9"); sl.addWidget(sh)
+        text=QLabel("Каждое новое число равно сумме двух предыдущих. В этой геометрической модели используются стороны квадратов 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, …"); text.setWordWrap(True); text.setObjectName("Muted"); sl.addWidget(text)
+        formula=QFrame(); formula.setObjectName("Inset"); fl=QVBoxLayout(formula); f=QLabel("F₁ = 1,  F₂ = 1,  Fₙ = Fₙ₋₁ + Fₙ₋₂  (n ≥ 3)"); f.setAlignment(Qt.AlignmentFlag.AlignCenter); f.setStyleSheet("font-size:19px;color:#f1effa;font-family:Cambria Math"); fl.addWidget(f); sl.addWidget(formula)
+        vals=fibonacci_values(20); grid=QGridLayout(); grid.setSpacing(6)
+        for i,value in enumerate(vals,1):
+            tile=QFrame(); tile.setObjectName("Inset"); vl=QVBoxLayout(tile); vl.setContentsMargins(5,6,5,6); index=QLabel(f"F{i}"); index.setObjectName("Eyebrow"); index.setAlignment(Qt.AlignmentFlag.AlignCenter); number=QLabel(str(value)); number.setAlignment(Qt.AlignmentFlag.AlignCenter); number.setStyleSheet("font-weight:800;font-size:14px"); vl.addWidget(index); vl.addWidget(number); grid.addWidget(tile,(i-1)//10,(i-1)%10)
+        sl.addLayout(grid); tl.addWidget(seq); tl.addStretch(1)
+        tabs.addTab(self._page_scroll(theory),icon("sigma"),"Последовательность")
+        lazy={}
+        def add_lazy(label,tab_icon,builder):
+            placeholder=QWidget(); placeholder_layout=QVBoxLayout(placeholder); placeholder_layout.setContentsMargins(0,0,0,0)
+            tabs.addTab(placeholder,icon(tab_icon),label); lazy[tabs.count()-1]={"layout":placeholder_layout,"builder":builder,"loaded":False,"label":label}
+        add_lazy("Золотое сечение","spiral",lambda:FibonacciGoldenWidget())
+        def make_game_page():
+            game_page=QWidget(); gpl=QVBoxLayout(game_page); gpl.setContentsMargins(0,10,0,0); game=QFrame(); game.setObjectName("Card"); game_layout=QVBoxLayout(game); game_layout.addWidget(QLabel("Игра 2584 · объединяйте соседние числа последовательности Фибоначчи")); game_layout.addWidget(FibonacciGame(self.db,self.refresh_chrome)); gpl.addWidget(game); gpl.addStretch(1)
+            return self._page_scroll(game_page)
+        add_lazy("Игра 2584","grid",make_game_page)
+        tabs.currentChanged.connect(lambda index:self._load_topic_tab(tabs,index,lazy) if index in lazy else None)
+        lay.addWidget(tabs,1); return page
+
+    def lab_page(self):
+        page,lay=self.page_shell("Math Lab","Интерактивная лаборатория для вычислений, анализа функций и визуализаций")
+        self.lab_subtitle=lay.itemAt(1).widget()
+        self.math_lab=MathLabWidget(self.db,page); lay.addWidget(self.math_lab,1)
+        return page

@@ -1,0 +1,42 @@
+{
+  "id": "matematicheskiy_analiz.pravila_differentsirovaniya",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "pravila_differentsirovaniya",
+  "title": "Правила дифференцирования",
+  "learning_objectives": [],
+  "prerequisites": [],
+  "definition": "",
+  "explanation": "Производная суммы равна сумме производных; постоянный множитель можно вынести. Для произведения используется правило (fg)′=f′g+fg′, для композиции — цепное правило.",
+  "notations": [],
+  "formulas": [
+    {
+      "id": "pravila_differentsirovaniya_primary_formula",
+      "latex": "(fg)\\prime=f\\prime g+fg\\prime;\\quad(f\\circ g)\\prime=f\\prime(g)g\\prime",
+      "plain_text": "(fg)′=f′g+fg′; (f∘g)′=f′(g)g′",
+      "description": "Правила дифференцирования",
+      "variables": []
+    }
+  ],
+  "derivations": [],
+  "examples": [
+    {
+      "id": "pravila_differentsirovaniya_legacy_example",
+      "problem": "Для x²·sin x: 2x·sin x + x²·cos x.",
+      "solution_steps": [],
+      "answer": ""
+    }
+  ],
+  "visual_interpretation": null,
+  "common_mistakes": [],
+  "practice_tasks": [],
+  "self_check": [],
+  "review_topics": [],
+  "estimated_minutes": 0,
+  "status": "partial",
+  "legacy_source": {
+    "title": "Правила дифференцирования",
+    "explanation": "Производная суммы равна сумме производных; постоянный множитель можно вынести. Для произведения используется правило (fg)′=f′g+fg′, для композиции — цепное правило.",
+    "formula": "(fg)′=f′g+fg′; (f∘g)′=f′(g)g′",
+    "example": "Для x²·sin x: 2x·sin x + x²·cos x."
+  }
+}

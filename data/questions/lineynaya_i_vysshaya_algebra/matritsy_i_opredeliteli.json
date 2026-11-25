@@ -1,0 +1,193 @@
+{
+  "subject": "Линейная и высшая алгебра",
+  "topic": "Матрицы и определители",
+  "version": 1,
+  "questions": [
+    {
+      "id": "matrix_det_easy_01",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Вычислите det([[3, 2], [1, 4]]).",
+      "expected_answer": "10",
+      "hint": "Для матрицы 2×2 используйте ad−bc.",
+      "explanation": "3·4−2·1=12−2=10.",
+      "options": []
+    },
+    {
+      "id": "matrix_det_easy_02",
+      "difficulty": "easy",
+      "answer_type": "choice",
+      "prompt": "Какого размера должна быть матрица, чтобы у неё был определитель?",
+      "expected_answer": "square",
+      "hint": "Сравните число строк и столбцов.",
+      "explanation": "Определитель определён только для квадратных матриц: число строк совпадает с числом столбцов.",
+      "options": [
+        {"id": "square", "text": "Квадратная"},
+        {"id": "rect", "text": "Любая прямоугольная"},
+        {"id": "row", "text": "Только одна строка"},
+        {"id": "column", "text": "Только один столбец"}
+      ]
+    },
+    {
+      "id": "matrix_det_easy_03",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите det([[5, 0], [0, 2]]).",
+      "expected_answer": "10",
+      "hint": "У диагональной матрицы внедиагональные элементы равны нулю.",
+      "explanation": "det=5·2−0·0=10.",
+      "options": []
+    },
+    {
+      "id": "matrix_det_easy_04",
+      "difficulty": "easy",
+      "answer_type": "choice",
+      "prompt": "Матрица [[2, 1], [4, 2]] имеет нулевой определитель. Какое свойство следует?",
+      "expected_answer": "singular",
+      "hint": "Посмотрите, как связаны строки.",
+      "explanation": "Вторая строка вдвое больше первой, строки зависимы, det=2·2−1·4=0; матрица вырождена и необратима.",
+      "options": [
+        {"id": "singular", "text": "Матрица вырождена и необратима"},
+        {"id": "invertible", "text": "Матрица обратима"},
+        {"id": "identity", "text": "Матрица единичная"},
+        {"id": "rectangular", "text": "Матрица не квадратная"}
+      ]
+    },
+    {
+      "id": "matrix_det_easy_05",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Если A=[[a,b],[c,d]] и a=1, b=3, c=2, d=7, чему равен det(A)?",
+      "expected_answer": "1",
+      "hint": "Вычтите произведение побочной диагонали из произведения главной.",
+      "explanation": "ad−bc=1·7−3·2=7−6=1.",
+      "options": []
+    },
+    {
+      "id": "matrix_det_medium_06",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Вычислите det([[-2, 3], [4, 1]]).",
+      "expected_answer": "-14",
+      "hint": "Сохраняйте знак элемента −2 при умножении.",
+      "explanation": "(−2)·1−3·4=−2−12=−14.",
+      "options": []
+    },
+    {
+      "id": "matrix_det_medium_07",
+      "difficulty": "medium",
+      "answer_type": "choice",
+      "prompt": "Как меняется det(A), если поменять местами две строки квадратной матрицы?",
+      "expected_answer": "sign",
+      "hint": "Рассмотрите определитель 2×2 после перестановки строк.",
+      "explanation": "Перестановка двух строк меняет знак определителя: новый определитель равен −det(A).",
+      "options": [
+        {"id": "sign", "text": "Меняет знак"},
+        {"id": "same", "text": "Не меняется"},
+        {"id": "zero", "text": "Всегда становится нулём"},
+        {"id": "square", "text": "Возводится в квадрат"}
+      ]
+    },
+    {
+      "id": "matrix_det_medium_08",
+      "difficulty": "medium",
+      "answer_type": "choice",
+      "prompt": "Студент вычислил det([[1, 2], [3, 4]]) как 1·4+2·3=10. В чём ошибка?",
+      "expected_answer": "subtract",
+      "hint": "Формула содержит разность двух диагональных произведений.",
+      "explanation": "Нужно вычитать побочное произведение: 1·4−2·3=4−6=−2, а не складывать.",
+      "options": [
+        {"id": "subtract", "text": "Сложил произведения вместо вычитания; ответ −2"},
+        {"id": "order", "text": "Нужно поменять местами строки; ответ 2"},
+        {"id": "square", "text": "Нельзя вычислять определитель матрицы 2×2"},
+        {"id": "none", "text": "Ошибки нет"}
+      ]
+    },
+    {
+      "id": "matrix_det_medium_09",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "det(A)=−3. Чему равна площадь образа единичного квадрата при преобразовании x↦Ax?",
+      "expected_answer": "3",
+      "hint": "Площадь масштабируется в |det(A)| раз.",
+      "explanation": "Знак определителя задаёт ориентацию, а площадь — модуль определителя: |−3|·1=3.",
+      "options": []
+    },
+    {
+      "id": "matrix_det_medium_10",
+      "difficulty": "medium",
+      "answer_type": "choice",
+      "prompt": "Матрица [[0, 1], [−1, 0]] задаёт поворот. Чему равен её определитель?",
+      "expected_answer": "one",
+      "hint": "Подставьте элементы в ad−bc.",
+      "explanation": "0·0−1·(−1)=1. Поворот сохраняет площадь и ориентацию.",
+      "options": [
+        {"id": "one", "text": "1"},
+        {"id": "minus_one", "text": "−1"},
+        {"id": "zero", "text": "0"},
+        {"id": "two", "text": "2"}
+      ]
+    },
+    {
+      "id": "matrix_det_hard_11",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Вычислите det([[1, 2, 0], [0, 3, 1], [2, 0, 1]]).",
+      "expected_answer": "7",
+      "hint": "Разложите по первой строке.",
+      "explanation": "По первой строке: 1·(3·1−1·0)−2·(0·1−1·2)+0=3−2·(−2)=7.",
+      "options": []
+    },
+    {
+      "id": "matrix_det_hard_12",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "При каком значении t матрица [[t, 2], [3, 6]] вырождена?",
+      "expected_answer": "1",
+      "hint": "Вырожденность означает det(A)=0.",
+      "explanation": "6t−6=0, поэтому t=1.",
+      "options": []
+    },
+    {
+      "id": "matrix_det_hard_13",
+      "difficulty": "hard",
+      "answer_type": "choice",
+      "prompt": "Матрица 2×2 имеет det(A)=0. Какое утверждение обязательно верно?",
+      "expected_answer": "dependent",
+      "hint": "Свяжите нулевой определитель с обратимостью.",
+      "explanation": "Нулевой определитель означает линейную зависимость строк и столбцов; матрица необратима.",
+      "options": [
+        {"id": "dependent", "text": "Строки линейно зависимы, обратной матрицы нет"},
+        {"id": "area", "text": "Площадь всегда увеличивается вдвое"},
+        {"id": "identity", "text": "Матрица единичная"},
+        {"id": "positive", "text": "Определитель положительный"}
+      ]
+    },
+    {
+      "id": "matrix_det_hard_14",
+      "difficulty": "hard",
+      "answer_type": "short_text",
+      "prompt": "Для A=[[1, 2], [3, 4]] найдите определитель после умножения всей матрицы на 2.",
+      "expected_answer": "-8",
+      "hint": "В матрице 2×2 каждый из двух строковых множителей получает фактор 2.",
+      "explanation": "det(A)=−2. Для матрицы порядка 2 det(2A)=2²det(A)=4·(−2)=−8.",
+      "options": []
+    },
+    {
+      "id": "matrix_det_hard_15",
+      "difficulty": "hard",
+      "answer_type": "visual_choice",
+      "prompt": "По рисунку определите площадь образа единичного квадрата и сохранение ориентации.",
+      "expected_answer": "area_1_5",
+      "hint": "Вычислите определитель матрицы преобразования.",
+      "explanation": "Матрица diag(1.5,1) имеет det=1.5. Площадь стала 1.5, определитель положительный, поэтому ориентация сохраняется.",
+      "options": [
+        {"id": "area_1_5", "text": "Площадь 1.5; ориентация сохраняется"},
+        {"id": "area_0_5", "text": "Площадь 0.5; ориентация меняется"},
+        {"id": "area_1", "text": "Площадь 1; площадь не меняется"},
+        {"id": "area_0", "text": "Площадь 0; квадрат сплющивается"}
+      ],
+      "visualization": {"kind": "matrix_transform", "matrix": [[1.5, 0], [0, 1]]}
+    }
+  ]
+}

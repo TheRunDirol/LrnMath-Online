@@ -1,0 +1,207 @@
+{
+  "id": "lineynaya_i_vysshaya_algebra.kompleksnye_chisla",
+  "subject_id": "lineynaya_i_vysshaya_algebra",
+  "topic_id": "kompleksnye_chisla",
+  "title": "Комплексные числа",
+  "learning_objectives": [
+    "Выполнять действия с числами a+bi.",
+    "Находить модуль и сопряжённое число.",
+    "Переходить к тригонометрической форме и применять формулу Муавра."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Квадратные уравнения и тригонометрия.",
+    "Координаты на плоскости."
+  ],
+  "definition": "Комплексное число имеет вид z=a+bi, где a,b∈R и i²=−1. Число a называется действительной частью, b — мнимой частью. Комплексная плоскость изображает z точкой (a,b).",
+  "explanation": "Комплексные числа расширяют вещественные так, чтобы уравнение x²+1=0 имело решения. При вычислениях собирают действительные и мнимые части отдельно, заменяя i² на −1. Геометрически умножение на число меняет масштаб и поворачивает точку; полярная форма делает это преобразование наглядным.",
+  "notations": [
+    {
+      "symbol": "Re(z)=a",
+      "meaning": "Действительная часть."
+    },
+    {
+      "symbol": "Im(z)=b",
+      "meaning": "Коэффициент при i."
+    },
+    {
+      "symbol": "z̄=a−bi",
+      "meaning": "Сопряжённое комплексное число."
+    },
+    {
+      "symbol": "|z|",
+      "meaning": "Расстояние точки z от начала координат."
+    },
+    {
+      "symbol": "arg(z)=φ",
+      "meaning": "Аргумент: угол с положительным направлением оси Re."
+    }
+  ],
+  "formulas": [
+    {
+      "id": "kompleksnye_chisla_formula_1",
+      "latex": "(a+bi)(c+di)=(ac-bd)+(ad+bc)i",
+      "plain_text": "(a+bi)(c+di)=(ac−bd)+(ad+bc)i",
+      "description": "Правило умножения с учётом i²=−1.",
+      "variables": [
+        {
+          "symbol": "a,b,c,d",
+          "meaning": "Вещественные числа."
+        }
+      ]
+    },
+    {
+      "id": "kompleksnye_chisla_formula_2",
+      "latex": "|z|=\\sqrt{a^2+b^2}",
+      "plain_text": "|z|=√(a²+b²)",
+      "description": "Модуль — евклидова длина точки (a,b).",
+      "variables": [
+        {
+          "symbol": "a",
+          "meaning": "Re(z)."
+        },
+        {
+          "symbol": "b",
+          "meaning": "Im(z)."
+        }
+      ]
+    },
+    {
+      "id": "kompleksnye_chisla_formula_3",
+      "latex": "z=r(\\cos\\varphi+i\\sin\\varphi)",
+      "plain_text": "z=r(cosφ+i sinφ)",
+      "description": "Тригонометрическая форма при r=|z|>0.",
+      "variables": [
+        {
+          "symbol": "r",
+          "meaning": "Модуль числа."
+        },
+        {
+          "symbol": "φ",
+          "meaning": "Аргумент."
+        }
+      ]
+    },
+    {
+      "id": "kompleksnye_chisla_formula_4",
+      "latex": "z^n=r^n(\\cos(n\\varphi)+i\\sin(n\\varphi))",
+      "plain_text": "zⁿ=rⁿ(cos(nφ)+i sin(nφ))",
+      "description": "Формула Муавра для целого n.",
+      "variables": [
+        {
+          "symbol": "n",
+          "meaning": "Целое число."
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "kompleksnye_chisla_derivation_1",
+      "title": "Деление на комплексное число",
+      "steps": [
+        "Чтобы убрать i из знаменателя, умножаем числитель и знаменатель на сопряжённое c−di.",
+        "Произведение (c+di)(c−di)=c²+d² — вещественное число.",
+        "Получаем (a+bi)/(c+di)=((a+bi)(c−di))/(c²+d²), если c²+d²≠0.",
+        "Затем группируем действительную и мнимую части."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "kompleksnye_chisla_example_1",
+      "problem": "Вычислите (2+3i)(1−2i).",
+      "solution_steps": [
+        "Раскрываем скобки: 2−4i+3i−6i².",
+        "Так как i²=−1, получаем 2−i+6.",
+        "Собираем действительную и мнимую части."
+      ],
+      "answer": "8−i."
+    },
+    {
+      "id": "kompleksnye_chisla_example_2",
+      "problem": "Найдите модуль и тригонометрическую форму z=−1+√3 i.",
+      "solution_steps": [
+        "Модуль r=√(1+3)=2.",
+        "Точка находится во II четверти; cosφ=−1/2, sinφ=√3/2, поэтому φ=2π/3.",
+        "Подставляем r и φ в z=r(cosφ+i sinφ)."
+      ],
+      "answer": "|z|=2; z=2(cos(2π/3)+i sin(2π/3))."
+    }
+  ],
+  "visual_interpretation": {
+    "description": "Комплексные числа расширяют вещественные так, чтобы уравнение x²+1=0 имело решения. При вычислениях собирают действительные и мнимые части отдельно, заменяя i² на −1. Геометрически умножение на число меняет масштаб и поворачивает точку; полярная форма делает это преобразование наглядным.",
+    "suggested_visual": "Показать комплексную плоскость, сопряжение отражением относительно действительной оси и умножение как поворот с масштабированием."
+  },
+  "practical_applications": [
+    "Комплексные числа описывают амплитуду и фазу переменного сигнала.",
+    "Корни многочленов и линейные системы с колебательными решениями удобно анализировать в C."
+  ],
+  "common_mistakes": [
+    {
+      "id": "kompleksnye_chisla_mistake_1",
+      "text": "Забывать, что i²=−1 при раскрытии скобок."
+    },
+    {
+      "id": "kompleksnye_chisla_mistake_2",
+      "text": "Считать Im(a+bi)=bi вместо b."
+    },
+    {
+      "id": "kompleksnye_chisla_mistake_3",
+      "text": "Выбирать аргумент без учёта четверти."
+    },
+    {
+      "id": "kompleksnye_chisla_mistake_4",
+      "text": "Использовать формулу аргумента для z=0, у которого аргумент не определён."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "kompleksnye_chisla_practice_1",
+      "prompt": "Вычислите (3−i)+(−1+4i).",
+      "expected_answer": "2+3i."
+    },
+    {
+      "id": "kompleksnye_chisla_practice_2",
+      "prompt": "Найдите (1+i)/(1−i).",
+      "expected_answer": "i."
+    },
+    {
+      "id": "kompleksnye_chisla_practice_3",
+      "prompt": "Найдите все кубические корни числа 8 в комплексной форме.",
+      "expected_answer": "2, 2(cos(2π/3)+i sin(2π/3)), 2(cos(4π/3)+i sin(4π/3))."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "kompleksnye_chisla_check_1",
+      "question": "Чему равно сопряжённое к 4−7i?",
+      "answer": "4+7i.",
+      "explanation": "Сопряжение меняет знак мнимой части."
+    },
+    {
+      "id": "kompleksnye_chisla_check_2",
+      "question": "Почему |z| неотрицателен?",
+      "answer": "Он является расстоянием до начала координат.",
+      "explanation": "Расстояние вычисляется как корень из суммы квадратов координат."
+    },
+    {
+      "id": "kompleksnye_chisla_check_3",
+      "question": "Что делает умножение на i на комплексной плоскости?",
+      "answer": "Поворачивает вектор на 90° против часовой стрелки.",
+      "explanation": "i=cos(π/2)+i sin(π/2), то есть модуль 1 и аргумент π/2."
+    }
+  ],
+  "review_topics": [
+    {
+      "subject_id": "lineynaya_i_vysshaya_algebra",
+      "topic_id": "matritsy_i_opredeliteli"
+    },
+    {
+      "subject_id": "analiticheskaya_geometriya",
+      "topic_id": "koordinaty_na_ploskosti"
+    }
+  ],
+  "estimated_minutes": 35,
+  "status": "complete"
+}

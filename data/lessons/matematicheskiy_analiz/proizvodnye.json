@@ -1,0 +1,42 @@
+{
+  "id": "matematicheskiy_analiz.proizvodnye",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "proizvodnye",
+  "title": "Производные",
+  "learning_objectives": [],
+  "prerequisites": [],
+  "definition": "",
+  "explanation": "Производная f′(x₀) — предел отношения приращения функции к приращению аргумента. Геометрически это наклон касательной к графику, а в задачах движения — мгновенная скорость.",
+  "notations": [],
+  "formulas": [
+    {
+      "id": "proizvodnye_primary_formula",
+      "latex": "\\frac{d}{dx}x^n=nx^{n-1};\\quad\\frac{d}{dx}\\sin x=\\cos x",
+      "plain_text": "(xⁿ)′ = n·xⁿ⁻¹; (sin x)′=cos x",
+      "description": "Производная и касательная",
+      "variables": []
+    }
+  ],
+  "derivations": [],
+  "examples": [
+    {
+      "id": "proizvodnye_legacy_example",
+      "problem": "Для f(x)=x³−2x производная f′(x)=3x²−2.",
+      "solution_steps": [],
+      "answer": ""
+    }
+  ],
+  "visual_interpretation": null,
+  "common_mistakes": [],
+  "practice_tasks": [],
+  "self_check": [],
+  "review_topics": [],
+  "estimated_minutes": 0,
+  "status": "partial",
+  "legacy_source": {
+    "title": "Производная и касательная",
+    "explanation": "Производная f′(x₀) — предел отношения приращения функции к приращению аргумента. Геометрически это наклон касательной к графику, а в задачах движения — мгновенная скорость.",
+    "formula": "(xⁿ)′ = n·xⁿ⁻¹; (sin x)′=cos x",
+    "example": "Для f(x)=x³−2x производная f′(x)=3x²−2."
+  }
+}

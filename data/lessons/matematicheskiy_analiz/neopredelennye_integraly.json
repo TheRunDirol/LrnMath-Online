@@ -1,0 +1,42 @@
+{
+  "id": "matematicheskiy_analiz.neopredelennye_integraly",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "neopredelennye_integraly",
+  "title": "Неопределённые интегралы",
+  "learning_objectives": [],
+  "prerequisites": [],
+  "definition": "",
+  "explanation": "F является первообразной f на промежутке, если F′=f. Неопределённый интеграл — семейство всех первообразных, поэтому к результату добавляют произвольную константу C.",
+  "notations": [],
+  "formulas": [
+    {
+      "id": "neopredelennye_integraly_primary_formula",
+      "latex": "\\int x^n\\,dx=\\frac{x^{n+1}}{n+1}+C,\\quad n\\ne-1",
+      "plain_text": "∫xⁿ dx = xⁿ⁺¹/(n+1)+C, n≠−1",
+      "description": "Первообразная и интеграл",
+      "variables": []
+    }
+  ],
+  "derivations": [],
+  "examples": [
+    {
+      "id": "neopredelennye_integraly_legacy_example",
+      "problem": "∫(2x+1)dx=x²+x+C.",
+      "solution_steps": [],
+      "answer": ""
+    }
+  ],
+  "visual_interpretation": null,
+  "common_mistakes": [],
+  "practice_tasks": [],
+  "self_check": [],
+  "review_topics": [],
+  "estimated_minutes": 0,
+  "status": "partial",
+  "legacy_source": {
+    "title": "Первообразная и интеграл",
+    "explanation": "F является первообразной f на промежутке, если F′=f. Неопределённый интеграл — семейство всех первообразных, поэтому к результату добавляют произвольную константу C.",
+    "formula": "∫xⁿ dx = xⁿ⁺¹/(n+1)+C, n≠−1",
+    "example": "∫(2x+1)dx=x²+x+C."
+  }
+}
