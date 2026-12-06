@@ -76,6 +76,16 @@ class AssessmentStore:
                     "question": {**item, "subject": key[0], "topic": key[1]},
                 })
         self.db.set_json_setting(self.MISTAKES_KEY, mistakes)
+        for row in mistakes:
+            if result["session_id"] in row.get("source_sessions", []):
+                self.db._queue_online_event("mistake", {
+                    "id": row.get("mistake_id"), "subject": row.get("subject", ""),
+                    "topic": row.get("topic", ""), "prompt": row.get("question", {}).get("prompt", ""),
+                    "answer": row.get("last_answer", ""), "resolved": row.get("status") == "resolved",
+                    "status": row.get("status", "open"), "times_missed": row.get("times_missed", 1),
+                    "updated_at": row.get("last_seen_at"),
+                })
+        self.db.conn.commit()
 
     def mistakes(self, *, status="open", subject=None, topic=None, session_id=None):
         rows = self.db.get_json_setting(self.MISTAKES_KEY, [])
@@ -97,6 +107,11 @@ class AssessmentStore:
                 break
         if changed:
             self.db.set_json_setting(self.MISTAKES_KEY, rows)
+            row=next(x for x in rows if x.get("mistake_id")==mistake_id)
+            self.db._queue_online_event("mistake", {"id":mistake_id,"subject":row.get("subject",""),"topic":row.get("topic",""),
+                "prompt":row.get("question",{}).get("prompt",""),"answer":row.get("last_answer",""),"resolved":False,
+                "status":row.get("status","open"),"last_review_answer":answer,"updated_at":row.get("last_reviewed_at")})
+            self.db.conn.commit()
         return changed
 
     def resolve_mistake(self, mistake_id):
@@ -106,6 +121,9 @@ class AssessmentStore:
                 row["status"] = "resolved"
                 row["resolved_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
                 self.db.set_json_setting(self.MISTAKES_KEY, rows)
+                self.db._queue_online_event("mistake", {"id":mistake_id,"subject":row.get("subject",""),"topic":row.get("topic",""),
+                    "prompt":row.get("question",{}).get("prompt",""),"answer":row.get("last_answer",""),"resolved":True,"status":"resolved","updated_at":row["resolved_at"]})
+                self.db.conn.commit()
                 return True
         return False
 
@@ -116,6 +134,9 @@ class AssessmentStore:
                 row["status"] = "later"
                 row["deferred_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
                 self.db.set_json_setting(self.MISTAKES_KEY, rows)
+                self.db._queue_online_event("mistake", {"id":mistake_id,"subject":row.get("subject",""),"topic":row.get("topic",""),
+                    "prompt":row.get("question",{}).get("prompt",""),"answer":row.get("last_answer",""),"resolved":False,"status":"later","updated_at":row["deferred_at"]})
+                self.db.conn.commit()
                 return True
         return False
 
@@ -126,5 +147,8 @@ class AssessmentStore:
                 row["status"] = "open"
                 row.pop("deferred_at", None)
                 self.db.set_json_setting(self.MISTAKES_KEY, rows)
+                self.db._queue_online_event("mistake", {"id":mistake_id,"subject":row.get("subject",""),"topic":row.get("topic",""),
+                    "prompt":row.get("question",{}).get("prompt",""),"answer":row.get("last_answer",""),"resolved":False,"status":"open","updated_at":datetime.now(timezone.utc).isoformat(timespec="seconds")})
+                self.db.conn.commit()
                 return True
         return False

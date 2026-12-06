@@ -24,7 +24,9 @@ from ui.icons import icon, icon_size
 from ui.fibonacci_spiral import FibonacciGoldenWidget
 from core.fibonacci_geometry import fibonacci_values
 from core.preferences import load_preferences, resolve_theme
-from ui.settings_page import SettingsPage
+from ui.settings_page import SettingsPage, OnlineSyncWorker
+from ui.account_panel import AccountPanel
+from core.online_client import OnlineClient
 from ui.sound_manager import SoundManager
 from ui.ai_practice import AiPracticeWidget
 from ui.expert_evaluation import ExpertEvaluationWidget
@@ -75,7 +77,10 @@ def clear_layout(layout):
 
 class MainWindow(QMainWindow):
     def __init__(self, db:Database):
-        super().__init__(); self.db=db; self.current=None; self.lesson_loader=LessonLoader(ROOT); self.preferences=load_preferences(db); self.sound_manager=SoundManager(db); self.sound_manager.install(QApplication.instance()); self.setWindowTitle("LrnMath — высшая математика"); self.resize(1440,900); self.setMinimumSize(760,560)
+        super().__init__(); self.db=db; self.online_client=OnlineClient(db); self.online_sync_worker=None; self.current=None; self.lesson_loader=LessonLoader(ROOT); self.preferences=load_preferences(db); self.sound_manager=SoundManager(db); self.sound_manager.install(QApplication.instance()); self.setWindowTitle("LrnMath — высшая математика"); self.resize(1440,900); self.setMinimumSize(760,560)
+        self.online_sync_timer=QTimer(self);self.online_sync_timer.setInterval(180000);self.online_sync_timer.timeout.connect(self._request_online_sync)
+        if self.online_client.has_session():
+            self.online_sync_timer.start();QTimer.singleShot(1000,self._request_online_sync)
         root=QWidget(); root.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding); self.setCentralWidget(root); shell=QVBoxLayout(root); shell.setContentsMargins(0,0,0,0); shell.setSpacing(0)
         top=QWidget(); top.setObjectName("TopBar"); top.setFixedHeight(52); top_l=QHBoxLayout(top); top_l.setContentsMargins(14,0,14,0); top_l.setSpacing(11)
         mark=QLabel("Lm"); mark.setObjectName("BrandMark"); mark.setFixedSize(30,30); mark.setAlignment(Qt.AlignmentFlag.AlignCenter); top_l.addWidget(mark)
@@ -149,6 +154,8 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event):
         active_threads=[]
+        self.online_sync_timer.stop()
+        if self.online_sync_worker and self.online_sync_worker.isRunning():active_threads.append(self.online_sync_worker)
         if self.ai_chat.worker and self.ai_chat.worker.isRunning(): active_threads.append(self.ai_chat.worker)
         from ui.ai_practice import GeminiGenerationWorker
         active_threads.extend(worker for worker in self.findChildren(GeminiGenerationWorker) if worker.isRunning())
@@ -225,7 +232,9 @@ class MainWindow(QMainWindow):
             if self.preferences.get("reward_animations",True): self._animate_reward()
         if level["level"]>old_level: self.sound_manager.play("level_up")
         self._last_displayed_xp=p["xp"]; self._last_displayed_level=level["level"]
-        self.profile_badge.setPixmap(icon("sparkles",22,"#00dce9").pixmap(22,22)); self.profile_label.setText(f"{p['pet']} · уровень {level['level']}")
+        online_profile=self.db.get_json_setting("online:profile",{}) or {}
+        display_name=online_profile.get("username") or p["name"] or p["pet"]
+        self.profile_badge.setPixmap(icon("user",22,"#00dce9").pixmap(22,22)); self.profile_label.setText(f"{display_name} · уровень {level['level']}")
         self.profile_status.setText(f"{p['xp']} XP · ещё {level['xp_to_next']} XP до уровня {level['level']+1}"); self.profile_progress.setValue(level['progress_percent'])
         if hasattr(self,"pet_selector") and self.stack.currentWidget()==self.pages.get("profile"):
             self.refresh_profile_page()
@@ -399,6 +408,54 @@ class MainWindow(QMainWindow):
         self.settings_workspace.preferencesChanged.connect(self.apply_ui_preferences)
         layout.addWidget(self.settings_workspace); layout.addStretch(1); return page
 
+    def _request_online_sync(self):
+        if not self.online_client.has_session():
+            self.online_sync_timer.stop();return
+        self.online_sync_timer.start()
+        if self.online_sync_worker is not None and self.online_sync_worker.isRunning():return
+        self.online_sync_worker=OnlineSyncWorker(self.online_client,self)
+        self.online_sync_worker.finishedSync.connect(self._online_sync_finished)
+        self.online_sync_worker.failedSync.connect(self._online_sync_failed)
+        self.online_sync_worker.start()
+
+    def _online_sync_finished(self,result):
+        if hasattr(self,"profile_account_panel"):
+            self.profile_account_panel.refresh()
+            if result.get("status")=="consent_required":
+                self.profile_account_panel.sync_status.setText("Подтвердите связывание локальных данных в профиле, чтобы включить синхронизацию.")
+            else:
+                stamp=__import__("datetime").datetime.now().astimezone().strftime("%d.%m.%Y %H:%M")
+                self.db.set_json_setting("online:last_sync_at",stamp)
+                self.profile_account_panel.sync_status.setText(f"Синхронизация: {result['status']} · ожидают отправки {result['pending']} · {stamp}")
+        self.refresh_chrome()
+        current=self.stack.currentWidget()
+        if current is self.pages.get("home"):self.refresh_home()
+        elif current is self.pages.get("stats"):self.refresh_stats()
+        elif current is self.pages.get("profile"):self.refresh_profile_page()
+        elif current is self.pages.get("notes") and hasattr(self,"notes_refresh"):
+            self.notes_refresh();self.refresh_notes_label()
+        if self.current and hasattr(self,"topic_progress_widgets"):
+            subject,topic=self.current
+            if current is self.topic_pages.get((subject,topic)):
+                widgets=self.topic_progress_widgets.get((subject,topic))
+                if widgets:
+                    row=self.db.conn.execute("SELECT completed,correct,attempts FROM progress WHERE subject=? AND topic=?",(subject,topic)).fetchone()
+                    progress=dict(row) if row else {"completed":0,"correct":0,"attempts":0}
+                    percent=round(progress["correct"]/progress["attempts"]*100) if progress["attempts"] else 0
+                    widgets[0].setText(f"{progress['correct']} правильных ответов из {progress['attempts']}  ·  {'Тема завершена' if progress['completed'] else 'В процессе'}")
+                    widgets[1].setText(f"{percent}%")
+                lesson_widgets=getattr(self,"lesson_progress_widgets",{}).get((subject,topic))
+                if lesson_widgets:
+                    button,lesson_id=lesson_widgets
+                    state=self.db.conn.execute("SELECT confirmed FROM online_lesson_progress WHERE lesson_id=?",(lesson_id,)).fetchone()
+                    confirmed=int(state["confirmed"]) if state else None
+                    button.setText("Урок завершён" if confirmed==1 else "Урок не подтверждён · повторить" if confirmed==-1 else "Ожидает подтверждения" if confirmed==0 and state else "Отметить урок изученным")
+                    button.setEnabled(confirmed!=1 and not (confirmed==0 and state))
+
+    def _online_sync_failed(self,message):
+        if hasattr(self,"profile_account_panel"):
+            self.profile_account_panel._failed(message)
+
     def expert_page(self):
         page,layout=self.page_shell("")
         self.expert_workspace=ExpertEvaluationWidget(self.db,SUBJECTS)
@@ -467,24 +524,62 @@ class MainWindow(QMainWindow):
             if getattr(figure,"canvas",None): figure.canvas.draw_idle()
 
     def profile_page(self):
-        page,layout=self.page_shell("Профиль питомца","Уровень и XP синхронизируются с блоком питомца и учебной статистикой.")
-        frame=QFrame(); frame.setObjectName("Card"); box=QVBoxLayout(frame); box.setContentsMargins(24,22,24,22); box.setSpacing(12)
-        self.profile_page_pet=QLabel(); self.profile_page_pet.setStyleSheet("font-size:24px;font-weight:800;color:#00dce9"); box.addWidget(self.profile_page_pet)
-        self.profile_page_xp=QLabel(); self.profile_page_xp.setObjectName("Muted"); box.addWidget(self.profile_page_xp)
-        self.profile_page_progress=QProgressBar(); self.profile_page_progress.setRange(0,100); box.addWidget(self.profile_page_progress)
-        box.addWidget(QLabel("Выбрать питомца")); self.pet_selector=QComboBox(); self.pet_selector.addItems(["Луми","Луна","Искра","Пиксель"]); box.addWidget(self.pet_selector)
-        self.profile_saved=QLabel(""); self.profile_saved.setObjectName("Muted"); box.addWidget(self.profile_saved)
-        save=QPushButton("Сохранить профиль"); save.setObjectName("Accent"); save.clicked.connect(self.save_pet_profile); box.addWidget(save,0,Qt.AlignmentFlag.AlignLeft)
-        layout.addWidget(frame); layout.addStretch(); return page
+        page,layout=self.page_shell("Профиль","Ваш аккаунт, активность обучения и параметры питомца.")
+        identity=QFrame();identity.setObjectName("Card");box=QVBoxLayout(identity);box.setContentsMargins(20,18,20,18);box.setSpacing(9)
+        title=QLabel("АККАУНТ LrnMath");title.setObjectName("KpiCaption");box.addWidget(title)
+        self.profile_identity=QLabel();self.profile_identity.setStyleSheet("font-size:20px;font-weight:800;color:#00dce9");box.addWidget(self.profile_identity)
+        self.profile_email=QLabel();self.profile_email.setObjectName("Muted");box.addWidget(self.profile_email)
+        self.profile_role=QLabel();self.profile_role.setObjectName("Muted");box.addWidget(self.profile_role)
+        self.profile_created=QLabel();self.profile_created.setObjectName("Muted");box.addWidget(self.profile_created)
+        self.profile_username_edit=QLineEdit();self.profile_username_edit.setPlaceholderText("Никнейм · 3–32 латинские буквы, цифры . _ -");box.addWidget(self.profile_username_edit)
+        self.profile_avatar_edit=QLineEdit();self.profile_avatar_edit.setPlaceholderText("Ссылка на аватар (необязательно)");box.addWidget(self.profile_avatar_edit)
+        edit=QPushButton("Сохранить профиль LrnMath Online");edit.setObjectName("Accent");edit.clicked.connect(self.save_online_profile);box.addWidget(edit,0,Qt.AlignmentFlag.AlignLeft)
+        self.profile_saved=QLabel("");self.profile_saved.setObjectName("Muted");box.addWidget(self.profile_saved);layout.addWidget(identity)
+
+        activity=QFrame();activity.setObjectName("Card");act=QVBoxLayout(activity);act.setContentsMargins(20,18,20,18);act.setSpacing(9)
+        activity_title=QLabel("МОЯ АКТИВНОСТЬ");activity_title.setObjectName("KpiCaption");act.addWidget(activity_title)
+        self.profile_page_xp=QLabel();self.profile_page_xp.setStyleSheet("font-size:19px;font-weight:750");act.addWidget(self.profile_page_xp)
+        self.profile_page_progress=QProgressBar();self.profile_page_progress.setRange(0,100);act.addWidget(self.profile_page_progress)
+        self.profile_activity=QLabel();self.profile_activity.setObjectName("Muted");act.addWidget(self.profile_activity);layout.addWidget(activity)
+
+        pet=QFrame();pet.setObjectName("Card");pet_box=QVBoxLayout(pet);pet_box.setContentsMargins(20,18,20,18);pet_box.setSpacing(9)
+        pet_title=QLabel("МОЙ ПИТОМЕЦ");pet_title.setObjectName("KpiCaption");pet_box.addWidget(pet_title)
+        self.profile_page_pet=QLabel();self.profile_page_pet.setStyleSheet("font-size:20px;font-weight:800;color:#00dce9");pet_box.addWidget(self.profile_page_pet)
+        pet_note=QLabel("Уровень показан по общей шкале обучения: отдельного уровня питомца в текущих данных нет.");pet_note.setObjectName("Muted");pet_note.setWordWrap(True);pet_box.addWidget(pet_note)
+        pet_box.addWidget(QLabel("Вид питомца"));self.pet_selector=QComboBox();self.pet_selector.addItems(["Луми","Луна","Искра","Пиксель"]);pet_box.addWidget(self.pet_selector)
+        save_pet=QPushButton("Сохранить питомца");save_pet.setObjectName("Accent");save_pet.clicked.connect(self.save_pet_profile);pet_box.addWidget(save_pet,0,Qt.AlignmentFlag.AlignLeft)
+        layout.addWidget(pet)
+        self.profile_account_panel=AccountPanel(self.db,self.online_client,self._request_online_sync);layout.addWidget(self.profile_account_panel)
+        layout.addStretch();self.refresh_profile_page();return page
 
     def refresh_profile_page(self):
         if not hasattr(self,"pet_selector"): return
         profile=self.db.profile(); level=level_progress(profile["xp"])
+        account=self.db.get_json_setting("online:profile",{}) or {}
+        self.profile_identity.setText(account.get("username") or profile["name"] or "Локальный профиль")
+        self.profile_email.setText("Email: "+(account.get("email") or "не привязан"))
+        self.profile_role.setText("Роль: "+(account.get("role") or "локальный профиль"))
+        created=account.get("created_at")
+        self.profile_created.setText("Дата регистрации: "+(created[:10] if isinstance(created,str) and len(created)>=10 else "не указана"))
+        self.profile_username_edit.setText(account.get("username") or "")
+        self.profile_avatar_edit.setText(account.get("avatar_url") or "")
         self.profile_page_pet.setText(f"{profile['pet']} · уровень {level['level']}")
         self.profile_page_xp.setText(f"Всего: {profile['xp']} XP · {level['xp_in_level']}/{level['level_xp']} на уровне · ещё {level['xp_to_next']} XP до следующего")
         self.profile_page_progress.setValue(level["progress_percent"])
+        summary=self.db.summary();achievements=self.db.conn.execute("SELECT COUNT(*) FROM settings WHERE key LIKE 'online:achievement:%'").fetchone()[0]
+        self.profile_activity.setText(f"Решено заданий: {summary['attempts']} · завершено тем: {summary['completed']} · достижений: {achievements}")
         if self.pet_selector.findText(profile["pet"]) < 0: self.pet_selector.addItem(profile["pet"])
         self.pet_selector.setCurrentText(profile["pet"])
+        if hasattr(self,"profile_account_panel"):self.profile_account_panel.refresh()
+
+    def save_online_profile(self):
+        if not self.online_client.has_session():
+            self.profile_saved.setText("Войдите в LrnMath Online, чтобы редактировать облачный профиль.");return
+        try:
+            value=self.online_client.update_profile(self.profile_username_edit.text().strip(),self.profile_avatar_edit.text().strip() or None)
+            self.profile_saved.setText("Профиль сохранён и будет синхронизирован с сайтом.")
+            self.refresh_chrome();self.refresh_profile_page()
+        except Exception as error:self.profile_saved.setText(str(error)[:350])
 
     def save_pet_profile(self):
         self.db.update_pet(self.pet_selector.currentText()); self.profile_saved.setText("Питомец обновлён.")
@@ -552,10 +647,29 @@ class MainWindow(QMainWindow):
         heading=QVBoxLayout(); crumb=QLabel(f"{SUBJECTS.index(next(s for s in SUBJECTS if s['name']==subject))+1}  ·  {subject.upper()}"); crumb.setObjectName("Eyebrow"); heading.addWidget(crumb); title=QLabel(topic); title.setObjectName("Title"); title.setWordWrap(True); heading.addWidget(title); hbox.addLayout(heading,1)
         ask=QPushButton(f"Спросить {self.db.profile()['pet']}"); ask.setIcon(icon("message",18)); ask.clicked.connect(self.open_pet); hbox.addWidget(ask)
         percent=round(p['correct']/p['attempts']*100) if p['attempts'] else 0; badge=QLabel(f"{percent}%"); badge.setAlignment(Qt.AlignmentFlag.AlignCenter); badge.setFixedSize(42,42); badge.setStyleSheet("background:#11141c;border:1px solid #282d39;border-radius:12px;font-weight:800;color:#00dce9"); hbox.addWidget(badge)
+        if not hasattr(self,"topic_progress_widgets"):self.topic_progress_widgets={}
         lay.addWidget(header)
         line=QHBoxLayout(); info=QLabel(f"{p['correct']} правильных ответов из {p['attempts']}  ·  {'Тема завершена' if p['completed'] else 'В процессе'}"); info.setObjectName("Muted"); line.addWidget(info); line.addStretch()
+        self.topic_progress_widgets[(subject,topic)]=(info,badge)
         reset=QPushButton("Сбросить прогресс"); reset.setIcon(icon("rotate",18)); reset.setObjectName("Ghost"); reset.clicked.connect(lambda:self.reset_topic(subject,topic)); line.addWidget(reset)
         done=QPushButton("Отметить изученной  (+20 XP)"); done.setIcon(icon("check",18,"#07151b")); done.setObjectName("Accent"); done.clicked.connect(lambda:self.mark_complete(subject,topic)); line.addWidget(done)
+        lesson_id=lesson.get("id") if isinstance(lesson,dict) else None
+        if isinstance(lesson_id,str) and lesson_id.strip():
+            if not hasattr(self,"lesson_progress_widgets"):self.lesson_progress_widgets={}
+            lesson_state=self.db.conn.execute("SELECT confirmed FROM online_lesson_progress WHERE lesson_id=?",(lesson_id,)).fetchone()
+            state=int(lesson_state["confirmed"]) if lesson_state else None
+            lesson_button=QPushButton("Урок завершён" if state==1 else "Урок не подтверждён · повторить" if state==-1 else "Ожидает подтверждения" if state==0 and lesson_state else "Отметить урок изученным")
+            lesson_button.setObjectName("Ghost");lesson_button.setEnabled(state!=1 and not (state==0 and lesson_state))
+            self.lesson_progress_widgets[(subject,topic)]=(lesson_button,lesson_id)
+            def complete_current_lesson():
+                inserted=self.db.complete_lesson(lesson_id)
+                if inserted:
+                    lesson_button.setText("Ожидает подтверждения")
+                    lesson_button.setEnabled(False)
+                    self._request_online_sync()
+                else:
+                    lesson_button.setText("Урок уже сохранён")
+            lesson_button.clicked.connect(complete_current_lesson);line.addWidget(lesson_button)
         note=QPushButton("В конспект"); note.setIcon(icon("file_text",18)); note.clicked.connect(lambda:self.quick_note(subject,topic)); line.addWidget(note); lay.addLayout(line)
         if self.width()<1000:
             reset.setText(""); reset.setToolTip("Сбросить прогресс"); done.setText("Изучена (+20 XP)"); note.setText(""); note.setToolTip("Добавить в конспект")
@@ -1109,7 +1223,7 @@ class MainWindow(QMainWindow):
             body,ok=QInputDialog.getMultiLineText(self,title,"Текст заметки",n['body'])
             if ok: self.db.save_note(n['id'],n['subject'],n['topic'],title,body); refresh(); self.refresh_notes_label()
         def delete_note(note_id): self.db.delete_note(note_id); refresh(); self.refresh_notes_label()
-        search.textChanged.connect(refresh); add.clicked.connect(create); refresh(); return page
+        search.textChanged.connect(refresh); add.clicked.connect(create); self.notes_refresh=refresh; refresh(); return page
 
     def fibonacci_page(self):
         page,lay=self.page_shell(""); hero=QFrame(); hero.setObjectName("Card"); hl=QHBoxLayout(hero); hl.setContentsMargins(14,11,14,11); heading=QVBoxLayout(); eyebrow=QLabel("◈  СПЕЦИАЛЬНЫЙ РАЗДЕЛ"); eyebrow.setObjectName("Eyebrow"); heading.addWidget(eyebrow); title=QLabel("Числа Фибоначчи & Золотое Сечение"); title.setObjectName("Title"); heading.addWidget(title); hl.addLayout(heading,1); ask=QPushButton(f"🦉  Задать вопрос {self.db.profile()['pet']}"); ask.clicked.connect(self.open_pet); hl.addWidget(ask); lay.addWidget(hero)

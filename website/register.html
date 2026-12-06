@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Регистрация · LrnMath</title><link rel="stylesheet" href="/static/css/app.css"></head>
+<body><header><a class="brand" href="/">LrnMath</a><nav><a href="/">Возможности</a><a href="/login#auth">Уже есть аккаунт? Войти</a></nav></header>
+<main class="auth-main"><section id="register-card"><span class="eyebrow">ЕДИНЫЙ АККАУНТ LrnMath</span><h1>Создать аккаунт</h1><p class="muted">Ваш профиль и прогресс будут доступны на сайте и в приложении Windows.</p>
+<form id="register-form" class="auth-form" novalidate>
+<label>Никнейм<input id="reg-username" name="username" minlength="3" maxlength="32" autocomplete="nickname" required placeholder="Например, AyanMath"><small>3–32 символа: латинские буквы, цифры, точка, дефис или подчёркивание.</small></label>
+<p id="username-status" role="status"></p>
+<label>Электронная почта<input id="reg-email" name="email" type="email" autocomplete="email" required placeholder="name@example.com"></label>
+<label>Пароль<input id="reg-password" name="password" type="password" autocomplete="new-password" required minlength="8" placeholder="Не менее 8 символов"><small>Используйте строчные и заглавные буквы, а также цифру.</small></label>
+<label>Повторите пароль<input id="reg-confirm" name="confirm" type="password" autocomplete="new-password" required></label>
+<button id="create-account" type="submit">Создать аккаунт</button><p id="register-status" role="status" aria-live="polite"></p>
+</form></section></main>
+<script src="/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/static/js/register.js"></script></body></html>

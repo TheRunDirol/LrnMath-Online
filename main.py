@@ -1,11 +1,13 @@
 import sys
 from pathlib import Path
 from dotenv import load_dotenv
-from PySide6.QtWidgets import QApplication,QDialog,QVBoxLayout,QLabel,QLineEdit,QComboBox,QPushButton,QGridLayout,QHBoxLayout,QRadioButton,QButtonGroup,QFrame,QSizePolicy
+from PySide6.QtWidgets import QApplication,QDialog,QVBoxLayout,QLabel,QLineEdit,QComboBox,QPushButton,QGridLayout,QHBoxLayout,QRadioButton,QButtonGroup,QFrame,QSizePolicy,QMessageBox
 from PySide6.QtCore import QStandardPaths,Qt
 from PySide6.QtGui import QPalette
 from database.db import Database
 from ui.main_window import MainWindow,SUBJECTS
+from ui.online_auth import OnlineAuthDialog
+from core.online_client import OnlineClient
 from ui.style import build_stylesheet
 from ui.icons import icon, icon_size
 from core.preferences import load_preferences, resolve_theme
@@ -46,10 +48,32 @@ def main():
     preferences=load_preferences(db)
     system_dark=app.palette().color(QPalette.ColorRole.Window).lightness()<128
     app.setStyleSheet(build_stylesheet(resolve_theme(preferences["theme"],system_dark=system_dark),preferences["scale"],preferences["text_size"]))
+    local_profile_before_login=db.profile()
+    online=OnlineClient(db)
+    if online.has_session():
+        try:online.get_profile()
+        except Exception:pass  # Keep the local app available while offline.
+    elif online.auth_configured:
+        OnlineAuthDialog(online).exec()
+    if online.has_session() and online.link_consent_key() and not online.link_consent_granted():
+        summary=db.summary();local_profile=local_profile_before_login
+        local_data=bool(summary["attempts"] or summary["completed"] or local_profile["xp"] or
+            local_profile["name"]!="Студент" or local_profile["pet"]!="Луми" or
+            db.conn.execute("SELECT 1 FROM progress LIMIT 1").fetchone() or
+            db.conn.execute("SELECT 1 FROM notes LIMIT 1").fetchone() or
+            db.conn.execute("SELECT 1 FROM exams LIMIT 1").fetchone() or online.pending_count())
+        if local_data:
+            answer=QMessageBox.question(None,"Связать локальный профиль",
+                "Обнаружены результаты и данные на этом устройстве. Разрешить их синхронизацию с текущим LrnMath Online аккаунтом?",
+                QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No)
+            online.grant_link_consent(answer==QMessageBox.StandardButton.Yes)
+        else:online.grant_link_consent(True)
     if db.conn.execute("SELECT value FROM settings WHERE key='onboarding_done'").fetchone() is None:
         welcome=Welcome(db)
         if welcome.exec():
-            db.update_profile(welcome.name.text().strip() or "Студент",welcome.pet.currentText(),welcome.mode.currentText())
+            online_profile=db.get_json_setting("online:profile",{}) or {}
+            display_name=online_profile.get("username") or welcome.name.text().strip() or "Студент"
+            db.update_profile(display_name,welcome.pet.currentText(),welcome.mode.currentText())
             db.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('onboarding_done','1')"); db.conn.commit()
     window=MainWindow(db)
     screen=app.primaryScreen(); available=screen.availableGeometry() if screen else None

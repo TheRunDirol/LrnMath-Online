@@ -13,6 +13,15 @@ from core.preferences import load_preferences, save_preferences
 from core.gemini_settings import ENV_PATH, update_local_env
 from core.ai_gateway import PROVIDERS, create_ai_gateway, get_active_provider, get_provider_model
 
+class OnlineSyncWorker(QThread):
+    finishedSync=Signal(dict)
+    failedSync=Signal(str)
+    def __init__(self,client,parent=None):
+        super().__init__(parent); self.client=client
+    def run(self):
+        try:self.finishedSync.emit(self.client.sync())
+        except Exception as error:self.failedSync.emit(str(error)[:400])
+
 
 class AIConnectionCheckWorker(QThread):
     succeeded=Signal()
@@ -34,7 +43,7 @@ class SettingsPage(QWidget):
         "achievement":"Получение достижения",
     }
 
-    def __init__(self, db, sound_manager, parent=None):
+    def __init__(self, db, sound_manager, parent=None, online_client=None, sync_callback=None):
         super().__init__(parent)
         self.db=db; self.sound_manager=sound_manager; self.prefs=load_preferences(db)
         outer=QVBoxLayout(self); outer.setContentsMargins(0,0,0,16); outer.setSpacing(12)
@@ -92,13 +101,7 @@ class SettingsPage(QWidget):
             sl.addLayout(row); self.effect_checks[key]=check; self.preview_buttons[key]=preview
         outer.addWidget(sound)
 
-        account,al=self._card("Аккаунт")
-        profile=db.profile(); self.account_name=QLabel(f"Имя пользователя: {profile['name']}"); self.account_name.setStyleSheet("font-weight:700"); al.addWidget(self.account_name)
-        self.account_type=QLabel("Тип профиля: локальный профиль этого устройства"); self.account_type.setObjectName("Muted"); al.addWidget(self.account_type)
-        self.account_note=QLabel("Регистрация и серверная авторизация пока не подключены. Кнопка выхода заблокирована, чтобы не имитировать завершение серверного сеанса. Локальные XP, прогресс, конспекты и история остаются на устройстве.")
-        self.account_note.setWordWrap(True); self.account_note.setObjectName("Muted"); al.addWidget(self.account_note)
-        self.logout=QPushButton("Выйти из аккаунта"); self.logout.setEnabled(False); self.logout.setToolTip("Доступно после подключения реальной системы аккаунтов"); al.addWidget(self.logout,0,Qt.AlignmentFlag.AlignLeft)
-        outer.addWidget(account); outer.addStretch(1)
+        outer.addStretch(1)
 
         self.theme.currentIndexChanged.connect(self._changed); self.scale.currentIndexChanged.connect(self._changed)
         self.text_size.valueChanged.connect(self._changed); self.transition.toggled.connect(self._changed); self.rewards.toggled.connect(self._changed)

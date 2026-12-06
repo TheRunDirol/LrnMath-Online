@@ -1,8 +1,11 @@
 """SQLite persistence; defaults to a per-user database unless a path is passed."""
 import sqlite3
+import json
+import uuid
 from pathlib import Path
-from datetime import date
+from datetime import date, datetime, timezone
 from PySide6.QtCore import QStandardPaths
+from core.lesson_ids import stable_id
 
 class Database:
     def __init__(self, path=None):
@@ -26,6 +29,12 @@ class Database:
         CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, subject TEXT, topic TEXT, title TEXT NOT NULL, body TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
         CREATE TABLE IF NOT EXISTS exams(id INTEGER PRIMARY KEY, subject TEXT NOT NULL, correct INTEGER NOT NULL, total INTEGER NOT NULL, grade INTEGER NOT NULL, results TEXT NOT NULL, finished_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS online_outbox(event_id TEXT PRIMARY KEY,event_type TEXT NOT NULL,payload TEXT NOT NULL,created_at TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,last_error TEXT NOT NULL DEFAULT '',synced_at TEXT);
+        CREATE TABLE IF NOT EXISTS online_sync_state(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS online_sync_applied(event_id TEXT PRIMARY KEY,applied_at TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS online_note_map(cloud_id TEXT PRIMARY KEY,local_id INTEGER NOT NULL UNIQUE);
+        CREATE TABLE IF NOT EXISTS online_note_conflicts(id INTEGER PRIMARY KEY,remote_event_id TEXT NOT NULL UNIQUE,local_note_id INTEGER,title TEXT NOT NULL,body TEXT NOT NULL,received_at TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS online_lesson_progress(lesson_id TEXT PRIMARY KEY,completed_at TEXT NOT NULL,confirmed INTEGER NOT NULL DEFAULT 0,is_historical INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS expert_criteria(
             criterion_id TEXT PRIMARY KEY, label TEXT NOT NULL, weight REAL NOT NULL,
             description TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -114,6 +123,8 @@ class Database:
         encoded = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
         with self.conn:
             self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)", (key, encoded))
+            if key == "ui_preferences":
+                self._queue_online_event("settings", {"preferences": value})
 
     def delete_setting(self, key):
         with self.conn:
@@ -124,24 +135,47 @@ class Database:
         self.conn.commit()
 
     def profile(self): return dict(self.conn.execute("SELECT * FROM profile WHERE id=1").fetchone())
-    def update_profile(self, name, pet, mode):
-        self.conn.execute("UPDATE profile SET name=?,pet=?,mode=? WHERE id=1", (name,pet,mode)); self.conn.commit()
+
+    def _queue_online_event(self, event_type, payload):
+        self.conn.execute(
+            "INSERT OR IGNORE INTO online_outbox(event_id,event_type,payload,created_at) VALUES(?,?,?,CURRENT_TIMESTAMP)",
+            (str(uuid.uuid4()), event_type, json.dumps(payload, ensure_ascii=False)),
+        )
+
+    def update_profile(self, name, pet, mode, sync=True):
+        self.conn.execute("UPDATE profile SET name=?,pet=?,mode=? WHERE id=1", (name,pet,mode))
+        if sync:self._queue_online_event("profile", {"pet": pet, "mode": mode})
+        self.conn.commit()
+
+    def cache_online_profile(self, profile):
+        if not isinstance(profile,dict):return
+        with self.conn:
+            username=profile.get("username")
+            if isinstance(username,str) and username.strip():
+                self.conn.execute("UPDATE profile SET name=? WHERE id=1",(username.strip()[:80],))
+            self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('online:profile',?)",
+                (json.dumps(profile,ensure_ascii=False),))
 
     def update_pet(self, pet):
-        self.conn.execute("UPDATE profile SET pet=? WHERE id=1", (pet,)); self.conn.commit()
+        self.conn.execute("UPDATE profile SET pet=? WHERE id=1", (pet,))
+        self._queue_online_event("settings", {"pet": pet})
+        self.conn.commit()
 
     def award_xp(self, amount):
         amount = max(0, int(amount))
         with self.conn:
             self.conn.execute("UPDATE profile SET xp=xp+? WHERE id=1", (amount,))
+            self._queue_online_event("xp", {"amount": amount, "reason": "manual_award"})
         return self.profile()["xp"]
 
-    def record_attempt(self, subject, topic, prompt, answer, expected, correct):
-        self.conn.execute("INSERT INTO attempts(subject,topic,prompt,answer,expected,correct) VALUES(?,?,?,?,?,?)", (subject,topic,prompt,answer,expected,int(correct)))
+    def record_attempt(self, subject, topic, prompt, answer, expected, correct, question_id=None):
+        cursor=self.conn.execute("INSERT INTO attempts(subject,topic,prompt,answer,expected,correct) VALUES(?,?,?,?,?,?)", (subject,topic,prompt,answer,expected,int(correct)))
         self.conn.execute("INSERT OR IGNORE INTO progress(subject,topic) VALUES(?,?)", (subject,topic))
         self.conn.execute("UPDATE progress SET attempts=attempts+1, correct=correct+? WHERE subject=? AND topic=?", (int(correct),subject,topic))
         # One small XP award per correct response, with attempt XP logged only once.
         if correct: self.conn.execute("UPDATE profile SET xp=xp+5 WHERE id=1")
+        self._queue_online_event("attempt", {"local_attempt_id":cursor.lastrowid,"question_id":question_id,"subject": subject, "topic": topic, "prompt": prompt,
+            "answer": answer, "expected": expected, "is_correct": bool(correct), "xp": 5 if correct else 0})
         self._activity()
         self.conn.commit()
 
@@ -174,7 +208,24 @@ class Database:
             awarded = reward.rowcount == 1
             if awarded:
                 self.conn.execute("UPDATE profile SET xp=xp+20 WHERE id=1")
+            self._queue_online_event("progress", {"subject_id": subject, "topic_id": topic,
+                "progress": 100, "completed": True, "xp": 20 if awarded else 0})
         return {"completed": True, "xp_awarded": awarded}
+
+    def complete_lesson(self, lesson_id, completed_at=None):
+        if not isinstance(lesson_id,str) or not lesson_id.strip():
+            raise ValueError("Для сохранения завершения нужен ID урока")
+        completed_at=completed_at or datetime.now(timezone.utc).isoformat()
+        with self.conn:
+            key=lesson_id.strip()[:160]
+            cursor=self.conn.execute("INSERT OR IGNORE INTO online_lesson_progress(lesson_id,completed_at,confirmed,is_historical) VALUES(?,?,0,0)",(key,completed_at))
+            row=self.conn.execute("SELECT confirmed FROM online_lesson_progress WHERE lesson_id=?",(key,)).fetchone()
+            inserted=cursor.rowcount==1
+            if not inserted and row and int(row["confirmed"])<0:
+                self.conn.execute("UPDATE online_lesson_progress SET completed_at=?,confirmed=0 WHERE lesson_id=?",(completed_at,key))
+                inserted=True
+            if inserted:self._queue_online_event("lesson_complete",{"lesson_id":key,"completed_at":completed_at})
+        return inserted
 
     def reset_topic(self, subject, topic):
         reward_key = f"topic_reward:{subject}:{topic}"
@@ -189,6 +240,9 @@ class Database:
                 )
             self.conn.execute("DELETE FROM attempts WHERE subject=? AND topic=?", (subject,topic))
             self.conn.execute("DELETE FROM progress WHERE subject=? AND topic=?", (subject,topic))
+            lesson_id=f"{stable_id(subject)}.{stable_id(topic)}"
+            self.conn.execute("DELETE FROM online_lesson_progress WHERE lesson_id=?",(lesson_id,))
+            self._queue_online_event("topic_reset", {"subject_id":subject,"topic_id":topic,"lesson_ids":[lesson_id],"deleted":True})
 
     def summary(self):
         return {"attempts": self.conn.execute("SELECT COUNT(*) FROM attempts").fetchone()[0],
@@ -200,6 +254,13 @@ class Database:
     def save_note(self, note_id, subject, topic, title, body):
         if note_id: self.conn.execute("UPDATE notes SET subject=?,topic=?,title=?,body=?,updated_at=CURRENT_TIMESTAMP WHERE id=?", (subject,topic,title,body,note_id))
         else: self.conn.execute("INSERT INTO notes(subject,topic,title,body) VALUES(?,?,?,?)", (subject,topic,title,body))
+        if note_id:
+            saved_id = int(note_id)
+        else:
+            saved_id = self.conn.execute("SELECT last_insert_rowid()").fetchone()[0]
+        mapped=self.conn.execute("SELECT cloud_id FROM online_note_map WHERE local_id=?",(saved_id,)).fetchone()
+        self._queue_online_event("note", {"id": str(saved_id), "cloud_id": mapped["cloud_id"] if mapped else None,"subject": subject, "topic": topic,
+            "title": title, "content": body, "deleted": False})
         self.conn.commit()
 
     def notes(self, query=""):
@@ -207,7 +268,10 @@ class Database:
         return self.conn.execute("SELECT * FROM notes WHERE title LIKE ? OR body LIKE ? ORDER BY updated_at DESC", (pattern,pattern)).fetchall()
 
     def delete_note(self, note_id):
-        self.conn.execute("DELETE FROM notes WHERE id=?", (note_id,)); self.conn.commit()
+        mapped=self.conn.execute("SELECT cloud_id FROM online_note_map WHERE local_id=?",(note_id,)).fetchone()
+        self.conn.execute("DELETE FROM notes WHERE id=?", (note_id,))
+        self._queue_online_event("note", {"id": str(note_id),"cloud_id":mapped["cloud_id"] if mapped else None,"deleted": True})
+        self.conn.commit()
 
     def last_exam(self, subject):
         row=self.conn.execute("SELECT * FROM exams WHERE subject=? ORDER BY id DESC LIMIT 1",(subject,)).fetchone()
@@ -224,5 +288,7 @@ class Database:
     def save_exam(self, subject, correct, total, grade, results, finished_at):
         import json
         cursor=self.conn.execute("INSERT INTO exams(subject,correct,total,grade,results,finished_at) VALUES(?,?,?,?,?,?)",(subject,correct,total,grade,json.dumps(results,ensure_ascii=False),finished_at))
+        self._queue_online_event("exam", {"local_id": cursor.lastrowid, "subject": subject, "correct": int(correct),
+            "total": int(total), "grade": int(grade), "results": results, "finished_at": finished_at})
         self.conn.commit()
         return cursor.lastrowid

@@ -443,7 +443,7 @@ class AssessmentSessionWidget(QWidget):
             for item in items:
                 question=next(question for question in self.questions if question.id==item["question_id"])
                 self.db.record_attempt(self.subject,question.topic,question.prompt,
-                _answer_display(question,item["answer"]),_answer_display(question,_expected_value(question)),bool(item["correct"]))
+                _answer_display(question,item["answer"]),_answer_display(question,_expected_value(question)),bool(item["correct"]),question_id=question.id)
             if self.on_xp_changed: self.on_xp_changed()
             record=result
         elif self.on_complete:
@@ -549,7 +549,7 @@ class TheorySelfCheckWidget(QWidget):
         self.state["answered"]+=1; self.state["correct"]+=int(correct)
         if self.db:
             self.db.record_attempt(self.subject,self.topic,self.question.prompt,
-                _answer_display(self.question,answer),_answer_display(self.question,_expected_value(self.question)),correct)
+                _answer_display(self.question,answer),_answer_display(self.question,_expected_value(self.question)),correct,question_id=self.question.id)
         explanation=self.question.explanation
         self._set_feedback(("✓ Верно. " if correct else f"✗ Ожидаемый ответ: {_answer_display(self.question,_expected_value(self.question))}. ")+explanation)
         self.feedback.setStyleSheet("color:#65dfb1" if correct else "color:#ff9b88"); self.feedback.show()
