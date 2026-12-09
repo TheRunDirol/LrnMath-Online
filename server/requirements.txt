@@ -1,0 +1,9 @@
+# Runtime-only dependencies for Flask on Vercel. Desktop dependencies remain
+# in the repository-root requirements.txt and are not needed by this function.
+Flask>=3.0
+Flask-SQLAlchemy>=3.1
+Flask-Migrate>=4.0
+psycopg[binary]>=3.1
+PyJWT[crypto]>=2.8
+Flask-Limiter[redis]>=3.5
+python-dotenv>=1.0

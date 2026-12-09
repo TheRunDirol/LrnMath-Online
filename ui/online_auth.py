@@ -3,6 +3,7 @@ from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,
     QPushButton,QMessageBox)
+from core.online_client import OnlineNetworkError, OnlineSessionExpiredError, OnlineAPIError
 
 
 class OnlineAuthDialog(QDialog):
@@ -22,10 +23,11 @@ class OnlineAuthDialog(QDialog):
         row=QHBoxLayout();self.login=QPushButton("Войти");self.login.setObjectName("Gradient");self.login.clicked.connect(self._login);row.addWidget(self.login)
         self.create=QPushButton("Создать аккаунт");self.create.setObjectName("Ghost");self.create.clicked.connect(self._register);row.addWidget(self.create);layout.addLayout(row)
         row=QHBoxLayout();self.recover=QPushButton("Забыли пароль?");self.recover.setObjectName("Ghost");self.recover.clicked.connect(self._recover);row.addWidget(self.recover)
-        self.offline=QPushButton("Продолжить офлайн");self.offline.setObjectName("Ghost");self.offline.clicked.connect(self.accept);row.addWidget(self.offline);layout.addLayout(row)
+        # Desktop learning requires an authenticated account; cancel exits the app.
+        layout.addLayout(row)
         if not self.client.auth_configured:
             self.login.setEnabled(False);self.recover.setEnabled(False)
-            self.status.setText("Онлайн-вход пока не настроен. Можно продолжить с локальными данными.")
+            self.status.setText("Онлайн-вход пока не настроен. Для запуска Desktop настройте подключение и повторите попытку.")
 
     def _register(self):
         QDesktopServices.openUrl(QUrl(self.client.website_url+"/register?source=desktop"))
@@ -39,6 +41,14 @@ class OnlineAuthDialog(QDialog):
             self.status.setText("Если адрес зарегистрирован, инструкция для восстановления придёт на почту.")
         except Exception as error:self.status.setText(str(error)[:350])
 
+    @staticmethod
+    def _diagnostic_text(error):
+        details=getattr(error,"diagnostics",None)
+        if not isinstance(details,dict):return ""
+        return (f"\nЭтап: {details.get('stage') or 'не указан'} · "
+                f"HTTP: {details.get('http_status') if details.get('http_status') is not None else 'нет ответа'} · "
+                f"код: {details.get('code') or 'нет'} · адрес: {details.get('endpoint') or 'не указан'}")
+
     def _login(self):
         email=self.email.text().strip();password=self.password.text()
         if not email or not password:
@@ -46,9 +56,20 @@ class OnlineAuthDialog(QDialog):
         self.login.setEnabled(False);self.status.setText("Выполняется вход…")
         try:
             self.client.sign_in(email,password)
-            self.client.get_profile()
+            profile=self.client.get_profile(cache=False)
+            if not profile.get("onboarding_completed"):
+                QDesktopServices.openUrl(QUrl(self.client.website_url+"/login"))
+                self.client.sign_out()
+                self.status.setText("Завершите настройку аккаунта на сайте и войдите снова.")
+                return
             self.accept()
-        except Exception as error:
-            QMessageBox.warning(self,"Не удалось войти",str(error)[:500])
-            self.status.setText(str(error)[:350])
+        except OnlineNetworkError as error:
+            self.status.setText(str(error)+self._diagnostic_text(error))
+        except OnlineSessionExpiredError as error:
+            self.status.setText(f"{error} Введите email и пароль ещё раз."+self._diagnostic_text(error))
+        except OnlineAPIError as error:
+            message=str(error) if error.status_code in (400,401,403) else "Сервис входа временно недоступен. Попробуйте позже."
+            self.status.setText(message+self._diagnostic_text(error))
+        except Exception:
+            self.status.setText("Не удалось завершить вход. Проверьте подключение и повторите попытку.")
         finally:self.login.setEnabled(True)

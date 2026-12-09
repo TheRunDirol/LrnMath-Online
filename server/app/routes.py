@@ -1,13 +1,21 @@
 from functools import wraps
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import json
 import re
+import json as _json
+import hashlib
+import time
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
+from datetime import date
 from uuid import uuid4
 from core.exam_rules import grade_for
 from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 import jwt
 from jwt import PyJWKClient
+from jwt.exceptions import PyJWKClientError
 from core.lesson_ids import stable_id
 from .extensions import db, limiter
 from .models import (Profile, Note, UserProgress, UserSetting, XpEvent,
@@ -18,6 +26,60 @@ from .models import UserActivity, HistoricalAttempt, HistoricalImport, MistakeRe
 
 api = Blueprint("api_v1", __name__, url_prefix="/api/v1")
 _USERNAME_RE=re.compile(r"^[A-Za-z0-9_.-]{3,32}$")
+
+def _public_role(value):
+    return "admin" if value == "admin" else "user"
+
+def _supabase_auth_users():
+    """Read Auth metadata for admin reporting; secret credentials never leave Flask."""
+    base=current_app.config.get("SUPABASE_URL","").rstrip("/")
+    secret=current_app.config.get("SUPABASE_SECRET_KEY","")
+    if not base or not secret:
+        return None
+    cache_key=hashlib.sha256((base+"\0"+secret).encode("utf-8")).hexdigest()
+    cached=current_app.extensions.get("lrnm_auth_admin_users")
+    if cached and cached[0]==cache_key and cached[1]>time.monotonic():
+        return cached[2]
+    users=[];page=1
+    try:
+        while page<=100:
+            query=urlencode({"page":page,"per_page":100})
+            # New sb_secret keys are API keys, not JWTs: send them only as `apikey`.
+            req=Request(f"{base}/auth/v1/admin/users?{query}",headers={"apikey":secret,"Accept":"application/json"})
+            with urlopen(req,timeout=6) as response: body=_json.loads(response.read().decode("utf-8"))
+            batch=body.get("users",[]) if isinstance(body,dict) else []
+            users.extend(batch)
+            if len(batch)<100:break
+            page+=1
+        if page>100:
+            current_app.logger.warning("Supabase Auth admin listing reached the configured pagination cap")
+            return None
+    except (HTTPError,URLError,TimeoutError,ValueError,OSError) as error:
+        current_app.logger.warning("Supabase Auth admin metadata unavailable (%s)",type(error).__name__)
+        return None
+    result={str(user.get("id")):user for user in users if isinstance(user,dict) and user.get("id")}
+    current_app.extensions["lrnm_auth_admin_users"]=(cache_key,time.monotonic()+30,result)
+    return result
+
+def _confirmed_supabase_session(token):
+    """Fail closed until Auth confirms the session's email; cache by token digest briefly."""
+    base=current_app.config.get("SUPABASE_URL","").rstrip("/")
+    public_key=current_app.config.get("SUPABASE_PUBLISHABLE_KEY","")
+    if not base or not public_key:return None
+    digest=hashlib.sha256(token.encode("utf-8")).hexdigest()
+    cache=current_app.extensions.setdefault("lrnmath_email_confirmation_cache",{})
+    now=time.monotonic();cached=cache.get(digest)
+    if cached and cached[0]>now:return cached[1]
+    req=Request(f"{base}/auth/v1/user",headers={"apikey":public_key,"Authorization":f"Bearer {token}","Accept":"application/json"})
+    try:
+        with urlopen(req,timeout=5) as response:user=_json.loads(response.read().decode("utf-8"))
+    except (HTTPError,URLError,TimeoutError,ValueError,OSError) as error:
+        current_app.logger.warning("Supabase Auth confirmation check unavailable (%s)",type(error).__name__)
+        return None
+    confirmed=bool(isinstance(user,dict) and (user.get("email_confirmed_at") or user.get("confirmed_at")))
+    if len(cache)>4096:cache.clear()
+    cache[digest]=(now+90,confirmed)
+    return confirmed
 
 def _valid_username(value):
     return isinstance(value,str) and bool(_USERNAME_RE.fullmatch(value.strip()))
@@ -48,6 +110,13 @@ def require_user(fn):
             claims = jwt.decode(value, key, algorithms=["ES256", "RS256"],
                 issuer=current_app.config["SUPABASE_JWT_ISSUER"],
                 audience="authenticated", options={"require": ["exp","sub","iss"]})
+            if claims.get("is_anonymous") is True:
+                return jsonify(error="Подтвердите адрес электронной почты перед использованием аккаунта",code="email_not_confirmed"),403
+            confirmed=_confirmed_supabase_session(value)
+            if confirmed is None:
+                return jsonify(error="Не удалось проверить подтверждение почты в Supabase. Повторите запрос позже",code="email_confirmation_check_unavailable"),503
+            if not confirmed:
+                return jsonify(error="Подтвердите адрес электронной почты перед использованием аккаунта",code="email_not_confirmed"),403
             g.user_id, g.user_email = claims["sub"], claims.get("email")
             account=Profile.query.get(g.user_id)
             if account is not None and not account.is_active:
@@ -61,8 +130,35 @@ def require_user(fn):
             elif g.user_email and account.email != g.user_email:
                 account.email=g.user_email
                 db.session.commit()
-        except (jwt.PyJWTError, KeyError, ValueError):
-            return jsonify(error="Недействительная или просроченная сессия"), 401
+        except PyJWKClientError as error:
+            current_app.logger.error("JWT signing-key lookup failed (%s)",type(error).__name__)
+            return jsonify(error="Не удалось проверить сессию. Проверьте соединение сервера с Supabase и повторите вход.",code="jwt_key_service_unavailable"),503
+        except SQLAlchemyError as error:
+            db.session.rollback()
+            original=getattr(error,"orig",None)
+            sqlstate=getattr(original,"sqlstate",None) or getattr(original,"pgcode",None)
+            db_message=str(original or "").lower()
+            missing_column=sqlstate=="42703" or "undefinedcolumn" in type(original).__name__.lower() or "no such column" in db_message or "does not exist" in db_message
+            if missing_column:
+                current_app.logger.error("authenticated profile lookup failed: missing database column (sqlstate=%s, exception=%s)",sqlstate or "unknown",type(error).__name__)
+                return jsonify(error="Схема базы данных устарела. Администратору необходимо применить ожидающие миграции профиля.",code="database_schema_outdated"),503
+            current_app.logger.error("authenticated profile lookup failed (sqlstate=%s, exception=%s)",sqlstate or "unknown",type(error).__name__)
+            return jsonify(error="Не удалось загрузить профиль из базы данных. Повторите попытку позже.",code="profile_database_unavailable"),503
+        except (jwt.PyJWTError, KeyError, ValueError) as error:
+            # Safe claim diagnostics distinguish expiry/project mismatch without logging the JWT.
+            try:
+                header=jwt.get_unverified_header(value)
+                unverified=jwt.decode(value,algorithms=["ES256","RS256","HS256"],
+                    options={"verify_signature":False,"verify_exp":False,"verify_aud":False,"verify_iss":False})
+                issuer_matches=unverified.get("iss")==current_app.config["SUPABASE_JWT_ISSUER"]
+                audience_matches=unverified.get("aud")=="authenticated"
+                algorithm=header.get("alg")
+                key_id=header.get("kid")
+            except (jwt.PyJWTError,KeyError,ValueError,TypeError):
+                issuer_matches=audience_matches=False;algorithm=key_id=None
+            current_app.logger.warning("JWT rejected status=401 code=jwt_invalid_or_expired validation=%s alg=%s kid=%s issuer_match=%s audience_match=%s",
+                type(error).__name__,str(algorithm or "unknown")[:16],str(key_id or "none")[:80],issuer_matches,audience_matches)
+            return jsonify(error="Недействительная или просроченная сессия",code="jwt_invalid_or_expired"), 401
         return fn(*args, **kwargs)
     return wrapped
 
@@ -80,7 +176,10 @@ def profile():
         db.session.commit()
     return jsonify(id=item.id,email=item.email,username=item.username,
                    avatar_url=item.avatar_url,role=item.role,is_active=item.is_active,
-                   created_at=item.created_at.isoformat() if item.created_at else None)
+                   created_at=item.created_at.isoformat() if item.created_at else None,
+                   birth_date=item.birth_date.isoformat() if item.birth_date else None,
+                   education=item.education,study_course=item.study_course,
+                   onboarding_completed=item.onboarding_completed)
 
 @api.get("/auth/username-availability")
 @limiter.limit("30 per minute")
@@ -89,12 +188,32 @@ def username_availability():
     if not _valid_username(username):
         return jsonify(error="Никнейм должен содержать 3–32 латинские буквы, цифры или символы . _ -"),400
     if not current_app.config.get("ONLINE_AUTH_CONFIGURED"):
-        return jsonify(error="Регистрация временно недоступна. Попробуйте позже."),503
+        current_app.logger.error("username availability blocked: online auth/database configuration is incomplete")
+        return jsonify(error="Сервер регистрации не настроен. Обратитесь к администратору."),503
     try:
-        taken=Profile.query.filter(db.func.lower(Profile.username)==username.lower()).first() is not None
-    except SQLAlchemyError:
+        # Load only the stable, pre-onboarding primary key. Loading a Profile
+        # entity here selects every mapped column, including onboarding fields
+        # that may not exist until the additive profile migrations are applied.
+        taken=Profile.query.with_entities(Profile.id).filter(
+            db.func.lower(Profile.username)==username.lower()
+        ).first() is not None
+    except SQLAlchemyError as error:
+        original=getattr(error,"orig",None)
+        raw=str(original or "").lower()
+        sqlstate=getattr(original,"sqlstate",None) or getattr(original,"pgcode",None)
+        if "getaddrinfo" in raw or "resolve host" in raw or "name or service not known" in raw:
+            reason="database_dns_resolution_failed"
+        elif "timeout" in raw or "timed out" in raw:
+            reason="database_connection_timeout"
+        elif sqlstate=="42703" or "undefinedcolumn" in type(original).__name__.lower() or "no such column" in raw or "does not exist" in raw:
+            reason="database_schema_outdated"
+        else:
+            reason="database_query_failed"
+        current_app.logger.error("username availability failed: %s (sqlstate=%s, exception=%s)",reason,sqlstate or "unknown",type(error).__name__)
         db.session.rollback()
-        return jsonify(error="Регистрация временно недоступна. Попробуйте позже."),503
+        if reason=="database_schema_outdated":
+            return jsonify(error="Схема базы данных не соответствует серверной версии. Администратору необходимо проверить и применить ожидающие миграции.",code=reason),503
+        return jsonify(error="Не удалось проверить никнейм: база данных временно недоступна. Повторите попытку позже.",code="username_check_unavailable"),503
     return jsonify(available=not taken)
 
 @api.get("/me/progress")
@@ -257,6 +376,27 @@ def update_profile():
         if value is not None and (not isinstance(value, str) or len(value) > 2048 or not value.startswith(("https://","http://"))):
             return jsonify(error="Некорректная ссылка аватара"), 400
         user.avatar_url = value
+    if "birth_date" in data:
+        value=data["birth_date"]
+        try:
+            parsed=date.fromisoformat(value) if isinstance(value,str) and value else None
+            if parsed and (parsed<date(1900,1,1) or parsed>date.today()):raise ValueError
+            user.birth_date=parsed
+        except ValueError:return jsonify(error="Укажите корректную дату рождения"),400
+    for field,limit in (("education",120),("study_course",80)):
+        if field in data:
+            value=data[field]
+            if not isinstance(value,str) or len(value.strip())>limit:return jsonify(error="Проверьте поля образования и курса"),400
+            setattr(user,field,value.strip())
+    if data.get("onboarding_completed") is True:
+        setting=UserSetting.query.get(g.user_id); pet=UserPet.query.get(g.user_id)
+        prefs=(setting.preferences or {}) if setting else {}
+        if not (user.username and user.birth_date and user.education and user.study_course and
+                setting and setting.pet in {"Луми","Луна","Искра","Пиксель"} and pet and
+                prefs.get("desktop_mode") in {"Лёгкий режим","Ускоренный курс","Интенсивный вызов"} and
+                prefs.get("math_level") in {"Начальный","Средний","Продвинутый"}):
+            return jsonify(error="Заполните профиль, выберите питомца и режим обучения, затем проверьте уровень математики"),400
+        user.onboarding_completed=True
     try:db.session.commit()
     except IntegrityError:
         db.session.rollback()
@@ -264,14 +404,16 @@ def update_profile():
     db.session.add(UserActivity(user_id=g.user_id,event_key=str(uuid4()),event_type="profile",payload={"username":user.username,"avatar_url":user.avatar_url}))
     db.session.commit()
     return jsonify(id=user.id,email=user.email,username=user.username,avatar_url=user.avatar_url,
-        role=user.role,is_active=user.is_active,created_at=user.created_at.isoformat() if user.created_at else None)
+        role=user.role,is_active=user.is_active,created_at=user.created_at.isoformat() if user.created_at else None,
+        birth_date=user.birth_date.isoformat() if user.birth_date else None,education=user.education,study_course=user.study_course,
+        onboarding_completed=user.onboarding_completed)
 
 @api.get("/me/settings")
 @require_user
 def get_settings():
     item = UserSetting.query.get(g.user_id)
     pet=UserPet.query.get(g.user_id)
-    return jsonify(pet=pet.pet_type if pet else (item.pet if item else "Луми"),pet_name=pet.display_name if pet else "Луми",pet_state=pet.state if pet else {},preferences=item.preferences if item else {})
+    return jsonify(pet=pet.pet_type if pet else (item.pet if item else "Луми"),pet_name=pet.display_name if pet else "Луми",pet_state=pet.state if pet else {},preferences=item.preferences if item else {},pet_saved=bool(item and pet),mode_saved=bool(item and (item.preferences or {}).get("desktop_mode")),math_level=(item.preferences or {}).get("math_level") if item else None)
 
 @api.patch("/me/settings")
 @require_user
@@ -279,7 +421,7 @@ def update_settings():
     data = request.get_json(silent=True) or {}
     item = UserSetting.query.get(g.user_id) or UserSetting(user_id=g.user_id)
     if "pet" in data:
-        if not isinstance(data["pet"], str) or len(data["pet"]) > 80:
+        if data["pet"] not in {"Луми","Луна","Искра","Пиксель"}:
             return jsonify(error="Некорректный питомец"), 400
         item.pet = data["pet"]
         pet=UserPet.query.get(g.user_id) or UserPet(user_id=g.user_id)
@@ -290,7 +432,10 @@ def update_settings():
     if "preferences" in data:
         if not isinstance(data["preferences"], dict):
             return jsonify(error="Настройки должны быть объектом"), 400
-        item.preferences = data["preferences"]
+        prefs=data["preferences"]
+        if "desktop_mode" in prefs and prefs["desktop_mode"] not in {"Лёгкий режим","Ускоренный курс","Интенсивный вызов"}:return jsonify(error="Выберите существующий режим обучения"),400
+        if "math_level" in prefs and prefs["math_level"] not in {"Начальный","Средний","Продвинутый"}:return jsonify(error="Выберите уровень математики"),400
+        item.preferences = {**(item.preferences or {}),**prefs}
     db.session.add(item)
     pet=UserPet.query.get(g.user_id)
     db.session.add(UserActivity(user_id=g.user_id,event_key=str(uuid4()),event_type="settings",payload={
@@ -437,14 +582,50 @@ def submit_exam():
 def admin_users():
     query=Profile.query
     role=request.args.get("role")
-    if role in {"student","teacher","admin"}:query=query.filter_by(role=role)
+    if role=="admin":query=query.filter_by(role="admin")
+    elif role=="user":query=query.filter(Profile.role!="admin")
+    status=request.args.get("status")
+    if status=="active":query=query.filter_by(is_active=True)
+    elif status=="blocked":query=query.filter_by(is_active=False)
+    term=request.args.get("q","").strip()[:160]
+    if term:
+        pattern=f"%{term}%"
+        query=query.filter(db.or_(Profile.email.ilike(pattern),Profile.username.ilike(pattern)))
     rows=query.order_by(Profile.created_at.desc()).limit(500).all()
-    return jsonify(items=[dict(id=x.id,email=x.email,username=x.username,role=x.role,is_active=x.is_active) for x in rows])
+    auth_users=_supabase_auth_users()
+    ids=[row.id for row in rows]
+    pets={p.user_id:p for p in UserPet.query.filter(UserPet.user_id.in_(ids)).all()} if ids else {}
+    settings={s.user_id:s for s in UserSetting.query.filter(UserSetting.user_id.in_(ids)).all()} if ids else {}
+    return jsonify(items=[dict(id=x.id,email=x.email,username=x.username,role=_public_role(x.role),is_active=x.is_active,
+        created_at=x.created_at.isoformat() if x.created_at else None,onboarding_completed=x.onboarding_completed,
+        email_confirmed_at=(auth_users.get(x.id) or {}).get("email_confirmed_at") if auth_users is not None else None,
+        pet=(pets.get(x.id).display_name if pets.get(x.id) else (settings.get(x.id).pet if settings.get(x.id) else None))) for x in rows],
+        email_verification_available=auth_users is not None)
+
+@api.get("/admin/overview")
+@require_admin
+def admin_overview():
+    now=datetime.now(timezone.utc)
+    total=Profile.query.count()
+    onboarded=Profile.query.filter_by(onboarding_completed=True).count()
+    active=Profile.query.filter_by(is_active=True).count()
+    registrations=Profile.query.filter(Profile.created_at>=now-timedelta(days=7)).count()
+    active_users=db.session.query(db.func.count(db.distinct(UserActivity.user_id))).filter(UserActivity.occurred_at>=now-timedelta(days=30)).scalar()
+    xp=int(db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount),0)).scalar() or 0)
+    auth_users=_supabase_auth_users()
+    confirmed=sum(1 for item in auth_users.values() if item.get("email_confirmed_at")) if auth_users is not None else None
+    return jsonify(users_total=total,users_active=active,users_onboarded=onboarded,
+        users_unconfirmed=(total-confirmed if confirmed is not None else None),users_confirmed=confirmed,
+        registrations_recent=registrations,active_learners=active_users or 0,total_xp=xp,
+        completed_topics=UserProgress.query.filter_by(completed=True).count(),exam_count=ExamResult.query.count(),
+        email_verification_available=auth_users is not None)
 
 @api.get("/admin/users/<user_id>")
 @require_admin
 def admin_user_detail(user_id):
     user=Profile.query.get_or_404(user_id)
+    auth_users=_supabase_auth_users()
+    auth_metadata=(auth_users or {}).get(user_id) if auth_users is not None else None
     xp=int(db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount),0)).filter_by(user_id=user_id).scalar())
     progress=UserProgress.query.filter_by(user_id=user_id).all()
     lesson_progress=UserLessonProgress.query.filter_by(user_id=user_id).order_by(UserLessonProgress.completed_at.desc()).all()
@@ -458,7 +639,7 @@ def admin_user_detail(user_id):
     answers=UserAnswer.query.filter_by(user_id=user_id).order_by(UserAnswer.created_at.desc()).limit(200).all()
     earned=UserAchievement.query.filter_by(user_id=user_id).order_by(UserAchievement.earned_at.desc()).all()
     activity_count=UserActivity.query.filter_by(user_id=user_id).count()
-    return jsonify(profile=dict(id=user.id,email=user.email,username=user.username,role=user.role,is_active=user.is_active,created_at=user.created_at.isoformat() if user.created_at else None),
+    return jsonify(profile=dict(id=user.id,email=user.email,username=user.username,role=_public_role(user.role),is_active=user.is_active,created_at=user.created_at.isoformat() if user.created_at else None,onboarding_completed=user.onboarding_completed,email_confirmed_at=(auth_metadata or {}).get("email_confirmed_at") if auth_users is not None else None,email_verification_available=auth_users is not None),
         xp=xp,level=xp//100+1,pet=dict(type=pet.pet_type,name=pet.display_name,state=pet.state) if pet else dict(type=settings.pet if settings else "Луми",name="Луми",state={}),
         progress=[dict(subject_id=x.subject_id,topic_id=x.topic_id,progress=x.progress,completed=x.completed,updated_at=x.updated_at.isoformat()) for x in progress],
         completed_lessons=[dict(lesson_id=x.lesson_id,completed_at=x.completed_at.isoformat(),is_historical=x.is_historical) for x in lesson_progress],
@@ -495,14 +676,19 @@ def admin_user_activity(user_id):
 def admin_update_user(user_id):
     user=Profile.query.get_or_404(user_id)
     data=request.get_json(silent=True) or {}
-    if "role" in data and data["role"] not in {"student","teacher","admin"}:
+    if "role" in data and data["role"] not in {"user","admin"}:
         return jsonify(error="Недопустимая роль"),400
     if "is_active" in data and not isinstance(data["is_active"],bool):return jsonify(error="is_active должен быть логическим значением"),400
-    if "role" in data: user.role=data["role"]
+    changes_active_admin=(user.role=="admin" and user.is_active and
+        (("role" in data and data["role"]!="admin") or data.get("is_active") is False))
+    if changes_active_admin:
+        admins=Profile.query.filter_by(role="admin",is_active=True).with_for_update().all()
+        if len(admins)<=1:return jsonify(error="Нельзя отключить или понизить последнего активного администратора"),409
+    if "role" in data: user.role="admin" if data["role"]=="admin" else "student"
     if "is_active" in data: user.is_active=bool(data["is_active"])
     db.session.add(AuditLog(actor_id=g.user_id,action="update_user",target_type="profile",target_id=user_id))
     db.session.commit()
-    return jsonify(id=user.id,role=user.role,is_active=user.is_active)
+    return jsonify(id=user.id,role=_public_role(user.role),is_active=user.is_active)
 
 @api.post("/admin/questions")
 @require_admin

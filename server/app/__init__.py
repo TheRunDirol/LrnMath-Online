@@ -14,12 +14,27 @@ def create_app(test_config=None):
     app = Flask(__name__, static_folder=str(WEBSITE_DIR/"static"), static_url_path="/static")
     raw_database_url=os.getenv("DATABASE_URL", "").strip()
     uri = raw_database_url.replace("postgres://", "postgresql+psycopg://", 1)
+    if os.getenv("VERCEL") == "1" and not uri.startswith("postgresql"):
+        raise RuntimeError("DATABASE_URL must point to PostgreSQL on Vercel; SQLite is local-only")
+    limiter_storage_uri=(os.getenv("RATELIMIT_STORAGE_URI") or "").strip()
+    # Vercel runs multiple short-lived function instances: memory:// would make
+    # each instance enforce a different, resettable limit. Fail closed there.
+    if os.getenv("VERCEL") == "1" and not limiter_storage_uri:
+        raise RuntimeError("RATELIMIT_STORAGE_URI must point to shared Redis storage on Vercel")
+    engine_options={}
+    if uri.startswith("postgresql"):
+        # Keep per-function connection use small; the shared pooler is the
+        # connection manager across independently scaled Vercel instances.
+        engine_options={"pool_pre_ping":True,"pool_size":1,"max_overflow":0,"pool_recycle":1800}
     supabase_url=os.getenv("SUPABASE_URL", "").strip().rstrip("/")
     publishable_key=(os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY") or "").strip()
     issuer=(os.getenv("SUPABASE_JWT_ISSUER") or (supabase_url+"/auth/v1" if supabase_url else "")).strip()
     jwks_url=(os.getenv("SUPABASE_JWKS_URL") or (supabase_url+"/auth/v1/.well-known/jwks.json" if supabase_url else "")).strip()
     app.config.update(SQLALCHEMY_DATABASE_URI=uri or "sqlite://",
+                      SQLALCHEMY_ENGINE_OPTIONS=engine_options,
                       SQLALCHEMY_TRACK_MODIFICATIONS=False,
+                      SECRET_KEY=os.getenv("FLASK_SECRET_KEY") or None,
+                      RATELIMIT_STORAGE_URI=limiter_storage_uri or "memory://",
                       SUPABASE_URL=supabase_url,
                       SUPABASE_PUBLISHABLE_KEY=publishable_key,
                       # Legacy config alias retained for compatibility; only the public key reaches /config.js.
@@ -47,9 +62,18 @@ def create_app(test_config=None):
     @app.get("/register")
     def register_home():
         return send_from_directory(WEBSITE_DIR, "register.html")
+    @app.get("/confirm-email")
+    def confirm_email_home():
+        return send_from_directory(WEBSITE_DIR, "confirm-email.html")
     @app.get("/login")
     def login_home():
-        return send_from_directory(WEBSITE_DIR, "index.html")
+        return send_from_directory(WEBSITE_DIR, "login.html")
+    @app.get("/dashboard")
+    def dashboard_home():
+        return send_from_directory(WEBSITE_DIR, "dashboard.html")
+    @app.get("/forgot-password")
+    def forgot_password_home():
+        return send_from_directory(WEBSITE_DIR, "forgot-password.html")
     @app.get("/reset-password")
     def reset_password_home():
         return send_from_directory(WEBSITE_DIR, "reset-password.html")
@@ -70,4 +94,33 @@ def create_app(test_config=None):
     def internal_error(_error):
         db.session.rollback()
         return jsonify(error="Внутренняя ошибка сервера"), 500
+    import click
+    @app.cli.command("promote-admin")
+    @click.argument("email")
+    def promote_admin_command(email):
+        """Promote one existing, email-confirmed profile (run locally, not over HTTP)."""
+        from .models import Profile
+        from .routes import _supabase_auth_users
+        email=(email or "").strip().casefold()
+        auth_users=_supabase_auth_users()
+        if auth_users is None:
+            click.echo("Невозможно подтвердить email через Supabase Auth Admin API. Проверь серверные настройки.")
+            raise click.exceptions.Exit(1)
+        auth_user=next((u for u in auth_users.values() if str(u.get("email","")).casefold()==email),None)
+        if not auth_user or not auth_user.get("email_confirmed_at"):
+            click.echo("Найденный аккаунт отсутствует или его email не подтверждён.")
+            raise click.exceptions.Exit(1)
+        profile=Profile.query.filter(db.func.lower(Profile.email)==email).with_for_update().first()
+        if profile is None:
+            click.echo("Профиль приложения не найден. Сначала пользователь должен войти после подтверждения email.")
+            raise click.exceptions.Exit(1)
+        if profile.role=="admin":
+            click.echo("У этого пользователя уже есть роль администратора.")
+            return
+        if not click.confirm(f"Назначить {profile.email} администратором LrnMath?",default=False):
+            click.echo("Отменено.")
+            return
+        profile.role="admin"
+        db.session.commit()
+        click.echo("Роль администратора назначена.")
     return app

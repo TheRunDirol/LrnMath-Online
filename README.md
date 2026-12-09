@@ -20,7 +20,7 @@ Copy-Item .env.example .env
 - `SUPABASE_JWKS_URL` — `https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json`; также выводится из Project URL при отсутствии.
 - `DATABASE_URL` — PostgreSQL URL с драйвером `postgresql+psycopg://`.
 - `FLASK_SECRET_KEY` — случайный секрет для Flask.
-- `LRNMATH_API_URL` — полный адрес API, например `https://example.edu/api/v1`.
+- `LRNMATH_API_URL` — полный адрес API, например `https://example.edu/api/v1`. Для Desktop укажите адрес того же Vercel deployment (Production и Preview имеют отдельные переменные окружения); если переменная отсутствует, Desktop использует `LRNMATH_WEBSITE_URL`/`APP_BASE_URL` с суффиксом `/api/v1`, а при отсутствии и их — локальный `http://127.0.0.1:5000/api/v1`.
 - `LRNMATH_WEBSITE_URL` — базовый адрес сайта, который Desktop открывает для регистрации.
 - `RESEND_API_KEY`, `RESEND_FROM_EMAIL` и `RESEND_FROM_NAME` — серверные настройки писем LrnMath. Sender email должен принадлежать подтверждённому домену в Resend.
 

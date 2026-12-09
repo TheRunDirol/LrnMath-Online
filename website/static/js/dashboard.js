@@ -1,0 +1,125 @@
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const cfg = window.LRNMATH_CONFIG || {};
+  if (!cfg.authConfigured || !cfg.supabaseUrl || !cfg.supabasePublishableKey || !window.supabase) { location.replace("/login"); return; }
+  const authStorage = {
+    getItem: async (key) => window.sessionStorage.getItem(key) || window.localStorage.getItem(key),
+    setItem: async (key,value) => { const target=window.sessionStorage.getItem(key) ? window.sessionStorage : window.localStorage; target.setItem(key,value); },
+    removeItem: async (key) => { window.sessionStorage.removeItem(key); window.localStorage.removeItem(key); },
+  };
+  const auth = window.supabase.createClient(cfg.supabaseUrl, cfg.supabasePublishableKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: authStorage } });
+  let session = null, profile = null, settings = {}, historyRows = [], progressRows = [], refreshHandle = null;
+  const clean = (value) => String(value || "").replace(/\b(?:sb_secret_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_.-]+)\b/g, "[REDACTED]").slice(0, 240);
+  function log(stage, error) { console.error("[LrnMath dashboard]", { stage, status: error?.status || null, code: error?.code || null, message: clean(error?.message || error) }); }
+  function message(node, text, error = false) { if (node) { node.textContent = text || ""; node.classList.toggle("error", error); } }
+  function applyTheme(preference) {
+    const light = preference === "system" && window.matchMedia?.("(prefers-color-scheme: light)").matches;
+    document.body.classList.toggle("theme-light", Boolean(light));
+  }
+  async function api(path, options = {}) {
+    if (!session?.access_token) throw new Error("Сессия не найдена.");
+    const response = await fetch(`/api/v1${path}`, { ...options, headers: { ...(options.body ? { "Content-Type": "application/json" } : {}), Authorization: `Bearer ${session.access_token}`, ...(options.headers || {}) }, signal: AbortSignal.timeout(20000) });
+    const body = response.status === 204 ? {} : await response.json().catch(() => ({}));
+    if (!response.ok) throw Object.assign(new Error(body.error || `Ошибка сервера (${response.status})`), { status: response.status, code: body.code });
+    return body;
+  }
+  function renderChart(days) {
+    const svg = $("#activity-chart"), labels = $("#chart-labels");
+    const end = new Date(); end.setHours(0, 0, 0, 0);
+    const start = new Date(end); start.setDate(start.getDate() - days + 1);
+    const counts = Array(days).fill(0);
+    for (const row of historyRows.filter(item => ["attempt", "exam", "progress", "lesson_complete"].includes(item.type))) {
+      const date = new Date(row.occurred_at); if (Number.isNaN(date.getTime())) continue;
+      date.setHours(0, 0, 0, 0); const index = Math.round((date - start) / 86400000);
+      if (index >= 0 && index < days) counts[index] += 1;
+    }
+    const max = Math.max(1, ...counts), width = 700, height = 170, left = 18, right = 12, top = 15, bottom = 18;
+    const points = counts.map((n, i) => `${left + (i * (width-left-right) / Math.max(days-1,1))},${height-bottom-(n/max)*(height-top-bottom)}`);
+    const area = `M ${left},${height-bottom} L ${points.join(" L ")} L ${width-right},${height-bottom} Z`;
+    const grids = [0, 1, 2, 3].map(i => { const y = top + (height-top-bottom)*i/3; return `<line x1="${left}" y1="${y}" x2="${width-right}" y2="${y}" stroke="#16405b" stroke-width="1"/>`; }).join("");
+    const circles = counts.map((n,i) => n ? `<circle cx="${left + (i*(width-left-right)/Math.max(days-1,1))}" cy="${height-bottom-(n/max)*(height-top-bottom)}" r="3" fill="#27e1f5"><title>${new Date(start.getTime()+i*86400000).toLocaleDateString("ru-RU")}: ${n} событий</title></circle>` : "").join("");
+    svg.innerHTML = `${grids}<defs><linearGradient id="activityFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#10c9ef" stop-opacity=".42"/><stop offset="1" stop-color="#10c9ef" stop-opacity="0"/></linearGradient></defs><path d="${area}" fill="url(#activityFill)"/><polyline points="${points.join(" ")}" fill="none" stroke="#19d9f1" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${circles}`;
+    const labelsCount = Math.min(7, days), labelTexts = Array.from({length:labelsCount}, (_,i) => {
+      const index = Math.round(i*(days-1)/Math.max(labelsCount-1,1));
+      return new Date(start.getTime()+index*86400000).toLocaleDateString("ru-RU", {day:"numeric",month:"short"});
+    });
+    labels.replaceChildren(...labelTexts.map(text => { const span=document.createElement("span"); span.textContent=text; return span; }));
+    const active = counts.filter(Boolean).length;
+    const metricDays = $("#metric-days"); if (metricDays) metricDays.textContent = String(active);
+    $("#active-days").textContent = active ? `Активность за период: ${active} ${active === 1 ? "день" : "дней"} · ${counts.reduce((a,b)=>a+b,0)} событий` : "За этот период событий обучения пока нет.";
+  }
+  function renderList(node, rows, renderer, empty) {
+    node.replaceChildren();
+    if (!rows.length) { const p=document.createElement("div"); p.className="empty-state"; p.textContent=empty; node.append(p); return; }
+    rows.forEach(row => node.append(renderer(row)));
+  }
+  function simpleRow(title, subtitle) { const el=document.createElement("article"); el.className="exam-row"; const strong=document.createElement("b"); strong.textContent=title; const small=document.createElement("small"); small.className="muted"; small.textContent=subtitle; el.append(strong,document.createElement("br"),small); return el; }
+  async function load() {
+    message($("#dashboard-status"), "Загружаем профиль и статистику…");
+    try {
+      const [me, stats, progress, exams, achievements, history, prefs] = await Promise.all([
+        api("/me"), api("/me/stats"), api("/me/progress"), api("/me/exams"), api("/me/achievements"), api("/me/history"), api("/me/settings"),
+      ]);
+      if (!me.onboarding_completed) { location.replace("/login"); return; }
+      profile=me; settings=prefs; historyRows=history.items || []; progressRows=progress.items || [];
+      applyTheme(prefs.preferences?.theme || "dark");
+      $("#dashboard").hidden=false;
+      $("#top-username").textContent=me.username || me.email || "Ученик";
+      $("#profile-name").textContent=me.username || "Ученик LrnMath";
+      $("#profile-caption").textContent=me.education ? `${me.education}${me.study_course ? ` · ${me.study_course}` : ""}` : "Ученик LrnMath";
+      for (const selector of ["#top-avatar", "#profile-avatar"]) {
+        const node=$(selector); node.replaceChildren();
+        let avatarUrl=null; try { const parsed=new URL(me.avatar_url||""); if(parsed.protocol==="https:") avatarUrl=parsed.href; } catch {}
+        if(avatarUrl){const img=document.createElement("img");img.src=avatarUrl;img.alt="Аватар";node.append(img);}
+        else node.textContent=(me.username||"L").slice(0,1).toUpperCase();
+      }
+      const xp=Number(stats.xp)||0, level=Number(stats.level)||1, within=xp%100;
+      $("#profile-level").textContent=level; $("#profile-xp").textContent=xp.toLocaleString("ru-RU"); $("#xp-fill").style.width=`${within}%`;
+      $("#xp-next").textContent=`${100-within} XP до следующего уровня`;
+      const answered=Number(stats.answered)||0;
+      $("#metric-topics").textContent=Number(stats.completed_topics)||0; $("#metric-answers").textContent=answered;
+      $("#metric-accuracy").textContent=answered?`${Number(stats.accuracy)||0}%`:"—"; $("#metric-exams").textContent=Number(stats.exams)||0;
+      $("#pet-name").textContent=prefs.pet_name || prefs.pet || "Питомец не выбран";
+      const petType=prefs.pet||"Пиксель";
+      $("#pet-change").value=petType;
+      $("#pet-image").hidden=petType!=="Пиксель"; $("#pet-icon").hidden=petType==="Пиксель"; $("#pet-icon").textContent=petType.slice(0,1);
+      $("#pet-mode").textContent=`Режим обучения: ${prefs.preferences?.desktop_mode || "не указан"}`;
+      const petState=prefs.pet_state || {}; $("#pet-state").textContent=Object.keys(petState).length ? "Состояние питомца сохранено" : "ИИ-питомец LrnMath";
+      $("#profile-email").textContent=`${me.email || "Email не указан"} · ${session.user?.email_confirmed_at ? "почта подтверждена" : "почта не подтверждена"}`;
+      $("#profile-created").textContent=me.created_at ? new Date(me.created_at).toLocaleDateString("ru-RU") : "—";
+      $("#profile-verified").textContent=session.user?.email_confirmed_at ? "Подтверждена" : "Не подтверждена";
+      $("#profile-math").textContent=prefs.math_level || "Не указан";
+      $("#username").value=me.username || ""; $("#birth-date").value=me.birth_date || ""; $("#education").value=me.education || ""; $("#study-course").value=me.study_course || ""; $("#avatar-url").value=me.avatar_url || "";
+      $("#pref-notifications").checked=prefs.preferences?.notifications_enabled === true; $("#pref-theme").value=prefs.preferences?.theme === "system" ? "system" : "dark";
+      renderList($("#exam-list"), exams.items || [], x=>simpleRow(`${x.score}% · ${x.correct_answers}/${x.total_questions}`,new Date(x.completed_at).toLocaleString("ru-RU")), "Результатов экзаменов пока нет.");
+      renderList($("#achievement-list"), achievements.items || [], x=>{const el=document.createElement("article");el.className="achievement-item";const icon=document.createElement("i");icon.textContent=x.icon||"✦";const b=document.createElement("b");b.textContent=x.name;const small=document.createElement("small");small.textContent=x.description;el.append(icon,b,small);return el;}, "Полученных достижений пока нет.");
+      const enriched=await enrichTopics(progressRows);
+      renderList($("#topic-list"), enriched, x=>{const el=document.createElement("article");el.className="topic-row";const head=document.createElement("div");head.className="topic-row-head";const name=document.createElement("b");name.textContent=x.name;const val=document.createElement("span");val.textContent=x.completed?"Завершено":`${Math.round(Number(x.progress)||0)}%`;head.append(name,val);const bar=document.createElement("div");bar.className="topic-bar";const fill=document.createElement("span");fill.style.width=`${x.completed?100:Math.max(0,Math.min(100,Number(x.progress)||0))}%`;bar.append(fill);el.append(head,bar);return el;}, "Прогресс появится после синхронизации обучения из Desktop.");
+      const sortedHistory=[...historyRows].sort((a,b)=>new Date(b.occurred_at)-new Date(a.occurred_at));
+      renderList($("#history-list"), sortedHistory.slice(0,8), x=>{const title=({attempt:"Практическая попытка",exam:"Экзамен",progress:"Обновлён прогресс темы",lesson_complete:"Завершён урок",topic_reset:"Сброшен прогресс темы",mistake:"Работа над ошибкой"})[x.type]||"Событие аккаунта";return simpleRow(title,new Date(x.occurred_at).toLocaleString("ru-RU"));}, "История появится после активности в LrnMath Desktop.");
+      renderChart(Number($("#activity-range").value)); message($("#dashboard-status"), "Данные аккаунта загружены.");
+    } catch(error) {
+      log("load_dashboard",error);
+      const msg=error.code==="database_schema_outdated"?"Схема облачной базы требует обновления. Обратитесь к администратору.":error.message||"Не удалось загрузить кабинет. Проверь соединение.";
+      message($("#dashboard-status"),msg,true);
+      if(error.status===401) location.replace("/login");
+    }
+  }
+  async function enrichTopics(rows) {
+    try {
+      const subjects=await fetch("/api/v1/subjects",{signal:AbortSignal.timeout(12000)}).then(r=>r.ok?r.json():{items:[]});
+      const names=new Map();
+      await Promise.all((subjects.items||[]).map(async s=>{const data=await fetch(`/api/v1/subjects/${encodeURIComponent(s.id)}/topics`,{signal:AbortSignal.timeout(12000)}).then(r=>r.ok?r.json():{items:[]});for(const t of data.items||[])names.set(String(t.id),`${s.name} · ${t.name}`);}));
+      return rows.map(x=>({...x,name:names.get(String(x.topic_id))||String(x.topic_id)}));
+    } catch { return rows.map(x=>({...x,name:String(x.topic_id)})); }
+  }
+  $("#activity-range").addEventListener("change",()=>renderChart(Number($("#activity-range").value)));
+  document.querySelectorAll("[data-scroll]").forEach(button=>button.addEventListener("click",()=>document.getElementById(button.dataset.scroll)?.scrollIntoView({behavior:"smooth"})));
+  $("#profile-form").addEventListener("submit",async e=>{e.preventDefault();const button=e.currentTarget.querySelector("button");button.disabled=true;try{await api("/me",{method:"PATCH",body:JSON.stringify({username:$("#username").value.trim(),birth_date:$("#birth-date").value||null,education:$("#education").value.trim(),study_course:$("#study-course").value.trim(),avatar_url:$("#avatar-url").value.trim()||null})});message($("#profile-status"),"Профиль сохранён.");await load();}catch(error){log("profile_update",error);message($("#profile-status"),error.message,true);}finally{button.disabled=false;}});
+  $("#pet-form").addEventListener("submit",async e=>{e.preventDefault();const button=e.currentTarget.querySelector("button");button.disabled=true;try{await api("/me/settings",{method:"PATCH",body:JSON.stringify({pet:$("#pet-change").value,pet_name:$("#pet-change").value})});message($("#pet-status"),"Питомец сохранён в профиле. Desktop получит изменение при синхронизации.");await load();}catch(error){log("pet_update",error);message($("#pet-status"),error.message,true);}finally{button.disabled=false;}});
+  $("#save-preferences").addEventListener("click",async()=>{try{const old=settings.preferences||{},theme=$("#pref-theme").value;await api("/me/settings",{method:"PATCH",body:JSON.stringify({preferences:{...old,notifications_enabled:$("#pref-notifications").checked,theme}})});applyTheme(theme);message($("#settings-status"),"Настройки сохранены.");}catch(error){log("save_preferences",error);message($("#settings-status"),error.message,true);}});
+  $("#change-password").addEventListener("click",async()=>{try{const {error}=await auth.auth.resetPasswordForEmail(session.user.email,{redirectTo:`${location.origin}/reset-password`});if(error)throw error;message($("#settings-status"),"Письмо для смены пароля отправлено.");}catch(error){log("password_reset",error);message($("#settings-status"),error.message,true);}});
+  $("#signout").addEventListener("click",async()=>{const button=$("#signout");button.disabled=true;try{const {error}=await auth.auth.signOut();if(error)throw error;location.replace("/login");}catch(error){log("sign_out",error);message($("#dashboard-status"),"Не удалось завершить сессию. Повтори попытку.",true);button.disabled=false;}});
+  auth.auth.getSession().then(({data,error})=>{if(error)throw error;session=data.session;if(!session){location.replace("/login");return;}load();}).catch(error=>{log("restore_session",error);location.replace("/login");});
+  auth.auth.onAuthStateChange((event,current)=>{session=current;if(!current&&event==="SIGNED_OUT")location.replace("/login");});
+})();

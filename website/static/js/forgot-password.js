@@ -1,0 +1,3 @@
+const form=document.querySelector('#forgot-form'),status=document.querySelector('#forgot-status'),cfg=window.LRNMATH_CONFIG||{};
+if(!cfg.authConfigured||!window.supabase){status.textContent='Восстановление временно недоступно.';form.querySelector('button').disabled=true;}
+else{const client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey);form.onsubmit=async e=>{e.preventDefault();status.textContent='Отправляем письмо…';const {error}=await client.auth.resetPasswordForEmail(document.querySelector('#forgot-email').value,{redirectTo:location.origin+'/reset-password'});status.textContent=error?error.message:'Если аккаунт существует, письмо для восстановления отправлено.';};}

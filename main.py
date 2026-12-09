@@ -2,12 +2,14 @@ import sys
 from pathlib import Path
 from dotenv import load_dotenv
 from PySide6.QtWidgets import QApplication,QDialog,QVBoxLayout,QLabel,QLineEdit,QComboBox,QPushButton,QGridLayout,QHBoxLayout,QRadioButton,QButtonGroup,QFrame,QSizePolicy,QMessageBox
-from PySide6.QtCore import QStandardPaths,Qt
-from PySide6.QtGui import QPalette
+from PySide6.QtCore import QStandardPaths,Qt,QTimer
+from PySide6.QtGui import QPalette,QDesktopServices
+from PySide6.QtCore import QUrl
 from database.db import Database
 from ui.main_window import MainWindow,SUBJECTS
 from ui.online_auth import OnlineAuthDialog
 from core.online_client import OnlineClient
+from core.online_client import OnlineNetworkError, OnlineSessionExpiredError, OnlineAPIError
 from ui.style import build_stylesheet
 from ui.icons import icon, icon_size
 from core.preferences import load_preferences, resolve_theme
@@ -44,44 +46,104 @@ class Welcome(QDialog):
 def main():
     load_dotenv(Path(__file__).resolve().with_name(".env"))
     app=QApplication(sys.argv); app.setApplicationName("LrnMath"); app.setOrganizationName("LrnMath")
-    db=Database(); db.seed_topics(SUBJECTS)
+    db=Database()
+    online=OnlineClient(db)
+    cloud_profile=None
+    if online.has_session():
+        try:cloud_profile=online.get_profile(cache=False)
+        except OnlineSessionExpiredError:
+            # An actually rejected refresh token has already been removed by OnlineClient.
+            pass
+        except (OnlineNetworkError,OnlineAPIError) as error:
+            # Keep the stored session on network/server failures; never turn an outage into logout.
+            QMessageBox.warning(None,"Не удалось проверить сессию",str(error)[:350])
+            db.conn.close();return 1
+        except Exception as error:
+            QMessageBox.warning(None,"Не удалось проверить сессию",f"Сессия сохранена. Повторите запуск после проверки подключения.\n\n{str(error)[:250]}")
+            db.conn.close();return 1
+    if not online.has_session():
+        if not online.auth_configured:
+            QMessageBox.critical(None,"LrnMath Online не настроен","Для запуска Desktop требуется настроенная авторизация Supabase и доступ к API.")
+            db.conn.close();return 1
+        if not OnlineAuthDialog(online).exec() or not online.has_session():
+            db.conn.close();return 0
+    try:
+        if cloud_profile is None:cloud_profile=online.get_profile(cache=False)
+    except Exception as error:
+        QMessageBox.critical(None,"Не удалось загрузить профиль",f"Проверьте подключение к интернету и повторите вход.\n\n{str(error)[:300]}")
+        db.conn.close();return 1
+    claim_legacy=False
+    if not db.has_user_database(cloud_profile["id"]) and db.legacy_has_learning_data():
+        if db.legacy_cached_owner()==str(cloud_profile["id"]):claim_legacy=True
+        else:
+            answer=QMessageBox.question(None,"Найдены прежние локальные результаты",
+                "На устройстве есть локальная история без подтверждённого владельца. Вы подтверждаете, что она принадлежит этому аккаунту, и разрешаете создать его отдельную копию? При отказе исходные данные останутся сохранены, но не будут привязаны или отправлены.",
+                QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No)
+            claim_legacy=answer==QMessageBox.StandardButton.Yes
+    db.activate_user(cloud_profile["id"],claim_legacy=claim_legacy)
+    online=OnlineClient(db)
+    try:cloud_profile=online.get_profile()
+    except Exception as error:
+        QMessageBox.warning(None,"Не удалось загрузить профиль",f"Сессия сохранена, локальные данные не удалены. Проверьте сеть и запустите приложение снова.\n\n{str(error)[:250]}")
+        db.conn.close();return 1
+    if not cloud_profile.get("onboarding_completed"):
+        QMessageBox.information(None,"Завершите профиль","Настройка аккаунта не завершена. Продолжите её на сайте LrnMath.")
+        QDesktopServices.openUrl(QUrl(online.website_url+"/login"));online.sign_out();db.conn.close();return 0
+    db.seed_topics(SUBJECTS)
     preferences=load_preferences(db)
     system_dark=app.palette().color(QPalette.ColorRole.Window).lightness()<128
     app.setStyleSheet(build_stylesheet(resolve_theme(preferences["theme"],system_dark=system_dark),preferences["scale"],preferences["text_size"]))
-    local_profile_before_login=db.profile()
-    online=OnlineClient(db)
-    if online.has_session():
-        try:online.get_profile()
-        except Exception:pass  # Keep the local app available while offline.
-    elif online.auth_configured:
-        OnlineAuthDialog(online).exec()
-    if online.has_session() and online.link_consent_key() and not online.link_consent_granted():
-        summary=db.summary();local_profile=local_profile_before_login
-        local_data=bool(summary["attempts"] or summary["completed"] or local_profile["xp"] or
-            local_profile["name"]!="Студент" or local_profile["pet"]!="Луми" or
-            db.conn.execute("SELECT 1 FROM progress LIMIT 1").fetchone() or
-            db.conn.execute("SELECT 1 FROM notes LIMIT 1").fetchone() or
-            db.conn.execute("SELECT 1 FROM exams LIMIT 1").fetchone() or online.pending_count())
-        if local_data:
-            answer=QMessageBox.question(None,"Связать локальный профиль",
-                "Обнаружены результаты и данные на этом устройстве. Разрешить их синхронизацию с текущим LrnMath Online аккаунтом?",
-                QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No)
-            online.grant_link_consent(answer==QMessageBox.StandardButton.Yes)
-        else:online.grant_link_consent(True)
-    if db.conn.execute("SELECT value FROM settings WHERE key='onboarding_done'").fetchone() is None:
-        welcome=Welcome(db)
-        if welcome.exec():
-            online_profile=db.get_json_setting("online:profile",{}) or {}
-            display_name=online_profile.get("username") or welcome.name.text().strip() or "Студент"
-            db.update_profile(display_name,welcome.pet.currentText(),welcome.mode.currentText())
-            db.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('onboarding_done','1')"); db.conn.commit()
-    window=MainWindow(db)
+    profile_cache=db.get_json_setting("online:profile",{}) or {}
+    settings=online.api_request("GET","/me/settings")
+    db.update_profile(profile_cache.get("username") or "Студент",settings.get("pet","Луми"),settings.get("preferences",{}).get("desktop_mode","Ускоренный курс"),sync=False)
+    if online.link_consent_granted():
+        try:online.sync()
+        except Exception:pass
+    window=MainWindow(db,online_client=online)
     screen=app.primaryScreen(); available=screen.availableGeometry() if screen else None
     if available:
         width=min(1440,max(760,int(available.width()*.94)))
         height=min(900,max(560,int(available.height()*.92)))
         window.resize(width,height)
         window.move(available.x()+(available.width()-width)//2,available.y()+(available.height()-height)//2)
+    def replace_after_logout():
+        nonlocal window, online, db
+        try: online.sign_out()
+        except Exception: pass
+        dialog=OnlineAuthDialog(online)
+        if not dialog.exec() or not online.has_session():
+            app.quit(); return
+        try:
+            profile=online.get_profile(cache=False)
+            if not profile.get("onboarding_completed"):
+                QMessageBox.information(None,"Завершите настройку","Продолжите onboarding на сайте, затем войдите снова.")
+                QDesktopServices.openUrl(QUrl(online.website_url+"/login"));online.sign_out();app.quit();return
+            previous_window=window
+            candidate_db=Database()
+            claim_legacy=False
+            if not candidate_db.has_user_database(profile["id"]) and candidate_db.legacy_has_learning_data():
+                if candidate_db.legacy_cached_owner()==str(profile["id"]):claim_legacy=True
+                else:
+                    answer=QMessageBox.question(None,"Найдены прежние локальные результаты",
+                        "Подтверждаете, что старая локальная история принадлежит этому аккаунту? Только после подтверждения она будет скопирована в его отдельную базу.",
+                        QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No)
+                    claim_legacy=answer==QMessageBox.StandardButton.Yes
+            candidate_db.activate_user(profile["id"],claim_legacy=claim_legacy)
+            candidate_online=OnlineClient(candidate_db)
+            profile=candidate_online.get_profile()
+            if not profile.get("onboarding_completed"):
+                QMessageBox.information(None,"Завершите настройку","Этот аккаунт ещё не прошёл onboarding. Продолжите настройку на сайте.")
+                QDesktopServices.openUrl(QUrl(candidate_online.website_url+"/login"))
+                candidate_online.sign_out();candidate_db.conn.close();app.quit();return
+            candidate_db.seed_topics(SUBJECTS)
+            previous_window.close()
+            db,online=candidate_db,candidate_online
+            window=MainWindow(db,online_client=online)
+            window.logoutRequested.connect(lambda:QTimer.singleShot(0,replace_after_logout))
+            window.show()
+        except Exception as error:
+            QMessageBox.critical(None,"Не удалось открыть аккаунт",str(error)[:300]);online.sign_out();app.quit()
+    window.logoutRequested.connect(lambda:QTimer.singleShot(0,replace_after_logout))
     window.show(); result=app.exec(); db.conn.close(); return result
 
 if __name__=="__main__": raise SystemExit(main())

@@ -1,12 +1,13 @@
 """Account and sync controls shown on the Desktop profile page."""
 from datetime import datetime
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QFrame,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QMessageBox
 from ui.online_auth import OnlineAuthDialog
 from ui.settings_page import OnlineSyncWorker
 
 
 class AccountPanel(QFrame):
+    logoutRequested = Signal()
     def __init__(self,db,client,sync_callback,parent=None):
         super().__init__(parent);self.db=db;self.client=client;self.sync_callback=sync_callback;self.worker=None
         self.setObjectName("Card");layout=QVBoxLayout(self);layout.setContentsMargins(18,16,18,16);layout.setSpacing(8)
@@ -62,8 +63,5 @@ class AccountPanel(QFrame):
         self.sync_status.setText("Ошибка синхронизации: "+str(message)[:300]);self.refresh()
 
     def _logout(self):
-        try:
-            self.client.sign_out();self.auth_status.setText("Сеанс завершён. Локальные данные сохранены.")
-            self.refresh()
-        except Exception as error:
-            QMessageBox.warning(self,"Не удалось выйти",str(error)[:400]);self.refresh()
+        self.logout.setEnabled(False)
+        self.logoutRequested.emit()

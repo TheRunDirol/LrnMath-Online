@@ -2,6 +2,7 @@
 import sqlite3
 import json
 import uuid
+import hashlib
 from pathlib import Path
 from datetime import date, datetime, timezone
 from PySide6.QtCore import QStandardPaths
@@ -13,11 +14,69 @@ class Database:
             base = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation))
             base.mkdir(parents=True, exist_ok=True)
             path = base / "lrnmath.sqlite3"
+        self.base_path = str(path)
         self.path = str(path)
         self.conn = sqlite3.connect(self.path)
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA foreign_keys=ON")
         self.initialize()
+
+    def activate_user(self, user_id, claim_legacy=False):
+        """Open an isolated local database for a verified Supabase user.
+
+        The pre-Online database is deliberately left untouched: its records have
+        no provable owner and therefore must never be assigned to the first login.
+        """
+        value = str(user_id or "").strip()
+        if not value or len(value) > 128:
+            raise ValueError("Не удалось определить владельца локальной базы")
+        digest = hashlib.sha256(value.encode("utf-8")).hexdigest()[:32]
+        base = Path(self.base_path)
+        user_dir = base.parent / (base.stem + "_accounts")
+        user_dir.mkdir(parents=True, exist_ok=True)
+        target = user_dir / (digest + ".sqlite3")
+        if Path(self.path).resolve() == target.resolve():
+            return
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not target.exists() and claim_legacy and self.legacy_has_learning_data():
+            destination = sqlite3.connect(str(target))
+            try:
+                self.conn.backup(destination)
+                columns={row[1] for row in destination.execute("PRAGMA table_info(online_outbox)")}
+                if "owner_user_id" not in columns:
+                    destination.execute("ALTER TABLE online_outbox ADD COLUMN owner_user_id TEXT")
+                destination.execute("UPDATE online_outbox SET owner_user_id=? WHERE owner_user_id IS NULL AND synced_at IS NULL",(value,))
+                destination.commit()
+            finally:
+                destination.close()
+        self.conn.commit()
+        self.conn.close()
+        self.path = str(target)
+        self.conn = sqlite3.connect(self.path)
+        self.conn.row_factory = sqlite3.Row
+        self.conn.execute("PRAGMA foreign_keys=ON")
+        self.initialize()
+
+    def legacy_has_learning_data(self):
+        """Return whether the original shared DB contains meaningful local work."""
+        checks=("SELECT 1 FROM attempts LIMIT 1","SELECT 1 FROM exams LIMIT 1",
+                "SELECT 1 FROM notes LIMIT 1","SELECT 1 FROM progress WHERE completed<>0 OR attempts<>0 LIMIT 1",
+                "SELECT 1 FROM online_outbox WHERE synced_at IS NULL LIMIT 1")
+        for query in checks:
+            try:
+                if self.conn.execute(query).fetchone():return True
+            except sqlite3.OperationalError:continue
+        row=self.conn.execute("SELECT name,pet,mode,xp FROM profile WHERE id=1").fetchone()
+        return bool(row and (row["name"]!="Студент" or row["pet"]!="Луми" or row["xp"]))
+
+    def legacy_cached_owner(self):
+        profile=self.get_json_setting("online:profile",{}) or {}
+        return str(profile.get("id")) if isinstance(profile,dict) and profile.get("id") else None
+
+    def has_user_database(self,user_id):
+        digest=hashlib.sha256(str(user_id).encode("utf-8")).hexdigest()[:32]
+        base=Path(self.base_path)
+        return (base.parent/(base.stem+"_accounts")/(digest+".sqlite3")).exists()
 
     def initialize(self):
         self.conn.executescript("""
@@ -29,7 +88,7 @@ class Database:
         CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, subject TEXT, topic TEXT, title TEXT NOT NULL, body TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
         CREATE TABLE IF NOT EXISTS exams(id INTEGER PRIMARY KEY, subject TEXT NOT NULL, correct INTEGER NOT NULL, total INTEGER NOT NULL, grade INTEGER NOT NULL, results TEXT NOT NULL, finished_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS online_outbox(event_id TEXT PRIMARY KEY,event_type TEXT NOT NULL,payload TEXT NOT NULL,created_at TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,last_error TEXT NOT NULL DEFAULT '',synced_at TEXT);
+        CREATE TABLE IF NOT EXISTS online_outbox(event_id TEXT PRIMARY KEY,event_type TEXT NOT NULL,payload TEXT NOT NULL,created_at TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,last_error TEXT NOT NULL DEFAULT '',synced_at TEXT,owner_user_id TEXT);
         CREATE TABLE IF NOT EXISTS online_sync_state(key TEXT PRIMARY KEY,value TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS online_sync_applied(event_id TEXT PRIMARY KEY,applied_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS online_note_map(cloud_id TEXT PRIMARY KEY,local_id INTEGER NOT NULL UNIQUE);
@@ -53,6 +112,8 @@ class Database:
             PRIMARY KEY(evaluation_id, expert_no, alternative_id, criterion_id)
         );
         """)
+        if "owner_user_id" not in {row[1] for row in self.conn.execute("PRAGMA table_info(online_outbox)")}:
+            self.conn.execute("ALTER TABLE online_outbox ADD COLUMN owner_user_id TEXT")
         self.conn.executemany(
             "INSERT OR IGNORE INTO expert_criteria(criterion_id,label,weight,description) VALUES(?,?,?,?)",
             [
@@ -138,8 +199,8 @@ class Database:
 
     def _queue_online_event(self, event_type, payload):
         self.conn.execute(
-            "INSERT OR IGNORE INTO online_outbox(event_id,event_type,payload,created_at) VALUES(?,?,?,CURRENT_TIMESTAMP)",
-            (str(uuid.uuid4()), event_type, json.dumps(payload, ensure_ascii=False)),
+            "INSERT OR IGNORE INTO online_outbox(event_id,event_type,payload,created_at,owner_user_id) VALUES(?,?,?,CURRENT_TIMESTAMP,?)",
+            (str(uuid.uuid4()), event_type, json.dumps(payload, ensure_ascii=False), self.get_json_setting("online:active_user_id")),
         )
 
     def update_profile(self, name, pet, mode, sync=True):
@@ -155,6 +216,8 @@ class Database:
                 self.conn.execute("UPDATE profile SET name=? WHERE id=1",(username.strip()[:80],))
             self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('online:profile',?)",
                 (json.dumps(profile,ensure_ascii=False),))
+            if profile.get("id"):
+                self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('online:active_user_id',?)", (json.dumps(str(profile["id"])),))
 
     def update_pet(self, pet):
         self.conn.execute("UPDATE profile SET pet=? WHERE id=1", (pet,))

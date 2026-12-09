@@ -2,7 +2,7 @@ import json
 import math
 import random
 from pathlib import Path
-from PySide6.QtCore import Qt, QTimer, QPropertyAnimation, QEasingCurve, QSize, QAbstractAnimation
+from PySide6.QtCore import Qt, QTimer, QPropertyAnimation, QEasingCurve, QSize, QAbstractAnimation, Signal
 from PySide6.QtGui import QColor, QPalette, QTextCursor
 from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QFrame,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,
     QTreeWidget,QTreeWidgetItem,QStackedWidget,QTabWidget,QLineEdit,QTextEdit,QComboBox,QMessageBox,
@@ -76,8 +76,9 @@ def clear_layout(layout):
     layout.invalidate()
 
 class MainWindow(QMainWindow):
-    def __init__(self, db:Database):
-        super().__init__(); self.db=db; self.online_client=OnlineClient(db); self.online_sync_worker=None; self.current=None; self.lesson_loader=LessonLoader(ROOT); self.preferences=load_preferences(db); self.sound_manager=SoundManager(db); self.sound_manager.install(QApplication.instance()); self.setWindowTitle("LrnMath — высшая математика"); self.resize(1440,900); self.setMinimumSize(760,560)
+    logoutRequested = Signal()
+    def __init__(self, db:Database, online_client=None):
+        super().__init__(); self.db=db; self.online_client=online_client or OnlineClient(db); self.online_sync_worker=None; self.current=None; self.lesson_loader=LessonLoader(ROOT); self.preferences=load_preferences(db); self.sound_manager=SoundManager(db); self.sound_manager.install(QApplication.instance()); self.setWindowTitle("LrnMath — высшая математика"); self.resize(1440,900); self.setMinimumSize(760,560)
         self.online_sync_timer=QTimer(self);self.online_sync_timer.setInterval(180000);self.online_sync_timer.timeout.connect(self._request_online_sync)
         if self.online_client.has_session():
             self.online_sync_timer.start();QTimer.singleShot(1000,self._request_online_sync)
@@ -549,8 +550,33 @@ class MainWindow(QMainWindow):
         pet_box.addWidget(QLabel("Вид питомца"));self.pet_selector=QComboBox();self.pet_selector.addItems(["Луми","Луна","Искра","Пиксель"]);pet_box.addWidget(self.pet_selector)
         save_pet=QPushButton("Сохранить питомца");save_pet.setObjectName("Accent");save_pet.clicked.connect(self.save_pet_profile);pet_box.addWidget(save_pet,0,Qt.AlignmentFlag.AlignLeft)
         layout.addWidget(pet)
-        self.profile_account_panel=AccountPanel(self.db,self.online_client,self._request_online_sync);layout.addWidget(self.profile_account_panel)
+        self.profile_account_panel=AccountPanel(self.db,self.online_client,self._request_online_sync);self.profile_account_panel.logoutRequested.connect(self._begin_logout);layout.addWidget(self.profile_account_panel)
         layout.addStretch();self.refresh_profile_page();return page
+
+    def _begin_logout(self):
+        if getattr(self,"_logout_pending",False):return
+        self._logout_pending=True
+        self.online_sync_timer.stop()
+        workers=[]
+        if self.online_sync_worker is not None:workers.append(self.online_sync_worker)
+        if getattr(self,"ai_chat",None) is not None and self.ai_chat.worker is not None:workers.append(self.ai_chat.worker)
+        from ui.ai_practice import GeminiGenerationWorker
+        workers.extend(self.findChildren(GeminiGenerationWorker))
+        self._logout_workers=[worker for worker in workers if worker.isRunning()]
+        for worker in self._logout_workers:worker.finished.connect(self._finish_logout)
+        for exam in self.exam_pages.values():exam.timer.stop()
+        for session in self.findChildren(AssessmentSessionWidget):session.shutdown()
+        if self._logout_workers:
+            self.profile_account_panel.auth_status.setText("Завершаю фоновые запросы перед выходом…")
+            return
+        self._finish_logout()
+
+    def _finish_logout(self):
+        if any(worker.isRunning() for worker in getattr(self,"_logout_workers",[])):return
+        if getattr(self,"_logout_emitted",False):return
+        self._logout_emitted=True
+        self.hide()
+        self.logoutRequested.emit()
 
     def refresh_profile_page(self):
         if not hasattr(self,"pet_selector"): return

@@ -1,14 +1,36 @@
 """Optional Supabase/API client with a durable, local SQLite event outbox."""
 import json
 import os
+import base64
+import binascii
 from pathlib import Path
 import sqlite3
+import threading
 import uuid
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
+import logging
 
 import keyring
 import requests
 from core.lesson_ids import stable_id
+
+_logger=logging.getLogger("lrnmath.online")
+
+
+class OnlineNetworkError(RuntimeError):
+    """A connection problem; keep the locally stored session intact."""
+
+
+class OnlineSessionExpiredError(RuntimeError):
+    """Supabase rejected the refresh token and a new login is required."""
+
+
+class OnlineAPIError(RuntimeError):
+    def __init__(self, message, status_code=None, code=None):
+        super().__init__(message)
+        self.status_code = status_code
+        self.code = code
 
 
 class OnlineClient:
@@ -16,16 +38,22 @@ class OnlineClient:
 
     def __init__(self, database, api_base=None, supabase_url=None, anon_key=None):
         self.database = database
-        self.api_base = (api_base or os.getenv("LRNMATH_API_URL", "http://127.0.0.1:5000/api/v1")).rstrip("/")
         self.supabase_url = (supabase_url or os.getenv("SUPABASE_URL", "")).rstrip("/")
         self.anon_key = anon_key or os.getenv("SUPABASE_PUBLISHABLE_KEY", "") or os.getenv("SUPABASE_ANON_KEY", "")
         self.website_url = (os.getenv("LRNMATH_WEBSITE_URL") or os.getenv("APP_BASE_URL") or "http://127.0.0.1:5000").rstrip("/")
+        configured_api=api_base or os.getenv("LRNMATH_API_URL")
+        self.api_base=(configured_api or self.website_url+"/api/v1").rstrip("/")
+        if not configured_api and not (os.getenv("LRNMATH_WEBSITE_URL") or os.getenv("APP_BASE_URL")):
+            self._diagnostic("api_target_configuration",None,"local_default_selected")
         self.auth_configured = bool(self.supabase_url and self.anon_key)
+        self._session_lock = threading.RLock()
         self.conn = database.conn
         self.conn.execute("""CREATE TABLE IF NOT EXISTS online_outbox (
             event_id TEXT PRIMARY KEY, event_type TEXT NOT NULL, payload TEXT NOT NULL,
             created_at TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
             last_error TEXT NOT NULL DEFAULT '', synced_at TEXT)""")
+        if "owner_user_id" not in {row[1] for row in self.conn.execute("PRAGMA table_info(online_outbox)")}:
+            self.conn.execute("ALTER TABLE online_outbox ADD COLUMN owner_user_id TEXT")
         self.conn.executescript("""CREATE TABLE IF NOT EXISTS online_sync_state(key TEXT PRIMARY KEY,value TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS online_sync_applied(event_id TEXT PRIMARY KEY,applied_at TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS online_note_conflicts(id INTEGER PRIMARY KEY,remote_event_id TEXT NOT NULL UNIQUE,local_note_id INTEGER,title TEXT NOT NULL,body TEXT NOT NULL,received_at TEXT NOT NULL);
@@ -43,6 +71,8 @@ class OnlineClient:
 
     def sign_in(self, email, password):
         result = self._auth_request("token?grant_type=password", {"email": email, "password": password})
+        if not result.get("access_token") or not result.get("refresh_token"):
+            raise OnlineAPIError("Supabase не вернул полноценную сессию. Попробуйте войти ещё раз.")
         self._save_session(result)
         return result
 
@@ -56,23 +86,60 @@ class OnlineClient:
     def api_request(self,method,path,payload=None):
         token=self.access_token()
         if not token:raise RuntimeError("Сначала войдите в LrnMath Online")
-        response=requests.request(method,self.api_base+path,json=payload,
-            headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"},timeout=20)
-        if response.status_code>=400:
-            try:message=response.json().get("error") or response.json().get("msg")
-            except (ValueError,AttributeError):message=None
-            raise RuntimeError(message or f"Сервер вернул HTTP {response.status_code}")
+        for attempt in range(2):
+            try:
+                response=requests.request(method,self.api_base+path,json=payload,
+                    headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"},timeout=20)
+            except requests.RequestException as error:
+                failure=OnlineNetworkError("Нет соединения с сервером LrnMath. Сессия сохранена; проверьте сеть и повторите попытку.")
+                failure.diagnostics=self._diagnostic("api_request",None,"network_error")
+                raise failure from error
+            if response.status_code == 401 and attempt == 0:
+                self._diagnostic("api_request",response.status_code,self._response_code(response))
+                old_token=token
+                token=self.access_token(force_refresh=True)
+                if not token or token == old_token:
+                    raise OnlineAPIError("Сервер отклонил сессию. Войдите в аккаунт повторно.",401,"session_rejected")
+                continue
+            if response.status_code>=400:
+                try:
+                    body=response.json()
+                    message=body.get("error") or body.get("msg")
+                    code=body.get("code")
+                except (ValueError,AttributeError):message,code=None,None
+                if response.status_code == 401:
+                    message="Сервер отклонил сессию после её обновления. Проверьте настройки API или войдите повторно."
+                self._diagnostic("api_request_retry_after_refresh" if attempt else "api_request",response.status_code,code)
+                failure=OnlineAPIError(message or f"Сервер вернул HTTP {response.status_code}",response.status_code,code)
+                failure.diagnostics=self._diagnostic("api_request_retry_after_refresh" if attempt else "api_request",response.status_code,code)
+                raise failure
+            break
         return None if response.status_code==204 else response.json()
 
-    def get_profile(self):
+    def get_profile(self, cache=True):
         profile=self.api_request("GET","/me")
-        self.database.cache_online_profile(profile)
+        self._assert_session_owner(profile)
+        if cache:
+            self._assert_local_owner(profile)
+            self.database.cache_online_profile(profile)
         return profile
 
     def update_profile(self,username,avatar_url=None):
         profile=self.api_request("PATCH","/me",{"username":username,"avatar_url":avatar_url})
+        self._assert_session_owner(profile)
+        self._assert_local_owner(profile)
         self.database.cache_online_profile(profile)
         return profile
+
+    def _assert_session_owner(self,profile):
+        session_user=self.session_user_id()
+        if session_user and str(profile.get("id")) != session_user:
+            raise OnlineSessionExpiredError("Сервер вернул профиль другого аккаунта. Войдите заново, чтобы защитить локальные данные.")
+
+    def _assert_local_owner(self,profile):
+        owner=self.database.get_json_setting("online:active_user_id")
+        if owner and str(profile.get("id"))!=str(owner):
+            raise OnlineSessionExpiredError("Локальная база принадлежит другому аккаунту. Данные не загружены и не отправлены.")
 
     def sign_out(self):
         try:
@@ -87,10 +154,45 @@ class OnlineClient:
     def _auth_request(self, route, payload):
         if not self.supabase_url or not self.anon_key:
             raise RuntimeError("Укажите SUPABASE_URL и SUPABASE_PUBLISHABLE_KEY в окружении")
-        response = requests.post(self.supabase_url + "/auth/v1/" + route,
-            json=payload, headers=self._supabase_headers(), timeout=15)
-        response.raise_for_status()
+        try:
+            response = requests.post(self.supabase_url + "/auth/v1/" + route,
+                json=payload, headers=self._supabase_headers(), timeout=15)
+        except requests.RequestException as error:
+            failure=OnlineNetworkError("Не удалось связаться с Supabase Auth. Проверьте подключение к интернету.")
+            failure.diagnostics=self._diagnostic("supabase_"+route.split("?",1)[0],None,"network_error",target=self.supabase_url)
+            raise failure from error
+        if response.status_code >= 400:
+            code=None
+            try:
+                body=response.json(); message=body.get("msg") or body.get("message") or body.get("error_description")
+                code=body.get("error_code") or body.get("code") or body.get("error")
+            except (ValueError,AttributeError):message=None
+            failure=OnlineAPIError(message or "Supabase Auth отклонил запрос.",response.status_code,code)
+            failure.diagnostics=self._diagnostic("supabase_"+route.split("?",1)[0],response.status_code,code,target=self.supabase_url)
+            raise failure
         return response.json()
+
+    @staticmethod
+    def _response_code(response):
+        try:
+            body=response.json()
+            code=body.get("error_code") or body.get("code")
+            return str(code)[:80] if code is not None else None
+        except (ValueError,AttributeError):return None
+
+    def _diagnostic(self,stage,status,code,target=None):
+        raw=target or self.api_base
+        try:
+            parsed=urlsplit(raw)
+            address=f"{parsed.scheme}://{parsed.hostname or ''}"
+            if parsed.port:address+=f":{parsed.port}"
+            address+=parsed.path.rstrip("/")
+        except (TypeError,ValueError):address="(invalid URL)"
+        diagnostic={"stage":str(stage)[:80],"http_status":status,
+                    "code":str(code)[:80] if code else None,"endpoint":address[:240]}
+        _logger.warning("online_auth_failure stage=%s status=%s code=%s endpoint=%s",
+            diagnostic["stage"],status,diagnostic["code"] or "none",diagnostic["endpoint"])
+        return diagnostic
 
     def _supabase_headers(self, token=None):
         headers = {"apikey": self.anon_key, "Content-Type": "application/json"}
@@ -99,23 +201,106 @@ class OnlineClient:
         return headers
 
     def _save_session(self, data):
-        session = {name: data[name] for name in ("access_token", "refresh_token", "expires_at", "expires_in", "token_type") if name in data}
-        keyring.set_password(self.SERVICE, "session", json.dumps(session))
+        access=data.get("access_token")
+        if not access:raise OnlineAPIError("Supabase не вернул access token.")
+        previous=self._read_session(required=False) or {}
+        expiry=data.get("expires_at") or self._token_claim(access,"exp")
+        if not expiry and data.get("expires_in"):
+            expiry=datetime.now(timezone.utc).timestamp()+int(data["expires_in"])
+        user=data.get("user") or {}
+        user_id=user.get("id") or self._token_claim(access,"sub")
+        if previous.get("user_id") and user_id and str(previous["user_id"]) != str(user_id) and not user.get("id"):
+            raise OnlineSessionExpiredError("Обновлённая сессия относится к другому аккаунту. Выполните вход повторно.")
+        session={"access_token":access,"refresh_token":data.get("refresh_token") or previous.get("refresh_token"),
+                 "expires_at":float(expiry or 0),"user_id":str(user_id or ""),"token_type":data.get("token_type","bearer")}
+        if not session["user_id"]:raise OnlineAPIError("Supabase не вернул идентификатор владельца сессии.")
+        if not session["refresh_token"]:raise OnlineSessionExpiredError("В сессии отсутствует refresh token. Войдите в аккаунт повторно.")
+        with self._session_lock:keyring.set_password(self.SERVICE,"session",json.dumps(session))
 
-    def access_token(self):
-        raw = keyring.get_password(self.SERVICE, "session")
-        if not raw:
+    @staticmethod
+    def _token_claim(token, name):
+        try:
+            part=token.split(".")[1]
+            part += "=" * (-len(part) % 4)
+            claims=json.loads(base64.urlsafe_b64decode(part.encode("ascii")))
+            return claims.get(name)
+        except (IndexError,ValueError,TypeError,UnicodeDecodeError,json.JSONDecodeError,binascii.Error):
             return None
-        session = json.loads(raw)
-        if session.get("expires_at", 0) > datetime.now(timezone.utc).timestamp() + 60:
-            return session.get("access_token")
-        refreshed = requests.post(self.supabase_url + "/auth/v1/token?grant_type=refresh_token",
-            json={"refresh_token": session.get("refresh_token")},
-            headers=self._supabase_headers(), timeout=15)
-        refreshed.raise_for_status()
-        data = refreshed.json()
+
+    def _read_session(self,required=True):
+        with self._session_lock:raw=keyring.get_password(self.SERVICE,"session")
+        if not raw:return None
+        try:session=json.loads(raw)
+        except (TypeError,json.JSONDecodeError):
+            self._clear_session()
+            if required:raise OnlineSessionExpiredError("Локальная сессия повреждена. Войдите повторно.")
+            return None
+        if not isinstance(session,dict) or not session.get("access_token"):
+            self._clear_session()
+            if required:raise OnlineSessionExpiredError("Локальная сессия недействительна. Войдите повторно.")
+            return None
+        return session
+
+    def _clear_session(self):
+        with self._session_lock:
+            try:keyring.delete_password(self.SERVICE,"session")
+            except keyring.errors.PasswordDeleteError:pass
+
+    def session_user_id(self):
+        session=self._read_session(required=False)
+        return str(session.get("user_id") or self._token_claim(session.get("access_token",""),"sub") or "") if session else ""
+
+    def access_token(self,force_refresh=False):
+        with self._session_lock:
+            return self._access_token_locked(force_refresh)
+
+    def _access_token_locked(self,force_refresh=False):
+        session=self._read_session()
+        if not session:return None
+        access=session.get("access_token")
+        expiry_values=[]
+        for value in (session.get("expires_at"),self._token_claim(access,"exp")):
+            try:
+                if value is not None and float(value)>0:expiry_values.append(float(value))
+            except (TypeError,ValueError):continue
+        # The signed JWT exp is authoritative; use the earlier value if the
+        # stored session metadata is stale or disagrees with the token itself.
+        expiry=min(expiry_values) if expiry_values else 0
+        if not force_refresh and expiry > datetime.now(timezone.utc).timestamp()+60:return access
+        refresh_token=session.get("refresh_token")
+        if not refresh_token:
+            self._clear_session()
+            raise OnlineSessionExpiredError("Сессия истекла и не содержит токен обновления. Войдите повторно.")
+        try:
+            response=requests.post(self.supabase_url+"/auth/v1/token?grant_type=refresh_token",
+                json={"refresh_token":refresh_token},headers=self._supabase_headers(),timeout=15)
+        except requests.RequestException as error:
+            failure=OnlineNetworkError("Не удалось обновить сессию из-за ошибки сети. Сессия и локальные данные сохранены; повторите позже.")
+            failure.diagnostics=self._diagnostic("supabase_refresh",None,"network_error",target=self.supabase_url)
+            raise failure from error
+        if response.status_code in (400,401,403):
+            code=self._response_code(response)
+            diagnostic=self._diagnostic("supabase_refresh",response.status_code,code,target=self.supabase_url)
+            self._clear_session()
+            failure=OnlineSessionExpiredError("Сессия Supabase истекла или refresh token недействителен. Войдите снова.")
+            failure.diagnostics=diagnostic
+            raise failure
+        if response.status_code>=400:
+            code=self._response_code(response)
+            failure=OnlineAPIError("Supabase временно не смог обновить сессию. Повторите попытку позже.",response.status_code,code)
+            failure.diagnostics=self._diagnostic("supabase_refresh",response.status_code,code,target=self.supabase_url)
+            raise failure
+        try:data=response.json()
+        except ValueError as error:raise OnlineAPIError("Supabase вернул некорректный ответ при обновлении сессии.") from error
+        if not data.get("access_token") or not data.get("refresh_token"):
+            raise OnlineAPIError("Supabase не вернул новую пару токенов; сохранённая сессия оставлена без изменений.")
+        refreshed_sub=self._token_claim(data["access_token"],"sub")
+        expected=session.get("user_id") or self._token_claim(access,"sub")
+        if expected and refreshed_sub and str(expected)!=str(refreshed_sub):
+            self._clear_session()
+            raise OnlineSessionExpiredError("Supabase вернул сессию другого пользователя. Войдите снова.")
         self._save_session(data)
-        return data.get("access_token")
+        return data["access_token"]
 
     def has_session(self):
         return bool(keyring.get_password(self.SERVICE, "session"))
@@ -136,8 +321,9 @@ class OnlineClient:
 
     def queue_event(self, event_type, payload, event_id=None):
         event_id = event_id or str(uuid.uuid4())
-        self.conn.execute("INSERT OR IGNORE INTO online_outbox(event_id,event_type,payload,created_at) VALUES(?,?,?,?)",
-            (event_id, event_type, json.dumps(payload, ensure_ascii=False), datetime.now(timezone.utc).isoformat()))
+        owner=self.database.get_json_setting("online:active_user_id")
+        self.conn.execute("INSERT OR IGNORE INTO online_outbox(event_id,event_type,payload,created_at,owner_user_id) VALUES(?,?,?,?,?)",
+            (event_id, event_type, json.dumps(payload, ensure_ascii=False), datetime.now(timezone.utc).isoformat(),owner))
         self.conn.commit()
         return event_id
 
@@ -145,11 +331,21 @@ class OnlineClient:
         token = self.access_token()
         if not token:
             return {"synced": 0, "pending": self.pending_count(), "status": "signed_out"}
+        # Resolve the owner through the JWT-protected API for every sync cycle.
+        # Rows with a NULL or different owner are never eligible for upload.
+        cloud_profile=self.get_profile(cache=False)
+        user_id=str(cloud_profile.get("id") or "")
+        if not user_id:
+            raise RuntimeError("Сервер не подтвердил владельца синхронизации")
+        local_owner=self.database.get_json_setting("online:active_user_id")
+        if not local_owner or str(local_owner)!=user_id:
+            raise OnlineSessionExpiredError("Локальный аккаунт не совпадает с текущей сессией. Синхронизация остановлена для защиты данных.")
+        self.database.cache_online_profile(cloud_profile)
         if not self.link_consent_granted():
             return {"synced":0,"pending":self.pending_count(),"status":"consent_required"}
         # Preserve local transaction order when several events share a timestamp.
         # In particular, a topic reset must arrive after that topic's queued work.
-        rows = self.conn.execute("SELECT * FROM online_outbox WHERE synced_at IS NULL ORDER BY rowid LIMIT 100").fetchall()
+        rows = self.conn.execute("SELECT * FROM online_outbox WHERE synced_at IS NULL AND owner_user_id=? ORDER BY rowid LIMIT 100",(user_id,)).fetchall()
         if rows:
             events=[]
             for row in rows:
