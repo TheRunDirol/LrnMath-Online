@@ -5,7 +5,7 @@
   "installCommand": "python -m pip install -r server/requirements.txt",
   "functions": {
     "app.py": {
-      "includeFiles": ["website/*.html"]
+      "includeFiles": "website/*.html"
     }
   }
 }
