@@ -129,6 +129,25 @@ def _answer_input(question, initial=None, parent=None):
     return host
 
 
+class QuestionImage(QLabel):
+    def __init__(self, pixmap, max_width=900, max_height=480):
+        super().__init__()
+        self.original = pixmap
+        self.image_bounds = QSize(max_width,max_height)
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Preferred)
+        self.setMinimumWidth(1)
+
+    def resizeEvent(self,event):
+        width=min(self.width(),self.image_bounds.width(),self.original.width())
+        if width > 0:
+            scaled=self.original.scaled(width,self.image_bounds.height(),Qt.AspectRatioMode.KeepAspectRatio,
+                                        Qt.TransformationMode.SmoothTransformation)
+            self.setPixmap(scaled)
+            self.setFixedHeight(scaled.height())
+        super().resizeEvent(event)
+
+
 def _add_question_visual(layout, question):
     spec = question.visualization or {}
     if spec.get("kind") == "matrix_transform" and spec.get("matrix"):
@@ -142,8 +161,7 @@ def _add_question_visual(layout, question):
     if path:
         pixmap = QPixmap(str(path))
         if not pixmap.isNull():
-            image = QLabel(); image.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            image.setPixmap(pixmap.scaled(900, 480, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+            image = QuestionImage(pixmap)
             layout.addWidget(image)
 
 

@@ -154,13 +154,20 @@ _LIGHT_COLORS = {
 }
 
 
+def _light_stylesheet(stylesheet):
+    # Replace each source colour once, including explicit white foregrounds.
+    stylesheet = re.sub(r"(?<![-\w])color\s*:\s*(?:white|#fff(?:fff)?)(?=\s*[;}])",
+                        "color:#1d2735", stylesheet, flags=re.I)
+    return re.sub(r"#[0-9a-fA-F]{6}\b", lambda m:_LIGHT_COLORS.get(m[0].lower(),m[0]),stylesheet)
+
+
 def build_stylesheet(theme="dark", scale=100, text_size=13):
     """Build the app-wide palette and scalable base metrics."""
     factor = max(.9, min(1.5, int(scale) / 100))
     size = max(11, min(18, int(text_size)))
     stylesheet = STYLE.replace("font-size:13px", f"font-size:{size}px")
     if theme == "light":
-        for old, new in _LIGHT_COLORS.items(): stylesheet = stylesheet.replace(old, new)
+        stylesheet = _light_stylesheet(stylesheet)
         stylesheet += """
 QMainWindow,QDialog { background-color:#f4f6fa; }
 QWidget { color:#1d2735; }
@@ -180,7 +187,7 @@ QMessageBox { background:#ffffff; }
 def adapt_inline_stylesheet(stylesheet, theme, scale=100):
     if not stylesheet:return stylesheet
     if theme == "light":
-        for old,new in _LIGHT_COLORS.items(): stylesheet=stylesheet.replace(old,new)
+        stylesheet = _light_stylesheet(stylesheet)
     factor=max(.9,min(1.5,int(scale)/100))
     stylesheet=re.sub(r"(\d+(?:\.\d+)?)px",lambda m:f"{max(1,round(float(m.group(1))*factor))}px",stylesheet)
     return stylesheet

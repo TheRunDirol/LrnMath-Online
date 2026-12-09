@@ -67,3 +67,38 @@ document.querySelector("#lesson-preview").onclick=()=>{const f=new FormData(docu
 document.querySelector("#preview").onclick=()=>{const f=new FormData(document.querySelector("#question")),card=document.querySelector("#preview-card");card.hidden=false;card.replaceChildren(el("h3",f.get("question_text")),el("p",`Тип: ${f.get("question_type")} · сложность: ${f.get("difficulty")}`),el("p",f.get("options")),el("p",`Подсказка: ${f.get("hint")}`));};
 document.querySelector("#question").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget),d=Object.fromEntries(f);try{d.answer_key=JSON.parse(d.answer_key);d.formulas=JSON.parse(d.formulas||"[]");d.points=Number(d.points);d.is_active=f.get("is_active")==="on";d.options=d.options.split("\n").map(x=>x.trim()).filter(Boolean);await api("/admin/questions",{method:"POST",body:JSON.stringify(d)});e.currentTarget.reset();await loadCatalog();}catch(x){fail(x instanceof SyntaxError?new Error("Ключ ответа и формулы должны быть корректным JSON"):x);}};
 start().catch(fail);
+
+async function encodePhoto(file) {
+  if (file.size > 12000000) throw Error("Выберите изображение до 12 МБ");
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1,1200/bitmap.width,1200/bitmap.height);
+  const canvas = document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const ctx=canvas.getContext("2d");ctx.fillStyle="white";ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+  const result=canvas.toDataURL("image/jpeg",0.82);
+  if(result.length>600000)throw Error("Уменьшите размер изображения");
+  return result;
+}
+for (const [id,field] of [["question-photo","image_url"],["lesson-photos","content"]]) {
+  const input=document.getElementById(id);
+  input.onchange=async()=>{
+    const form=input.form, target=form.elements[field], submit=form.querySelector("button:not([type=button]):last-of-type");
+    submit.disabled=true;
+    try {
+      const files=[...input.files];
+      if(files.length>3)throw Error("Выберите до трёх иллюстраций");
+      const images=await Promise.all(files.map(encodePhoto));
+      target.value=field==="image_url"?(images[0]||""):JSON.stringify({...JSON.parse(target.value),images},null,2);
+    } catch(error){fail(error)} finally{submit.disabled=false}
+  };
+}
+for(const [button,card,form] of [["preview","preview-card","question"],["lesson-preview","lesson-preview-card","lesson"]]){
+  document.getElementById(button).addEventListener("click",()=>{
+    const fields=document.getElementById(form).elements;
+    let images;try{images=fields.image_url?[fields.image_url.value]:JSON.parse(fields.content.value).images||[]}catch{return}
+    for(const src of images.filter(s=>typeof s==="string" && (s.startsWith("data:image/jpeg;base64,")||s.startsWith("https://")))){
+      const img=new Image();img.src=src;img.alt="Иллюстрация";img.style.cssText="max-width:100%;max-height:480px;object-fit:contain";document.getElementById(card).append(img)
+    }
+  });
+}

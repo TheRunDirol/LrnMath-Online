@@ -35,16 +35,18 @@ class OnlineAPIError(RuntimeError):
 
 class OnlineClient:
     SERVICE = "LrnMath Online"
+    DEFAULT_API_BASE = "https://lrn-math-ai-online.vercel.app/api/v1"
+    DEFAULT_WEBSITE_URL = "https://lrn-math-ai-online.vercel.app"
 
     def __init__(self, database, api_base=None, supabase_url=None, anon_key=None):
         self.database = database
         self.supabase_url = (supabase_url or os.getenv("SUPABASE_URL", "")).rstrip("/")
         self.anon_key = anon_key or os.getenv("SUPABASE_PUBLISHABLE_KEY", "") or os.getenv("SUPABASE_ANON_KEY", "")
-        self.website_url = (os.getenv("LRNMATH_WEBSITE_URL") or os.getenv("APP_BASE_URL") or "http://127.0.0.1:5000").rstrip("/")
+        self.website_url = (os.getenv("LRNMATH_WEBSITE_URL") or os.getenv("APP_BASE_URL") or self.DEFAULT_WEBSITE_URL).rstrip("/")
         configured_api=api_base or os.getenv("LRNMATH_API_URL")
-        self.api_base=(configured_api or self.website_url+"/api/v1").rstrip("/")
-        if not configured_api and not (os.getenv("LRNMATH_WEBSITE_URL") or os.getenv("APP_BASE_URL")):
-            self._diagnostic("api_target_configuration",None,"local_default_selected")
+        self.api_base=(configured_api or self.DEFAULT_API_BASE).rstrip("/")
+        if not configured_api:
+            self._diagnostic("api_target_configuration",None,"production_default_selected")
         self.auth_configured = bool(self.supabase_url and self.anon_key)
         self._session_lock = threading.RLock()
         self.conn = database.conn
@@ -83,12 +85,12 @@ class OnlineClient:
         response.raise_for_status()
         return response
 
-    def api_request(self,method,path,payload=None):
+    def api_request(self,method,path,payload=None,params=None):
         token=self.access_token()
         if not token:raise RuntimeError("Сначала войдите в LrnMath Online")
         for attempt in range(2):
             try:
-                response=requests.request(method,self.api_base+path,json=payload,
+                response=requests.request(method,self.api_base+path,json=payload,params=params,
                     headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"},timeout=20)
             except requests.RequestException as error:
                 failure=OnlineNetworkError("Нет соединения с сервером LrnMath. Сессия сохранена; проверьте сеть и повторите попытку.")
@@ -328,12 +330,13 @@ class OnlineClient:
         return event_id
 
     def sync(self):
-        token = self.access_token()
-        if not token:
+        if not self.access_token():
             return {"synced": 0, "pending": self.pending_count(), "status": "signed_out"}
         # Resolve the owner through the JWT-protected API for every sync cycle.
         # Rows with a NULL or different owner are never eligible for upload.
         cloud_profile=self.get_profile(cache=False)
+        # get_profile may refresh the session after an initial near-expiry token.
+        # Subsequent requests go through api_request and always read the current token.
         user_id=str(cloud_profile.get("id") or "")
         if not user_id:
             raise RuntimeError("Сервер не подтвердил владельца синхронизации")
@@ -345,7 +348,7 @@ class OnlineClient:
             return {"synced":0,"pending":self.pending_count(),"status":"consent_required"}
         # Preserve local transaction order when several events share a timestamp.
         # In particular, a topic reset must arrive after that topic's queued work.
-        rows = self.conn.execute("SELECT * FROM online_outbox WHERE synced_at IS NULL AND owner_user_id=? ORDER BY rowid LIMIT 100",(user_id,)).fetchall()
+        rows = self.conn.execute("SELECT * FROM online_outbox WHERE synced_at IS NULL AND owner_user_id=? ORDER BY rowid LIMIT 5",(user_id,)).fetchall()
         if rows:
             events=[]
             for row in rows:
@@ -353,10 +356,7 @@ class OnlineClient:
                 if row["event_type"]=="note":payload["device_id"]=self.install_id
                 events.append({"id":row["event_id"],"type":row["event_type"],"payload":payload,"created_at":row["created_at"]})
             try:
-                response = requests.post(self.api_base + "/sync/push", json={"events": events},
-                    headers={"Authorization": "Bearer " + token}, timeout=20)
-                response.raise_for_status()
-                acknowledgement=response.json()
+                acknowledgement = self.api_request("POST", "/sync/push", {"events": events})
                 accepted = set(acknowledgement.get("applied", []))
                 now = datetime.now(timezone.utc).isoformat()
                 for mapping in acknowledgement.get("note_mappings", []):
@@ -387,18 +387,27 @@ class OnlineClient:
                 self.conn.executemany("INSERT OR IGNORE INTO online_sync_applied(event_id,applied_at) VALUES(?,?)",
                     [(row["event_id"], now) for row in rows if row["event_id"] in accepted])
                 self.conn.commit()
-            except (requests.RequestException, ValueError) as error:
+            except (OnlineNetworkError, requests.RequestException, ValueError) as error:
                 self.conn.executemany("UPDATE online_outbox SET attempts=attempts+1,last_error=? WHERE event_id=?",
                     [(str(error)[:500], row["event_id"]) for row in rows])
                 self.conn.commit()
                 return {"synced": 0, "pending": self.pending_count(), "status": "offline"}
         cursor = self.conn.execute("SELECT value FROM online_sync_state WHERE key='activity_cursor'").fetchone()
         cursor_value = int(cursor[0]) if cursor else 0
-        response = requests.get(self.api_base + "/sync/pull", params={"after": cursor_value}, headers={"Authorization": "Bearer " + token}, timeout=20)
-        response.raise_for_status()
-        cloud = response.json()
+        cloud = self.api_request("GET", "/sync/pull", params={"after": cursor_value})
         self._apply_cloud_changes(cloud)
-        return {"synced": len(rows), "pending": self.pending_count(), "status": "online", "cloud": cloud}
+        # Older deployments do not expose the catalogue yet.
+        pages = self.database.get_json_setting("online:catalog", {}) or {}
+        try:
+            delta=self.api_request("POST","/catalog/changes",{"versions":{k:v["version"] for k,v in pages.items()}})
+        except OnlineAPIError as error:
+            if error.status_code != 404:raise
+        else:
+            if delta["changes"] or delta["removed"]:
+                pages.update(delta["changes"])
+                for key in delta["removed"]:pages.pop(key,None)
+                self.database.set_json_setting("online:catalog",pages)
+        return {"sent": len(rows), "synced": len(accepted) if rows else 0, "pending": self.pending_count(), "status": "online", "cloud": cloud}
 
     def _apply_cloud_changes(self, cloud):
         cursor = int(cloud.get("next_cursor", 0))
@@ -413,7 +422,10 @@ class OnlineClient:
             pass
         with self.conn:
             if isinstance(cloud.get("profile"),dict):
-                self.database.cache_online_profile(cloud["profile"])
+                self._assert_local_owner(cloud["profile"])
+                self.database.cache_online_profile({**(self.database.get_json_setting("online:profile", {}) or {}), **cloud["profile"]})
+            for award in cloud.get("achievements", []):
+                self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)", ("online:achievement:"+award["id"],json.dumps(award)))
             for row in cloud.get("progress", []):
                 subject = subjects.get(row["subject_id"], row["subject_id"])
                 topic = topics.get(row["topic_id"], row["topic_id"])

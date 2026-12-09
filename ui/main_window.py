@@ -110,12 +110,12 @@ class MainWindow(QMainWindow):
             icon_name=SUBJECT_ICONS.get(sub["name"],"grid")
             parent=QTreeWidgetItem([f"{index}.  {sub['name']}"]); parent.setIcon(0,icon(icon_name,19)); parent.setData(0,Qt.ItemDataRole.UserRole,("subject",sub["name"])); self.nav.addTopLevelItem(parent); self.nav_icon_items.append((parent,icon_name))
             for topic in sub["topics"]:
-                child=QTreeWidgetItem([topic]); child.setIcon(0,icon("activity",16,"#778397")); child.setData(0,Qt.ItemDataRole.UserRole,("topic",(sub["name"],topic))); parent.addChild(child); self.nav_icon_items.append((child,"activity"))
+                child=QTreeWidgetItem([topic]); child.setIcon(0,icon(icon_name,16,"#778397")); child.setData(0,Qt.ItemDataRole.UserRole,("topic",(sub["name"],topic))); parent.addChild(child); self.nav_icon_items.append((child,icon_name))
             parent.setExpanded(index==1)
         self._nav_icons_by_id={id(nav_item):(nav_item,icon_name) for nav_item,icon_name in self.nav_icon_items}; self._active_nav_item=None
         self.nav.currentItemChanged.connect(lambda current, previous: self.navigate(current))
         profile=QFrame(); profile.setObjectName("Card"); prof=QVBoxLayout(profile); prof.setContentsMargins(8,7,8,7); prof.setSpacing(3)
-        prof_head=QHBoxLayout(); self.profile_badge=QLabel(); prof_head.addWidget(self.profile_badge); self.profile_label=QLabel(); self.profile_label.setWordWrap(True); self.profile_label.setStyleSheet("font-weight:750;font-size:12px"); prof_head.addWidget(self.profile_label,1); prof.addLayout(prof_head)
+        prof_head=QHBoxLayout(); self.profile_badge=QLabel(); self.profile_badge.setFixedSize(24,24); prof_head.addWidget(self.profile_badge); self.profile_label=QLabel(); self.profile_label.setWordWrap(True); self.profile_label.setStyleSheet("font-weight:750;font-size:12px"); prof_head.addWidget(self.profile_label,1); prof.addLayout(prof_head)
         self.profile_status=QLabel(); self.profile_status.setObjectName("Muted"); prof.addWidget(self.profile_status)
         self.profile_progress=QProgressBar(); self.profile_progress.setRange(0,100); self.profile_progress.setTextVisible(False); self.profile_progress.setFixedHeight(7); prof.addWidget(self.profile_progress)
         self.profile_button=QPushButton("Профиль"); self.profile_button.setObjectName("Ghost"); self.profile_button.setIcon(icon("user",18)); self.profile_button.clicked.connect(self.show_profile); prof.addWidget(self.profile_button)
@@ -224,6 +224,10 @@ class MainWindow(QMainWindow):
         current=self.stack.currentWidget()
         workspace=current.widget().findChild(MathLabWidget) if isinstance(current,QScrollArea) and current.widget() else None
         if workspace: workspace.adapt_to_width(self.stack.width())
+
+    def learning_changed(self):
+        self.refresh_chrome()
+        self._request_online_sync()
 
     def refresh_chrome(self):
         p=self.db.profile(); level=level_progress(p['xp'])
@@ -427,7 +431,11 @@ class MainWindow(QMainWindow):
             else:
                 stamp=__import__("datetime").datetime.now().astimezone().strftime("%d.%m.%Y %H:%M")
                 self.db.set_json_setting("online:last_sync_at",stamp)
-                self.profile_account_panel.sync_status.setText(f"Синхронизация: {result['status']} · ожидают отправки {result['pending']} · {stamp}")
+                self.profile_account_panel.sync_status.setText("Данные сохранены на устройстве" if result.get("status") != "online" or result.get("pending") else "Данные синхронизированы")
+        if result.get("status") == "online" and self.preferences != load_preferences(self.db):
+            self.apply_ui_preferences()
+        if result.get("status") == "online" and result.get("pending") and result.get("synced"):
+            QTimer.singleShot(1200, self._request_online_sync)
         self.refresh_chrome()
         current=self.stack.currentWidget()
         if current is self.pages.get("home"):self.refresh_home()
@@ -594,6 +602,9 @@ class MainWindow(QMainWindow):
         self.profile_page_progress.setValue(level["progress_percent"])
         summary=self.db.summary();achievements=self.db.conn.execute("SELECT COUNT(*) FROM settings WHERE key LIKE 'online:achievement:%'").fetchone()[0]
         self.profile_activity.setText(f"Решено заданий: {summary['attempts']} · завершено тем: {summary['completed']} · достижений: {achievements}")
+        exam=self.db.conn.execute("SELECT subject,correct,total FROM exams ORDER BY finished_at DESC LIMIT 1").fetchone()
+        if exam:
+            self.profile_activity.setText(self.profile_activity.text()+f"\nПоследний экзамен · {exam['subject']} · {exam['correct']} из {exam['total']}")
         if self.pet_selector.findText(profile["pet"]) < 0: self.pet_selector.addItem(profile["pet"])
         self.pet_selector.setCurrentText(profile["pet"])
         if hasattr(self,"profile_account_panel"):self.profile_account_panel.refresh()
@@ -609,6 +620,7 @@ class MainWindow(QMainWindow):
 
     def save_pet_profile(self):
         self.db.update_pet(self.pet_selector.currentText()); self.profile_saved.setText("Питомец обновлён.")
+        self._request_online_sync()
         self.refresh_chrome(); self.refresh_profile_page()
     def home_page(self):
         page,lay=self.page_shell("")
@@ -618,9 +630,16 @@ class MainWindow(QMainWindow):
         desc=QLabel("Полный академический курс от Линейной Алгебры до ТФКП и Теории Вероятностей. Изучайте теорию, практикуйтесь и отслеживайте реальный прогресс."); desc.setWordWrap(True); desc.setStyleSheet("color:#9ca5b4;font-size:11px"); hl.addWidget(desc)
         actions=QHBoxLayout(); start=QPushButton("Начать: Линейная алгебра"); start.setIcon(icon("play",18,"#07151b")); start.setObjectName("Gradient"); start.clicked.connect(lambda:self.show_topic(SUBJECTS[0]["name"],SUBJECTS[0]["topics"][0])); actions.addWidget(start,0,Qt.AlignmentFlag.AlignLeft)
         graph=QPushButton("LrnMath GRAPH"); graph.setIcon(icon("activity",18)); graph.clicked.connect(lambda:self._open_named_page("lab")); actions.addWidget(graph,0,Qt.AlignmentFlag.AlignLeft); actions.addStretch(); hl.addLayout(actions); lay.addWidget(hero)
+        library = QPushButton("Опубликованные материалы")
+        library.clicked.connect(self.open_published_materials)
+        hl.addWidget(library, 0, Qt.AlignmentFlag.AlignLeft)
         self.home_grid=QGridLayout(); self.home_grid.setSpacing(10); lay.addLayout(self.home_grid)
         progress_card=QFrame(); progress_card.setObjectName("Card"); pl=QVBoxLayout(progress_card); pl.setContentsMargins(15,12,15,12); pl.setSpacing(7); ptitle=QLabel("ПРОГРЕСС КУРСА"); ptitle.setObjectName("KpiCaption"); pl.addWidget(ptitle); self.home_progress=QLabel(); self.home_progress.setObjectName("Muted"); pl.addWidget(self.home_progress); self.course_bar=QProgressBar(); self.course_bar.setTextVisible(False); pl.addWidget(self.course_bar); lay.addWidget(progress_card)
         lay.addStretch(); return page
+    def open_published_materials(self):
+        from ui.published_materials import PublishedMaterials
+        PublishedMaterials(self.db, self._request_online_sync, self).exec()
+
     def refresh_home(self):
         while self.home_grid.count():
             item=self.home_grid.takeAt(0); widget=item.widget()
@@ -712,13 +731,13 @@ class MainWindow(QMainWindow):
         add_lazy_tab("AI-практика","brain",lambda:AiPracticeWidget(
             self.db,SUBJECTS,subject,topic,sound_manager=self.sound_manager,
             on_mistakes=lambda session_id:self.show_mistakes(session_id=session_id),
-            on_topics=lambda:self.show_subject(subject),on_xp_changed=self.refresh_chrome,
+            on_topics=lambda:self.show_subject(subject),on_xp_changed=self.learning_changed,
             preferences_applier=self.apply_ui_preferences,lesson_provider=self.lesson_loader.load))
         def topic_exam():
             cache_key=("topic",subject,topic)
             if cache_key not in self.exam_pages:
                 self.exam_pages[cache_key]=ExamPage(
-                    self.db,subject,on_xp_changed=self.refresh_chrome,
+                    self.db,subject,on_xp_changed=self.learning_changed,
                     sound_manager=self.sound_manager,
                     on_mistakes=lambda session_id:self.show_mistakes(session_id=session_id),
                     on_topics=lambda:self.show_subject(subject))
@@ -746,7 +765,7 @@ class MainWindow(QMainWindow):
     def show_exam(self,subject):
         created=[False]
         def build():
-            exam=ExamPage(self.db,subject,on_xp_changed=self.refresh_chrome,sound_manager=self.sound_manager,
+            exam=ExamPage(self.db,subject,on_xp_changed=self.learning_changed,sound_manager=self.sound_manager,
                 on_mistakes=lambda session_id:self.show_mistakes(session_id=session_id),
                 on_topics=lambda:self.show_subject(subject))
             self.exam_pages[subject]=exam; page=self._page_scroll(exam); self.exam_page_scrolls[subject]=page; created[0]=True
@@ -1072,7 +1091,7 @@ class MainWindow(QMainWindow):
             expected_vals=_expected_value(question)
             expected_label="Правильные варианты ("+str(len(expected_vals))+"): " if question.answer_type=="multi_choice" and len(expected_vals)>1 else "Правильный ответ: "
             expected_display=expected_label+_answer_display(question,expected_vals)
-            self.db.record_attempt(subject,topic,question.prompt,answer_display,expected_display,ok)
+            self.db.record_attempt(subject,topic,question.prompt,answer_display,expected_display,ok,question_id=question.id)
             feedback.setText(("✓ Верно. " if ok else f"✗ {expected_display}. ")+question.explanation)
             feedback.setStyleSheet("color:#65dfb1" if ok else "color:#ff9b88")
             check.setEnabled(False); hint.setEnabled(False)
@@ -1118,7 +1137,7 @@ class MainWindow(QMainWindow):
             question_count=count,
             on_mistakes=lambda session_id:self.show_mistakes(session_id=session_id),
             on_topics=lambda:self.show_subject(subject),
-            on_xp_changed=self.refresh_chrome,sound_manager=self.sound_manager,
+            on_xp_changed=self.learning_changed,sound_manager=self.sound_manager,
         )
         if count<15:
             note=QLabel(f"В банке темы {count} заданий. Используются все доступные вопросы; для теста из 15 заданий нужно дополнить банк на {15-count}.")

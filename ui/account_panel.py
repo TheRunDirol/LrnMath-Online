@@ -15,7 +15,7 @@ class AccountPanel(QFrame):
         self.email=QLabel();self.email.setWordWrap(True);layout.addWidget(self.email)
         self.auth_status=QLabel();self.auth_status.setObjectName("Muted");self.auth_status.setWordWrap(True);layout.addWidget(self.auth_status)
         self.sync_status=QLabel();self.sync_status.setObjectName("Muted");self.sync_status.setWordWrap(True);layout.addWidget(self.sync_status)
-        self.conflicts=QLabel();self.conflicts.setObjectName("Muted");layout.addWidget(self.conflicts)
+
         self.consent=QPushButton("Разрешить синхронизацию локальных данных");self.consent.setObjectName("Ghost");self.consent.clicked.connect(self._grant_consent);layout.addWidget(self.consent,0,Qt.AlignmentFlag.AlignLeft)
         row=QHBoxLayout();self.login=QPushButton("Войти в аккаунт");self.login.clicked.connect(self._login);row.addWidget(self.login)
         self.sync=QPushButton("Синхронизировать");self.sync.clicked.connect(self._sync);row.addWidget(self.sync)
@@ -28,16 +28,15 @@ class AccountPanel(QFrame):
         self.email.setText(f"Email: {profile.get('email') or 'не подключён'} · никнейм: {profile.get('username') or self.db.profile()['name']}")
         self.auth_status.setText("Сеанс активен" if signed else "Локальный профиль этого устройства · вход в облачный аккаунт не выполнен")
         last=self.db.get_json_setting("online:last_sync_at","")
-        self.sync_status.setText(f"Синхронизация: ожидают отправки {self.client.pending_count()} событий"+(f" · последняя {last}" if last else ""))
-        count=len(self.client.note_conflicts());self.conflicts.setText(f"Неразрешённых конфликтов заметок: {count}")
+        self.sync_status.setText("Изменения сохранены на устройстве" if self.client.pending_count() else (f"Последняя синхронизация · {last}" if last else "Готово к синхронизации"))
+
         linked=self.client.link_consent_granted()
         self.login.setEnabled(not signed);self.sync.setEnabled(signed and linked);self.logout.setEnabled(signed)
         self.consent.setVisible(signed and not linked)
         if signed and not linked:self.sync_status.setText("Локальные результаты и настройки ещё не связаны с этим аккаунтом.")
 
     def _login(self):
-        dialog=OnlineAuthDialog(self.client,self)
-        if dialog.exec():self.refresh();self._sync()
+        self.logoutRequested.emit()
 
     def _sync(self):
         if self.sync_callback:
@@ -60,7 +59,7 @@ class AccountPanel(QFrame):
         self.refresh()
 
     def _failed(self,message):
-        self.sync_status.setText("Ошибка синхронизации: "+str(message)[:300]);self.refresh()
+        self.refresh(); self.sync_status.setText("Не удалось связаться с сервером. Изменения сохранены на устройстве.")
 
     def _logout(self):
         self.logout.setEnabled(False)

@@ -49,15 +49,36 @@ def main():
     db=Database()
     online=OnlineClient(db)
     cloud_profile=None
+    offline_startup=False
+
+    def cached_profile_for_current_session():
+        user_id=online.session_user_id()
+        if not user_id:return None
+        # Open only this session owner's isolated database; never claim legacy data.
+        db.activate_user(user_id,claim_legacy=False)
+        active_owner=db.get_json_setting("online:active_user_id")
+        cached=db.get_json_setting("online:profile",{}) or {}
+        if active_owner and str(active_owner)!=user_id:return None
+        if not isinstance(cached,dict) or str(cached.get("id") or "")!=user_id:return None
+        return cached
+
     if online.has_session():
         try:cloud_profile=online.get_profile(cache=False)
         except OnlineSessionExpiredError:
             # An actually rejected refresh token has already been removed by OnlineClient.
             pass
         except (OnlineNetworkError,OnlineAPIError) as error:
-            # Keep the stored session on network/server failures; never turn an outage into logout.
-            QMessageBox.warning(None,"Не удалось проверить сессию",str(error)[:350])
-            db.conn.close();return 1
+            status=getattr(error,"status_code",None)
+            temporary=(isinstance(error,OnlineNetworkError) or status==429 or (status is not None and status>=500))
+            cached=cached_profile_for_current_session() if temporary else None
+            if cached and cached.get("onboarding_completed"):
+                cloud_profile=cached;offline_startup=True
+                QMessageBox.information(None,"Офлайн-режим",
+                    "Сервер временно недоступен. Продолжаем с локальными данными этого аккаунта; синхронизация возобновится после восстановления связи.")
+            else:
+                # Keep the stored session and local data when no verified local profile is available.
+                QMessageBox.warning(None,"Не удалось проверить сессию",str(error)[:350])
+                db.conn.close();return 1
         except Exception as error:
             QMessageBox.warning(None,"Не удалось проверить сессию",f"Сессия сохранена. Повторите запуск после проверки подключения.\n\n{str(error)[:250]}")
             db.conn.close();return 1
@@ -81,11 +102,26 @@ def main():
                 QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No)
             claim_legacy=answer==QMessageBox.StandardButton.Yes
     db.activate_user(cloud_profile["id"],claim_legacy=claim_legacy)
+    if not offline_startup:
+        # Preserve the server-verified profile before any later startup request can fail.
+        db.cache_online_profile(cloud_profile)
     online=OnlineClient(db)
-    try:cloud_profile=online.get_profile()
-    except Exception as error:
-        QMessageBox.warning(None,"Не удалось загрузить профиль",f"Сессия сохранена, локальные данные не удалены. Проверьте сеть и запустите приложение снова.\n\n{str(error)[:250]}")
-        db.conn.close();return 1
+    if not offline_startup:
+        try:cloud_profile=online.get_profile()
+        except (OnlineNetworkError,OnlineAPIError) as error:
+            status=getattr(error,"status_code",None)
+            temporary=(isinstance(error,OnlineNetworkError) or status==429 or (status is not None and status>=500))
+            cached=db.get_json_setting("online:profile",{}) or {}
+            if temporary and isinstance(cached,dict) and str(cached.get("id") or "")==str(cloud_profile.get("id")) and cached.get("onboarding_completed"):
+                cloud_profile=cached;offline_startup=True
+                QMessageBox.information(None,"Офлайн-режим",
+                    "Сервер временно недоступен. Продолжаем с локальными данными этого аккаунта; синхронизация возобновится после восстановления связи.")
+            else:
+                QMessageBox.warning(None,"Не удалось загрузить профиль",f"Сессия сохранена, локальные данные не удалены. Проверьте сеть и запустите приложение снова.\n\n{str(error)[:250]}")
+                db.conn.close();return 1
+        except Exception as error:
+            QMessageBox.warning(None,"Не удалось загрузить профиль",f"Сессия сохранена, локальные данные не удалены. Проверьте сеть и запустите приложение снова.\n\n{str(error)[:250]}")
+            db.conn.close();return 1
     if not cloud_profile.get("onboarding_completed"):
         QMessageBox.information(None,"Завершите профиль","Настройка аккаунта не завершена. Продолжите её на сайте LrnMath.")
         QDesktopServices.openUrl(QUrl(online.website_url+"/login"));online.sign_out();db.conn.close();return 0
@@ -94,9 +130,22 @@ def main():
     system_dark=app.palette().color(QPalette.ColorRole.Window).lightness()<128
     app.setStyleSheet(build_stylesheet(resolve_theme(preferences["theme"],system_dark=system_dark),preferences["scale"],preferences["text_size"]))
     profile_cache=db.get_json_setting("online:profile",{}) or {}
-    settings=online.api_request("GET","/me/settings")
+    if offline_startup:
+        local_profile=db.profile()
+        settings={"pet":local_profile.get("pet"),"preferences":{"desktop_mode":local_profile.get("mode")}}
+    else:
+        try:settings=online.api_request("GET","/me/settings")
+        except (OnlineNetworkError,OnlineAPIError) as error:
+            status=getattr(error,"status_code",None)
+            temporary=(isinstance(error,OnlineNetworkError) or status==429 or (status is not None and status>=500))
+            if not temporary:
+                QMessageBox.warning(None,"Не удалось загрузить настройки",str(error)[:300])
+                db.conn.close();return 1
+            offline_startup=True
+            local_profile=db.profile()
+            settings={"pet":local_profile.get("pet"),"preferences":{"desktop_mode":local_profile.get("mode")}}
     db.update_profile(profile_cache.get("username") or "Студент",settings.get("pet","Луми"),settings.get("preferences",{}).get("desktop_mode","Ускоренный курс"),sync=False)
-    if online.link_consent_granted():
+    if online.link_consent_granted() and not offline_startup:
         try:online.sync()
         except Exception:pass
     window=MainWindow(db,online_client=online)

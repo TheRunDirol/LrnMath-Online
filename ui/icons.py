@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from PySide6.QtCore import QByteArray, QSize
+from PySide6.QtCore import QByteArray, QSize, Qt
 from PySide6.QtGui import QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
@@ -50,7 +50,7 @@ def icon(name, size=18, color="#a8b2c3"):
     path=_PATHS.get(name,_PATHS["grid"])
     svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{path}</svg>'
     renderer=QSvgRenderer(QByteArray(svg.encode("utf-8")))
-    pixmap=QPixmap(64,64); pixmap.fill(0)
+    pixmap=QPixmap(64,64); pixmap.fill(Qt.GlobalColor.transparent)
     painter=QPainter(pixmap); renderer.render(painter); painter.end()
     return QIcon(pixmap)
 

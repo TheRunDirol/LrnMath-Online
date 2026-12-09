@@ -290,15 +290,52 @@ def my_exams():
     rows=ExamResult.query.filter_by(user_id=g.user_id).order_by(ExamResult.completed_at.desc()).limit(200).all()
     return jsonify(items=[dict(id=x.id,score=x.score,total_questions=x.total_questions,correct_answers=x.correct_answers,completed_at=x.completed_at.isoformat(),details=x.details,is_historical=x.is_historical) for x in rows])
 
+@api.get("/me/activity-days")
+@require_user
+def my_activity_days():
+    day = db.func.date(UserActivity.occurred_at)
+    counts = db.session.query(day, db.func.count(UserActivity.id)).filter(
+        UserActivity.user_id == g.user_id,
+        UserActivity.event_type.in_(("attempt","exam","progress","lesson_complete"))
+    ).group_by(day).order_by(day)
+    return jsonify(items=[dict(date=str(date), count=count) for date,count in counts])
+
+
+def learning_awards():
+    """Evaluate milestones from persisted learning records within the caller transaction."""
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+    from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+    insert = sqlite_insert if db.engine.dialect.name == "sqlite" else pg_insert
+    milestones = (
+        ("first-correct", "Первое решение", "Верно решить проверенное задание", "✓",
+         UserAnswer.query.filter_by(user_id=g.user_id, is_correct=True).count(), 1),
+        ("five-topics", "Пять тем", "Завершить пять тем", "▤",
+         UserProgress.query.filter_by(user_id=g.user_id, completed=True).count(), 5),
+        ("first-exam", "Первый экзамен", "Сохранить результат экзамена", "★",
+         ExamResult.query.filter_by(user_id=g.user_id).count(), 1),
+    )
+    catalog = []
+    for key, name, condition, icon, progress, target in milestones:
+        if progress >= target:
+            db.session.execute(insert(Achievement).values(id=key, name=name, description=condition,
+                icon=icon, xp_reward=0).on_conflict_do_nothing(index_elements=["id"]))
+            db.session.execute(insert(UserAchievement).values(user_id=g.user_id, achievement_id=key)
+                .on_conflict_do_nothing(index_elements=["user_id", "achievement_id"]))
+        catalog.append(dict(id=key,name=name,description=condition,icon=icon,progress=min(progress,target),target=target))
+    return catalog
+
+
 @api.get("/me/achievements")
 @require_user
 def my_achievements():
+    catalog = learning_awards()
+    db.session.commit()
     rows=UserAchievement.query.filter_by(user_id=g.user_id).all()
     items=[]
     for earned in rows:
         item=Achievement.query.get(earned.achievement_id)
         if item:items.append(dict(id=item.id,name=item.name,description=item.description,icon=item.icon,earned_at=earned.earned_at.isoformat()))
-    return jsonify(items=items)
+    return jsonify(items=items,catalog=catalog)
 
 @api.get("/me/attempts")
 @require_user
@@ -453,7 +490,7 @@ def stats():
     answers = UserAnswer.query.filter_by(user_id=g.user_id)
     total, correct = answers.count(), answers.filter_by(is_correct=True).count()
     return jsonify(xp=int(xp), level=int(xp)//100+1, completed_topics=completed,
-                   answered=total, accuracy=round(correct*100/total, 1) if total else 0,
+                   verified_answers=total, answered=total+HistoricalAttempt.query.filter_by(user_id=g.user_id).count(), accuracy=round(correct*100/total, 1) if total else 0,
                    exams=ExamResult.query.filter_by(user_id=g.user_id).count(),completed_lessons=completed_lessons)
 
 @api.get("/subjects")
@@ -481,6 +518,39 @@ def topic_questions(topic_id):
       question_type=q.question_type,difficulty=q.difficulty,points=q.points,
       hint=q.hint,image_url=q.image_url,formulas=q.formulas,
       options=[dict(id=o.id,text=o.option_text) for o in QuestionOption.query.filter_by(question_id=q.id).order_by(QuestionOption.position)]) for q in rows])
+
+@api.post("/catalog/changes")
+@require_user
+def catalog_changes():
+    known = (request.get_json(silent=True) or {}).get("versions", {})
+    if not isinstance(known,dict) or len(known)>50000:
+        return jsonify(error="Некорректные версии каталога"),400
+    live = set()
+    changes = {}
+    size = 0
+    more = False
+    for model, published in ((Lesson,Lesson.is_published),(Question,Question.is_active)):
+        rows = db.session.query(model,Topic.name,Subject.name).join(Topic,model.topic_id==Topic.id).join(
+            Subject,Topic.subject_id==Subject.id).filter(published.is_(True),Topic.is_active.is_(True),Subject.is_active.is_(True)).order_by(model.id)
+        for item,topic,subject in rows:
+            key=model.__tablename__+":"+item.id
+            live.add(key)
+            record=dict(id=item.id,topic=topic,subject=subject)
+            if model is Lesson:
+                record.update(title=item.title,content=item.content)
+            else:
+                record.update(title=item.question_text,kind=item.question_type,hint=item.hint,image=item.image_url,
+                    formulas=item.formulas,options=[o.option_text for o in QuestionOption.query.filter_by(question_id=item.id).order_by(QuestionOption.position)])
+            encoded=json.dumps(record,sort_keys=True,ensure_ascii=False).encode()
+            version=hashlib.sha256(encoded).hexdigest()
+            if known.get(key)==version:continue
+            if size and size+len(encoded)>1800000:
+                more=True
+                continue
+            size+=len(encoded)
+            changes[key]=dict(version=version,record=record)
+    return jsonify(changes=changes,removed=sorted(set(known)-live),more=more)
+
 
 def check_answer(question, submitted):
     key=QuestionAnswerKey.query.filter_by(question_id=question.id).first()
@@ -691,6 +761,12 @@ def admin_update_user(user_id):
     db.session.commit()
     return jsonify(id=user.id,role=_public_role(user.role),is_active=user.is_active)
 
+def valid_material_image(value):
+    if not isinstance(value,str):return False
+    if len(value)<=2048 and not value.startswith("data:"):return True
+    return len(value)<=600000 and re.fullmatch(r"data:image/jpeg;base64,/9j/[A-Za-z0-9+/]+=*",value) is not None
+
+
 @api.post("/admin/questions")
 @require_admin
 def admin_create_question():
@@ -704,6 +780,8 @@ def admin_create_question():
         return jsonify(error="Неизвестный уровень сложности"),400
     if not db.session.get(Topic,str(data["topic_id"])):return jsonify(error="Тема не найдена"),404
     if db.session.get(Question,str(data["id"])):return jsonify(error="Вопрос с таким ID уже существует"),409
+    if data.get("image_url") and not valid_material_image(data["image_url"]):
+        return jsonify(error="Некорректное изображение"),400
     item=Question(id=str(data["id"]),topic_id=str(data["topic_id"]),
         question_text=str(data["question_text"]).strip(),
         question_type=str(data.get("question_type","choice")),
@@ -748,7 +826,7 @@ def admin_update_question(question_id):
     if "topic_id" in data and not db.session.get(Topic,str(data["topic_id"])):return jsonify(error="Тема не найдена"),404
     for field,limit in (("question_text",10000),("explanation",20000),("hint",5000)):
         if field in data and (not isinstance(data[field],str) or len(data[field])>limit):return jsonify(error=f"Поле {field} должно быть текстом до {limit} символов"),400
-    if "image_url" in data and data["image_url"] is not None and (not isinstance(data["image_url"],str) or len(data["image_url"])>2048):return jsonify(error="Некорректная ссылка изображения"),400
+    if "image_url" in data and data["image_url"] is not None and (not isinstance(data["image_url"],str) or not valid_material_image(data["image_url"])):return jsonify(error="Некорректная ссылка изображения"),400
     if "difficulty" in data and data["difficulty"] not in {"easy","medium","hard"}:return jsonify(error="Неизвестный уровень сложности"),400
     if "is_active" in data and not isinstance(data["is_active"],bool):return jsonify(error="is_active должен быть логическим значением"),400
     if "points" in data:
@@ -1079,7 +1157,7 @@ def sync_push():
                 setting=UserSetting.query.get(g.user_id) or UserSetting(user_id=g.user_id)
                 setting.pet=payload["pet"][:80];db.session.add(setting)
                 pet=UserPet.query.get(g.user_id) or UserPet(user_id=g.user_id)
-                pet.pet_type=payload["pet"][:80];pet.display_name=payload["pet"][:80];db.session.add(pet)
+                pet.pet_type=payload["pet"][:80];db.session.add(pet)
             db.session.add(UserActivity(user_id=g.user_id,event_key=event["id"],event_type=kind,payload=payload))
         elif kind=="settings":
             setting=UserSetting.query.get(g.user_id) or UserSetting(user_id=g.user_id)
@@ -1182,6 +1260,7 @@ def sync_push():
         db.session.add(SyncEvent(user_id=g.user_id,event_key=event["id"],event_type=kind or "unknown",payload=payload))
         applied.append(event["id"])
         receipts[event["id"]]={"type":kind,"payload":payload}
+    learning_awards()
     db.session.commit()
     balance=int(db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount),0)).filter_by(user_id=g.user_id).scalar())
     return jsonify(applied=applied,receipts=receipts,note_mappings=note_mappings,xp=balance)
@@ -1195,7 +1274,7 @@ def sync_pull():
     activities=UserActivity.query.filter(UserActivity.user_id==g.user_id,UserActivity.id>cursor).order_by(UserActivity.id.asc()).limit(500).all()
     lesson_rows=UserLessonProgress.query.filter_by(user_id=g.user_id).all()
     user=Profile.query.get(g.user_id)
-    return jsonify(profile=dict(id=user.id,email=user.email,username=user.username,avatar_url=user.avatar_url,
+    return jsonify(achievements=[dict(id=row.achievement_id, earned_at=row.earned_at.isoformat()) for row in UserAchievement.query.filter_by(user_id=g.user_id)],profile=dict(id=user.id,email=user.email,username=user.username,avatar_url=user.avatar_url,
             role=user.role,is_active=user.is_active,created_at=user.created_at.isoformat() if user.created_at else None),
         progress=[dict(subject_id=x.subject_id,topic_id=x.topic_id,progress=x.progress,completed=x.completed,updated_at=x.updated_at.isoformat()) for x in rows],
         lessons=[dict(lesson_id=x.lesson_id,completed_at=x.completed_at.isoformat(),is_historical=x.is_historical) for x in lesson_rows],

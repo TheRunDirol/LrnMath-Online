@@ -51,7 +51,14 @@ async function loadCatalog(){
   const [s,t,l,q]=await Promise.all([api("/admin/subjects"),api("/admin/topics"),api("/admin/lessons"),api("/admin/questions")]);subjects=s.items;topics=t.items;
   for(const selector of ["#topic [name=subject_id]"]){const select=document.querySelector(selector);select.replaceChildren(...subjects.map(x=>{const o=el("option",x.name);o.value=x.id;return o;}));}
   const subjectFilter=document.querySelector("#topic-subject-filter"),selectedSubject=subjectFilter.value;subjectFilter.replaceChildren(el("option","Все дисциплины"),...subjects.map(x=>{const o=el("option",x.name);o.value=x.id;return o;}));subjectFilter.value=selectedSubject;
-  for(const selector of ["#lesson [name=topic_id]","#question [name=topic_id]"]){const select=document.querySelector(selector);select.replaceChildren(...topics.map(x=>{const o=el("option",`${x.name} · ${x.subject_id}`);o.value=x.id;return o;}));}
+  for(const filter of document.querySelectorAll(".editor-subject")){
+    const previous=filter.value;
+    filter.replaceChildren(...subjects.map(x=>new Option(x.name,x.id)));
+    if(subjects.some(x=>x.id===previous))filter.value=previous;
+    const select=filter.form.elements.topic_id;
+    filter.onchange=()=>select.replaceChildren(...topics.filter(x=>x.subject_id===filter.value).map(x=>new Option(x.name,x.id)));
+    filter.onchange();
+  }
   replace(document.querySelector("#subjects"),subjects,x=>{const row=el("article");row.className="admin-row";row.append(el("span",`${x.position}. ${x.name} · ${x.id}`),button("Изменить",async()=>{const name=prompt("Название",x.name);if(name===null)return;const description=prompt("Описание",x.description);if(description===null)return;const position=Number(prompt("Позиция",x.position));await api(`/admin/subjects/${encodeURIComponent(x.id)}`,{method:"PATCH",body:JSON.stringify({name,description,position})});await loadCatalog();}),button(x.is_active?"Снять с публикации":"Опубликовать",async()=>{if(x.is_active)await api(`/admin/subjects/${encodeURIComponent(x.id)}`,{method:"DELETE"});else await api(`/admin/subjects/${encodeURIComponent(x.id)}`,{method:"PATCH",body:JSON.stringify({is_active:true})});await loadCatalog();}));return row;});
   const topicQuery=document.querySelector("#topic-search").value.trim().toLocaleLowerCase(),topicSubject=subjectFilter.value;
   replace(document.querySelector("#topics"),topics.filter(x=>(!topicSubject||x.subject_id===topicSubject)&&`${x.name} ${x.id} ${x.subject_id}`.toLocaleLowerCase().includes(topicQuery)),x=>{const row=el("article");row.className="admin-row";row.append(el("span",`${x.subject_id} · ${x.position}. ${x.name} · ${x.id}${x.is_active?"":" · скрыта"}`),button("Изменить",async()=>{const name=prompt("Название темы",x.name);if(name===null)return;const description=prompt("Описание",x.description);if(description===null)return;const position=Number(prompt("Позиция",x.position));const subject_id=prompt("ID дисциплины",x.subject_id);if(subject_id===null)return;await api(`/admin/topics/${encodeURIComponent(x.id)}`,{method:"PATCH",body:JSON.stringify({name,description,position,subject_id})});await loadCatalog();}),button(x.is_active?"Скрыть тему":"Опубликовать тему",async()=>{if(x.is_active)await api(`/admin/topics/${encodeURIComponent(x.id)}`,{method:"DELETE"});else await api(`/admin/topics/${encodeURIComponent(x.id)}`,{method:"PATCH",body:JSON.stringify({is_active:true})});await loadCatalog();}));return row;});
@@ -60,10 +67,45 @@ async function loadCatalog(){
 }
 async function start(){if(!config.authConfigured||!config.supabaseUrl||!config.supabasePublishableKey||!window.supabase)throw new Error("Панель управления временно недоступна.");const client=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey);const {data,error}=await client.auth.getSession();if(error)throw error;session=data.session;if(!session)throw new Error("Войдите в аккаунт с правами администратора.");const profile=await api("/me");if(profile.role!=="admin"){document.querySelector("main").replaceChildren(el("section","Доступ запрещён. Панель доступна только администраторам."));throw new Error("Недостаточно прав для просмотра панели.");}status.textContent="Администратор · права проверяются сервером при каждой операции.";await Promise.all([loadOverview(),loadUsers(),loadCatalog()]);}
 document.querySelector("#reload").onclick=()=>Promise.all([loadOverview(),loadUsers(),loadCatalog()]).catch(fail);document.querySelector("#search").oninput=()=>loadUsers().catch(fail);document.querySelector("#role-filter").onchange=()=>loadUsers().catch(fail);document.querySelector("#status-filter").onchange=()=>loadUsers().catch(fail);document.querySelector("#topic-search").oninput=()=>loadCatalog().catch(fail);document.querySelector("#topic-subject-filter").onchange=()=>loadCatalog().catch(fail);
-document.querySelector("#subject").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));d.position=Number(d.position);try{await api("/admin/subjects",{method:"POST",body:JSON.stringify(d)});e.currentTarget.reset();await loadCatalog();}catch(x){fail(x);}};
-document.querySelector("#topic").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));d.position=Number(d.position);try{await api("/admin/topics",{method:"POST",body:JSON.stringify(d)});e.currentTarget.reset();await loadCatalog();}catch(x){fail(x);}};
-document.querySelector("#lesson").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget),d=Object.fromEntries(f);try{d.content=JSON.parse(d.content);d.position=Number(d.position);d.is_published=f.get("is_published")==="on";await api("/admin/lessons",{method:"POST",body:JSON.stringify(d)});e.currentTarget.reset();await loadCatalog();}catch(x){fail(x instanceof SyntaxError?new Error("Содержимое урока должно быть корректным JSON"):x);}};
+document.querySelector("#subject").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));d.position=Number(d.position);try{await api("/admin/subjects",{method:"POST",body:JSON.stringify(d)});e.target.reset();await loadCatalog();}catch(x){fail(x);}};
+document.querySelector("#topic").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));d.position=Number(d.position);try{await api("/admin/topics",{method:"POST",body:JSON.stringify(d)});e.target.reset();await loadCatalog();}catch(x){fail(x);}};
+document.querySelector("#lesson").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget),d=Object.fromEntries(f);try{d.content=JSON.parse(d.content);d.position=Number(d.position);d.is_published=f.get("is_published")==="on";await api("/admin/lessons",{method:"POST",body:JSON.stringify(d)});e.target.reset();await loadCatalog();}catch(x){fail(x instanceof SyntaxError?new Error("Содержимое урока должно быть корректным JSON"):x);}};
 document.querySelector("#lesson-preview").onclick=()=>{const f=new FormData(document.querySelector("#lesson")),card=document.querySelector("#lesson-preview-card");try{const c=JSON.parse(f.get("content"));card.hidden=false;card.replaceChildren(el("h3",f.get("title")||"Предпросмотр урока"),el("p",c.definition||c.explanation||"Теория пока не заполнена"),el("p",`Формул: ${(c.formulas||[]).length} · разобранных примеров: ${(c.examples||[]).length} · упражнений: ${(c.practice_tasks||[]).length}`));}catch{fail(new Error("Содержимое урока должно быть корректным JSON"));}};
 document.querySelector("#preview").onclick=()=>{const f=new FormData(document.querySelector("#question")),card=document.querySelector("#preview-card");card.hidden=false;card.replaceChildren(el("h3",f.get("question_text")),el("p",`Тип: ${f.get("question_type")} · сложность: ${f.get("difficulty")}`),el("p",f.get("options")),el("p",`Подсказка: ${f.get("hint")}`));};
-document.querySelector("#question").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget),d=Object.fromEntries(f);try{d.answer_key=JSON.parse(d.answer_key);d.formulas=JSON.parse(d.formulas||"[]");d.points=Number(d.points);d.is_active=f.get("is_active")==="on";d.options=d.options.split("\n").map(x=>x.trim()).filter(Boolean);await api("/admin/questions",{method:"POST",body:JSON.stringify(d)});e.currentTarget.reset();await loadCatalog();}catch(x){fail(x instanceof SyntaxError?new Error("Ключ ответа и формулы должны быть корректным JSON"):x);}};
+document.querySelector("#question").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget),d=Object.fromEntries(f);try{d.answer_key=JSON.parse(d.answer_key);d.formulas=JSON.parse(d.formulas||"[]");d.points=Number(d.points);d.is_active=f.get("is_active")==="on";d.options=d.options.split("\n").map(x=>x.trim()).filter(Boolean);await api("/admin/questions",{method:"POST",body:JSON.stringify(d)});e.target.reset();await loadCatalog();}catch(x){fail(x instanceof SyntaxError?new Error("Ключ ответа и формулы должны быть корректным JSON"):x);}};
 start().catch(fail);
+
+async function encodePhoto(file) {
+  if (file.size > 12000000) throw Error("Выберите изображение до 12 МБ");
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1,1200/bitmap.width,1200/bitmap.height);
+  const canvas = document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const ctx=canvas.getContext("2d");ctx.fillStyle="white";ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+  const result=canvas.toDataURL("image/jpeg",0.82);
+  if(result.length>600000)throw Error("Уменьшите размер изображения");
+  return result;
+}
+for (const [id,field] of [["question-photo","image_url"],["lesson-photos","content"]]) {
+  const input=document.getElementById(id);
+  input.onchange=async()=>{
+    const form=input.form, target=form.elements[field], submit=form.querySelector("button:not([type=button]):last-of-type");
+    submit.disabled=true;
+    try {
+      const files=[...input.files];
+      if(files.length>3)throw Error("Выберите до трёх иллюстраций");
+      const images=await Promise.all(files.map(encodePhoto));
+      target.value=field==="image_url"?(images[0]||""):JSON.stringify({...JSON.parse(target.value),images},null,2);
+    } catch(error){fail(error)} finally{submit.disabled=false}
+  };
+}
+for(const [button,card,form] of [["preview","preview-card","question"],["lesson-preview","lesson-preview-card","lesson"]]){
+  document.getElementById(button).addEventListener("click",()=>{
+    const fields=document.getElementById(form).elements;
+    let images;try{images=fields.image_url?[fields.image_url.value]:JSON.parse(fields.content.value).images||[]}catch{return}
+    for(const src of images.filter(s=>typeof s==="string" && (s.startsWith("data:image/jpeg;base64,")||s.startsWith("https://")))){
+      const img=new Image();img.src=src;img.alt="Иллюстрация";img.style.cssText="max-width:100%;max-height:480px;object-fit:contain";document.getElementById(card).append(img)
+    }
+  });
+}

@@ -125,6 +125,81 @@ def create_app(test_config=None):
         response.headers["Retry-After"] = "10"
         return response
     import click
+    @app.cli.command("check-rate-limit-storage")
+    def check_rate_limit_storage_command():
+        """Safely inspect Redis/Lua ACL needed by Flask-Limiter (no key writes)."""
+        import hashlib
+        from urllib.parse import urlsplit
+
+        storage = limiter.storage
+        scheme = urlsplit(str(app.config.get("RATELIMIT_STORAGE_URI", ""))).scheme or "unknown"
+        click.echo(f"backend={type(storage).__name__} scheme={scheme}")
+        connection_factory = getattr(storage, "get_connection", None)
+        if not callable(connection_factory):
+            click.echo("redis_connection=unsupported")
+            raise click.exceptions.Exit(1)
+
+        try:
+            client = connection_factory()
+        except Exception as error:
+            click.echo(f"redis_connection=failed exception={type(error).__name__}")
+            raise click.exceptions.Exit(1)
+
+        checks = {}
+
+        def check(name, operation):
+            try:
+                checks[name] = bool(operation())
+                click.echo(f"{name}={'ok' if checks[name] else 'denied'}")
+            except Exception as error:
+                checks[name] = False
+                click.echo(f"{name}=failed exception={type(error).__name__}")
+
+        check("ping", client.ping)
+        # These probes execute only `return 1`; they neither read nor write keys.
+        script = "return 1"
+        check("eval", lambda: client.eval(script, 0) == 1)
+        script_sha = hashlib.sha1(script.encode("utf-8")).hexdigest()
+        check("evalsha", lambda: client.evalsha(script_sha, 0) == 1)
+
+        # Redis 7+ can check the script's command ACL without executing commands.
+        # This matches the commands in the current fixed-window counter script.
+        acl_probe = (
+            "return {"
+            "redis.acl_check_cmd('INCRBY', 'lrnmath:acl-check-probe', 1),"
+            "redis.acl_check_cmd('EXPIRE', 'lrnmath:acl-check-probe', 1)"
+            "}"
+        )
+        acl_result = None
+        acl_check_supported = False
+        if checks.get("eval"):
+            try:
+                acl_result = client.eval(acl_probe, 0)
+                acl_check_supported = True
+            except Exception as error:
+                click.echo(f"script_command_acl=unknown exception={type(error).__name__}")
+        else:
+            click.echo("script_command_acl=unknown (EVAL unavailable)")
+        if acl_result is not None:
+            if isinstance(acl_result, (list, tuple)) and len(acl_result) == 2:
+                allowed = [bool(value) for value in acl_result]
+                checks["incrby_in_script"], checks["expire_in_script"] = allowed
+                click.echo(f"incrby_in_script={'ok' if allowed[0] else 'denied'}")
+                click.echo(f"expire_in_script={'ok' if allowed[1] else 'denied'}")
+            else:
+                click.echo("script_command_acl=unknown (unsupported response)")
+
+        core_checks = ("ping", "eval", "evalsha")
+        if not all(checks.get(name) for name in core_checks):
+            readiness = "no"
+        elif not acl_check_supported or "incrby_in_script" not in checks or "expire_in_script" not in checks:
+            readiness = "unknown"
+        else:
+            readiness = "yes" if checks["incrby_in_script"] and checks["expire_in_script"] else "no"
+        click.echo(f"limiter_ready={readiness}")
+        if readiness != "yes":
+            raise click.exceptions.Exit(1)
+
     @app.cli.command("promote-admin")
     @click.argument("email")
     def promote_admin_command(email):

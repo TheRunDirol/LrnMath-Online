@@ -8,12 +8,13 @@
     removeItem: async (key) => { window.sessionStorage.removeItem(key); window.localStorage.removeItem(key); },
   };
   const auth = window.supabase.createClient(cfg.supabaseUrl, cfg.supabasePublishableKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: authStorage } });
+  let activityDays = [];
   let session = null, profile = null, settings = {}, historyRows = [], progressRows = [], refreshHandle = null;
   const clean = (value) => String(value || "").replace(/\b(?:sb_secret_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_.-]+)\b/g, "[REDACTED]").slice(0, 240);
   function log(stage, error) { console.error("[LrnMath dashboard]", { stage, status: error?.status || null, code: error?.code || null, message: clean(error?.message || error) }); }
   function message(node, text, error = false) { if (node) { node.textContent = text || ""; node.classList.toggle("error", error); } }
   function applyTheme(preference) {
-    const light = preference === "system" && window.matchMedia?.("(prefers-color-scheme: light)").matches;
+    const light = preference === "light" || preference === "system" && window.matchMedia?.("(prefers-color-scheme: light)").matches;
     document.body.classList.toggle("theme-light", Boolean(light));
   }
   async function api(path, options = {}) {
@@ -26,12 +27,12 @@
   function renderChart(days) {
     const svg = $("#activity-chart"), labels = $("#chart-labels");
     const end = new Date(); end.setHours(0, 0, 0, 0);
+    if (!days) days = activityDays.length ? Math.max(1,Math.round((end-new Date(activityDays[0].date+"T00:00:00"))/86400000)+1) : 1;
     const start = new Date(end); start.setDate(start.getDate() - days + 1);
     const counts = Array(days).fill(0);
-    for (const row of historyRows.filter(item => ["attempt", "exam", "progress", "lesson_complete"].includes(item.type))) {
-      const date = new Date(row.occurred_at); if (Number.isNaN(date.getTime())) continue;
-      date.setHours(0, 0, 0, 0); const index = Math.round((date - start) / 86400000);
-      if (index >= 0 && index < days) counts[index] += 1;
+    for (const row of activityDays) {
+      const index = Math.round((new Date(row.date+"T00:00:00") - start)/86400000);
+      if(index >= 0 && index < days) counts[index] = row.count;
     }
     const max = Math.max(1, ...counts), width = 700, height = 170, left = 18, right = 12, top = 15, bottom = 18;
     const points = counts.map((n, i) => `${left + (i * (width-left-right) / Math.max(days-1,1))},${height-bottom-(n/max)*(height-top-bottom)}`);
@@ -57,11 +58,11 @@
   async function load() {
     message($("#dashboard-status"), "Загружаем профиль и статистику…");
     try {
-      const [me, stats, progress, exams, achievements, history, prefs] = await Promise.all([
-        api("/me"), api("/me/stats"), api("/me/progress"), api("/me/exams"), api("/me/achievements"), api("/me/history"), api("/me/settings"),
+      const [me, stats, progress, exams, achievements, history, prefs, activity] = await Promise.all([
+        api("/me"), api("/me/stats"), api("/me/progress"), api("/me/exams"), api("/me/achievements"), api("/me/history"), api("/me/settings"), api("/me/activity-days"),
       ]);
       if (!me.onboarding_completed) { location.replace("/login"); return; }
-      profile=me; settings=prefs; historyRows=history.items || []; progressRows=progress.items || [];
+      activityDays=activity.items || []; profile=me; settings=prefs; historyRows=history.items || []; progressRows=progress.items || [];
       applyTheme(prefs.preferences?.theme || "dark");
       $("#dashboard").hidden=false;
       $("#top-username").textContent=me.username || me.email || "Ученик";
@@ -78,11 +79,16 @@
       $("#xp-next").textContent=`${100-within} XP до следующего уровня`;
       const answered=Number(stats.answered)||0;
       $("#metric-topics").textContent=Number(stats.completed_topics)||0; $("#metric-answers").textContent=answered;
-      $("#metric-accuracy").textContent=answered?`${Number(stats.accuracy)||0}%`:"—"; $("#metric-exams").textContent=Number(stats.exams)||0;
+      $("#metric-accuracy").textContent=(stats.verified_answers ?? answered)?`${Number(stats.accuracy)||0}%`:"—"; $("#metric-exams").textContent=Number(stats.exams)||0;
       $("#pet-name").textContent=prefs.pet_name || prefs.pet || "Питомец не выбран";
       const petType=prefs.pet||"Пиксель";
-      $("#pet-change").value=petType;
-      $("#pet-image").hidden=petType!=="Пиксель"; $("#pet-icon").hidden=petType==="Пиксель"; $("#pet-icon").textContent=petType.slice(0,1);
+      const choice = [...document.querySelectorAll(".pet-options input")].find(x=>x.value===petType);
+      if(choice) {
+        choice.checked=true;
+        $("#pet-image").src=choice.parentElement.querySelector("img").src;
+        $("#pet-image").alt=petType;
+      }
+      $("#pet-icon").hidden=true;
       $("#pet-mode").textContent=`Режим обучения: ${prefs.preferences?.desktop_mode || "не указан"}`;
       const petState=prefs.pet_state || {}; $("#pet-state").textContent=Object.keys(petState).length ? "Состояние питомца сохранено" : "ИИ-питомец LrnMath";
       $("#profile-email").textContent=`${me.email || "Email не указан"} · ${session.user?.email_confirmed_at ? "почта подтверждена" : "почта не подтверждена"}`;
@@ -90,9 +96,11 @@
       $("#profile-verified").textContent=session.user?.email_confirmed_at ? "Подтверждена" : "Не подтверждена";
       $("#profile-math").textContent=prefs.math_level || "Не указан";
       $("#username").value=me.username || ""; $("#birth-date").value=me.birth_date || ""; $("#education").value=me.education || ""; $("#study-course").value=me.study_course || ""; $("#avatar-url").value=me.avatar_url || "";
-      $("#pref-notifications").checked=prefs.preferences?.notifications_enabled === true; $("#pref-theme").value=prefs.preferences?.theme === "system" ? "system" : "dark";
+      $("#pref-notifications").checked=prefs.preferences?.notifications_enabled === true; $("#pref-theme").value=prefs.preferences?.theme || "dark";
       renderList($("#exam-list"), exams.items || [], x=>simpleRow(`${x.score}% · ${x.correct_answers}/${x.total_questions}`,new Date(x.completed_at).toLocaleString("ru-RU")), "Результатов экзаменов пока нет.");
-      renderList($("#achievement-list"), achievements.items || [], x=>{const el=document.createElement("article");el.className="achievement-item";const icon=document.createElement("i");icon.textContent=x.icon||"✦";const b=document.createElement("b");b.textContent=x.name;const small=document.createElement("small");small.textContent=x.description;el.append(icon,b,small);return el;}, "Полученных достижений пока нет.");
+      const awards = new Map((achievements.catalog || []).map(x=>[x.id,x]));
+      for(const earned of achievements.items || []) awards.set(earned.id,{...awards.get(earned.id),...earned});
+      renderList($("#achievement-list"), [...awards.values()], x=>{const el=document.createElement("article");el.className="achievement-item";const icon=document.createElement("i");icon.textContent=x.icon||"✦";const b=document.createElement("b");b.textContent=x.name;const small=document.createElement("small");small.textContent=x.description+" · "+(x.earned_at?new Date(x.earned_at).toLocaleDateString("ru-RU"):x.progress+" / "+x.target);el.append(icon,b,small);return el;}, "Полученных достижений пока нет.");
       const enriched=await enrichTopics(progressRows);
       renderList($("#topic-list"), enriched, x=>{const el=document.createElement("article");el.className="topic-row";const head=document.createElement("div");head.className="topic-row-head";const name=document.createElement("b");name.textContent=x.name;const val=document.createElement("span");val.textContent=x.completed?"Завершено":`${Math.round(Number(x.progress)||0)}%`;head.append(name,val);const bar=document.createElement("div");bar.className="topic-bar";const fill=document.createElement("span");fill.style.width=`${x.completed?100:Math.max(0,Math.min(100,Number(x.progress)||0))}%`;bar.append(fill);el.append(head,bar);return el;}, "Прогресс появится после синхронизации обучения из Desktop.");
       const sortedHistory=[...historyRows].sort((a,b)=>new Date(b.occurred_at)-new Date(a.occurred_at));
@@ -114,9 +122,30 @@
     } catch { return rows.map(x=>({...x,name:String(x.topic_id)})); }
   }
   $("#activity-range").addEventListener("change",()=>renderChart(Number($("#activity-range").value)));
-  document.querySelectorAll("[data-scroll]").forEach(button=>button.addEventListener("click",()=>document.getElementById(button.dataset.scroll)?.scrollIntoView({behavior:"smooth"})));
+  const links = [...document.querySelectorAll(".dashboard-sidebar a")];
+  function showPage() {
+    const requested = new URL(location.href).searchParams.get("page");
+    const page = links.some(a => a.search === "?page="+requested) ? requested : "overview";
+    for (const section of document.querySelectorAll("[data-pages]"))
+      section.hidden = !section.dataset.pages.split(" ").includes(page);
+    for (const link of links) {
+      const active = link.search === "?page="+page;
+      link.classList.toggle("active", active);
+      if (active) link.setAttribute("aria-current","page"); else link.removeAttribute("aria-current");
+    }
+  }
+  function openPage(url) { history.pushState(null,"",url); showPage(); window.scrollTo(0,0); }
+  for (const link of links) link.onclick = e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault(); openPage(link.href);
+  };
+  window.addEventListener("popstate",showPage);
+  showPage();
+  document.querySelector("[data-scroll]").onclick=()=>openPage("?page=profile");
+  $("#choose-pet").onclick=()=>$("#pet-dialog").showModal();
+  $("#close-pet").onclick=()=>$("#pet-dialog").close();
   $("#profile-form").addEventListener("submit",async e=>{e.preventDefault();const button=e.currentTarget.querySelector("button");button.disabled=true;try{await api("/me",{method:"PATCH",body:JSON.stringify({username:$("#username").value.trim(),birth_date:$("#birth-date").value||null,education:$("#education").value.trim(),study_course:$("#study-course").value.trim(),avatar_url:$("#avatar-url").value.trim()||null})});message($("#profile-status"),"Профиль сохранён.");await load();}catch(error){log("profile_update",error);message($("#profile-status"),error.message,true);}finally{button.disabled=false;}});
-  $("#pet-form").addEventListener("submit",async e=>{e.preventDefault();const button=e.currentTarget.querySelector("button");button.disabled=true;try{await api("/me/settings",{method:"PATCH",body:JSON.stringify({pet:$("#pet-change").value,pet_name:$("#pet-change").value})});message($("#pet-status"),"Питомец сохранён в профиле. Desktop получит изменение при синхронизации.");await load();}catch(error){log("pet_update",error);message($("#pet-status"),error.message,true);}finally{button.disabled=false;}});
+  $("#pet-form").addEventListener("submit",async e=>{e.preventDefault();const button=e.currentTarget.querySelector("button");button.disabled=true;try{await api("/me/settings",{method:"PATCH",body:JSON.stringify({pet:new FormData(e.currentTarget).get("pet")})});$("#pet-dialog").close();message($("#pet-status"),"Питомец сохранён в профиле. Desktop получит изменение при синхронизации.");await load();}catch(error){log("pet_update",error);message($("#pet-status"),error.message,true);}finally{button.disabled=false;}});
   $("#save-preferences").addEventListener("click",async()=>{try{const old=settings.preferences||{},theme=$("#pref-theme").value;await api("/me/settings",{method:"PATCH",body:JSON.stringify({preferences:{...old,notifications_enabled:$("#pref-notifications").checked,theme}})});applyTheme(theme);message($("#settings-status"),"Настройки сохранены.");}catch(error){log("save_preferences",error);message($("#settings-status"),error.message,true);}});
   $("#change-password").addEventListener("click",async()=>{try{const {error}=await auth.auth.resetPasswordForEmail(session.user.email,{redirectTo:`${location.origin}/reset-password`});if(error)throw error;message($("#settings-status"),"Письмо для смены пароля отправлено.");}catch(error){log("password_reset",error);message($("#settings-status"),error.message,true);}});
   $("#signout").addEventListener("click",async()=>{const button=$("#signout");button.disabled=true;try{const {error}=await auth.auth.signOut();if(error)throw error;location.replace("/login");}catch(error){log("sign_out",error);message($("#dashboard-status"),"Не удалось завершить сессию. Повтори попытку.",true);button.disabled=false;}});

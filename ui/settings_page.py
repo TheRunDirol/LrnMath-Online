@@ -19,7 +19,21 @@ class OnlineSyncWorker(QThread):
     def __init__(self,client,parent=None):
         super().__init__(parent); self.client=client
     def run(self):
-        try:self.finishedSync.emit(self.client.sync())
+        try:
+            from copy import copy
+            import sqlite3
+            # Each Qt worker needs its own connection to the active account file.
+            client = copy(self.client)
+            client.database = copy(self.client.database)
+            connection = sqlite3.connect(client.database.path, timeout=15)
+            try:
+                connection.row_factory = sqlite3.Row
+                connection.execute("PRAGMA foreign_keys=ON")
+                client.conn = client.database.conn = connection
+                result = client.sync()
+            finally:
+                connection.close()
+            self.finishedSync.emit(result)
         except Exception as error:self.failedSync.emit(str(error)[:400])
 
 

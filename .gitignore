@@ -63,3 +63,5 @@ artifacts/
 # Logs
 *.log
 data/ai_diagnostics.jsonl
+.vercel
+.env*
