@@ -163,6 +163,7 @@ def require_user(fn):
     return wrapped
 
 @api.get("/health")
+@limiter.exempt
 def health():
     return jsonify(status="ok")
 

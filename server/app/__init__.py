@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 from flask import Flask, jsonify, send_from_directory
 from dotenv import load_dotenv
+from limits.errors import StorageError
 # Read the repository environment before importing app modules or creating routes.
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 from .extensions import db, migrate, limiter
@@ -21,6 +22,8 @@ def create_app(test_config=None):
     # each instance enforce a different, resettable limit. Fail closed there.
     if os.getenv("VERCEL") == "1" and not limiter_storage_uri:
         raise RuntimeError("RATELIMIT_STORAGE_URI must point to shared Redis storage on Vercel")
+    if os.getenv("VERCEL") == "1" and not limiter_storage_uri.lower().startswith(("redis://", "rediss://")):
+        raise RuntimeError("RATELIMIT_STORAGE_URI must use a shared redis:// or rediss:// endpoint on Vercel")
     engine_options={}
     if uri.startswith("postgresql"):
         # Keep per-function connection use small; the shared pooler is the
@@ -35,6 +38,10 @@ def create_app(test_config=None):
                       SQLALCHEMY_TRACK_MODIFICATIONS=False,
                       SECRET_KEY=os.getenv("FLASK_SECRET_KEY") or None,
                       RATELIMIT_STORAGE_URI=limiter_storage_uri or "memory://",
+                      # Convert Redis ACL/network failures into a controlled storage
+                      # error. The handler below returns 503; limits are never bypassed.
+                      RATELIMIT_STORAGE_OPTIONS={"wrap_exceptions": True}
+                          if limiter_storage_uri.lower().startswith(("redis://", "rediss://")) else {},
                       SUPABASE_URL=supabase_url,
                       SUPABASE_PUBLISHABLE_KEY=publishable_key,
                       # Legacy config alias retained for compatibility; only the public key reaches /config.js.
@@ -52,32 +59,43 @@ def create_app(test_config=None):
     db.init_app(app)
     migrate.init_app(app, db, directory=str(Path(__file__).resolve().parents[1]/"flask_migrations"))
     limiter.init_app(app)
+    if "static" in app.view_functions:
+        limiter.exempt(app.view_functions["static"])
     app.register_blueprint(api)
     @app.get("/")
+    @limiter.exempt
     def website_home():
         return send_from_directory(WEBSITE_DIR, "index.html")
     @app.get("/admin")
+    @limiter.exempt
     def admin_home():
         return send_from_directory(WEBSITE_DIR, "admin.html")
     @app.get("/register")
+    @limiter.exempt
     def register_home():
         return send_from_directory(WEBSITE_DIR, "register.html")
     @app.get("/confirm-email")
+    @limiter.exempt
     def confirm_email_home():
         return send_from_directory(WEBSITE_DIR, "confirm-email.html")
     @app.get("/login")
+    @limiter.exempt
     def login_home():
         return send_from_directory(WEBSITE_DIR, "login.html")
     @app.get("/dashboard")
+    @limiter.exempt
     def dashboard_home():
         return send_from_directory(WEBSITE_DIR, "dashboard.html")
     @app.get("/forgot-password")
+    @limiter.exempt
     def forgot_password_home():
         return send_from_directory(WEBSITE_DIR, "forgot-password.html")
     @app.get("/reset-password")
+    @limiter.exempt
     def reset_password_home():
         return send_from_directory(WEBSITE_DIR, "reset-password.html")
     @app.get("/config.js")
+    @limiter.exempt
     def website_config():
         from flask import Response
         import json
@@ -94,6 +112,18 @@ def create_app(test_config=None):
     def internal_error(_error):
         db.session.rollback()
         return jsonify(error="Внутренняя ошибка сервера"), 500
+    @app.errorhandler(StorageError)
+    def limiter_storage_unavailable(_error):
+        # Do not log the wrapped Redis exception: provider messages can contain
+        # infrastructure details. Do not swallow the failure and allow requests.
+        app.logger.warning("Rate-limit storage unavailable (exception=%s)", type(_error).__name__)
+        response = jsonify(
+            error="Защита запросов временно недоступна. Повторите попытку позже.",
+            code="rate_limit_storage_unavailable",
+        )
+        response.status_code = 503
+        response.headers["Retry-After"] = "10"
+        return response
     import click
     @app.cli.command("promote-admin")
     @click.argument("email")
