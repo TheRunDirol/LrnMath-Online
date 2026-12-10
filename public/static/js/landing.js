@@ -5,6 +5,14 @@
     { src: "/static/images/desktop-math-lab.png", alt: "График функции в Math Lab", title: "Math Lab · 2D график", heading: "Исследуйте математические функции", text: "Стройте графики, меняйте масштаб и изучайте поведение функций в лаборатории LrnMath." },
     { src: "/static/images/desktop-geometry.png", alt: "3D-геометрическая модель в Math Lab", title: "Math Lab · 3D геометрия", heading: "Рассматривайте объекты в 3D", text: "Настраивайте параметры и вращайте геометрические модели, чтобы лучше понять их свойства." },
   ];
+  const publicConfig = window.LRNMATH_CONFIG || {};
+  const downloadSection = document.querySelector("#download");
+  if (downloadSection && publicConfig.installerAvailable) {
+    const downloadButton = downloadSection.querySelector("button[disabled]");
+    if (downloadButton) { const link = document.createElement("a"); link.className = downloadButton.className; link.href = "/download/desktop"; link.textContent = "Скачать установщик Windows"; downloadButton.replaceWith(link); }
+    const heroDownload = document.querySelector('.hero a[href="#download"]');
+    if (heroDownload) heroDownload.href = "/download/desktop";
+  }
   const image = document.querySelector("#product-screen");
   if (!image) return;
   let active = 0;

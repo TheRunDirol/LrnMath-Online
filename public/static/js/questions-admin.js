@@ -12,6 +12,8 @@ boot(async (api, catalog, subjects) => {
   let draft = null;
   let requestId = 0;
   const selected = new Set();
+  let contentBlocks = [];
+  let imageUrl = null;
   const topicNames = new Map(catalog.map(topic => [topic.id, topic.name]));
   const subjectNames = new Map(subjects);
 
@@ -84,6 +86,100 @@ boot(async (api, catalog, subjects) => {
   }
 
   let readAnswer = () => ({});
+  function tokenizeMath(source) {
+    const tokens = source.replace(/\^/g, "^").match(/\s*(?:(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[A-Za-z_]+|\*\*|[()+\-*/^])/g) || [];
+    const joined = tokens.join("").replace(/\s/g, "");
+    if (joined !== source.replace(/\s/g, "")) throw Error("Выражение содержит неподдерживаемый символ.");
+    return tokens.map(token => token.trim()).filter(Boolean);
+  }
+  function evaluateMath(source, x) {
+    const tokens = tokenizeMath(source); let at = 0;
+    const peek = () => tokens[at];
+    const take = () => tokens[at++];
+    const primary = () => {
+      const token = take();
+      if (token === "(") { const value = add(); if (take() !== ")") throw Error("Не закрыта скобка."); return value; }
+      if (/^(?:\d|\.)/.test(token || "")) return Number(token);
+      if (["x", "pi", "e"].includes(token)) return token === "x" ? x : token === "pi" ? Math.PI : Math.E;
+      if (["sin", "cos", "tan", "sqrt", "abs", "log", "exp"].includes(token) && take() === "(") {
+        const value = add(); if (take() !== ")") throw Error("Не закрыта скобка функции.");
+        return Math[token](value);
+      }
+      throw Error("Используйте x, числа, pi, e и функции sin/cos/tan/sqrt/abs/log/exp.");
+    };
+    const power = () => { const value = primary(); if (["^", "**"].includes(peek())) { take(); const exponent = unary(); if (Math.abs(exponent) > 12) throw Error("Степень ограничена значением 12."); return value ** exponent; } return value; };
+    const unary = () => peek() === "+" ? (take(), unary()) : peek() === "-" ? (take(), -unary()) : power();
+    const multiply = () => { let value = unary(); while (["*", "/"].includes(peek())) { const op=take(), rhs=unary(); value=op === "*" ? value*rhs : value/rhs; } return value; };
+    const add = () => { let value = multiply(); while (["+", "-"].includes(peek())) { const op=take(), rhs=multiply(); value=op === "+" ? value+rhs : value-rhs; } return value; };
+    const value = add();
+    if (at !== tokens.length || !Number.isFinite(value) || Math.abs(value) > 1e12) throw Error("Выражение не определено в выбранном диапазоне.");
+    return value;
+  }
+  function graphPoints(expression, low, high) {
+    const count = 121;
+    return Array.from({length:count}, (_, index) => {
+      const x = low + (high-low) * index / (count-1);
+      return [x, evaluateMath(expression, x)];
+    });
+  }
+  function richField(parent, labelText, value, multiline = false) {
+    const label = element("label", labelText);
+    const control = element(multiline ? "textarea" : "input");
+    control.value = value ?? "";
+    if (!multiline) control.type = "text";
+    label.append(control); parent.append(label); return control;
+  }
+  function drawContentBlocks() {
+    const root = $("content-blocks"); root.replaceChildren();
+    contentBlocks.forEach((block, index) => {
+      const card = element("section"); card.className = "content-block";
+      const toolbar = element("div"); toolbar.className = "block-toolbar";
+      toolbar.append(element("strong", ({latex:"Формула LaTeX",graph:"График функции",points:"Координатные точки",table:"Таблица",python:"Python-код"})[block.type]));
+      const move = delta => { const next=index+delta; if (next<0 || next>=contentBlocks.length) return; [contentBlocks[index],contentBlocks[next]]=[contentBlocks[next],contentBlocks[index]]; drawContentBlocks(); };
+      const up=button("↑",()=>move(-1)), down=button("↓",()=>move(1)); up.disabled=index===0; down.disabled=index===contentBlocks.length-1;
+      toolbar.append(up,down,button("Убрать",()=>{contentBlocks.splice(index,1);drawContentBlocks();})); card.append(toolbar);
+      if (block.type === "latex") richField(card,"Формула (LaTeX)",block.latex,true).oninput=e=>block.latex=e.target.value;
+      if (block.type === "python") richField(card,"Код Python (не исполняется)",block.code,true).oninput=e=>block.code=e.target.value;
+      if (block.type === "table") {
+        const table=richField(card,"Ячейки: строка на строку, столбцы разделяйте табуляцией",(block.rows||[]).map(row=>row.join("\t")).join("\n"),true);
+        table.oninput=()=>{block.rows=table.value.split(/\r?\n/).map(row=>row.split("\t"));};
+      }
+      if (block.type === "points") {
+        const points=richField(card,"Точки: x, y, подпись (по одной на строку)",(block.points||[]).map(p=>[p.x,p.y,p.label||""].join(", ")).join("\n"),true);
+        points.oninput=()=>{try{block.points=points.value.split(/\r?\n/).filter(Boolean).map(line=>{const [x,y,...label]=line.split(",").map(s=>s.trim());return {x:Number(x),y:Number(y),...(label.join(",")?{label:label.join(",")}: {})};});}catch{}};
+      }
+      if (block.type === "graph") {
+        const expression=richField(card,"Выражение y=f(x)",block.expression||"x^2"); expression.maxLength=300;
+        const range=element("div"); range.className="bank-pair";
+        const low=richField(range,"X от",block.x_min??-5), high=richField(range,"X до",block.x_max??5);
+        for (const input of [low, high]) { input.type="number"; input.step="any"; }
+        const error=element("small");
+        const recalc=()=>{try{const a=Number(low.value),b=Number(high.value);if(!Number.isFinite(a)||!Number.isFinite(b)||a>=b)throw Error("Проверьте диапазон X."); block.expression=expression.value;block.x_min=a;block.x_max=b;block.points=graphPoints(block.expression,a,b);error.textContent="Предпросмотр рассчитан · 121 точка";}catch(err){block.points=[];error.textContent=err.message;}};
+        expression.oninput=recalc; low.oninput=recalc; high.oninput=recalc; range.append(low.parentElement,high.parentElement); card.append(range,error); recalc();
+      }
+      root.append(card);
+    });
+  }
+  $("add-content-block").onclick = () => {
+    const type=$("content-block-type").value;
+    const seed={latex:{type,latex:""},python:{type,code:""},table:{type,rows:[["",""]]},points:{type,points:[{x:0,y:0}]},graph:{type,expression:"x^2",x_min:-5,x_max:5,points:graphPoints("x^2",-5,5)}};
+    contentBlocks.push(seed[type]); drawContentBlocks();
+  };
+  function setImage(url) {
+    imageUrl=url||null; const preview=$("question-image-preview"); preview.hidden=!imageUrl;
+    if(imageUrl) preview.src=imageUrl; else preview.removeAttribute("src");
+    feedback("question-image-status",imageUrl?"Изображение добавлено":"Изображение не выбрано");
+  }
+  $("remove-question-image").onclick=()=>setImage(null);
+  $("upload-question-image").onclick=handle(async()=>{
+    const file=$("question-image-file").files[0];
+    if(!file) throw Error("Выберите изображение JPEG, PNG или WebP.");
+    if(file.size>4*1024*1024) throw Error("Для загрузки выберите файл до 4 МБ.");
+    const data=new FormData(); data.append("image",file);
+    feedback("question-image-status","Загружаем и проверяем изображение…");
+    const response=await api("/admin/questions/image",{method:"POST",formData:data});
+    setImage(response.image_url); $("question-image-file").value="";
+  },"question-image-status");
   function field(parent, label, props) {
     const node = Object.assign(element("input"), props);
     const wrapper = element("label", label);
@@ -145,13 +241,17 @@ boot(async (api, catalog, subjects) => {
   function open(item) {
     current = item || null;
     form.reset();
-    for (const name of ["title", "question_text", "explanation", "subject_id", "difficulty", "question_type"]) {
+    for (const name of ["title", "question_text", "explanation", "hint", "subject_id", "difficulty", "question_type"]) {
       fields[name].value = item?.[name] ?? ({difficulty:"medium", question_type:"choice"}[name] || "");
     }
     topicsFor(fields.topic_id, catalog, fields.subject_id.value, "Выберите тему");
     fields.topic_id.value = item?.topic_id || "";
     fields.points.value = item?.points ?? 1;
     fields.is_active.checked = item?.is_active ?? false;
+    contentBlocks = structuredClone(item?.formulas || []);
+    setImage(item?.image_url || null);
+    $("question-image-file").value = "";
+    drawContentBlocks();
     fields.question_text.oninput = null;
     answerEditor(item);
     $("preview-panel").hidden = true;
@@ -161,8 +261,10 @@ boot(async (api, catalog, subjects) => {
   }
   function payload() {
     const data = Object.fromEntries(["title", "question_text", "subject_id", "topic_id",
-      "difficulty", "question_type", "explanation"].map(name => [name, fields[name].value]));
-    return {...data, ...readAnswer(), points:fields.points.valueAsNumber, is_active:fields.is_active.checked};
+      "difficulty", "question_type", "explanation", "hint"].map(name => [name, fields[name].value]));
+    if (contentBlocks.some(block => block.type === "graph" && (!block.points || block.points.length < 2))) throw Error("Исправьте выражение или диапазон графика.");
+    return {...data, ...readAnswer(), image_url:imageUrl, formulas:contentBlocks,
+      points:fields.points.valueAsNumber, is_active:fields.is_active.checked};
   }
   fields.subject_id.onchange = () => topicsFor(fields.topic_id, catalog, fields.subject_id.value, "Выберите тему");
   fields.question_type.onchange = () => {

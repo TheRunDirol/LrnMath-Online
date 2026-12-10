@@ -15,4 +15,14 @@
 .bank-picker button { margin-inline-start: .35rem; }
 .bank-dialog fieldset { min-width: 0; border: 1px solid #24516a; border-radius: 8px; }
 .bank-dialog .student-answer input[type=text] { display: inline-block; width: min(9rem, 100%); margin-inline: .25rem; }
+.rich-editor { display: grid; gap: .75rem; padding: 1rem; }
+.rich-editor legend { color: #66e4f3; padding-inline: .35rem; }
+.question-image-preview { display: block; max-width: min(100%, 720px); max-height: 360px; width: auto; height: auto; object-fit: contain; border-radius: 10px; }
+.content-block textarea { min-height: 5rem; }
+.content-block textarea:has(+ small) { min-height: 3rem; }
+.question-code { max-width: 100%; overflow: auto; padding: 1rem; border: 1px solid #24516a; border-radius: 10px; background: #07192c; }
+.question-graph { max-width: 100%; margin: 1rem 0; overflow: hidden; }
+.question-graph svg { display: block; width: 100%; max-height: 360px; height: auto; }
+.question-image-preview, .admin-panel img { object-fit: contain; }
+.katex-display { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
 @media(max-width: 540px) { .bank-pair { grid-template-columns: 1fr; } }

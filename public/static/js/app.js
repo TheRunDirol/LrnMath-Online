@@ -1,5 +1,6 @@
 (() => {
   const $ = (selector) => document.querySelector(selector);
+  window.lrnMathRecoveryInProgress = sessionStorage.getItem("lrnmath_recovery_pending") === "1";
   const config = window.LRNMATH_CONFIG || {};
   const authForm = $("#login-form");
   if (!authForm) return;
@@ -56,6 +57,7 @@
     removeItem: async (key) => { tabStore.removeItem(key); localStore.removeItem(key); },
   };
   client = window.supabase.createClient(config.supabaseUrl, config.supabasePublishableKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: authStorage } });
+  window.lrnMathAuthClient = client;
   window.lrnMathApi = api;
   authForm.addEventListener("submit", async (event) => {
     event.preventDefault(); if (!authForm.reportValidity()) return;
@@ -64,13 +66,14 @@
       const { data, error } = await client.auth.signInWithPassword({ email: $("#email").value.trim(), password: $("#password").value });
       if (error) throw error;
       if (!data.session) throw new Error("Supabase не вернул сессию.");
+      fetch("/api/v1/analytics/event", {method:"POST",headers:{Authorization:`Bearer ${data.session.access_token}`,"Content-Type":"application/json"},body:JSON.stringify({event_type:"login",event_key:crypto.randomUUID()}),keepalive:true}).catch(()=>{});
       await loadSession(data.session);
     } catch (error) { log("sign_in", error); status(error.message || "Не удалось войти. Проверь email и пароль.", true); }
     finally { $("#login").disabled = false; }
   });
   client.auth.onAuthStateChange((event, current) => {
     session = current;
-    if (current && ["SIGNED_IN", "TOKEN_REFRESHED", "INITIAL_SESSION"].includes(event)) loadSession(current);
+    if (current && !window.lrnMathRecoveryInProgress && ["SIGNED_IN", "TOKEN_REFRESHED", "INITIAL_SESSION"].includes(event)) loadSession(current);
     if (!current && event === "SIGNED_OUT") { $("#account").hidden = true; $("#login-panel").hidden = false; $("#auth").hidden = false; $("#auth-main").classList.remove("onboarding-active"); status(""); }
   });
   client.auth.getSession().then(({ data, error }) => {

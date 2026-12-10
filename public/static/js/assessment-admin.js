@@ -44,11 +44,10 @@ export async function boot(setup) {
   try {
     const api = await authenticatedApi();
     const kind = location.pathname.split("/").at(-1);
-    const [{items}, {html}] = await Promise.all([api("/admin/editor-catalog"), api("/admin/assessment-page/" + kind)]);
+    const {items, html, subjects} = await api("/admin/assessment-page/" + kind);
     const template = element("template");
     template.innerHTML = html;
     $("workspace").replaceChildren(template.content);
-    const subjects = [...new Map(items.map(topic => [topic.subject_id, topic.subject]))];
     document.querySelectorAll("[data-close]").forEach(node => {
       node.addEventListener("click", () => $(node.dataset.close).close());
     });

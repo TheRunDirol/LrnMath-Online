@@ -205,6 +205,21 @@ class UserActivity(db.Model):
     occurred_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
     __table_args__ = (db.UniqueConstraint("user_id", "event_key"),)
 
+class SiteEvent(db.Model):
+    """Privacy-minimal first-party Website analytics (no IP or query-string data)."""
+    __tablename__ = "site_events"
+    id = db.Column(db.Integer, primary_key=True)
+    event_key = db.Column(db.String(64), nullable=False, unique=True)
+    event_type = db.Column(db.String(24), nullable=False)
+    visitor_id = db.Column(db.String(36), nullable=False, index=True)
+    user_id = db.Column(db.String(36), db.ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True, index=True)
+    path = db.Column(db.String(120), nullable=True)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
+    __table_args__ = (
+        db.CheckConstraint("event_type IN ('page_view','registration','download','login')", name="ck_site_events_type"),
+        db.Index("ix_site_events_type_created", "event_type", "created_at"),
+    )
+
 class HistoricalAttempt(db.Model):
     __tablename__ = "historical_attempts"
     id = db.Column(db.Integer, primary_key=True)

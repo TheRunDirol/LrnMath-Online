@@ -15,10 +15,6 @@
   const clean = (value) => String(value || "").replace(/\b(?:sb_secret_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_.-]+)\b/g, "[REDACTED]").slice(0, 240);
   function log(stage, error) { console.error("[LrnMath dashboard]", { stage, status: error?.status || null, code: error?.code || null, message: clean(error?.message || error) }); }
   function message(node, text, error = false) { if (node) { node.textContent = text || ""; node.classList.toggle("error", error); } }
-  function applyTheme(preference) {
-    const light = preference === "light" || ["auto", "system"].includes(preference) && window.matchMedia("(prefers-color-scheme: light)").matches;
-    document.body.classList.toggle("theme-light", Boolean(light));
-  }
   async function api(path, options = {}) {
     const current = await auth.auth.getSession();
     if (current.error) throw current.error;
@@ -105,7 +101,6 @@
       ]);
       if (!me.onboarding_completed) { location.replace("/login"); return; }
       activityDays=activity.items || []; profile=me; settings=prefs; historyRows=history.items || []; progressRows=progress.items || [];
-      applyTheme(prefs.preferences?.theme || "dark");
       dashboardReady = true;
       showPage();
       $("#top-username").textContent=me.username || me.email || "Ученик";
@@ -139,7 +134,7 @@
       $("#profile-verified").textContent=session.user?.email_confirmed_at ? "Подтверждена" : "Не подтверждена";
       $("#profile-math").textContent=prefs.math_level || "Не указан";
       $("#username").value=me.username || ""; $("#birth-date").value=me.birth_date || ""; $("#education").value=me.education || ""; $("#study-course").value=me.study_course || "";
-      $("#pref-notifications").checked=prefs.preferences?.notifications_enabled === true; $("#pref-theme").value=prefs.preferences?.theme === "auto" ? "system" : prefs.preferences?.theme || "dark";
+      $("#pref-notifications").checked=prefs.preferences?.notifications_enabled === true;
       renderList($("#exam-list"), exams.items || [], x=>simpleRow(x.is_historical ? "Экзамен · результат не полностью подтверждён" : `${x.score}% · ${x.correct_answers}/${x.total_questions}`,new Date(x.completed_at).toLocaleString("ru-RU")), "Результатов экзаменов пока нет.");
       renderList($("#subject-performance"), (discipline.items || []).filter(item => item.completed_topics || item.verified_answers),
         item => simpleRow(item.name, `Изучено тем: ${item.completed_topics} · Верных: ${item.verified_correct} из ${item.verified_answers} проверенных`),
@@ -164,9 +159,8 @@
   }
   async function enrichTopics(rows) {
     try {
-      const subjects=await fetch("/api/v1/subjects",{signal:AbortSignal.timeout(12000)}).then(r=>r.ok?r.json():{items:[]});
-      const names=new Map();
-      await Promise.all((subjects.items||[]).map(async s=>{const data=await fetch(`/api/v1/subjects/${encodeURIComponent(s.id)}/topics`,{signal:AbortSignal.timeout(12000)}).then(r=>r.ok?r.json():{items:[]});for(const t of data.items||[])names.set(String(t.id),`${s.name} · ${t.name}`);}));
+      const catalog=await fetch("/catalog/topics",{signal:AbortSignal.timeout(8000)}).then(r=>r.ok?r.json():{items:[]});
+      const names=new Map((catalog.items||[]).map(topic=>[String(topic.id),`${topic.subject} · ${topic.name}`]));
       return rows.map(x=>({...x,name:names.get(String(x.topic_id))||String(x.topic_id)}));
     } catch { return rows.map(x=>({...x,name:String(x.topic_id)})); }
   }
@@ -222,9 +216,19 @@
     catch(error){log("avatar_delete",error);message($("#profile-status"),error.message,true);button.disabled=false;}
   });
   $("#pet-form").addEventListener("submit",async e=>{e.preventDefault();const button=e.currentTarget.querySelector("button");button.disabled=true;try{await api("/me/settings",{method:"PATCH",body:JSON.stringify({pet:new FormData(e.currentTarget).get("pet")})});$("#pet-dialog").close();message($("#pet-status"),"Питомец сохранён в профиле. Desktop получит изменение при синхронизации.");await load();}catch(error){log("pet_update",error);message($("#pet-status"),error.message,true);}finally{button.disabled=false;}});
-  $("#save-preferences").addEventListener("click",async()=>{try{const theme=$("#pref-theme").value;const saved=await api("/me/settings",{method:"PATCH",body:JSON.stringify({preferences:{notifications_enabled:$("#pref-notifications").checked,theme}})});settings.preferences=saved.preferences;applyTheme(theme);message($("#settings-status"),"Настройки сохранены.");}catch(error){log("save_preferences",error);message($("#settings-status"),error.message,true);}});
-  window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => applyTheme(settings.preferences?.theme));
-  $("#change-password").addEventListener("click",async()=>{try{const {error}=await auth.auth.resetPasswordForEmail(session.user.email,{redirectTo:`${location.origin}/reset-password`});if(error)throw error;message($("#settings-status"),"Письмо для смены пароля отправлено.");}catch(error){log("password_reset",error);message($("#settings-status"),error.message,true);}});
+  $("#save-preferences").addEventListener("click",async()=>{const button=$("#save-preferences");button.disabled=true;try{const saved=await api("/me/settings",{method:"PATCH",body:JSON.stringify({preferences:{notifications_enabled:$("#pref-notifications").checked}})});settings.preferences=saved.preferences;message($("#settings-status"),"Настройки сохранены.");}catch(error){log("save_preferences",error);message($("#settings-status"),error.message,true);}finally{button.disabled=false;}});
+  $("#change-password-form").addEventListener("submit",async event=>{event.preventDefault();const form=event.currentTarget,button=$("#change-password-submit"),oldPassword=$("#current-password").value,newPassword=$("#new-password").value;
+    if(newPassword.length<8||!/[a-z]/.test(newPassword)||!/[A-Z]/.test(newPassword)||!/[0-9]/.test(newPassword)){message($("#settings-status"),"Пароль должен содержать не менее 8 символов, строчные и заглавные буквы и цифру.",true);return;}
+    if(newPassword!==$("#confirm-new-password").value){message($("#settings-status"),"Новые пароли не совпадают.",true);return;}
+    if(newPassword===oldPassword){message($("#settings-status"),"Новый пароль должен отличаться от текущего.",true);return;}
+    button.disabled=true;message($("#settings-status"),"Проверяем текущий пароль…");
+    try{const verified=await auth.auth.signInWithPassword({email:session.user.email,password:oldPassword});if(verified.error)throw new Error("Текущий пароль неверен или Supabase временно недоступен.");
+      if(!verified.data.session||verified.data.user.id!==session.user.id)throw new Error("Не удалось подтвердить текущий аккаунт.");session=verified.data.session;
+      const updated=await auth.auth.updateUser({password:newPassword});if(updated.error)throw updated.error;
+      form.reset();const current=await auth.auth.getSession();if(current.error)throw current.error;if(current.data.session?.user.id===session.user.id)session=current.data.session;
+      message($("#settings-status"),"Пароль успешно изменён через Supabase Auth.");
+    }catch(error){log("password_change",error);message($("#settings-status"),error.message||"Не удалось изменить пароль.",true);}finally{button.disabled=false;}
+  });
   $("#signout").addEventListener("click",async()=>{const button=$("#signout");button.disabled=true;try{const {error}=await auth.auth.signOut();if(error)throw error;location.replace("/login");}catch(error){log("sign_out",error);message($("#dashboard-status"),"Не удалось завершить сессию. Повтори попытку.",true);button.disabled=false;}});
   auth.auth.getSession().then(({data,error})=>{if(error)throw error;session=data.session;if(!session){location.replace("/login");return;}load();}).catch(error=>{log("restore_session",error);location.replace("/login");});
   auth.auth.onAuthStateChange((event,current)=>{session=current;if(!current&&event==="SIGNED_OUT")location.replace("/login");});

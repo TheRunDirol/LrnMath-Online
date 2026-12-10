@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="/static/css/app.css">
   <link rel="stylesheet" href="/static/css/content.css">
   <link rel="stylesheet" href="/static/css/assessment-admin.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/themes/prism-tomorrow.min.css">
 </head>
 <body>
   <header class="site-top">
@@ -53,6 +55,30 @@
           </div>
           <div id="answer-editor" class="bank-form"></div>
           <label>Объяснение<textarea name="explanation" maxlength="20000"></textarea></label>
+          <label>Подсказка<textarea name="hint" maxlength="5000"></textarea></label>
+          <fieldset class="rich-editor">
+            <legend>Изображение к заданию</legend>
+            <div class="dashboard-actions bank-toolbar">
+              <input id="question-image-file" type="file" accept="image/jpeg,image/png,image/webp">
+              <button type="button" id="upload-question-image">Загрузить изображение</button>
+              <button type="button" id="remove-question-image">Убрать изображение</button>
+            </div>
+            <p id="question-image-status" role="status">Изображение не выбрано</p>
+            <img id="question-image-preview" class="question-image-preview" alt="Предпросмотр изображения" hidden>
+          </fieldset>
+          <fieldset class="rich-editor">
+            <legend>Формулы и материалы задания</legend>
+            <div class="dashboard-actions bank-toolbar">
+              <select id="content-block-type" aria-label="Тип содержимого">
+                <option value="latex">Формула LaTeX</option><option value="graph">График функции</option>
+                <option value="points">Координатные точки</option><option value="table">Таблица</option>
+                <option value="python">Python-код</option>
+              </select>
+              <button type="button" id="add-content-block">Добавить блок</button>
+            </div>
+            <p class="muted">Код Python показывается как текст и не запускается. Графики рассчитываются безопасно на сервере при сохранении.</p>
+            <div id="content-blocks" class="bank-form"></div>
+          </fieldset>
           <label class="bank-check"><input name="is_active" type="checkbox"> Активный вопрос</label>
           <p id="editor-error" role="status"></p>
           <div class="dashboard-actions bank-toolbar">
@@ -78,6 +104,9 @@
   </main>
   <script src="/config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/prism.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-python.min.js"></script>
   <script type="module" src="/static/js/questions-admin.js"></script>
 </body>
 </html>

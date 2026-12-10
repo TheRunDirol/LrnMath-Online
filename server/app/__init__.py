@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-from flask import Flask, jsonify, send_from_directory, redirect, make_response
+from flask import Flask, jsonify, send_from_directory, redirect, make_response, request, Response, stream_with_context
 from limits.errors import StorageError
 from sqlalchemy.exc import SQLAlchemyError
 import jwt
@@ -10,7 +10,7 @@ load_runtime_environment()
 from .extensions import db, migrate, limiter
 from . import models
 from .routes import api, require_admin
-from . import cms, question_admin, exam_admin
+from . import cms, question_admin, exam_admin, site_analytics
 
 WEBSITE_DIR=Path(__file__).resolve().parents[2]/"website"
 
@@ -45,12 +45,13 @@ def create_app(test_config=None):
         # Keep per-function connection use small; the shared pooler is the
         # connection manager across independently scaled Vercel instances.
         engine_options={"pool_pre_ping":True,"pool_size":1,"max_overflow":0,"pool_recycle":1800,
-                        "hide_parameters":True}
+                        "connect_args":{"connect_timeout":5},"hide_parameters":True}
     supabase_url=os.getenv("SUPABASE_URL", "").strip().rstrip("/")
     publishable_key=public_supabase_key((os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY") or "").strip())
     issuer=(os.getenv("SUPABASE_JWT_ISSUER") or (supabase_url+"/auth/v1" if supabase_url else "")).strip()
     jwks_url=(os.getenv("SUPABASE_JWKS_URL") or (supabase_url+"/auth/v1/.well-known/jwks.json" if supabase_url else "")).strip()
     app.config.update(SQLALCHEMY_DATABASE_URI=uri or "sqlite://",
+                      MAX_CONTENT_LENGTH=5 * 1024 * 1024,
                       SQLALCHEMY_ENGINE_OPTIONS=engine_options,
                       SQLALCHEMY_TRACK_MODIFICATIONS=False,
                       SECRET_KEY=os.getenv("FLASK_SECRET_KEY") or None,
@@ -64,6 +65,7 @@ def create_app(test_config=None):
                       # Legacy config alias retained for compatibility; only the public key reaches /config.js.
                       SUPABASE_ANON_KEY=publishable_key,
                       SUPABASE_SECRET_KEY=os.getenv("SUPABASE_SECRET_KEY", "").strip(),
+                      SUPABASE_QUESTION_BUCKET=os.getenv("SUPABASE_QUESTION_BUCKET", "").strip(),
                       SUPABASE_JWT_ISSUER=issuer,
                       SUPABASE_JWKS_URL=jwks_url,
                       RESEND_API_KEY=os.getenv("RESEND_API_KEY", "").strip(),
@@ -90,7 +92,16 @@ def create_app(test_config=None):
     @app.get("/admin/content")
     @limiter.exempt
     def content_editor():
-        return send_from_directory(WEBSITE_DIR, "cms.html")
+        return redirect("/admin/questions", code=302)
+
+    @app.get("/catalog/topics")
+    @limiter.exempt
+    def local_topic_catalog():
+        # Website progress labels use the repository's local JSON catalogue;
+        # lessons and theory remain local to Desktop and are never fetched here.
+        from .question_admin import local_catalog
+        return jsonify(items=[{"id":tid,"subject_id":sid,"name":name,"subject":subject}
+                             for tid,(sid,subject,name,_,_) in local_catalog().items()])
     assessment_pages = {"questions": "questions-admin.html", "exams": "exams-admin.html"}
 
     @app.get("/admin/questions", defaults={"kind": "questions"})
@@ -112,7 +123,11 @@ def create_app(test_config=None):
         template = (WEBSITE_DIR / filename).read_text(encoding="utf-8")
         fragment = template.split('<div id="workspace" hidden>', 1)[1].split(
             '</div>\n    <!-- end admin workspace -->', 1)[0]
-        response = make_response(jsonify(html=fragment))
+        from .question_admin import local_catalog
+        topics=[{"id":tid,"subject_id":sid,"name":name,"subject":subject}
+                for tid,(sid,subject,name,_,_) in local_catalog().items()]
+        subjects=sorted({(item["subject_id"],item["subject"]) for item in topics})
+        response = make_response(jsonify(html=fragment,items=topics,subjects=subjects))
         response.headers["Cache-Control"] = "private, no-store"
         return response
 
@@ -139,11 +154,54 @@ def create_app(test_config=None):
     @app.get("/forgot-password")
     @limiter.exempt
     def forgot_password_home():
-        return send_from_directory(WEBSITE_DIR, "forgot-password.html")
+        return redirect("/login#forgot-password", code=302)
     @app.get("/reset-password")
     @limiter.exempt
     def reset_password_home():
         return send_from_directory(WEBSITE_DIR, "reset-password.html")
+
+    @app.get("/download/desktop")
+    @limiter.limit("10 per hour")
+    def download_desktop():
+        configured=os.getenv("LRNMATH_INSTALLER_PATH","").strip()
+        installer=Path(configured).expanduser() if configured else None
+        if not installer or installer.suffix.lower()!=".exe" or not installer.is_file():
+            return jsonify(error="Установщик Windows пока не опубликован"),404
+        size=installer.stat().st_size
+        if size<=0 or size>2_000_000_000:
+            return jsonify(error="Файл установщика недоступен"),404
+        from uuid import UUID, uuid4
+        try:
+            visitor_id=str(UUID(request.cookies.get("lrnm_visitor","")))
+            new_visitor=False
+        except (ValueError,TypeError,AttributeError):
+            visitor_id=str(uuid4());new_visitor=True
+        def stream_installer():
+            from .models import SiteEvent
+            with installer.open("rb") as source:
+                started=False
+                while chunk:=source.read(256*1024):
+                    if not started:
+                        try:
+                            db.session.add(SiteEvent(event_key=str(uuid4()),event_type="download",
+                                                     visitor_id=visitor_id,path="/download/desktop"))
+                            db.session.commit()
+                        except SQLAlchemyError:
+                            db.session.rollback()
+                            if not app.extensions.get("lrnmath_analytics_schema_warning"):
+                                app.logger.info("Download analytics unavailable until its schema migration is deployed")
+                                app.extensions["lrnmath_analytics_schema_warning"]=True
+                        started=True
+                    yield chunk
+        response=Response(stream_with_context(stream_installer()),mimetype="application/octet-stream")
+        response.headers["Content-Disposition"]='attachment; filename="LrnMath-Setup.exe"'
+        response.headers["Content-Length"]=str(size)
+        response.headers["Cache-Control"]="private, no-store"
+        if new_visitor:
+            response.set_cookie("lrnm_visitor",visitor_id,max_age=31536000,httponly=True,
+                                secure=request.is_secure or request.headers.get("X-Forwarded-Proto","").split(",",1)[0].strip()=="https",
+                                samesite="Lax",path="/")
+        return response
     @app.get("/config.js")
     @limiter.exempt
     def website_config():
@@ -151,15 +209,44 @@ def create_app(test_config=None):
         import json
         # Only the public project URL and publishable key are exposed to the browser.
         key = public_supabase_key(app.config["SUPABASE_PUBLISHABLE_KEY"])
+        installer_path = Path(os.getenv("LRNMATH_INSTALLER_PATH", "")).expanduser() if os.getenv("LRNMATH_INSTALLER_PATH") else None
         payload = {"supabaseUrl": app.config["SUPABASE_URL"],
                    "supabasePublishableKey": key,
                    "authConfigured": bool(key and app.config["SUPABASE_AUTH_CONFIGURED"]),
-                   "backendConfigured": bool(key and app.config["ONLINE_AUTH_CONFIGURED"])}
+                   "backendConfigured": bool(key and app.config["ONLINE_AUTH_CONFIGURED"]),
+                   "installerAvailable": bool(installer_path and installer_path.is_file() and installer_path.suffix.lower()==".exe")}
         return Response("window.LRNMATH_CONFIG=" + json.dumps(payload) + ";", mimetype="application/javascript",
                         headers={"Cache-Control": "no-store"})
     @app.errorhandler(404)
     def not_found(_error):
         return jsonify(error="Ресурс не найден"), 404
+
+    @app.after_request
+    def record_page_view(response):
+        tracked_pages={"/","/login","/register","/dashboard","/confirm-email","/forgot-password",
+                       "/reset-password","/admin","/admin/questions","/admin/exams"}
+        if request.method != "GET" or request.path not in tracked_pages or response.status_code >= 400:
+            return response
+        from uuid import UUID, uuid4
+        from .models import SiteEvent
+        try:
+            visitor_id=str(UUID(request.cookies.get("lrnm_visitor", "")))
+            new_cookie=False
+        except (ValueError, TypeError, AttributeError):
+            visitor_id=str(uuid4());new_cookie=True
+        try:
+            db.session.add(SiteEvent(event_key=str(uuid4()),event_type="page_view",visitor_id=visitor_id,path=request.path))
+            db.session.commit()
+        except SQLAlchemyError:
+            db.session.rollback()
+            if not app.extensions.get("lrnmath_analytics_schema_warning"):
+                app.logger.info("Website analytics unavailable until its schema migration is deployed")
+                app.extensions["lrnmath_analytics_schema_warning"]=True
+        if new_cookie:
+            response.set_cookie("lrnm_visitor",visitor_id,max_age=31536000,httponly=True,
+                                secure=request.is_secure or request.headers.get("X-Forwarded-Proto","").split(",",1)[0].strip()=="https",
+                                samesite="Lax",path="/")
+        return response
     @app.errorhandler(500)
     def internal_error(_error):
         db.session.rollback()
@@ -169,10 +256,17 @@ def create_app(test_config=None):
         db.session.rollback()
         original = getattr(error, "orig", None)
         sqlstate = getattr(original, "sqlstate", None)
+        diagnostic = getattr(original, "diag", None)
+        failed_table = getattr(diagnostic, "table_name", None)
+        failed_column = getattr(diagnostic, "column_name", None)
         schema_missing = sqlstate in {"42P01", "42703"}
         message = ("Схема базы данных требует обновления. Проверьте миграции окружения."
                    if schema_missing else "База данных временно недоступна. Повторите попытку позже.")
-        app.logger.warning("Database request failed (type=%s sqlstate=%s)", type(error).__name__, sqlstate)
+        # Schema identifiers are useful for diagnosis; never log SQL, values,
+        # credentials, or tokens from the failed request.
+        app.logger.warning("Database request failed (type=%s sqlstate=%s table=%s column=%s endpoint=%s)",
+                           type(error).__name__, sqlstate, failed_table or "unknown",
+                           failed_column or "unknown", request.endpoint or "unknown")
         return jsonify(error=message, code="database_schema_outdated" if schema_missing else "database_unavailable"), 503
     @app.errorhandler(StorageError)
     def limiter_storage_unavailable(_error):

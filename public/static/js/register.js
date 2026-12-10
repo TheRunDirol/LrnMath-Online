@@ -207,6 +207,7 @@
       const { data, error } = await client.auth.verifyOtp({ email, token, type: "signup" });
       if (error) throw error;
       if (!data?.user?.id) throw new Error("Supabase не подтвердил пользователя.");
+      if (data.session?.access_token) fetch("/api/v1/analytics/event", {method:"POST",headers:{Authorization:`Bearer ${data.session.access_token}`,"Content-Type":"application/json"},body:JSON.stringify({event_type:"registration",event_key:crypto.randomUUID()}),keepalive:true}).catch(()=>{});
       beginOnboarding(data.session || null);
     } catch (error) {
       logError("verify_signup_otp", error);

@@ -14,6 +14,9 @@ from core.lesson_ids import stable_id
 from .extensions import db
 from .models import AuditLog, Question, QuestionAnswerKey, QuestionOption, Subject, Topic
 from .routes import api, parse_numeric_answer, require_admin
+from .question_storage import QuestionStorageError, upload_question_image
+from .extensions import limiter
+from .graph_expression import evaluate as evaluate_graph
 
 TYPES = {"choice", "multi_choice", "numeric", "short_text", "matching", "fill_blank"}
 FIELDS = ("title", "topic_id", "question_text", "question_type", "difficulty", "points",
@@ -51,8 +54,6 @@ def local_catalog():
 def editor_catalog():
     topics = {tid: {"id": tid, "subject_id": sid, "name": name, "subject": subject}
               for tid, (sid, subject, name, _, _) in local_catalog().items()}
-    for topic, subject in db.session.query(Topic, Subject).join(Subject, Topic.subject_id == Subject.id):
-        topics.setdefault(topic.id, dict(id=topic.id, subject_id=subject.id, name=topic.name, subject=subject.name))
     return jsonify(items=list(topics.values()))
 
 
@@ -132,14 +133,64 @@ def validate(data, previous=None):
     for value in formulas:
         if isinstance(value, str):
             bounded_text(value, "formulas", 2000, True)
-        elif isinstance(value, dict) and set(value) <= {"type", "function", "latex"}:
-            for label in value.values():
-                bounded_text(label, "formulas", 2000, True)
-            if not (value.get("latex") or (
-                    value.get("type") == "graph" and value.get("function") in ("linear", "quadratic", "sin", "cos"))):
-                raise Invalid("formulas", "Укажите формулу LaTeX или поддерживаемый график")
+            continue
+        if not isinstance(value, dict):
+            raise Invalid("formulas", "Некорректный блок содержимого")
+        kind = value.get("type")
+        if kind == "latex":
+            if set(value) != {"type", "latex"}:
+                raise Invalid("formulas", "Формула содержит неизвестные поля")
+            bounded_text(value.get("latex"), "formulas", 2000, True)
+        elif kind == "python":
+            if set(value) != {"type", "code"}:
+                raise Invalid("formulas", "Блок Python содержит неизвестные поля")
+            bounded_text(value.get("code"), "formulas", 12000, True)
+        elif kind == "table":
+            rows = value.get("rows")
+            if set(value) != {"type", "rows"} or not isinstance(rows, list) or not 1 <= len(rows) <= 30:
+                raise Invalid("formulas", "Таблица должна содержать от 1 до 30 строк")
+            if not all(isinstance(row, list) and 1 <= len(row) <= 12 and all(
+                    isinstance(cell, str) and len(cell) <= 1000 for cell in row) for row in rows):
+                raise Invalid("formulas", "Проверьте строки и ячейки таблицы")
+        elif kind == "points":
+            points = value.get("points")
+            if set(value) != {"type", "points"} or not isinstance(points, list) or not 1 <= len(points) <= 200:
+                raise Invalid("formulas", "Укажите от 1 до 200 координатных точек")
+            for point in points:
+                if not isinstance(point, dict) or set(point) - {"x", "y", "label"} or type(point.get("x")) not in (int, float) or type(point.get("y")) not in (int, float) or not math.isfinite(point["x"]) or not math.isfinite(point["y"]):
+                    raise Invalid("formulas", "Координаты должны быть конечными числами")
+                if "label" in point:
+                    bounded_text(point["label"], "formulas", 120)
+        elif kind == "graph":
+            if set(value) == {"type", "function"} and value.get("function") in ("linear", "quadratic", "sin", "cos"):
+                continue
+            allowed = {"type", "expression", "x_min", "x_max", "points"}
+            points = value.get("points")
+            if set(value) != allowed:
+                raise Invalid("formulas", "График должен содержать выражение, диапазон и точки")
+            bounded_text(value.get("expression"), "formulas", 300, True)
+            low, high = value.get("x_min"), value.get("x_max")
+            if type(low) not in (int, float) or type(high) not in (int, float) or not math.isfinite(low) or not math.isfinite(high) or low >= high or high - low > 100000:
+                raise Invalid("formulas", "Укажите конечный диапазон X с нижней границей меньше верхней")
+            if not isinstance(points, list) or not 2 <= len(points) <= 301:
+                raise Invalid("formulas", "График должен содержать от 2 до 301 рассчитанной точки")
+            previous_x = None
+            if len(points) < 2 or abs(points[0][0] - low) > 1e-8 or abs(points[-1][0] - high) > 1e-8:
+                raise Invalid("formulas", "График должен покрывать весь заданный диапазон")
+            for point in points:
+                if not isinstance(point, list) or len(point) != 2 or any(type(n) not in (int, float) or not math.isfinite(n) for n in point):
+                    raise Invalid("formulas", "Координаты графика должны быть конечными числами")
+                if not low <= point[0] <= high or previous_x is not None and point[0] <= previous_x:
+                    raise Invalid("formulas", "Точки графика должны идти по X внутри заданного диапазона")
+                try:
+                    expected_y = evaluate_graph(value["expression"], point[0])
+                except (ValueError, SyntaxError, ArithmeticError, OverflowError):
+                    expected_y = None
+                if expected_y is None or abs(expected_y - point[1]) > max(1e-7, abs(expected_y) * 1e-7):
+                    raise Invalid("formulas", "Точки графика не соответствуют выражению")
+                previous_x = point[0]
         else:
-            raise Invalid("formulas", "Некорректная запись формулы")
+            raise Invalid("formulas", "Поддерживаются LaTeX, графики, таблицы, точки и Python-код")
     options = item.setdefault("options", [])
     if not isinstance(options, list) or len(options) > 50:
         raise Invalid("options", "Разрешено до 50 вариантов")
@@ -182,6 +233,22 @@ def validate(data, previous=None):
     return item
 
 
+@api.post("/admin/questions/image")
+@require_admin
+@limiter.limit("20 per hour")
+def upload_question_illustration():
+    upload = request.files.get("image")
+    if upload is None:
+        return jsonify(error="Выберите файл изображения"), 400
+    try:
+        image_url = upload_question_image(upload.stream.read(4 * 1024 * 1024 + 1))
+    except ValueError as error:
+        return jsonify(error=str(error), field="image"), 400
+    except QuestionStorageError as error:
+        return jsonify(error=str(error)), 503
+    return jsonify(image_url=image_url), 201
+
+
 def audit(action, question_id):
     db.session.add(AuditLog(actor_id=g.user_id, action=action, target_type="question", target_id=question_id))
 
@@ -210,6 +277,11 @@ def save(item, row=None, action="create_question"):
 
 def error_response(error):
     return jsonify(error=str(error), field=error.field), 400
+
+
+def content_signature(item):
+    text = " ".join(item["question_text"].casefold().split())
+    return item["topic_id"], item["question_type"], text
 
 
 def commit():
@@ -341,7 +413,13 @@ def import_questions():
     rows = data.get("items") if isinstance(data, dict) else None
     if not isinstance(rows, list) or not 1 <= len(rows) <= 200 or type(data.get("confirm", False)) is not bool:
         return jsonify(error="Ожидался список из 1–200 вопросов и логическое поле confirm"), 400
-    errors, items, seen = [], [], set()
+    errors, items, seen, signatures = [], [], set(), set()
+    candidate_topics = {row.get("topic_id") for row in rows
+                        if isinstance(row, dict) and identifier(row.get("topic_id"))}
+    existing_signatures = {
+        (row.topic_id, row.question_type, " ".join(row.question_text.casefold().split()))
+        for row in Question.query.filter(Question.topic_id.in_(candidate_topics)).all()
+    } if candidate_topics else set()
     for index, row in enumerate(rows, 1):
         try:
             if not isinstance(row, dict) or not identifier(row.get("id")):
@@ -349,7 +427,11 @@ def import_questions():
             item = validate(row)
             if item["id"] in seen or db.session.get(Question, item["id"]):
                 raise Invalid("id", "ID уже существует в файле или банке")
+            signature = content_signature(item)
+            if signature in existing_signatures or signature in signatures:
+                raise Invalid("question_text", "Похожий вопрос с тем же типом уже есть в этой теме")
             seen.add(item["id"])
+            signatures.add(signature)
             items.append(item)
         except Invalid as error:
             errors.append(dict(index=index, id=row.get("id") if isinstance(row, dict) and identifier(row.get("id")) else None,
