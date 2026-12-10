@@ -1,8 +1,10 @@
 import json
 import math
+import os
 import random
+import time
 from pathlib import Path
-from PySide6.QtCore import Qt, QTimer, QPropertyAnimation, QEasingCurve, QSize, QAbstractAnimation, Signal
+from PySide6.QtCore import Qt, QTimer, QPropertyAnimation, QEasingCurve, QSize, QAbstractAnimation, Signal, QThread
 from PySide6.QtGui import QColor, QPalette, QTextCursor, QPixmap, QIcon
 from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QFrame,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,
     QTreeWidget,QTreeWidgetItem,QStackedWidget,QTabWidget,QLineEdit,QTextEdit,QComboBox,QMessageBox,
@@ -82,12 +84,14 @@ class MainWindow(QMainWindow):
     def __init__(self, db:Database, online_client=None):
         super().__init__(); self.db=db; self.online_client=online_client or OnlineClient(db); self.online_sync_worker=None; self.current=None; self.lesson_loader=LessonLoader(ROOT); self.preferences=load_preferences(db); self.sound_manager=SoundManager(db); self.sound_manager.install(QApplication.instance()); self.setWindowTitle("LrnMath — высшая математика"); self.resize(1440,900); self.setMinimumSize(760,560)
         self.online_sync_timer=QTimer(self);self.online_sync_timer.setInterval(180000);self.online_sync_timer.timeout.connect(self._request_online_sync)
+        self._shutdown_prepared=False; self._shutdown_deadline=0.0
+        self._shutdown_timer=QTimer(self); self._shutdown_timer.setInterval(100); self._shutdown_timer.timeout.connect(self._poll_shutdown)
         if self.online_client.has_session():
             self.online_sync_timer.start();QTimer.singleShot(1000,self._request_online_sync)
         root=QWidget(); root.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding); self.setCentralWidget(root); shell=QVBoxLayout(root); shell.setContentsMargins(0,0,0,0); shell.setSpacing(0)
         top=QWidget(); top.setObjectName("TopBar"); top.setFixedHeight(52); top_l=QHBoxLayout(top); top_l.setContentsMargins(14,0,14,0); top_l.setSpacing(11)
-        mark=QLabel("Lm"); mark.setObjectName("BrandMark"); mark.setFixedSize(30,30); mark.setAlignment(Qt.AlignmentFlag.AlignCenter); top_l.addWidget(mark)
-        brand=QLabel("LrnMath · Высшая математика"); brand.setStyleSheet("font-weight:800;font-size:15px"); brand.setMinimumWidth(0); top_l.addWidget(brand); top_l.addSpacing(20)
+        mark=QLabel("M"); mark.setObjectName("BrandMark"); mark.setFixedSize(31,31); mark.setAlignment(Qt.AlignmentFlag.AlignCenter); mark.setStyleSheet("color:#fff;background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #05b9fa,stop:1 #1779ff);border-radius:10px;font-size:20px;font-weight:800;"); top_l.addWidget(mark)
+        brand=QLabel("LrnMath"); brand.setStyleSheet("font-weight:800;font-size:21px;letter-spacing:-0.8px"); brand.setMinimumWidth(0); top_l.addWidget(brand); top_l.addSpacing(20)
         self.topic_search=QLineEdit(); self.topic_search.setObjectName("TopSearch"); self.topic_search.setPlaceholderText("Поиск по темам…     Ctrl+K"); self.topic_search.addAction(icon("search",17),QLineEdit.ActionPosition.LeadingPosition); self.topic_search.setMaximumWidth(390); self.topic_search.setMinimumWidth(170); top_l.addWidget(self.topic_search,1)
         self.ai_toggle=QPushButton("ИИ",top); self.ai_toggle.setObjectName("AiRestore"); self.ai_toggle.setIcon(icon("brain",18,"#00dce9")); self.ai_toggle.setToolTip("Развернуть ИИ-помощника"); self.ai_toggle.setFixedSize(54,34); self.ai_toggle.clicked.connect(self.toggle_ai_panel); self.ai_toggle.hide(); top_l.addWidget(self.ai_toggle)
         topic_names=[topic for subject in SUBJECTS for topic in subject["topics"]]
@@ -128,9 +132,9 @@ class MainWindow(QMainWindow):
         self.page_loading.loadComplete.connect(lambda:self._animate_page_transition(self.stack.currentIndex()))
         host.setMinimumWidth(0); self.columns.addWidget(host)
         self.ai_panel=AiWavePanel(); self.ai_panel.setMinimumWidth(260); self.ai_panel.setMaximumWidth(480); ai_layout=QVBoxLayout(self.ai_panel); ai_layout.setContentsMargins(10,10,10,10); ai_layout.setSpacing(8)
-        ai_head=QHBoxLayout(); ai_identity=QVBoxLayout(); ai_title=QLabel("ИИ-компаньон"); ai_title.setStyleSheet("font-weight:800;font-size:16px"); ai_identity.addWidget(ai_title); ai_status=QLabel(); ai_status.setObjectName("Muted"); self.ai_status=ai_status; ai_identity.addWidget(ai_status); ai_head.addLayout(ai_identity,1)
+        ai_head=QHBoxLayout(); ai_identity=QVBoxLayout(); ai_title=QLabel("Чат с ИИ"); ai_title.setStyleSheet("font-weight:800;font-size:16px"); ai_identity.addWidget(ai_title); ai_head.addLayout(ai_identity,1)
         self.ai_collapse=QPushButton(); self.ai_collapse.setObjectName("Ghost"); self.ai_collapse.setIcon(icon("panel_right_close",18)); self.ai_collapse.setToolTip("Свернуть ИИ-панель"); self.ai_collapse.clicked.connect(self.toggle_ai_panel); ai_head.addWidget(self.ai_collapse); ai_layout.addLayout(ai_head)
-        self.ai_chat=PetChatDialog(self.db.profile()["pet"],parent=self); self.ai_chat.setMinimumSize(0,0); self.ai_chat.setMaximumSize(16777215,16777215); self.ai_chat.setWindowFlags(Qt.WindowType.Widget); self.ai_chat.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding); ai_layout.addWidget(self.ai_chat,1);self.ai_status.setText(f"ИИ-питомец — {self.db.profile()['pet']}")
+        self.ai_chat=PetChatDialog(self.db.profile()["pet"],parent=self,database=self.db); self.ai_chat.setMinimumSize(0,0); self.ai_chat.setMaximumSize(16777215,16777215); self.ai_chat.setWindowFlags(Qt.WindowType.Widget); self.ai_chat.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding); ai_layout.addWidget(self.ai_chat,1)
         quick_row=QGridLayout(); quick_row.setSpacing(4)
         for index,(text,action_name) in enumerate([("Объясни проще","simpler"),("Другой пример","example"),("Реши задачу","solve"),("Дай подсказку","hint")]):
             action=QPushButton(text); action.setObjectName("QuickAction"); action.clicked.connect(lambda _=False,name=action_name:self._quick_chat(name)); quick_row.addWidget(action,index//2,index%2)
@@ -156,25 +160,57 @@ class MainWindow(QMainWindow):
         self.apply_ui_preferences()
 
     def closeEvent(self, event):
-        active_threads=[]
         self.online_sync_timer.stop()
-        if self.online_sync_worker and self.online_sync_worker.isRunning():active_threads.append(self.online_sync_worker)
-        if self.ai_chat.worker and self.ai_chat.worker.isRunning(): active_threads.append(self.ai_chat.worker)
-        from ui.ai_practice import GeminiGenerationWorker
-        active_threads.extend(worker for worker in self.findChildren(GeminiGenerationWorker) if worker.isRunning())
+        self._prepare_window_shutdown()
+        active_threads=self._active_background_workers()
         if active_threads:
             event.ignore()
-            self.ai_chat.status.setText("Завершаю текущий запрос. Окно закроется после его остановки.")
+            self.ai_chat.status.setText("Отменяю текущие запросы и сохраняю локальные данные…")
             for worker in active_threads:
-                worker.finished.connect(lambda:self.close())
+                cancel=getattr(worker,"cancel_ai_request",None) or getattr(worker,"cancel",None)
+                if cancel:
+                    cancel()
+                else:
+                    worker.requestInterruption()
+            self._shutdown_deadline=time.monotonic()+25.0
+            self._shutdown_timer.start()
             return
+        super().closeEvent(event)
+
+    def _active_background_workers(self):
+        return [worker for worker in self.findChildren(QThread) if worker.isRunning()]
+
+    def _prepare_window_shutdown(self):
+        if self._shutdown_prepared:
+            return
+        self._shutdown_prepared=True
         for exam in self.exam_pages.values():
             exam.timer.stop()
-        # Practice widgets stay cached in topic pages while the user navigates.
-        # Persist and stop every active timer before the shared SQLite connection closes.
         for session in self.findChildren(AssessmentSessionWidget):
             session.shutdown()
-        super().closeEvent(event)
+
+    def _poll_shutdown(self):
+        active=self._active_background_workers()
+        if not active:
+            self._shutdown_timer.stop()
+            self.close()
+            return
+        if time.monotonic() < self._shutdown_deadline:
+            return
+        # All app workers have bounded HTTP timeouts. At the hard deadline,
+        # persist the main SQLite connection and exit the process so no QThread
+        # or Python worker can outlive the application window.
+        for worker in active:
+            cancel=getattr(worker,"cancel_ai_request",None) or getattr(worker,"cancel",None)
+            if cancel:
+                cancel()
+            else:
+                worker.requestInterruption()
+        try:
+            self.db.conn.commit()
+        except Exception:
+            pass
+        os._exit(0)
 
     def page_shell(self,title,subtitle=""):
         page=QWidget(); page.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Preferred); lay=QVBoxLayout(page); lay.setContentsMargins(0,0,0,16); lay.setSpacing(14)
@@ -260,10 +296,7 @@ class MainWindow(QMainWindow):
         self.profile_badge.setPixmap(avatar.scaled(22,22,Qt.AspectRatioMode.KeepAspectRatioByExpanding,Qt.TransformationMode.SmoothTransformation) if not avatar.isNull() else icon("user",22,"#00dce9").pixmap(22,22)); self.profile_label.setText(f"{display_name} · уровень {level['level']}")
         self.profile_status.setText(f"{p['xp']} XP · ещё {level['xp_to_next']} XP до уровня {level['level']+1}"); self.profile_progress.setValue(level['progress_percent'])
         if hasattr(self,"ai_chat") and self.ai_chat.pet_name != p["pet"]:
-            self.ai_chat.pet_name=p["pet"]
-            self.ai_chat.title_label.setText(f"ИИ-питомец — {p['pet']}")
-            self.ai_chat.pet_image.setPixmap(pet_pixmap(p["pet"],46))
-            self.ai_status.setText(f"ИИ-питомец — {p['pet']}")
+            self.ai_chat.set_pet_name(p["pet"])
         self._refresh_topic_navigation()
         if hasattr(self,"profile_page_pet") and self.stack.currentWidget()==self.pages.get("profile"):
             self.refresh_profile_page()
@@ -712,7 +745,7 @@ class MainWindow(QMainWindow):
         name=choices.checkedButton().text()
         if name==self.db.profile()["pet"]:return
         self.db.update_pet(name)
-        self.ai_chat.pet_name=name;self.ai_chat.setWindowTitle(f"ИИ-питомец — {name}");self.ai_chat.title_label.setText(f"ИИ-питомец — {name}");self.ai_chat.pet_image.setPixmap(pet_pixmap(name,46));self.ai_status.setText(f"ИИ-питомец — {name}")
+        self.ai_chat.set_pet_name(name)
         self.refresh_chrome();self.refresh_profile_page();self._request_online_sync()
     def home_page(self):
         page,lay=self.page_shell("")

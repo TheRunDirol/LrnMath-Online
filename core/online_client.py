@@ -27,6 +27,10 @@ class OnlineSessionExpiredError(RuntimeError):
     """Supabase rejected the refresh token and a new login is required."""
 
 
+class OnlineRequestCancelled(RuntimeError):
+    """An in-flight sync worker was asked to stop during application shutdown."""
+
+
 class OnlineAPIError(RuntimeError):
     def __init__(self, message, status_code=None, code=None):
         super().__init__(message)
@@ -52,6 +56,7 @@ class OnlineClient:
             self._diagnostic("api_target_configuration",None,"production_default_selected")
         self.auth_configured = bool(self.supabase_url and self.anon_key)
         self._session_lock = threading.RLock()
+        self._cancel_requests = threading.Event()
         self.conn = database.conn
         self.conn.execute("""CREATE TABLE IF NOT EXISTS online_outbox (
             event_id TEXT PRIMARY KEY, event_type TEXT NOT NULL, payload TEXT NOT NULL,
@@ -89,16 +94,25 @@ class OnlineClient:
         return response
 
     def api_request(self,method,path,payload=None,params=None):
+        if self._cancel_requests.is_set():
+            raise OnlineRequestCancelled("Синхронизация остановлена при закрытии приложения.")
         token=self.access_token()
         if not token:raise RuntimeError("Сначала войдите в LrnMath Online")
         for attempt in range(2):
+            if self._cancel_requests.is_set():
+                raise OnlineRequestCancelled("Синхронизация остановлена при закрытии приложения.")
             try:
                 response=requests.request(method,self.api_base+path,json=payload,params=params,
                     headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"},timeout=20)
             except requests.RequestException as error:
+                if self._cancel_requests.is_set():
+                    raise OnlineRequestCancelled("Синхронизация остановлена при закрытии приложения.") from error
                 failure=OnlineNetworkError("Нет соединения с сервером LrnMath. Сессия сохранена; проверьте сеть и повторите попытку.")
                 failure.diagnostics=self._diagnostic("api_request",None,"network_error")
                 raise failure from error
+            if self._cancel_requests.is_set():
+                response.close()
+                raise OnlineRequestCancelled("Синхронизация остановлена при закрытии приложения.")
             if response.status_code == 401 and attempt == 0:
                 self._diagnostic("api_request",response.status_code,self._response_code(response))
                 old_token=token
@@ -120,6 +134,10 @@ class OnlineClient:
                 raise failure
             break
         return None if response.status_code==204 else response.json()
+
+    def cancel_pending_requests(self):
+        """Stop issuing further sync requests; an active request has a 20 s timeout."""
+        self._cancel_requests.set()
 
     def get_profile(self, cache=True):
         profile=self.api_request("GET","/me")
@@ -294,6 +312,8 @@ class OnlineClient:
             return self._access_token_locked(force_refresh)
 
     def _access_token_locked(self,force_refresh=False):
+        if self._cancel_requests.is_set():
+            raise OnlineRequestCancelled("Синхронизация остановлена при закрытии приложения.")
         session=self._read_session()
         if not session:return None
         access=session.get("access_token")
@@ -314,9 +334,14 @@ class OnlineClient:
             response=requests.post(self.supabase_url+"/auth/v1/token?grant_type=refresh_token",
                 json={"refresh_token":refresh_token},headers=self._supabase_headers(),timeout=15)
         except requests.RequestException as error:
+            if self._cancel_requests.is_set():
+                raise OnlineRequestCancelled("Синхронизация остановлена при закрытии приложения.") from error
             failure=OnlineNetworkError("Не удалось обновить сессию из-за ошибки сети. Сессия и локальные данные сохранены; повторите позже.")
             failure.diagnostics=self._diagnostic("supabase_refresh",None,"network_error",target=self.supabase_url)
             raise failure from error
+        if self._cancel_requests.is_set():
+            response.close()
+            raise OnlineRequestCancelled("Синхронизация остановлена при закрытии приложения.")
         if response.status_code in (400,401,403):
             code=self._response_code(response)
             diagnostic=self._diagnostic("supabase_refresh",response.status_code,code,target=self.supabase_url)

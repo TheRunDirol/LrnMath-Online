@@ -12,12 +12,17 @@ from PySide6.QtWidgets import (
 from core.preferences import load_preferences, save_preferences
 from core.gemini_settings import ENV_PATH, update_local_env
 from core.ai_gateway import PROVIDERS, create_ai_gateway, get_active_provider, get_provider_model
+from core.ai_cancellation import AICancellableWorker
+from core.online_client import OnlineRequestCancelled
 
 class OnlineSyncWorker(QThread):
     finishedSync=Signal(dict)
     failedSync=Signal(str)
     def __init__(self,client,parent=None):
         super().__init__(parent); self.client=client
+    def cancel(self):
+        self.requestInterruption()
+        self.client.cancel_pending_requests()
     def run(self):
         try:
             from copy import copy
@@ -34,18 +39,28 @@ class OnlineSyncWorker(QThread):
             finally:
                 connection.close()
             self.finishedSync.emit(result)
-        except Exception as error:self.failedSync.emit(str(error)[:400])
+        except OnlineRequestCancelled:
+            return
+        except Exception as error:
+            if not self.isInterruptionRequested():self.failedSync.emit(str(error)[:400])
 
 
-class AIConnectionCheckWorker(QThread):
+class AIConnectionCheckWorker(QThread, AICancellableWorker):
     succeeded=Signal()
     failed=Signal(str)
 
+    def __init__(self,parent=None):
+        super().__init__(parent); self._init_ai_cancellation()
+
     def run(self):
         try:
-            create_ai_gateway().check_connection()
-            self.succeeded.emit()
-        except Exception as exc:self.failed.emit(str(exc)[:500])
+            gateway=create_ai_gateway(); self.bind_ai_gateway(gateway)
+            if self.ai_request_cancelled():return
+            gateway.check_connection()
+            if not self.ai_request_cancelled():self.succeeded.emit()
+        except Exception as exc:
+            if not self.ai_request_cancelled():self.failed.emit(str(exc)[:500])
+        finally:self.close_ai_gateway()
 
 
 class SettingsPage(QWidget):

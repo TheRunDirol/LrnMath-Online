@@ -9,14 +9,16 @@ from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFrame, QHBoxLayout, Q
 from core.ai_models import GeneratedExplanation, GeneratedLessonContent
 from core.ai_prompts import EXPLANATION_SCHEMA, LESSON_CONTENT_SCHEMA, additional_content_prompt, lesson_context_prompt
 from ui.math_text import MathTextWidget
+from core.ai_cancellation import AICancellableWorker
 
 
-class AIStudyWorker(QThread):
+class AIStudyWorker(QThread, AICancellableWorker):
     succeeded=Signal(object, str)
     failed=Signal(str)
 
     def __init__(self,action,prompt,schema,*,content=False,gateway_factory=None,parent=None):
         super().__init__(parent); self.action=action; self.prompt=prompt; self.schema=schema; self.content=content; self.gateway_factory=gateway_factory
+        self._init_ai_cancellation()
 
     def run(self):
         try:
@@ -24,12 +26,16 @@ class AIStudyWorker(QThread):
             else:
                 from core.ai_gateway import create_ai_gateway
                 gateway=create_ai_gateway()
+            self.bind_ai_gateway(gateway)
+            if self.ai_request_cancelled():return
             payload=gateway.generate_json(self.prompt,self.schema,
                 system_instruction="Ты — учебный помощник LrnMath. Действуй только по данному уроку. Отвечай на русском и соблюдай JSON-схему. Формулы записывай корректным LaTeX ($...$ или $$...$$), матрицы — в matrix-окружениях, определители — через \\det(A). Длинные решения разбивай на отдельные шаги и объясняй обозначения.",
                 max_output_tokens=4500)
             result=GeneratedLessonContent.from_dict(payload) if self.content else GeneratedExplanation.from_dict(payload)
-            self.succeeded.emit(result,"content" if self.content else "explanation")
-        except Exception as exc:self.failed.emit(str(exc)[:500])
+            if not self.ai_request_cancelled():self.succeeded.emit(result,"content" if self.content else "explanation")
+        except Exception as exc:
+            if not self.ai_request_cancelled():self.failed.emit(str(exc)[:500])
+        finally:self.close_ai_gateway()
 
 
 class AIStudyActionsWidget(QWidget):

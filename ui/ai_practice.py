@@ -14,6 +14,7 @@ from core.ai_config import active_model
 
 from core.ai_prompts import QUESTION_SCHEMA, question_generation_prompt
 from core.ai_validator import validate_generated_set
+from core.ai_cancellation import AICancellableWorker
 from core.lesson_ids import stable_id
 from core.questions import Question
 from ui.assessment import AssessmentSessionWidget
@@ -40,7 +41,7 @@ STATE_LABELS={
 }
 
 
-class GeminiGenerationWorker(QThread):
+class GeminiGenerationWorker(QThread, AICancellableWorker):
     state_changed=Signal(str,str,str)
     generated=Signal(str,object)
     partial=Signal(str,object,int,int)
@@ -54,6 +55,7 @@ class GeminiGenerationWorker(QThread):
         self.gateway_factory = gateway_factory
         self.lesson=lesson
         self.existing=list(existing or [])
+        self._init_ai_cancellation()
 
     def run(self):
         started=time.monotonic(); started_at=datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -66,9 +68,11 @@ class GeminiGenerationWorker(QThread):
                 gateway = self.gateway_factory()
             else:
                 gateway = create_ai_gateway()
+            self.bind_ai_gateway(gateway)
+            if self.ai_request_cancelled():return
             model=getattr(gateway,"model",model)
             while len(payload["questions"]) < self.count:
-                if self.isInterruptionRequested():raise RuntimeError("Генерация остановлена до отправки следующего пакета.")
+                if self.ai_request_cancelled():return
                 remaining=self.count-len(payload["questions"]); chunk=min(chunk_size,remaining)
                 prompt = question_generation_prompt(self.subject, self.topic, chunk, self.difficulty, self.answer_type,self.lesson)
                 last_error=""
@@ -81,6 +85,7 @@ class GeminiGenerationWorker(QThread):
                             max_output_tokens=min(5000, 700 + chunk * 700),
                             on_stage=lambda stage:self.state_changed.emit(self.request_id,stage,STATE_LABELS.get(PracticeState(stage),stage)),
                             operation="ai_practice_batch")
+                        if self.ai_request_cancelled():return
                         self.state_changed.emit(self.request_id,PracticeState.VALIDATING.value,"Проверяем математические ответы")
                         validation_started=time.monotonic(); validation_at=datetime.now(timezone.utc).isoformat(timespec="seconds")
                         try:
@@ -107,6 +112,7 @@ class GeminiGenerationWorker(QThread):
                         self.partial.emit(self.request_id,deepcopy(payload),len(payload["questions"]),self.count)
                         break
                     except Exception as exc:
+                        if self.ai_request_cancelled():return
                         last_error=str(exc)[:350]
                         if chunk>1 and any(token in last_error.casefold() for token in ("504","deadline_exceeded","deadline expired")):
                             chunk_size=1
@@ -117,13 +123,15 @@ class GeminiGenerationWorker(QThread):
                             raise RuntimeError(last_error)
             if self.answer_type=="mixed" and len({item.get("answer_type") for item in payload["questions"]})<2:
                 raise RuntimeError("Смешанный набор должен содержать разные типы ответов. Повторите генерацию.")
-            self.generated.emit(self.request_id,deepcopy(payload))
+            if not self.ai_request_cancelled():self.generated.emit(self.request_id,deepcopy(payload))
         except Exception as exc:
-            category=error_category(exc)
-            record_ai_operation(operation="ai_practice",model=model,started_at=started_at,
-                duration_ms=(time.monotonic()-started)*1000,status="failed",error_type=category,
-                generated=len(payload.get("questions",[])),rejected=0)
-            self.failed.emit(self.request_id,str(exc)[:500])
+            if not self.ai_request_cancelled():
+                category=error_category(exc)
+                record_ai_operation(operation="ai_practice",model=model,started_at=started_at,
+                    duration_ms=(time.monotonic()-started)*1000,status="failed",error_type=category,
+                    generated=len(payload.get("questions",[])),rejected=0)
+                self.failed.emit(self.request_id,str(exc)[:500])
+        finally:self.close_ai_gateway()
 
 
 class AiPracticeWidget(QWidget):

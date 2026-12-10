@@ -121,6 +121,17 @@ class MathTextWidget(QWidget):
             self._theme = theme
             self._reflow()
 
+    def set_text(self, text):
+        """Replace rendered content while keeping the widget and its layout alive."""
+        while self._layout.count():
+            item=self._layout.takeAt(0)
+            widget=item.widget()
+            if widget:
+                widget.hide(); widget.setParent(None); widget.deleteLater()
+        self._source=str(text or "")[:20000]
+        self._populate(self._source)
+        self._reflow()
+
     def _populate(self,source):
         layout=self._layout
         sections=re.split(r"(```[\s\S]*?```)",source)

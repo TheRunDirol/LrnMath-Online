@@ -3,8 +3,10 @@
 import os
 import random
 import re
+import threading
 import time
 from datetime import datetime, timezone
+from core.ai_cancellation import AIRequestCancelled
 
 from core.ai_diagnostics import error_category, record_ai_operation
 
@@ -32,6 +34,26 @@ class GeminiGateway:
         self.client = client
         self._api_key = api_key
         self.model = _normalize_model_name(model) or DEFAULT_MODEL
+        self._cancel_event = None
+        self._close_lock = threading.Lock()
+        self._closed = False
+
+    def set_cancel_event(self, event):
+        self._cancel_event = event
+
+    def cancel(self):
+        if self._cancel_event:
+            self._cancel_event.set()
+        self.close()
+
+    def close(self):
+        with self._close_lock:
+            if self._closed:
+                return
+            self._closed = True
+        close = getattr(self.client, "close", None)
+        if close:
+            close()
 
     @classmethod
     def from_environment(cls):
@@ -59,13 +81,17 @@ class GeminiGateway:
         request_history = [*history, {"type": "user_input", "content": [{"type": "text", "text": prompt}]}]
         try:
             interaction = self._retry(lambda:self.client.interactions.create(model=self.model, input=request_history,
-                store=False, system_instruction=system_instruction),tracker=tracker)
+                store=False, system_instruction=system_instruction),tracker=tracker,cancel_event=self._cancel_event)
+            if self._cancel_event and self._cancel_event.is_set():
+                raise AIRequestCancelled("Запрос ИИ отменён.")
             answer = (interaction.output_text or "").strip()
             if not answer: raise RuntimeError("ИИ вернул пустой ответ.")
             steps = [step.model_dump(exclude_none=True) for step in interaction.steps]
             self._log("chat",started,started_at,tracker,"success",generated=1)
             return answer, [*request_history, *steps]
         except Exception as exc:
+            if self._cancel_event and self._cancel_event.is_set():
+                raise AIRequestCancelled("Запрос ИИ отменён.") from exc
             self._log("chat",started,started_at,tracker,"failed",error_category(exc),_status_code(exc))
             raise RuntimeError(_safe_error(exc, self._api_key)) from exc
 
@@ -76,7 +102,9 @@ class GeminiGateway:
             response = self._retry(lambda:self.client.models.generate_content(model=self.model, contents=prompt,
                 config={"system_instruction": system_instruction, "response_mime_type": "application/json",
                         "response_schema": schema, "max_output_tokens": max_output_tokens,
-                        "temperature": 0.35}),tracker=tracker)
+                        "temperature": 0.35}),tracker=tracker,cancel_event=self._cancel_event)
+            if self._cancel_event and self._cancel_event.is_set():
+                raise AIRequestCancelled("Запрос ИИ отменён.")
             text = (getattr(response, "text", None) or "").strip()
             if not text: raise RuntimeError("ИИ вернул пустой структурированный ответ.")
             if on_stage:on_stage("PARSING")
@@ -86,6 +114,8 @@ class GeminiGateway:
             self._log(operation,started,started_at,tracker,"success",generated=generated)
             return payload
         except Exception as exc:
+            if self._cancel_event and self._cancel_event.is_set():
+                raise AIRequestCancelled("Запрос ИИ отменён.") from exc
             self._log(operation,started,started_at,tracker,"failed",error_category(exc),_status_code(exc))
             raise RuntimeError(_safe_error(exc, self._api_key)) from exc
 
@@ -95,10 +125,14 @@ class GeminiGateway:
         try:
             response=self.client.models.generate_content(model=self.model,contents="Reply with OK.",
                 config={"max_output_tokens":8,"temperature":0})
+            if self._cancel_event and self._cancel_event.is_set():
+                raise AIRequestCancelled("Проверка ИИ отменена.")
             if not (getattr(response,"text",None) or "").strip():raise RuntimeError("ИИ вернул пустой ответ при проверке подключения.")
             self._log("connection_check",started,started_at,{"retries":0},"success",generated=1)
             return True
         except Exception as exc:
+            if self._cancel_event and self._cancel_event.is_set():
+                raise AIRequestCancelled("Запрос проверки ИИ отменён.") from exc
             self._log("connection_check",started,started_at,{"retries":0},"failed",error_category(exc),_status_code(exc))
             raise RuntimeError(_safe_error(exc,self._api_key)) from exc
 
@@ -108,15 +142,22 @@ class GeminiGateway:
             api_status=api_status,retries=tracker.get("retries",0),generated=generated,rejected=rejected)
 
     @staticmethod
-    def _retry(request, attempts=3, tracker=None):
+    def _retry(request, attempts=3, tracker=None, cancel_event=None):
         for attempt in range(attempts):
+            if cancel_event and cancel_event.is_set():
+                raise AIRequestCancelled("Запрос ИИ отменён.")
             try:
                 return request()
             except Exception as exc:
+                if cancel_event and cancel_event.is_set():
+                    raise AIRequestCancelled("Запрос ИИ отменён.") from exc
                 if attempt + 1 == attempts or not _is_transient(exc):
                     raise
                 if tracker is not None:tracker["retries"]=tracker.get("retries",0)+1
-                time.sleep(0.8 * (2 ** attempt) * random.uniform(0.85, 1.15))
+                delay=0.8 * (2 ** attempt) * random.uniform(0.85, 1.15)
+                if cancel_event and cancel_event.wait(delay):
+                    raise AIRequestCancelled("Запрос ИИ отменён.") from exc
+                if not cancel_event:time.sleep(delay)
 
 
 def _safe_error(exc, api_key):

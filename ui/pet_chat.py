@@ -11,9 +11,10 @@ from PySide6.QtWidgets import (
 from ui.math_text import MathTextWidget
 from ui.pet_assets import pet_pixmap
 from core.ai_config import active_ai_configured, active_provider_label
+from core.ai_cancellation import AICancellableWorker
 
 
-class GeminiWorker(QThread):
+class GeminiWorker(QThread, AICancellableWorker):
     succeeded = Signal(str, list)
     failed = Signal(str)
 
@@ -23,6 +24,7 @@ class GeminiWorker(QThread):
         self.prompt = prompt
         self.history = history
         self.system_instruction = system_instruction
+        self._init_ai_cancellation()
 
     def run(self):
         try:
@@ -30,27 +32,39 @@ class GeminiWorker(QThread):
             else:
                 from core.ai_gateway import create_ai_gateway
                 gateway=create_ai_gateway()
+            self.bind_ai_gateway(gateway)
+            if self.ai_request_cancelled():
+                return
             answer, history = gateway.chat(self.prompt,self.history,self.system_instruction)
+            if self.ai_request_cancelled():
+                return
             self.succeeded.emit(answer,history)
         except Exception as exc:
-            self.failed.emit(str(exc)[:500])
+            if not self.ai_request_cancelled():
+                self.failed.emit(str(exc)[:500])
+        finally:
+            self.close_ai_gateway()
 
 
 class PetChatDialog(QDialog):
     settingsRequested = Signal()
 
-    def __init__(self, pet_name, topic=None, parent=None, *, initial_prompt=None, system_context=None, gateway_factory=None):
+    def __init__(self, pet_name, topic=None, parent=None, *, initial_prompt=None, system_context=None, gateway_factory=None, database=None):
         super().__init__(parent)
-        self.setWindowTitle(f"ИИ-питомец — {pet_name}")
+        self.setWindowTitle("Чат с ИИ")
         self.setObjectName("AiChat")
         self.setMinimumSize(0, 0)
         self.pet_name = pet_name
+        self._conversation_started = False
         self.topic = topic
         self.history = []
         self.worker = None
+        self._close_after_cancel = False
         self.initial_prompt=initial_prompt
         self.system_context=system_context or ""
         self.gateway_factory=gateway_factory
+        self.database=database
+        self._chat_state_key="ai_pet_chat_history_v1"
         self.pending_prompt=""
 
         outer = QVBoxLayout(self)
@@ -63,7 +77,7 @@ class PetChatDialog(QDialog):
         self.pet_image.setPixmap(pet_pixmap(pet_name, 46))
         heading.addWidget(self.pet_image)
         titlebox = QVBoxLayout()
-        title = QLabel(f"ИИ-питомец — {pet_name}")
+        title = QLabel(pet_name)
         self.title_label = title
         title.setStyleSheet("font-size:18px;font-weight:800;color:#00d8e7")
         subtitle = QLabel("Спросите о теме, формуле или решении задачи.")
@@ -119,14 +133,16 @@ class PetChatDialog(QDialog):
         self.input.installEventFilter(self)
 
         configured = active_ai_configured()
+        self.ai_configured = configured
         if configured:
-            self.add_message(
+            self._welcome_bubble = self.add_message(
                 "assistant",
                 f"Я {pet_name}, ваш ИИ-помощник. Задайте вопрос, и я объясню по шагам."
                 + (f" Сейчас открыта тема: «{topic}»." if topic else ""),
             )
         else:
-            self.add_message("assistant", "ИИ не настроен. Укажите ключ доступа в локальных настройках запуска приложения.")
+            self._welcome_bubble = self.add_message("assistant", "ИИ не настроен. Укажите ключ доступа в локальных настройках запуска приложения.")
+        self._restore_chat_history()
         if not configured:
             self.status.setText("Подключение недоступно: проверьте локальную настройку ИИ.")
         else:
@@ -160,6 +176,60 @@ class PetChatDialog(QDialog):
         layout.addWidget(body)
         self.messages.insertWidget(self.messages.count() - 1, bubble)
         QTimer.singleShot(0,self._scroll_to_bottom)
+        return bubble
+
+    def set_pet_name(self, pet_name):
+        self.pet_name = str(pet_name)
+        self.setWindowTitle("Чат с ИИ")
+        self.title_label.setText(self.pet_name)
+        self.pet_image.setPixmap(pet_pixmap(self.pet_name, 46))
+        # Keep the conversation intact while updating its welcome card.
+        if self._welcome_bubble:
+            labels = self._welcome_bubble.findChildren(QLabel)
+            if labels:
+                labels[0].setText(self.pet_name)
+            body = self._welcome_bubble.findChild(MathTextWidget)
+            if body:
+                body.set_text(self._welcome_text())
+
+    def _welcome_text(self):
+        if not self.ai_configured:
+            return "ИИ не настроен. Укажите ключ доступа в локальных настройках запуска приложения."
+        return (f"Я {self.pet_name}, ваш ИИ-помощник. Задайте вопрос, и я объясню по шагам."
+                + (f" Сейчас открыта тема: «{self.topic}»." if self.topic else ""))
+
+    def _save_chat_state(self):
+        if self.database is not None:
+            self.database.set_json_setting(self._chat_state_key, {
+                "provider_history": self.history[-24:],
+                "transcript": self.transcript[-100:],
+            })
+
+    def _restore_chat_history(self):
+        self.transcript=[]
+        if self.database is None:
+            return
+        saved=self.database.get_json_setting(self._chat_state_key,{}) or {}
+        if not isinstance(saved,dict):
+            return
+        provider_history=saved.get("provider_history",[])
+        transcript=saved.get("transcript",[])
+        self.history=provider_history[-24:] if isinstance(provider_history,list) else []
+        if not isinstance(transcript,list):
+            return
+        for item in transcript[-100:]:
+            if (not isinstance(item,dict) or item.get("role") not in {"user","assistant"}
+                    or not isinstance(item.get("text"),str)):
+                continue
+            text=item["text"][:20000]
+            self.transcript.append({"role":item["role"],"text":text})
+            self.add_message(item["role"],text)
+        self._conversation_started=bool(self.transcript)
+
+    def _record_transcript(self, role, text):
+        self.transcript.append({"role":role,"text":str(text)[:20000]})
+        self.transcript=self.transcript[-100:]
+        self._save_chat_state()
 
     def _scroll_to_bottom(self):
         bar=self.scroll.verticalScrollBar(); bar.setValue(bar.maximum())
@@ -191,6 +261,8 @@ class PetChatDialog(QDialog):
             return
 
         self.add_message("user", prompt)
+        self._conversation_started = True
+        self._record_transcript("user",prompt)
         self.pending_prompt=prompt
         self.input.clear()
         self.status.setText(f"{self.pet_name} печатает…")
@@ -220,6 +292,7 @@ class PetChatDialog(QDialog):
     def on_answer(self, answer, history):
         self.history = history
         self.add_message("assistant", answer)
+        self._record_transcript("assistant",answer)
         self.pending_prompt=""
         self.status.setText("Ответ получен. Готов к вопросам.")
         self._finish_request()
@@ -241,6 +314,9 @@ class PetChatDialog(QDialog):
         self.worker = None
         if worker:
             worker.deleteLater()
+        if self._close_after_cancel:
+            self._close_after_cancel = False
+            QTimer.singleShot(0, self.close)
 
     def clear_chat(self):
         if self.worker and self.worker.isRunning():
@@ -251,17 +327,25 @@ class PetChatDialog(QDialog):
             if widget:
                 widget.deleteLater()
         self.history.clear()
+        self.transcript=[]
+        self._conversation_started = False
+        self._save_chat_state()
         configured = active_ai_configured()
+        self.ai_configured = configured
         if configured:
-            self.add_message("assistant", "Чат очищен. Чем я могу помочь?")
+            self._welcome_bubble = self.add_message(
+                "assistant", f"Я {self.pet_name}, ваш ИИ-помощник. Задайте вопрос, и я объясню по шагам."
+            )
             self.status.setText("")
         else:
-            self.add_message("assistant", "ИИ не настроен. Укажите ключ доступа в локальных настройках запуска приложения.")
+            self._welcome_bubble = self.add_message("assistant", "ИИ не настроен. Укажите ключ доступа в локальных настройках запуска приложения.")
             self.status.setText("Подключение недоступно: проверьте локальную настройку ИИ.")
 
     def closeEvent(self, event):
         if self.worker and self.worker.isRunning():
-            self.status.setText("Дождитесь завершения ответа, затем закройте чат.")
+            self._close_after_cancel = True
+            self.worker.cancel_ai_request()
+            self.status.setText("Отменяю текущий запрос…")
             event.ignore()
             return
         super().closeEvent(event)
