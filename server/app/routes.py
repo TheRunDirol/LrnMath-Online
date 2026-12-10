@@ -18,6 +18,7 @@ from core.exam_rules import grade_for
 from flask import Blueprint, current_app, g, jsonify, request, make_response
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy import Integer, cast, inspect as sa_inspect
+from sqlalchemy.orm import load_only
 import jwt
 from jwt import PyJWKClient
 from jwt.exceptions import PyJWKClientError
@@ -110,7 +111,9 @@ def require_user(fn):
                 url = current_app.config["SUPABASE_JWKS_URL"]
                 if not url:
                     return jsonify(error="Авторизация пока не настроена"), 503
-                client = PyJWKClient(url)
+                # Keep cold-start JWKS lookup below the Website request budget.
+                # The former 30s default exceeded the browser's 25s abort timer.
+                client = PyJWKClient(url, timeout=5, cache_keys=True)
                 current_app.extensions["supabase_jwks"] = client
             value = token[7:]
             key = client.get_signing_key_from_jwt(value).key
@@ -392,8 +395,8 @@ def my_attempts():
     rows=UserAnswer.query.filter_by(user_id=g.user_id).order_by(UserAnswer.created_at.desc()).limit(500).all()
     items=[]
     for row in rows:
-        question=Question.query.get(row.question_id)
-        items.append(dict(id=row.id,question_id=row.question_id,prompt=question.question_text if question else "",
+        prompt=db.session.query(Question.question_text).filter(Question.id==row.question_id).scalar()
+        items.append(dict(id=row.id,question_id=row.question_id,prompt=prompt or "",
             answer=row.selected_answer,is_correct=row.is_correct,verified=True,is_historical=False,created_at=row.created_at.isoformat()))
     legacy=HistoricalAttempt.query.filter_by(user_id=g.user_id).order_by(HistoricalAttempt.created_at.desc()).limit(500).all()
     items.extend(dict(id=x.source_id,question_id=x.question_id,prompt=x.prompt,answer=x.answer,is_correct=None,
@@ -729,6 +732,13 @@ def catalog_changes():
 def published_questions():
     return (Question.query.join(Topic, Question.topic_id == Topic.id)
             .join(Subject, Topic.subject_id == Subject.id)
+            # Avoid selecting the optional title column on older deployments
+            # while learner and sync endpoints remain compatible.
+            .options(load_only(Question.id, Question.topic_id, Question.question_text,
+                               Question.question_type, Question.difficulty, Question.explanation,
+                               Question.points, Question.is_active, Question.hint, Question.image_url,
+                               Question.formulas, Question.created_by, Question.created_at,
+                               Question.updated_at))
             .filter(Question.is_active.is_(True), Topic.is_active.is_(True), Subject.is_active.is_(True)))
 
 
@@ -828,7 +838,7 @@ def grade_desktop_exam_answer(detail):
             return None
         submitted = choice_answer if current.question_type in ("choice", "multi_choice") else answer
         return current, check_answer(current, submitted, key=key)
-    if not previous or db.session.get(Question, question_id) is None:
+    if not previous or not db.session.query(Question.id).filter_by(id=question_id).first():
         return None
     snapshot = previous[0]
     if any(any(row.get(key) != snapshot.get(key) for key in ("answer_key", "question_type", "points"))
@@ -1408,7 +1418,7 @@ def sync_push():
                 if topic_lesson_ids:
                     UserLessonProgress.query.filter(UserLessonProgress.user_id==g.user_id,
                         UserLessonProgress.lesson_id.in_(topic_lesson_ids)).delete(synchronize_session=False)
-                question_ids=[q.id for q in Question.query.filter_by(topic_id=topic.id).all()]
+                question_ids=[row[0] for row in db.session.query(Question.id).filter_by(topic_id=topic.id).all()]
                 if question_ids:UserAnswer.query.filter(UserAnswer.user_id==g.user_id,UserAnswer.question_id.in_(question_ids)).delete(synchronize_session=False)
                 HistoricalAttempt.query.filter_by(user_id=g.user_id,subject=source_subject,topic=source_topic).delete(synchronize_session=False)
                 MistakeRecord.query.filter_by(user_id=g.user_id,subject=source_subject,topic=source_topic).delete(synchronize_session=False)
@@ -1678,7 +1688,7 @@ def import_history():
             for index,detail in enumerate(payload.get("results",[]) if isinstance(payload.get("results"),list) else []):
                 if not isinstance(detail,dict):continue
                 question_id=detail.get("question_id")
-                if not isinstance(question_id,str) or not db.session.get(Question,question_id):question_id=None
+                if not isinstance(question_id,str) or not db.session.query(Question.id).filter_by(id=question_id).first():question_id=None
                 db.session.add(HistoricalAttempt(user_id=g.user_id,source_id=f"{key}:exam:{index}",question_id=question_id,
                     subject=str(payload.get("subject",""))[:200],topic=str(detail.get("topic", ""))[:200],
                     prompt=str(detail.get("prompt",""))[:10000],answer=str(detail.get("answer",""))[:10000],
@@ -1735,10 +1745,10 @@ def import_history():
                                     HistoricalAttempt.created_at>=session_start,HistoricalAttempt.created_at<=session_end).first()
                             if duplicate:
                                 question_id=detail.get("question_id")
-                                if isinstance(question_id,str) and db.session.get(Question,question_id) and duplicate.question_id is None:duplicate.question_id=question_id
+                                if isinstance(question_id,str) and db.session.query(Question.id).filter_by(id=question_id).first() and duplicate.question_id is None:duplicate.question_id=question_id
                                 continue
                         question_id=detail.get("question_id")
-                        if not isinstance(question_id,str) or not db.session.get(Question,question_id):question_id=None
+                        if not isinstance(question_id,str) or not db.session.query(Question.id).filter_by(id=question_id).first():question_id=None
                         db.session.add(HistoricalAttempt(user_id=g.user_id,source_id=source_id,question_id=question_id,
                             subject=subject_name,topic=topic_name,prompt=prompt_text,answer=answer_text,
                             expected=str(detail.get("expected",detail.get("expected_answer","")))[:10000],
