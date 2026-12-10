@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 from ui.math_text import MathTextWidget
+from ui.pet_assets import pet_pixmap
 from core.ai_config import active_ai_configured, active_provider_label
 
 
@@ -40,7 +41,8 @@ class PetChatDialog(QDialog):
 
     def __init__(self, pet_name, topic=None, parent=None, *, initial_prompt=None, system_context=None, gateway_factory=None):
         super().__init__(parent)
-        self.setWindowTitle(f"ИИ-помощник · {pet_name}")
+        self.setWindowTitle(f"ИИ-питомец — {pet_name}")
+        self.setObjectName("AiChat")
         self.setMinimumSize(0, 0)
         self.pet_name = pet_name
         self.topic = topic
@@ -56,8 +58,13 @@ class PetChatDialog(QDialog):
         outer.setSpacing(10)
 
         heading = QHBoxLayout()
+        self.pet_image = QLabel()
+        self.pet_image.setFixedSize(46, 46)
+        self.pet_image.setPixmap(pet_pixmap(pet_name, 46))
+        heading.addWidget(self.pet_image)
         titlebox = QVBoxLayout()
-        title = QLabel(f"{pet_name} — ИИ-учитель")
+        title = QLabel(f"ИИ-питомец — {pet_name}")
+        self.title_label = title
         title.setStyleSheet("font-size:18px;font-weight:800;color:#00d8e7")
         subtitle = QLabel("Спросите о теме, формуле или решении задачи.")
         subtitle.setObjectName("Muted")
@@ -72,8 +79,13 @@ class PetChatDialog(QDialog):
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll.setStyleSheet("QScrollArea, QScrollArea > QWidget, QScrollArea > QWidget > QWidget { background: transparent; }")
+        self.scroll.viewport().setAutoFillBackground(False)
+        self.scroll.viewport().setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.transcript = QWidget()
+        self.transcript.setAutoFillBackground(False)
+        self.transcript.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.messages = QVBoxLayout(self.transcript)
         self.messages.setContentsMargins(2, 4, 2, 4)
         self.messages.setSpacing(8)
@@ -110,7 +122,7 @@ class PetChatDialog(QDialog):
         if configured:
             self.add_message(
                 "assistant",
-                f"Я {pet_name}, ваш ИИ-учитель. Задайте вопрос, и я объясню по шагам."
+                f"Я {pet_name}, ваш ИИ-помощник. Задайте вопрос, и я объясню по шагам."
                 + (f" Сейчас открыта тема: «{topic}»." if topic else ""),
             )
         else:
@@ -186,7 +198,7 @@ class PetChatDialog(QDialog):
         self.input.setEnabled(False)
         topic_context = f"Текущая тема ученика: {self.topic}." if self.topic else ""
         system_instruction = (
-            f"Ты — {self.pet_name}, доброжелательный ИИ-учитель приложения LrnMath. "
+            f"Ты — {self.pet_name}, доброжелательный ИИ-компаньон приложения LrnMath. "
             "Отвечай по-русски, если ученик не попросил другой язык. Объясняй математику "
             "понятно и по шагам, проверяй вычисления, задавай уточняющий вопрос при нехватке "
             "условия. Не выдумывай факты о программе или успеваемости ученика. "

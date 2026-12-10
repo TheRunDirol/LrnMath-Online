@@ -29,3 +29,36 @@
   const reveal=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("in-view");reveal.unobserve(entry.target);}}),{threshold:.08});
   document.querySelectorAll(".feature-card,.split-section,.showcase,.benefit-grid article,.pet-banner,.download-section,.faq-section").forEach(node=>reveal.observe(node));
 })();
+
+// The landing page is public, but its account links reflect an existing Supabase session.
+(() => {
+  const cfg = window.LRNMATH_CONFIG || {};
+  if (!cfg.authConfigured || !cfg.supabaseUrl || !cfg.supabasePublishableKey || !window.supabase) return;
+  const storage = {
+    getItem: async key => sessionStorage.getItem(key) || localStorage.getItem(key),
+    setItem: async (key, value) => {
+      const target = sessionStorage.getItem(key) ? sessionStorage : localStorage;
+      target.setItem(key, value);
+      (target === sessionStorage ? localStorage : sessionStorage).removeItem(key);
+    },
+    removeItem: async key => { sessionStorage.removeItem(key); localStorage.removeItem(key); },
+  };
+  const client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabasePublishableKey,
+    { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage } });
+  function showAccount(session) {
+    for (const link of document.querySelectorAll('.header-actions a,.site-footer a')) {
+      if (!link.closest(".header-actions,.site-footer")) continue;
+      if (!["/login", "/register"].includes(link.dataset.originalHref || link.getAttribute("href"))) continue;
+      if (!link.dataset.originalHref) link.dataset.originalHref = link.getAttribute("href");
+      link.href = session ? "/dashboard" : link.dataset.originalHref;
+      link.textContent = session ? "Личный кабинет" : link.dataset.originalHref === "/login" ? "Войти" : "Регистрация";
+      if (session && link.dataset.originalHref === "/register") link.hidden = true;
+      else link.hidden = false;
+    }
+  }
+  client.auth.getSession().then(({ data, error }) => {
+    if (error) { console.error("[LrnMath landing] session_restore", error.code || error.name); return; }
+    showAccount(data.session);
+  }).catch(error => console.error("[LrnMath landing] session_restore", error?.name || "network_error"));
+  client.auth.onAuthStateChange((_event, session) => showAccount(session));
+})();

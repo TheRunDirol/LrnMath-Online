@@ -1,0 +1,368 @@
+"""Question bank administration using the existing catalogue and answer keys."""
+from functools import lru_cache
+import json
+import math
+import re
+from pathlib import Path
+from uuid import uuid4
+
+from flask import g, jsonify, request
+from sqlalchemy import or_
+from sqlalchemy.exc import IntegrityError
+
+from core.lesson_ids import stable_id
+from .extensions import db
+from .models import AuditLog, Question, QuestionAnswerKey, QuestionOption, Subject, Topic
+from .routes import api, parse_numeric_answer, require_admin
+
+TYPES = {"choice", "multi_choice", "numeric", "short_text", "matching", "fill_blank"}
+FIELDS = ("title", "topic_id", "question_text", "question_type", "difficulty", "points",
+          "is_active", "explanation", "hint", "image_url", "formulas")
+ID = re.compile(r"[A-Za-z0-9_.-]{1,160}")
+
+
+class Invalid(ValueError):
+    def __init__(self, field, message):
+        super().__init__(message)
+        self.field = field
+
+
+def bounded_text(value, field, limit, required=False):
+    if (not isinstance(value, str) or len(value) > limit or re.search(r"[\x00\ud800-\udfff]", value)
+            or (required and not value.strip())):
+        raise Invalid(field, f"Укажите текст длиной до {limit} символов")
+    return value.strip()
+
+
+def identifier(value):
+    return isinstance(value, str) and ID.fullmatch(value)
+
+
+@lru_cache(maxsize=1)
+def local_catalog():
+    path = Path(__file__).resolve().parents[2] / "data" / "subjects.json"
+    subjects = json.loads(path.read_text(encoding="utf-8"))
+    return {stable_id(topic): (stable_id(s["name"]), s["name"], topic, si, ti)
+            for si, s in enumerate(subjects) for ti, topic in enumerate(s["topics"])}
+
+
+@api.get("/admin/editor-catalog")
+@require_admin
+def editor_catalog():
+    topics = {tid: {"id": tid, "subject_id": sid, "name": name, "subject": subject}
+              for tid, (sid, subject, name, _, _) in local_catalog().items()}
+    for topic, subject in db.session.query(Topic, Subject).join(Subject, Topic.subject_id == Subject.id):
+        topics.setdefault(topic.id, dict(id=topic.id, subject_id=subject.id, name=topic.name, subject=subject.name))
+    return jsonify(items=list(topics.values()))
+
+
+def topic_subject(topic_id):
+    topic = db.session.get(Topic, topic_id)
+    local = local_catalog().get(topic_id)
+    if topic and local and topic.subject_id != local[0]:
+        raise Invalid("topic_id", "ID темы в базе связан с другой дисциплиной")
+    if topic:
+        return topic.subject_id
+    if local:
+        return local[0]
+    raise Invalid("topic_id", "Тема отсутствует в справочнике")
+
+
+def ensure_topic(topic_id):
+    if db.session.get(Topic, topic_id):
+        return
+    sid, subject, name, si, ti = local_catalog()[topic_id]
+    if not db.session.get(Subject, sid):
+        db.session.add(Subject(id=sid, name=subject, position=si))
+        db.session.flush()
+    db.session.add(Topic(id=topic_id, name=name, subject_id=sid, position=ti))
+    db.session.flush()
+
+
+def snapshot(row):
+    key = db.session.get(QuestionAnswerKey, row.id)
+    tolerance = 1e-6
+    if key and key.validator.startswith("numeric:"):
+        tolerance = float(key.validator.split(":", 1)[1])
+    options = QuestionOption.query.filter_by(question_id=row.id).order_by(QuestionOption.position)
+    return dict(id=row.id, **{field: getattr(row, field) for field in FIELDS},
+                subject_id=db.session.get(Topic, row.topic_id).subject_id,
+                options=[option.option_text for option in options],
+                answer_key=key.answer if key else None, tolerance=tolerance)
+
+
+def validate(data, previous=None):
+    if not isinstance(data, dict):
+        raise Invalid("item", "Ожидался объект вопроса")
+    base = previous or {}
+    unknown = set(data) - set(FIELDS) - {"id", "subject_id", "options", "answer_key", "tolerance"}
+    if unknown:
+        raise Invalid(sorted(unknown)[0], "Неизвестное поле")
+    item = {**base, **data}
+    item.setdefault("id", uuid4().hex)
+    for field in ("id", "topic_id"):
+        if not identifier(item.get(field)):
+            raise Invalid(field, "Некорректный идентификатор")
+    subject = topic_subject(item["topic_id"])
+    if "subject_id" in data and data["subject_id"] != subject:
+        raise Invalid("subject_id", "Тема принадлежит другой дисциплине")
+    item["subject_id"] = subject
+    for field, limit in (("title", 240), ("question_text", 10000), ("explanation", 20000), ("hint", 5000)):
+        item[field] = bounded_text(item.get(field, ""), field, limit, field == "question_text")
+    kind = item.setdefault("question_type", "choice")
+    if not isinstance(kind, str) or kind not in TYPES:
+        raise Invalid("question_type", "Неизвестный тип")
+    if item.setdefault("difficulty", "medium") not in ("easy", "medium", "hard"):
+        raise Invalid("difficulty", "Неизвестная сложность")
+    if type(item.setdefault("points", 1)) is not int or not 0 <= item["points"] <= 100:
+        raise Invalid("points", "Укажите целое число от 0 до 100")
+    if type(item.setdefault("is_active", False)) is not bool:
+        raise Invalid("is_active", "Ожидалось true или false")
+    image = item.setdefault("image_url", None)
+    if image is not None and not isinstance(image, str):
+        raise Invalid("image_url", "Ожидалась ссылка на изображение")
+    if image and (("image_url" in data or previous is None) and (
+            not isinstance(image, str) or not (
+                (len(image) <= 2048 and image.startswith("https://") and re.fullmatch(r"https://[^/\s]+(?:/[^\s]*)?", image))
+                or (len(image) <= 600000 and re.fullmatch(r"data:image/jpeg;base64,/9j/[A-Za-z0-9+/]+=*", image))))):
+        raise Invalid("image_url", "Разрешены HTTPS и JPEG")
+    formulas = item.setdefault("formulas", [])
+    if not isinstance(formulas, list) or len(formulas) > 50:
+        raise Invalid("formulas", "Разрешено до 50 формул")
+    for value in formulas:
+        if isinstance(value, str):
+            bounded_text(value, "formulas", 2000, True)
+        elif isinstance(value, dict) and set(value) <= {"type", "function", "latex"}:
+            for label in value.values():
+                bounded_text(label, "formulas", 2000, True)
+            if not (value.get("latex") or (
+                    value.get("type") == "graph" and value.get("function") in ("linear", "quadratic", "sin", "cos"))):
+                raise Invalid("formulas", "Укажите формулу LaTeX или поддерживаемый график")
+        else:
+            raise Invalid("formulas", "Некорректная запись формулы")
+    options = item.setdefault("options", [])
+    if not isinstance(options, list) or len(options) > 50:
+        raise Invalid("options", "Разрешено до 50 вариантов")
+    options = item["options"] = [bounded_text(v, "options", 1000, True) for v in options]
+    if len(set(options)) != len(options):
+        raise Invalid("options", "Варианты не должны повторяться")
+    answer = item.get("answer_key")
+    if kind == "choice":
+        if not isinstance(answer, str) or answer not in options:
+            raise Invalid("answer_key", "Выберите один из вариантов")
+    elif kind == "multi_choice":
+        if not isinstance(answer, list) or not answer or any(not isinstance(v, str) or v not in options for v in answer) or len(set(answer)) != len(answer):
+            raise Invalid("answer_key", "Выберите один или несколько разных вариантов")
+    elif kind == "numeric":
+        try:
+            value = float(parse_numeric_answer(answer))
+            if not math.isfinite(value):
+                raise ValueError()
+        except (ValueError, ZeroDivisionError, OverflowError):
+            raise Invalid("answer_key", "Укажите число или дробь") from None
+        tolerance = item.setdefault("tolerance", 1e-6)
+        if type(tolerance) not in (int, float) or not 0 <= tolerance <= 1000000:
+            raise Invalid("tolerance", "Укажите погрешность от 0 до 1000000")
+    elif kind == "short_text":
+        item["answer_key"] = bounded_text(answer, "answer_key", 1000, True)
+    elif kind == "matching":
+        if not isinstance(answer, dict) or not 1 <= len(answer) <= 50:
+            raise Invalid("answer_key", "Добавьте от 1 до 50 пар")
+        pairs = [(bounded_text(k, "answer_key", 1000, True), bounded_text(v, "answer_key", 1000, True))
+                 for k, v in answer.items()]
+        if len(dict(pairs)) != len(pairs):
+            raise Invalid("answer_key", "Левые элементы не должны повторяться")
+        item["answer_key"] = dict(pairs)
+        item["options"] = [left for left, _ in pairs]
+    elif kind == "fill_blank":
+        count = item["question_text"].count("{{blank}}")
+        if not isinstance(answer, list) or not 1 <= count <= 50 or len(answer) != count:
+            raise Invalid("answer_key", "Укажите один ответ для каждого {{blank}}")
+        item["answer_key"] = [bounded_text(v, "answer_key", 1000, True) for v in answer]
+    return item
+
+
+def audit(action, question_id):
+    db.session.add(AuditLog(actor_id=g.user_id, action=action, target_type="question", target_id=question_id))
+
+
+def save(item, row=None, action="create_question"):
+    ensure_topic(item["topic_id"])
+    if row is None:
+        row = Question(id=item["id"], created_by=g.user_id)
+        db.session.add(row)
+    for field in FIELDS:
+        setattr(row, field, item[field])
+    db.session.flush()
+    key = db.session.get(QuestionAnswerKey, row.id) or QuestionAnswerKey(question_id=row.id)
+    key.answer = item["answer_key"]
+    key.validator = f"numeric:{float(item['tolerance']):.16g}" if row.question_type == "numeric" else "builtin"
+    db.session.add(key)
+    options = QuestionOption.query.filter_by(question_id=row.id).order_by(QuestionOption.position).all()
+    if [option.option_text for option in options] != item["options"]:
+        for option in options:
+            db.session.delete(option)
+        for index, value in enumerate(item["options"]):
+            db.session.add(QuestionOption(question_id=row.id, option_text=value, position=index))
+    audit(action, row.id)
+    return row
+
+
+def error_response(error):
+    return jsonify(error=str(error), field=error.field), 400
+
+
+def commit():
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return False
+    return True
+
+
+def query_questions():
+    query = Question.query.join(Topic, Question.topic_id == Topic.id)
+    search = request.args.get("search", "").strip()[:160]
+    if search:
+        query = query.filter(or_(*(col.icontains(search, autoescape=True)
+                                   for col in (Question.id, Question.title, Question.question_text))))
+    for name, column in (("difficulty", Question.difficulty), ("type", Question.question_type),
+                         ("topic_id", Question.topic_id), ("subject_id", Topic.subject_id)):
+        if request.args.get(name):
+            query = query.filter(column == request.args[name])
+    topic_ids = request.args.getlist("topic_ids")
+    if topic_ids:
+        query = query.filter(Question.topic_id.in_(topic_ids[:200]))
+    if request.args.get("active") in ("true", "false"):
+        query = query.filter(Question.is_active == (request.args["active"] == "true"))
+    column = {"title": Question.title, "updated": Question.updated_at, "difficulty": Question.difficulty,
+              "text": Question.question_text, "type": Question.question_type,
+              "topic": Question.topic_id}.get(request.args.get("sort"), Question.id)
+    return query.order_by(column.desc() if request.args.get("direction") == "desc" else column.asc(), Question.id)
+
+
+@api.get("/admin/questions")
+@require_admin
+def list_questions():
+    query = query_questions()
+    total = query.order_by(None).count()
+    size = max(1, min(100, request.args.get("per_page", 25, type=int)))
+    pages = max(1, (total + size - 1) // size)
+    page = max(1, min(pages, request.args.get("page", 1, type=int)))
+    return jsonify(items=[snapshot(row) for row in query.offset((page - 1) * size).limit(size)],
+                   page=page, pages=pages, total=total, per_page=size)
+
+
+@api.get("/admin/questions/export")
+@require_admin
+def export_questions():
+    return jsonify(items=[snapshot(row) for row in query_questions()])
+
+
+@api.post("/admin/questions")
+@require_admin
+def create_question():
+    try:
+        item = validate(request.get_json(silent=True))
+        if db.session.get(Question, item["id"]):
+            return jsonify(error="ID вопроса уже существует"), 409
+        save(item)
+        if commit():
+            return jsonify(id=item["id"], is_active=item["is_active"]), 201
+    except Invalid as error:
+        return error_response(error)
+    except IntegrityError:
+        db.session.rollback()
+    return jsonify(error="Конфликт записи, обновите список"), 409
+
+
+@api.patch("/admin/questions/<question_id>")
+@require_admin
+def update_question(question_id):
+    row = Question.query.filter_by(id=question_id).with_for_update().first_or_404()
+    try:
+        data = request.get_json(silent=True)
+        if isinstance(data, dict) and data.get("id", question_id) != question_id:
+            raise Invalid("id", "ID вопроса нельзя изменить")
+        item = validate(data, snapshot(row))
+        save(item, row, "update_question")
+        if commit():
+            return jsonify(id=row.id, is_active=row.is_active)
+    except Invalid as error:
+        return error_response(error)
+    except IntegrityError:
+        db.session.rollback()
+    return jsonify(error="Конфликт записи, обновите список"), 409
+
+
+@api.post("/admin/questions/<question_id>/duplicate")
+@require_admin
+def duplicate_question(question_id):
+    row = Question.query.filter_by(id=question_id).with_for_update().first_or_404()
+    item = snapshot(row)
+    item.update(id=uuid4().hex, is_active=False, title=((row.title or "Вопрос")[:230] + " (копия)"))
+    save(item, action="duplicate_question")
+    db.session.commit()
+    return jsonify(id=item["id"]), 201
+
+
+@api.delete("/admin/questions/<question_id>")
+@require_admin
+def archive_question(question_id):
+    row = Question.query.get_or_404(question_id)
+    row.is_active = False
+    audit("archive_question", question_id)
+    db.session.commit()
+    return jsonify(id=question_id, archived=True)
+
+
+@api.post("/admin/questions/bulk-archive")
+@require_admin
+def archive_questions():
+    data = request.get_json(silent=True)
+    ids = data.get("ids") if isinstance(data, dict) else None
+    if not isinstance(ids, list) or not 1 <= len(ids) <= 200 or any(not identifier(i) for i in ids):
+        return jsonify(error="Укажите от 1 до 200 ID"), 400
+    rows = Question.query.filter(Question.id.in_(set(ids))).all()
+    for row in rows:
+        row.is_active = False
+        audit("archive_question", row.id)
+    db.session.commit()
+    return jsonify(archived=len(rows), missing=len(set(ids)) - len(rows))
+
+
+@api.post("/admin/questions/import")
+@require_admin
+def import_questions():
+    if request.content_length is not None and request.content_length > 3_500_000:
+        return jsonify(error="Файл импорта слишком велик"), 413
+    data = request.get_json(silent=True)
+    rows = data.get("items") if isinstance(data, dict) else None
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 200 or type(data.get("confirm", False)) is not bool:
+        return jsonify(error="Ожидался список из 1–200 вопросов и логическое поле confirm"), 400
+    errors, items, seen = [], [], set()
+    for index, row in enumerate(rows, 1):
+        try:
+            if not isinstance(row, dict) or not identifier(row.get("id")):
+                raise Invalid("id", "Для импорта нужен постоянный ID")
+            item = validate(row)
+            if item["id"] in seen or db.session.get(Question, item["id"]):
+                raise Invalid("id", "ID уже существует в файле или банке")
+            seen.add(item["id"])
+            items.append(item)
+        except Invalid as error:
+            errors.append(dict(index=index, id=row.get("id") if isinstance(row, dict) and identifier(row.get("id")) else None,
+                               field=error.field, error=str(error)))
+    if errors or not data.get("confirm"):
+        return jsonify(valid=not errors, errors=errors, items=[
+            {key: item[key] for key in ("id", "title", "topic_id", "question_text", "question_type")}
+            for item in items]), 200
+    try:
+        for item in items:
+            save(item, action="import_question")
+        if commit():
+            return jsonify(created=len(items)), 201
+    except IntegrityError:
+        db.session.rollback()
+    return jsonify(error="Конфликт при записи, пакет не сохранён"), 409

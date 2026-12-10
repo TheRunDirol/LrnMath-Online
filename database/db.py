@@ -118,6 +118,9 @@ class Database:
         """)
         if "owner_user_id" not in {row[1] for row in self.conn.execute("PRAGMA table_info(online_outbox)")}:
             self.conn.execute("ALTER TABLE online_outbox ADD COLUMN owner_user_id TEXT")
+        if "created_at" not in {row[1] for row in self.conn.execute("PRAGMA table_info(notes)")}:
+            self.conn.execute("ALTER TABLE notes ADD COLUMN created_at TEXT")
+            self.conn.execute("UPDATE notes SET created_at=updated_at WHERE created_at IS NULL")
         self.conn.executemany(
             "INSERT OR IGNORE INTO expert_criteria(criterion_id,label,weight,description) VALUES(?,?,?,?)",
             [
@@ -259,7 +262,40 @@ class Database:
         streak = row["streak"] if row["last_active"] == today else (row["streak"]+1 if row["last_active"] == date.today().fromordinal(date.today().toordinal()-1).isoformat() else 1)
         self.conn.execute("UPDATE profile SET last_active=?,streak=? WHERE id=1", (today,streak))
 
-    def complete_topic(self, subject, topic):
+    def topic_completion_status(self, subject, topic, *, lesson_id=None, practice_available=True):
+        """Use local, checked work for an offline completion gate."""
+        row=self.conn.execute("SELECT attempts,correct,completed FROM progress WHERE subject=? AND topic=?",
+                              (subject,topic)).fetchone()
+        attempts=int(row["attempts"]) if row else 0
+        correct=int(row["correct"]) if row else 0
+        completed=bool(row["completed"]) if row else False
+        catalog=self.get_json_setting("online:catalog",{}) or {}
+        published=[(key,value.get("record",{})) for key,value in catalog.items()
+                   if isinstance(value,dict) and isinstance(value.get("record"),dict)
+                   and value["record"].get("subject")==subject
+                   and value["record"].get("topic")==topic]
+        lesson_ids={str(record["id"]) for key,record in published
+                    if key.startswith("lessons:") and record.get("id")}
+        if lesson_id:lesson_ids.add(str(lesson_id))
+        theory_ready=any(self.conn.execute(
+            "SELECT 1 FROM online_lesson_progress WHERE lesson_id=? AND confirmed>=0",(key,)).fetchone()
+            for key in lesson_ids)
+        practice_available=practice_available or any(key.startswith("questions:") for key,_ in published)
+        accuracy=round(correct/attempts*100) if attempts else None
+        missing=[]
+        if not theory_ready:missing.append("Отметьте основной урок изученным")
+        if practice_available:
+            if attempts<5:missing.append(f"Решите ещё {5-attempts} проверяемых заданий")
+            if accuracy is None or accuracy<70:missing.append("Достигните точности не менее 70%")
+        return {"completed":completed,"attempts":attempts,"correct":correct,
+                "accuracy":accuracy,"theory_ready":theory_ready,"missing":missing,
+                "ready":not missing and not completed}
+
+    def complete_topic(self, subject, topic, *, lesson_id=None, practice_available=True):
+        gate=self.topic_completion_status(subject,topic,lesson_id=lesson_id,
+                                          practice_available=practice_available)
+        if gate["missing"]:
+            return {"completed":False,"xp_awarded":False,"missing":gate["missing"]}
         reward_key = f"topic_reward:{subject}:{topic}"
         with self.conn:
             self.conn.execute("INSERT OR IGNORE INTO progress(subject,topic) VALUES(?,?)", (subject,topic))
@@ -277,10 +313,11 @@ class Database:
             self.conn.execute(
                 "UPDATE progress SET completed=1 WHERE subject=? AND topic=?", (subject,topic)
             )
+            linked=bool(self.get_json_setting("online:active_user_id"))
             reward = self.conn.execute(
                 "INSERT OR IGNORE INTO settings(key,value) VALUES(?, '1')", (reward_key,)
-            )
-            awarded = reward.rowcount == 1
+            ) if not linked else None
+            awarded = reward is not None and reward.rowcount == 1
             if awarded:
                 self.conn.execute("UPDATE profile SET xp=xp+20 WHERE id=1")
             self._queue_online_event("progress", {"subject_id": subject, "topic_id": topic,
@@ -328,7 +365,7 @@ class Database:
 
     def save_note(self, note_id, subject, topic, title, body):
         if note_id: self.conn.execute("UPDATE notes SET subject=?,topic=?,title=?,body=?,updated_at=CURRENT_TIMESTAMP WHERE id=?", (subject,topic,title,body,note_id))
-        else: self.conn.execute("INSERT INTO notes(subject,topic,title,body) VALUES(?,?,?,?)", (subject,topic,title,body))
+        else: self.conn.execute("INSERT INTO notes(subject,topic,title,body,created_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP)", (subject,topic,title,body))
         if note_id:
             saved_id = int(note_id)
         else:

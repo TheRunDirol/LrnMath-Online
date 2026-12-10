@@ -1,5 +1,6 @@
 from functools import wraps
 from fractions import Fraction
+import math
 from datetime import datetime, timezone, timedelta
 import json
 import re
@@ -14,9 +15,9 @@ from urllib.error import HTTPError, URLError
 from datetime import date
 from uuid import uuid4
 from core.exam_rules import grade_for
-from flask import Blueprint, current_app, g, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request, make_response
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-from sqlalchemy import inspect as sa_inspect
+from sqlalchemy import Integer, cast, inspect as sa_inspect
 import jwt
 from jwt import PyJWKClient
 from jwt.exceptions import PyJWKClientError
@@ -28,6 +29,7 @@ from .models import (Profile, Note, UserProgress, UserSetting, XpEvent,
                      UserAnswer, ExamResult, Achievement, UserAchievement,
                      AuditLog, ContentRevision, SyncEvent, QuestionAnswerKey)
 from .models import UserActivity, HistoricalAttempt, HistoricalImport, MistakeRecord, UserPet, UserLessonProgress
+from .avatar_storage import AvatarStorageError, avatar_bucket, process_image, storage_path, storage_request
 
 api = Blueprint("api_v1", __name__, url_prefix="/api/v1")
 _USERNAME_RE=re.compile(r"^[A-Za-z0-9_.-]{3,32}$")
@@ -326,7 +328,11 @@ def learning_awards():
                 icon=icon, xp_reward=0).on_conflict_do_nothing(index_elements=["id"]))
             db.session.execute(insert(UserAchievement).values(user_id=g.user_id, achievement_id=key)
                 .on_conflict_do_nothing(index_elements=["user_id", "achievement_id"]))
-        catalog.append(dict(id=key,name=name,description=condition,icon=icon,progress=min(progress,target),target=target))
+        definition=db.session.get(Achievement,key)
+        catalog.append(dict(id=key,name=definition.name if definition else name,
+                            description=definition.description if definition else condition,
+                            icon=definition.icon if definition else icon,progress=min(progress,target),
+                            target=target,xp_reward=definition.xp_reward if definition else 0))
     return catalog
 
 
@@ -339,7 +345,8 @@ def my_achievements():
     items=[]
     for earned in rows:
         item=Achievement.query.get(earned.achievement_id)
-        if item:items.append(dict(id=item.id,name=item.name,description=item.description,icon=item.icon,earned_at=earned.earned_at.isoformat()))
+        if item:items.append(dict(id=item.id,name=item.name,description=item.description,icon=item.icon,
+                                  xp_reward=item.xp_reward,earned_at=earned.earned_at.isoformat()))
     return jsonify(items=items,catalog=catalog)
 
 @api.get("/me/attempts")
@@ -415,10 +422,7 @@ def update_profile():
         if existing:return jsonify(error="Этот никнейм уже занят"),409
         user.username = name
     if "avatar_url" in data:
-        value = data["avatar_url"]
-        if value is not None and (not isinstance(value, str) or len(value) > 2048 or not value.startswith(("https://","http://"))):
-            return jsonify(error="Некорректная ссылка аватара"), 400
-        user.avatar_url = value
+        return jsonify(error="Загрузите фотографию через раздел профиля сайта"), 400
     if "birth_date" in data:
         value=data["birth_date"]
         try:
@@ -450,6 +454,76 @@ def update_profile():
         role=user.role,is_active=user.is_active,created_at=user.created_at.isoformat() if user.created_at else None,
         birth_date=user.birth_date.isoformat() if user.birth_date else None,education=user.education,study_course=user.study_course,
         onboarding_completed=user.onboarding_completed)
+
+
+@api.post("/me/avatar")
+@limiter.limit("8/hour")
+@require_user
+def upload_my_avatar():
+    upload=request.files.get("avatar")
+    if upload is None:
+        return jsonify(error="Выберите фотографию"),400
+    user=db.session.get(Profile,g.user_id)
+    if user is None:return jsonify(error="Профиль не найден"),404
+    previous_path=storage_path(user.avatar_url,g.user_id) if user.avatar_url else None
+    try:
+        image=process_image(upload.stream.read(4*1024*1024+1))
+        path=f"{g.user_id}/{uuid4().hex}.jpg"
+        storage_request("POST",path,image)
+    except ValueError as error:
+        return jsonify(error=str(error)),400
+    except AvatarStorageError as error:
+        return jsonify(error=str(error)),503
+    user.avatar_url=f"storage:{avatar_bucket()}/{path}"
+    db.session.add(UserActivity(user_id=g.user_id,event_key=str(uuid4()),event_type="profile",
+                                payload={"avatar_url":user.avatar_url}))
+    try:db.session.commit()
+    except Exception:
+        db.session.rollback()
+        try:storage_request("DELETE",path)
+        except AvatarStorageError:current_app.logger.warning("Avatar rollback cleanup deferred")
+        raise
+    if previous_path:
+        try:storage_request("DELETE",previous_path)
+        except AvatarStorageError:current_app.logger.warning("Old avatar cleanup deferred")
+    return jsonify(avatar_url=user.avatar_url)
+
+
+@api.get("/me/avatar")
+@require_user
+def get_my_avatar():
+    user=db.session.get(Profile,g.user_id)
+    if user is None or not user.avatar_url:return jsonify(error="Фотография не установлена"),404
+    try:
+        path=storage_path(user.avatar_url,g.user_id)
+        if path is None:return jsonify(error="Старый внешний аватар не доступен через приватное хранилище"),404
+        version=hashlib.sha256(user.avatar_url.encode("utf-8")).hexdigest()
+        if request.headers.get("If-None-Match", "").strip('"')==version:
+            response=make_response("",304)
+        else:
+            response=make_response(storage_request("GET",path))
+            response.headers["Content-Type"]="image/jpeg"
+        response.headers["ETag"]=f'"{version}"'
+        response.headers["Cache-Control"]="private, max-age=300"
+        return response
+    except AvatarStorageError as error:return jsonify(error=str(error)),503
+
+
+@api.delete("/me/avatar")
+@limiter.limit("12/hour")
+@require_user
+def delete_my_avatar():
+    user=db.session.get(Profile,g.user_id)
+    if user is None:return jsonify(error="Профиль не найден"),404
+    try:
+        path=storage_path(user.avatar_url,g.user_id)
+        if path:storage_request("DELETE",path)
+    except AvatarStorageError as error:return jsonify(error=str(error)),503
+    user.avatar_url=None
+    db.session.add(UserActivity(user_id=g.user_id,event_key=str(uuid4()),event_type="profile",
+                                payload={"avatar_url":None}))
+    db.session.commit()
+    return "",204
 
 @api.get("/me/settings")
 @require_user
@@ -564,7 +638,9 @@ def matching_choices(key):
 def public_question(question):
     options = QuestionOption.query.filter_by(question_id=question.id).order_by(QuestionOption.position).all()
     right = matching_choices(db.session.get(QuestionAnswerKey, question.id)) if question.question_type == "matching" else []
+    key = db.session.get(QuestionAnswerKey, question.id) if question.question_type == "matching" else None
     return dict(id=question.id, topic_id=question.topic_id, question_text=question.question_text,
+                match_prompts=sorted(key.answer) if key and isinstance(key.answer, dict) else [],
                 question_type=question.question_type, difficulty=question.difficulty, points=question.points,
                 hint=question.hint, image_url=question.image_url, formulas=question.formulas,
                 options=[dict(id=option.id, text=option.option_text) for option in options], match_choices=right)
@@ -625,6 +701,18 @@ def published_lessons():
             .filter(Lesson.is_published.is_(True), Topic.is_active.is_(True), Subject.is_active.is_(True)))
 
 
+_NUMERIC_ANSWER = re.compile(r"[+-]?(?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)(?:/[0-9]+|[eE][+-]?[0-9]{1,3})?")
+
+
+def parse_numeric_answer(value):
+    if type(value) not in (str, int, float):
+        raise ValueError("Not a numeric answer")
+    text = str(value).strip()
+    if len(text) > 120 or not _NUMERIC_ANSWER.fullmatch(text):
+        raise ValueError("Not a numeric answer")
+    return Fraction(text.replace(",", "."))
+
+
 def check_answer(question, submitted, *, key=None, pinned_options=None):
     if key is None:
         key = db.session.get(QuestionAnswerKey, question.id)
@@ -636,38 +724,42 @@ def check_answer(question, submitted, *, key=None, pinned_options=None):
             return next((SimpleNamespace(option_text=option["text"]) for option in pinned_options
                          if str(value) in (str(option["id"]), option["text"])), None)
         option=QuestionOption.query.filter_by(question_id=question.id,option_text=str(value)).first()
-        if option is None and str(value).isdigit():
+        if option is None and re.fullmatch(r"[0-9]{1,9}", str(value)):
             option=QuestionOption.query.filter_by(question_id=question.id,id=int(value)).first()
         return option
     if question.question_type=="choice":
+        if type(submitted) not in (str, int):return False
         option=find_option(submitted)
         return (option.option_text==str(expected)) if option else str(submitted)==str(expected)
     if question.question_type=="multi_choice":
-        if not isinstance(submitted,list):return False
+        if not isinstance(submitted,list) or len(submitted)>50:return False
         chosen=[]
         for value in submitted:
+            if type(value) not in (str, int):return False
             option=find_option(value)
             chosen.append(option.option_text if option else str(value))
         return sorted(chosen)==sorted(map(str,expected if isinstance(expected,list) else [expected]))
     if question.question_type=="numeric":
-        if isinstance(submitted, bool) or not isinstance(submitted, (str, int, float)):
-            return False
-        actual_text = str(submitted).strip().replace(",", ".")
-        expected_text = str(expected).strip().replace(",", ".")
-        if len(actual_text) > 120:
-            return False
-        numeric = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:/[+-]?\d+)?"
         try:
             tolerance = float(key.validator.split(":",1)[1]) if key.validator.startswith("numeric:") else 1e-6
-            if re.fullmatch(numeric, actual_text) and re.fullmatch(numeric, expected_text):
-                return abs(Fraction(actual_text) - Fraction(expected_text)) <= tolerance
-            return abs(float(actual_text) - float(expected_text)) <= tolerance
+            if not math.isfinite(tolerance) or tolerance < 0:
+                return False
+            return abs(parse_numeric_answer(submitted) - parse_numeric_answer(expected)) <= Fraction(str(tolerance))
         except (ValueError, ZeroDivisionError):
             return False
     if question.question_type=="short_text":
         return isinstance(submitted,str) and submitted.strip().casefold()==str(expected).strip().casefold()
     if question.question_type == "matching":
         return isinstance(submitted, dict) and isinstance(expected, dict) and submitted == expected
+    if question.question_type == "fill_blank":
+        answers = expected if isinstance(expected, list) else [expected]
+        values = submitted if isinstance(submitted, list) else [submitted]
+        def normalize(value):
+            return " ".join(value.casefold().split())
+        return len(values) == len(answers) and all(
+            isinstance(a, str) and isinstance(b, str) and normalize(a) == normalize(b)
+            for a, b in zip(values, answers)
+        )
     return False
 
 
@@ -810,6 +902,9 @@ def submit_exam():
         if prior.event_type != "exam_submit":
             return jsonify(error="Ключ повтора уже связан с другой операцией"), 409
         return jsonify(prior.payload), 200
+    settings = pinned.get("settings") if pinned else None
+    if settings and datetime.now(timezone.utc) > datetime.fromisoformat(pinned["deadline"]):
+        return jsonify(error="Время экзамена истекло"), 409
     details=[]; correct_count=0; total_points=0; earned_points=0
     seen = set()
     for index,item in enumerate(answers):
@@ -842,12 +937,20 @@ def submit_exam():
     finished_at=datetime.now(timezone.utc)
     subject=pinned["subject"] if pinned else str(data.get("subject",""))[:200]
     grade=grade_for(correct_count,len(answers))
-    if grade>=3:
+    result_metadata = {}
+    passed = grade >= 3
+    if settings:
+        exam_points = round(settings["max_points"] * (earned_points / total_points if total_points else correct_count / len(answers)), 2)
+        passed = exam_points >= settings["pass_points"]
+        result_metadata = dict(definition_id=pinned["definition_id"], exam_points=exam_points,
+                               max_points=settings["max_points"], pass_points=settings["pass_points"], passed=passed)
+        details[0]["exam_settings"] = result_metadata
+    if passed:
         earned_points+=50
         db.session.add(XpEvent(user_id=g.user_id,amount=50,reason="exam_pass",idempotency_key=("exam-pass:"+key)[:128]))
     result=ExamResult(user_id=g.user_id,score=score,total_questions=len(answers),correct_answers=correct_count,details=details,external_id="api:"+key,completed_at=finished_at)
     db.session.add(result)
-    response={"idempotency_key":key,"score":score,"total_questions":len(answers),"correct_answers":correct_count,"xp_awarded":earned_points,"details":details}
+    response={"idempotency_key":key,"score":score,"total_questions":len(answers),"correct_answers":correct_count,"xp_awarded":earned_points,"details":details,**result_metadata}
     db.session.add(SyncEvent(user_id=g.user_id,event_key="exam:"+key,event_type="exam_submit",payload=response))
     db.session.add(UserActivity(user_id=g.user_id,event_key="exam:"+key,event_type="exam",payload={"score":score,"grade":grade,"total":len(answers),"correct":correct_count,"xp_awarded":earned_points,"results":details,"finished_at":finished_at.isoformat(),"subject":subject,"verification":"server_checked"}))
     db.session.commit();return jsonify(response),201
@@ -1010,129 +1113,6 @@ def valid_material_image(value):
     return len(value)<=600000 and re.fullmatch(r"data:image/jpeg;base64,/9j/[A-Za-z0-9+/]+=*",value) is not None
 
 
-@api.post("/admin/questions")
-@require_admin
-def admin_create_question():
-    data=request.get_json(silent=True) or {}
-    required=("id","topic_id","question_text","answer_key")
-    if any(field not in data or data[field] is None or data[field]=="" for field in required):
-        return jsonify(error="Заполните идентификатор, тему, условие и правильный ответ"),400
-    if data.get("question_type","choice") not in {"choice","multi_choice","numeric","short_text"}:
-        return jsonify(error="Для этого типа задания нет серверного валидатора"),400
-    if data.get("difficulty","medium") not in {"easy","medium","hard"}:
-        return jsonify(error="Неизвестный уровень сложности"),400
-    if not db.session.get(Topic,str(data["topic_id"])):return jsonify(error="Тема не найдена"),404
-    if db.session.get(Question,str(data["id"])):return jsonify(error="Вопрос с таким ID уже существует"),409
-    if data.get("image_url") and not valid_material_image(data["image_url"]):
-        return jsonify(error="Некорректное изображение"),400
-    item=Question(id=str(data["id"]),topic_id=str(data["topic_id"]),
-        question_text=str(data["question_text"]).strip(),
-        question_type=str(data.get("question_type","choice")),
-        difficulty=str(data.get("difficulty","medium")),explanation=str(data.get("explanation","")),
-        hint=str(data.get("hint","")),image_url=data.get("image_url"),formulas=data.get("formulas",[]),
-        points=max(0,min(100,int(data.get("points",1)))),is_active=bool(data.get("is_active",False)),created_by=g.user_id)
-    options=data.get("options",[])
-    if not isinstance(options,list) or any(not isinstance(x,str) or len(x)>1000 for x in options):
-        return jsonify(error="Варианты ответа заданы неверно"),400
-    if item.question_type in {"choice","multi_choice"} and not options:
-        return jsonify(error="Для выбора ответа добавьте варианты"),400
-    answer_key=data["answer_key"]
-    if item.question_type=="choice" and not isinstance(answer_key,str):return jsonify(error="Ключ одиночного выбора должен быть текстом варианта"),400
-    if item.question_type=="choice" and isinstance(answer_key,list):return jsonify(error="Для одиночного выбора укажите один правильный вариант"),400
-    if item.question_type=="multi_choice" and (not isinstance(answer_key,list) or not answer_key or any(not isinstance(x,str) for x in answer_key)):return jsonify(error="Для множественного выбора укажите список правильных вариантов"),400
-    expected=answer_key if isinstance(answer_key,list) else [answer_key]
-    if item.question_type in {"choice","multi_choice"} and (not expected or any(str(x) not in options for x in expected)):
-        return jsonify(error="Ключ ответа должен содержать текст одного или нескольких вариантов"),400
-    if item.question_type=="numeric":
-        if isinstance(answer_key,bool):return jsonify(error="Для числового задания ключ должен быть числом"),400
-        try:float(data["answer_key"])
-        except (TypeError,ValueError):return jsonify(error="Для числового задания ключ должен быть числом"),400
-    if item.question_type=="short_text" and not isinstance(answer_key,str):return jsonify(error="Ключ короткого ответа должен быть текстом"),400
-    db.session.add(item)
-    db.session.add(QuestionAnswerKey(question_id=item.id,answer=data["answer_key"],validator="builtin"))
-    for index,value in enumerate(options):
-        db.session.add(QuestionOption(question_id=item.id,option_text=value,position=index))
-    db.session.add(AuditLog(actor_id=g.user_id,action="create_question",target_type="question",target_id=item.id))
-    db.session.commit()
-    return jsonify(id=item.id,is_active=item.is_active),201
-
-@api.patch("/admin/questions/<question_id>")
-@require_admin
-def admin_update_question(question_id):
-    item=Question.query.get_or_404(question_id)
-    data=request.get_json(silent=True) or {}
-    next_type=data.get("question_type",item.question_type)
-    if next_type not in {"choice","multi_choice","numeric","short_text"}:
-        return jsonify(error="Для этого типа задания нет серверного валидатора"),400
-    if data.get("is_active") is True and not ("answer_key" in data or QuestionAnswerKey.query.get(item.id)):
-        return jsonify(error="Нельзя публиковать вопрос без серверного ключа ответа"),400
-    if "topic_id" in data and not db.session.get(Topic,str(data["topic_id"])):return jsonify(error="Тема не найдена"),404
-    for field,limit in (("question_text",10000),("explanation",20000),("hint",5000)):
-        if field in data and (not isinstance(data[field],str) or len(data[field])>limit):return jsonify(error=f"Поле {field} должно быть текстом до {limit} символов"),400
-    if "image_url" in data and data["image_url"] is not None and (not isinstance(data["image_url"],str) or not valid_material_image(data["image_url"])):return jsonify(error="Некорректная ссылка изображения"),400
-    if "difficulty" in data and data["difficulty"] not in {"easy","medium","hard"}:return jsonify(error="Неизвестный уровень сложности"),400
-    if "is_active" in data and not isinstance(data["is_active"],bool):return jsonify(error="is_active должен быть логическим значением"),400
-    if "points" in data:
-        try:
-            if isinstance(data["points"],bool):raise ValueError
-            data["points"]=max(0,min(100,int(data["points"])))
-        except (TypeError,ValueError):return jsonify(error="XP должен быть целым числом от 0 до 100"),400
-    if "formulas" in data and not isinstance(data["formulas"],list):return jsonify(error="Формулы должны быть списком"),400
-    if "options" in data and (not isinstance(data["options"],list) or any(not isinstance(x,str) or len(x)>1000 for x in data["options"])):
-        return jsonify(error="Варианты ответа заданы неверно"),400
-    if next_type=="choice" and isinstance(data.get("answer_key"),list):return jsonify(error="Для одиночного выбора укажите один правильный вариант"),400
-    if next_type=="choice" and "answer_key" in data and not isinstance(data["answer_key"],str):return jsonify(error="Ключ одиночного выбора должен быть текстом варианта"),400
-    if next_type=="multi_choice" and "answer_key" in data and (not isinstance(data["answer_key"],list) or not data["answer_key"] or any(not isinstance(x,str) for x in data["answer_key"])):return jsonify(error="Для множественного выбора укажите список правильных вариантов"),400
-    key_value=data.get("answer_key")
-    if key_value is None:
-        saved_key=QuestionAnswerKey.query.get(item.id);key_value=saved_key.answer if saved_key else None
-    if next_type=="choice" and (data.get("is_active") is True or "answer_key" in data) and not isinstance(key_value,str):return jsonify(error="Ключ одиночного выбора должен быть текстом варианта"),400
-    if next_type=="multi_choice" and (data.get("is_active") is True or "answer_key" in data) and (not isinstance(key_value,list) or not key_value or any(not isinstance(x,str) for x in key_value)):return jsonify(error="Для множественного выбора укажите список правильных вариантов"),400
-    if next_type=="numeric" and (data.get("is_active") is True or "answer_key" in data):
-        if isinstance(key_value,bool):return jsonify(error="Для числового задания ключ должен быть числом"),400
-        try:float(key_value)
-        except (TypeError,ValueError):return jsonify(error="Для числового задания ключ должен быть числом"),400
-    if next_type=="short_text" and (data.get("is_active") is True or "answer_key" in data) and not isinstance(key_value,str):return jsonify(error="Ключ короткого ответа должен быть текстом"),400
-    if next_type in {"choice","multi_choice"} and (data.get("is_active") is True or (item.is_active and ("answer_key" in data or "options" in data))):
-        new_options=data.get("options")
-        existing=[x.option_text for x in QuestionOption.query.filter_by(question_id=item.id).all()]
-        choices=new_options if isinstance(new_options,list) else existing
-        expected=key_value if isinstance(key_value,list) else [key_value]
-        if not choices or any(str(v) not in choices for v in expected):return jsonify(error="Для публикации нужен список вариантов и совпадающий ключ ответа"),400
-    allowed={"question_text","question_type","difficulty","explanation","points","is_active","topic_id","hint","image_url","formulas"}
-    for field in allowed.intersection(data):
-        setattr(item,field,data[field])
-    if "answer_key" in data:
-        key=QuestionAnswerKey.query.get(item.id)
-        if key is None:
-            key=QuestionAnswerKey(question_id=item.id)
-        key.answer=data["answer_key"]
-        db.session.add(key)
-    if "options" in data:
-        options=data["options"]
-        if not isinstance(options,list) or any(not isinstance(x,str) or len(x)>1000 for x in options):
-            return jsonify(error="Варианты ответа заданы неверно"),400
-        QuestionOption.query.filter_by(question_id=item.id).delete()
-        for index,value in enumerate(options):
-            db.session.add(QuestionOption(question_id=item.id,option_text=value,position=index))
-    if "hint" in data:
-        if not isinstance(data["hint"],str):return jsonify(error="Подсказка должна быть текстом"),400
-        item.hint=data["hint"][:5000]
-    if "image_url" in data:item.image_url=data["image_url"]
-    if "formulas" in data:item.formulas=data["formulas"]
-    db.session.add(AuditLog(actor_id=g.user_id,action="update_question",target_type="question",target_id=item.id))
-    db.session.commit()
-    return jsonify(id=item.id,is_active=item.is_active)
-
-@api.delete("/admin/questions/<question_id>")
-@require_admin
-def admin_delete_question(question_id):
-    item=Question.query.get_or_404(question_id)
-    db.session.add(AuditLog(actor_id=g.user_id,action="delete_question",target_type="question",target_id=item.id))
-    item.is_active = False
-    db.session.commit()
-    return jsonify(id=question_id, archived=True), 200
-
 @api.get("/admin/subjects")
 @require_admin
 def admin_subjects():
@@ -1155,18 +1135,6 @@ def admin_lessons():
     if topic_id:query=query.filter_by(topic_id=topic_id)
     rows=query.order_by(Lesson.topic_id,Lesson.position).all()
     return jsonify(items=[dict(id=x.id,topic_id=x.topic_id,title=x.title,content=x.content,position=x.position,is_published=x.is_published,content_status=x.content_status) for x in rows])
-
-@api.get("/admin/questions")
-@require_admin
-def admin_questions():
-    rows=Question.query.order_by(Question.topic_id,Question.id).limit(1000).all()
-    items=[]
-    for x in rows:
-        key=QuestionAnswerKey.query.filter_by(question_id=x.id).first()
-        items.append(dict(id=x.id,topic_id=x.topic_id,question_text=x.question_text,question_type=x.question_type,difficulty=x.difficulty,
-            explanation=x.explanation,hint=x.hint,image_url=x.image_url,formulas=x.formulas,points=x.points,is_active=x.is_active,
-            answer_key=key.answer if key else None,options=[o.option_text for o in QuestionOption.query.filter_by(question_id=x.id).order_by(QuestionOption.position)]))
-    return jsonify(items=items)
 
 def _catalog_error(data, *, creating, topic):
     """Reject malformed catalogue edits before touching shared course rows."""
@@ -1361,18 +1329,36 @@ def sync_push():
                 was_completed=bool(row.completed)
                 try:requested_progress=float(payload.get("progress",0))
                 except (TypeError,ValueError):requested_progress=0
+                requested_completion=payload.get("completed") is True
+                eligible_lessons=[item.id for item in published_lessons().filter(Lesson.topic_id==topic.id).all()]
+                theory_ready=bool(eligible_lessons and UserLessonProgress.query.filter(
+                    UserLessonProgress.user_id==g.user_id,
+                    UserLessonProgress.lesson_id.in_(eligible_lessons)).first())
+                available_questions=published_questions().filter(Question.topic_id==topic.id).count()
+                checked=(db.session.query(db.func.count(UserAnswer.id),
+                                          db.func.coalesce(db.func.sum(cast(UserAnswer.is_correct,Integer)),0))
+                         .join(Question,UserAnswer.question_id==Question.id)
+                         .filter(UserAnswer.user_id==g.user_id,Question.topic_id==topic.id).one())
+                checked_total,checked_correct=int(checked[0]),int(checked[1])
+                practice_ready=not available_questions or (checked_total>=5 and
+                    checked_correct/checked_total>=.70)
+                completion_approved=bool(topic.is_active and subject.is_active and theory_ready and practice_ready)
                 if row.updated_at is None or event.get("created_at","") >= row.updated_at.isoformat():
-                    row.progress=max(0,min(100,requested_progress))
-                    row.completed=payload.get("completed") is True
+                    row.completed=was_completed or (requested_completion and completion_approved)
+                    row.progress=100 if row.completed else max(0,min(99,requested_progress))
                     row.updated_at=datetime.now(timezone.utc)
-                can_reward=bool(topic.is_active and subject.is_active and Lesson.query.filter_by(topic_id=topic.id,is_published=True).first())
+                can_reward=bool(topic.is_active and subject.is_active and completion_approved)
                 awarded=20 if row.completed and not was_completed and can_reward else 0
                 if awarded:
                     bonus_key=f"topic-complete:{subject_id}:{topic_id}"[:128]
                     if not XpEvent.query.filter_by(user_id=g.user_id,idempotency_key=bonus_key).first():
                         db.session.add(XpEvent(user_id=g.user_id,amount=awarded,reason="topic_complete",idempotency_key=bonus_key))
                     else:awarded=0
-                normalized={**payload,"subject_id":subject_id,"topic_id":topic_id,"xp_approved":awarded}
+                normalized={**payload,"subject_id":subject_id,"topic_id":topic_id,
+                            "completed":bool(row.completed),"xp_approved":awarded,
+                            "verification":"server_checked" if completion_approved else "requirements_missing",
+                            "requirements":{"theory":theory_ready,"checked_answers":checked_total,
+                                            "correct_answers":checked_correct,"practice":practice_ready}}
             db.session.add(UserActivity(user_id=g.user_id,event_key=event["id"],event_type="progress",payload=normalized))
         elif kind=="topic_reset":
             source_subject,source_topic=str(payload.get("subject_id","")),str(payload.get("topic_id",""))

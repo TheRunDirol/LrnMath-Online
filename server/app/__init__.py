@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-from flask import Flask, jsonify, send_from_directory
+from flask import Flask, jsonify, send_from_directory, redirect, make_response
 from limits.errors import StorageError
 from sqlalchemy.exc import SQLAlchemyError
 import jwt
@@ -9,8 +9,8 @@ from core.runtime_environment import load_runtime_environment
 load_runtime_environment()
 from .extensions import db, migrate, limiter
 from . import models
-from .routes import api
-from . import cms
+from .routes import api, require_admin
+from . import cms, question_admin, exam_admin
 
 WEBSITE_DIR=Path(__file__).resolve().parents[2]/"website"
 
@@ -91,10 +91,35 @@ def create_app(test_config=None):
     @limiter.exempt
     def content_editor():
         return send_from_directory(WEBSITE_DIR, "cms.html")
+    assessment_pages = {"questions": "questions-admin.html", "exams": "exams-admin.html"}
+
+    @app.get("/admin/questions", defaults={"kind": "questions"})
+    @app.get("/admin/exams", defaults={"kind": "exams"})
+    @limiter.exempt
+    def assessment_editor(kind):
+        template = (WEBSITE_DIR / assessment_pages[kind]).read_text(encoding="utf-8")
+        start = '<div id="workspace" hidden>'
+        shell, _, protected = template.partition(start)
+        _, _, footer = protected.partition("<!-- end admin workspace -->")
+        return shell + start + '</div>' + footer
+
+    @app.get("/api/v1/admin/assessment-page/<kind>")
+    @require_admin
+    def assessment_workspace(kind):
+        filename = assessment_pages.get(kind)
+        if not filename:
+            return jsonify(error="Раздел не найден"), 404
+        template = (WEBSITE_DIR / filename).read_text(encoding="utf-8")
+        fragment = template.split('<div id="workspace" hidden>', 1)[1].split(
+            '</div>\n    <!-- end admin workspace -->', 1)[0]
+        response = make_response(jsonify(html=fragment))
+        response.headers["Cache-Control"] = "private, no-store"
+        return response
+
     @app.get("/learn")
     @limiter.exempt
     def learn_home():
-        return send_from_directory(WEBSITE_DIR, "learn.html")
+        return redirect("/dashboard", code=302)
     @app.get("/register")
     @limiter.exempt
     def register_home():

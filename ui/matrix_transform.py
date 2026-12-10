@@ -2,7 +2,7 @@
 
 import numpy as np
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFrame, QLabel, QVBoxLayout, QHBoxLayout, QSlider
+from PySide6.QtWidgets import QFrame, QLabel, QVBoxLayout, QHBoxLayout, QSlider, QSizePolicy
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
 
@@ -14,6 +14,8 @@ class MatrixTransformWidget(QFrame):
     def __init__(self, matrix=((1.5, 0), (0, 1)), controls=True, parent=None):
         super().__init__(parent)
         self.setObjectName("Card")
+        self.setMinimumWidth(0)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.setMinimumHeight(0)
         self.setMaximumHeight(680)
         self._matrix = np.asarray(matrix, dtype=float)
@@ -81,7 +83,7 @@ class MatrixTransformWidget(QFrame):
         self.canvas.figure.clear()
         ax = self.canvas.figure.add_subplot(111)
         ax.set_facecolor("#11141c")
-        colors = {"grid": "#546075", "source": "#61c7fa", "image": "#be91ff", "e1": "#ff806e", "e2": "#63dfa4", "text": "#e9edf5"}
+        colors = {"grid": "#546075", "source": "#61c7fa", "image": "#32d7d8", "e1": "#ff806e", "e2": "#63dfa4", "text": "#e9edf5"}
         extent = max(2.5, float(np.max(np.abs(transform_points(a, np.array([[-1, -1], [1, 1], [1, -1], [-1, 1]]))))) * 1.4)
         axis = np.linspace(-2, 2, 9)
         for x in axis:
@@ -118,7 +120,7 @@ class MatrixTransformWidget(QFrame):
             spine.set_color("#3a4150")
         ax.legend(loc="upper left", fontsize=7, facecolor="#171a24", edgecolor="#3a4150", labelcolor=colors["text"], ncol=2)
         area = f"Площадь: 1 → {info['area_scale']:.2f}" 
-        self.description.setText(f"det(A) = {det:.2f} · {area}. {info['orientation']} Голубой квадрат — до, фиолетовый — после; пунктирная сетка показывает образ координатной сетки.")
+        self.description.setText(f"det(A) = {det:.2f} · {area}. {info['orientation']} Голубой квадрат — до, бирюзовый — после; пунктирная сетка показывает образ координатной сетки.")
         self.canvas.figure.tight_layout(pad=1.1)
         self.viewport.set_axes(ax)
         self.canvas.draw_idle()

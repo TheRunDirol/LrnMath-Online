@@ -28,7 +28,7 @@ export async function authenticatedApi() {
     });
     if (response.status === 304 && cached) return cached.result;
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw Error(result.error || `Запрос завершился ошибкой ${response.status}`);
+    if (!response.ok) throw Error(result.error ? (result.field ? result.field + " · " : "") + result.error : `Запрос завершился ошибкой ${response.status}`);
     const etag = response.headers.get("ETag");
     if (etag && method === "GET" && path.startsWith("/topics/")) versions.set(path,{etag,result});
     return result;
@@ -132,7 +132,7 @@ export function questionControls(question, initialAnswer = null) {
   root.className = "student-answer";
   const options = (question.options || []).map(option => typeof option === "string" ? option : option.text);
   if (question.question_type === "matching") {
-    const fields = options.map(left => {
+    const fields = (question.match_prompts || options).map(left => {
       const label = element("label", left);
       label.className = "match-row";
       const select = element("select");
@@ -159,6 +159,23 @@ export function questionControls(question, initialAnswer = null) {
       return selected.length ? (multiple ? selected : selected[0]) : null;
     }};
   }
+  if (question.question_type === "fill_blank") {
+    const inputs = [];
+    question.question_text.split("{{blank}}").forEach((segment, index) => {
+      if (index) {
+        const input = element("input");
+        input.type = "text";
+        input.placeholder = "Пропуск " + index;
+        input.setAttribute("aria-label", input.placeholder);
+        if (Array.isArray(initialAnswer)) input.value = initialAnswer[index - 1] ?? "";
+        inputs.push(input);
+        root.append(input);
+      }
+      root.append(document.createTextNode(segment));
+    });
+    return {root, read: () => inputs.length && inputs.every(input => input.value.trim())
+      ? inputs.map(input => input.value.trim()) : null};
+  }
   const input = element("input");
   input.setAttribute("aria-label", "Ответ");
   input.placeholder = "Введите ответ";
@@ -169,7 +186,7 @@ export function questionControls(question, initialAnswer = null) {
 }
 
 export function renderQuestion(root, question, initialAnswer) {
-  root.append(element("h3", question.question_text));
+  if (question.question_type !== "fill_blank") root.append(element("h3", question.question_text));
   for (const item of question.formulas || []) {
     root.append(item?.type === "graph" ? graph(item.function, false) : formula(item));
   }

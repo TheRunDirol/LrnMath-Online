@@ -35,8 +35,9 @@ class MathPlotViewport(QFrame):
             button.setFixedHeight(28)
             bar.addWidget(button)
         self.rotate_left.hide(); self.rotate_right.hide()
-        self.scale_label = QLabel("100% · перетаскивайте график мышью")
+        self.scale_label = QLabel("100%")
         self.scale_label.setObjectName("Muted")
+        self.scale_label.setToolTip("Перетаскивайте график мышью для перемещения")
         bar.addWidget(self.scale_label, 1, Qt.AlignmentFlag.AlignRight)
         layout.addLayout(bar)
         self.canvas.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
@@ -98,7 +99,7 @@ class MathPlotViewport(QFrame):
         self.canvas.draw_idle()
 
     def _update_label(self):
-        self.scale_label.setText(f"{self._scale * 100:.0f}% · перетаскивайте график мышью")
+        self.scale_label.setText(f"{self._scale * 100:.0f}%")
 
     def _mouse_down(self, event):
         if event.inaxes in self.axes and event.xdata is not None and event.ydata is not None:

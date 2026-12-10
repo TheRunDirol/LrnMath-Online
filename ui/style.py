@@ -7,6 +7,7 @@ QWidget { color:#e5edf5; }
 QWidget#TopBar { background:#09131d; border-bottom:1px solid #1b2b39; }
 QFrame#Sidebar { background:#09131d; border-right:1px solid #1b2b39; }
 QFrame#AiPanel { background:#09131d; border-left:1px solid #1b2b39; }
+QDialog#AiChat { background:transparent; }
 QLabel#Brand { color:#f6f7fb; font-size:14px; font-weight:750; }
 QLabel#BrandMark { color:#06151b; background:#00dce9; border-radius:7px; font-size:16px; font-weight:900; }
 QLabel#Title { font-size:25px; font-weight:750; color:#f4f8fc; }

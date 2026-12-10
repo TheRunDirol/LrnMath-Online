@@ -1,0 +1,18 @@
+.bank-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin-block: .8rem; }
+.bank-table { width: 100%; border-collapse: collapse; }
+.bank-table th, .bank-table td { padding: .7rem; text-align: left; vertical-align: top; border-bottom: 1px solid #24516a; overflow-wrap: anywhere; }
+.bank-table td small { display: block; margin-top: .4rem; }
+.bank-table td:last-child { min-width: 13rem; }
+.bank-dialog { width: min(94vw, 820px); max-height: 90dvh; color: #e8f5ff; background: #092039; border: 1px solid #2785b0; border-radius: 16px; padding: clamp(12px, 3vw, 26px); }
+.bank-dialog::backdrop { background: #000b; }
+.bank-form, .bank-form label, .content-filters label, #import-dialog label { display: grid; gap: .4rem; min-width: 0; }
+.bank-form { gap: .8rem; }
+.bank-form textarea { min-height: 5rem; resize: vertical; }
+.bank-form .bank-check, .bank-check { display: flex; align-items: center; gap: .5rem; }
+.bank-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: .5rem; align-items: end; }
+.bank-picker { max-height: 16rem; overflow: auto; display: grid; gap: .5rem; }
+.bank-picker li { overflow-wrap: anywhere; }
+.bank-picker button { margin-inline-start: .35rem; }
+.bank-dialog fieldset { min-width: 0; border: 1px solid #24516a; border-radius: 8px; }
+.bank-dialog .student-answer input[type=text] { display: inline-block; width: min(9rem, 100%); margin-inline: .25rem; }
+@media(max-width: 540px) { .bank-pair { grid-template-columns: 1fr; } }

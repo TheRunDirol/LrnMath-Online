@@ -2,6 +2,12 @@
 
 LrnMath Online объединяет существующее Windows-приложение PySide6 и веб-кабинет через Flask REST API. Desktop продолжает хранить локальную SQLite для офлайн-работы; PostgreSQL хранит облачные профили, прогресс, практические ответы, результаты экзаменов, заметки, питомцев и журнал событий. Авторизация сайта и Desktop использует Supabase Email + Password.
 
+### Фотография профиля
+
+Создайте в Supabase Storage **приватный** bucket `lrnmath-avatars` (либо задайте другое имя в `SUPABASE_AVATAR_BUCKET` на сервере). Публичный доступ к bucket не включайте. Сайт отправляет JPEG, PNG или WebP размером до 4 МБ в защищённый Flask API; сервер проверяет и кадрирует изображение до 320×320, а затем сохраняет его в приватном Storage. `SUPABASE_SECRET_KEY` и имя bucket указываются только на Backend. Desktop получает фото через `GET /api/v1/me/avatar` с JWT и хранит его в каталоге SQLite текущего аккаунта; повторная загрузка не требуется, пока версия аватара не изменится. Для работы загрузки необходим установленный Pillow из `requirements.txt` и `server/requirements.txt`.
+
+Предпросмотр локальных учебных материалов без записи в базу: `.venv\Scripts\python.exe -m scripts.import_online_content --inventory-json`. Сравнение ID с облачной PostgreSQL только для чтения: `.venv\Scripts\python.exe -m scripts.import_online_content --compare-db`. Применение импорта требует отдельного `--apply --actor-id` и не выполняется при запуске приложения автоматически.
+
 ## Настройка
 
 Если `.env` уже существует, не перезаписывайте его. Иначе скопируйте `.env.example` в `.env`:

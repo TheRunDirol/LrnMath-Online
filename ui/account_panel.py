@@ -13,25 +13,21 @@ class AccountPanel(QFrame):
         self.setObjectName("Card");layout=QVBoxLayout(self);layout.setContentsMargins(18,16,18,16);layout.setSpacing(8)
         title=QLabel("АККАУНТ LrnMath ONLINE");title.setObjectName("KpiCaption");layout.addWidget(title)
         self.email=QLabel();self.email.setWordWrap(True);layout.addWidget(self.email)
-        self.auth_status=QLabel();self.auth_status.setObjectName("Muted");self.auth_status.setWordWrap(True);layout.addWidget(self.auth_status)
         self.sync_status=QLabel();self.sync_status.setObjectName("Muted");self.sync_status.setWordWrap(True);layout.addWidget(self.sync_status)
 
         self.consent=QPushButton("Разрешить синхронизацию локальных данных");self.consent.setObjectName("Ghost");self.consent.clicked.connect(self._grant_consent);layout.addWidget(self.consent,0,Qt.AlignmentFlag.AlignLeft)
-        row=QHBoxLayout();self.login=QPushButton("Войти в аккаунт");self.login.clicked.connect(self._login);row.addWidget(self.login)
-        self.sync=QPushButton("Синхронизировать");self.sync.clicked.connect(self._sync);row.addWidget(self.sync)
-        self.logout=QPushButton("Выйти из аккаунта");self.logout.clicked.connect(self._logout);row.addWidget(self.logout);layout.addLayout(row)
+        row=QHBoxLayout();self.logout=QPushButton("Выйти из аккаунта");self.logout.clicked.connect(self._logout);row.addWidget(self.logout);row.addStretch();layout.addLayout(row)
         self.refresh()
 
     def refresh(self):
         profile=self.db.get_json_setting("online:profile",{}) or {}
         signed=self.client.has_session()
         self.email.setText(f"Email: {profile.get('email') or 'не подключён'} · никнейм: {profile.get('username') or self.db.profile()['name']}")
-        self.auth_status.setText("Сеанс активен" if signed else "Локальный профиль этого устройства · вход в облачный аккаунт не выполнен")
         last=self.db.get_json_setting("online:last_sync_at","")
-        self.sync_status.setText("Изменения сохранены на устройстве" if self.client.pending_count() else (f"Последняя синхронизация · {last}" if last else "Готово к синхронизации"))
+        self.sync_status.setText("Изменения сохранены на устройстве · синхронизация при подключении" if self.client.pending_count() else (f"Данные синхронизированы · {last}" if last else "Данные сохранены на устройстве"))
 
         linked=self.client.link_consent_granted()
-        self.login.setEnabled(not signed);self.sync.setEnabled(signed and linked);self.logout.setEnabled(signed)
+        self.logout.setEnabled(signed)
         self.consent.setVisible(signed and not linked)
         if signed and not linked:self.sync_status.setText("Локальные результаты и настройки ещё не связаны с этим аккаунтом.")
 

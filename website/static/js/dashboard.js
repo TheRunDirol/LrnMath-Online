@@ -4,12 +4,13 @@
   if (!cfg.authConfigured || !cfg.supabaseUrl || !cfg.supabasePublishableKey || !window.supabase) { location.replace("/login"); return; }
   const authStorage = {
     getItem: async (key) => window.sessionStorage.getItem(key) || window.localStorage.getItem(key),
-    setItem: async (key,value) => { const target=window.sessionStorage.getItem(key) ? window.sessionStorage : window.localStorage; target.setItem(key,value); },
+    setItem: async (key,value) => { const target=window.sessionStorage.getItem(key) ? window.sessionStorage : window.localStorage;target.setItem(key,value);(target===window.sessionStorage?window.localStorage:window.sessionStorage).removeItem(key); },
     removeItem: async (key) => { window.sessionStorage.removeItem(key); window.localStorage.removeItem(key); },
   };
   const auth = window.supabase.createClient(cfg.supabaseUrl, cfg.supabasePublishableKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: authStorage } });
   let activityDays = [];
   let session = null, profile = null, settings = {}, historyRows = [], progressRows = [], refreshHandle = null;
+  let avatarVersion = null, avatarObjectUrl = null, previewObjectUrl = null;
   let dashboardReady = false;
   const clean = (value) => String(value || "").replace(/\b(?:sb_secret_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_.-]+)\b/g, "[REDACTED]").slice(0, 240);
   function log(stage, error) { console.error("[LrnMath dashboard]", { stage, status: error?.status || null, code: error?.code || null, message: clean(error?.message || error) }); }
@@ -19,11 +20,48 @@
     document.body.classList.toggle("theme-light", Boolean(light));
   }
   async function api(path, options = {}) {
+    const current = await auth.auth.getSession();
+    if (current.error) throw current.error;
+    session = current.data.session;
     if (!session?.access_token) throw new Error("Сессия не найдена.");
-    const response = await fetch(`/api/v1${path}`, { ...options, headers: { ...(options.body ? { "Content-Type": "application/json" } : {}), Authorization: `Bearer ${session.access_token}`, ...(options.headers || {}) }, signal: AbortSignal.timeout(20000) });
+    const send = token => fetch(`/api/v1${path}`, { ...options, headers: { ...(options.body ? { "Content-Type": "application/json" } : {}), Authorization: `Bearer ${token}`, ...(options.headers || {}) }, signal: AbortSignal.timeout(20000) });
+    let response = await send(session.access_token);
+    if (response.status === 401) {
+      const refreshed = await auth.auth.refreshSession();
+      if (refreshed.error || !refreshed.data.session) throw refreshed.error || new Error("Сессия истекла. Войдите снова.");
+      session = refreshed.data.session;
+      response = await send(session.access_token);
+    }
     const body = response.status === 204 ? {} : await response.json().catch(() => ({}));
     if (!response.ok) throw Object.assign(new Error(body.error || `Ошибка сервера (${response.status})`), { status: response.status, code: body.code });
     return body;
+  }
+  async function renderAvatar(me) {
+    const version = me.avatar_url || null;
+    if (version !== avatarVersion || (version?.startsWith("storage:") && !avatarObjectUrl)) {
+      if (avatarObjectUrl) URL.revokeObjectURL(avatarObjectUrl);
+      avatarObjectUrl = null; avatarVersion = version;
+      if (version?.startsWith("storage:")) {
+        try {
+          const current=await auth.auth.getSession();if(current.error||!current.data.session)throw current.error||new Error("Сессия истекла");session=current.data.session;
+          let response = await fetch("/api/v1/me/avatar", {headers:{Authorization:`Bearer ${session.access_token}`}, signal:AbortSignal.timeout(15000)});
+          if(response.status===401){const refreshed=await auth.auth.refreshSession();if(refreshed.error||!refreshed.data.session)throw refreshed.error||new Error("Сессия истекла");session=refreshed.data.session;response=await fetch("/api/v1/me/avatar",{headers:{Authorization:`Bearer ${session.access_token}`},signal:AbortSignal.timeout(15000)});}
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          avatarObjectUrl = URL.createObjectURL(await response.blob());
+        } catch (error) { log("avatar_download", error); }
+      }
+    }
+    for (const selector of ["#top-avatar", "#profile-avatar"]) {
+      const node=$(selector); node.replaceChildren();
+      if (avatarObjectUrl) { const img=document.createElement("img"); img.src=avatarObjectUrl; img.alt="Фотография пользователя"; node.append(img); }
+      else node.textContent=(me.username||"L").slice(0,1).toUpperCase();
+    }
+    if (!previewObjectUrl) {
+      $("#avatar-preview").hidden=!avatarObjectUrl;
+      if (avatarObjectUrl) $("#avatar-preview").src=avatarObjectUrl;
+      $("#avatar-placeholder").hidden=!!avatarObjectUrl;
+    }
+    $("#avatar-delete").disabled=!version?.startsWith("storage:");
   }
   function renderChart(days) {
     const svg = $("#activity-chart"), labels = $("#chart-labels");
@@ -73,12 +111,8 @@
       $("#top-username").textContent=me.username || me.email || "Ученик";
       $("#profile-name").textContent=me.username || "Ученик LrnMath";
       $("#profile-caption").textContent=me.education ? `${me.education}${me.study_course ? ` · ${me.study_course}` : ""}` : "Ученик LrnMath";
-      for (const selector of ["#top-avatar", "#profile-avatar"]) {
-        const node=$(selector); node.replaceChildren();
-        let avatarUrl=null; try { const parsed=new URL(me.avatar_url||""); if(parsed.protocol==="https:") avatarUrl=parsed.href; } catch {}
-        if(avatarUrl){const img=document.createElement("img");img.src=avatarUrl;img.alt="Аватар";node.append(img);}
-        else node.textContent=(me.username||"L").slice(0,1).toUpperCase();
-      }
+      $("#profile-role").textContent=me.role==="admin"?"♛ Администратор":"Студент";
+      await renderAvatar(me);
       const xp=Number(stats.xp)||0, level=Number(stats.level)||1, within=xp%100;
       $("#profile-level").textContent=level; $("#profile-xp").textContent=xp.toLocaleString("ru-RU"); $("#xp-fill").style.width=`${within}%`;
       $("#xp-next").textContent=`${100-within} XP до следующего уровня`;
@@ -104,7 +138,7 @@
       $("#profile-created").textContent=me.created_at ? new Date(me.created_at).toLocaleDateString("ru-RU") : "—";
       $("#profile-verified").textContent=session.user?.email_confirmed_at ? "Подтверждена" : "Не подтверждена";
       $("#profile-math").textContent=prefs.math_level || "Не указан";
-      $("#username").value=me.username || ""; $("#birth-date").value=me.birth_date || ""; $("#education").value=me.education || ""; $("#study-course").value=me.study_course || ""; $("#avatar-url").value=me.avatar_url || "";
+      $("#username").value=me.username || ""; $("#birth-date").value=me.birth_date || ""; $("#education").value=me.education || ""; $("#study-course").value=me.study_course || "";
       $("#pref-notifications").checked=prefs.preferences?.notifications_enabled === true; $("#pref-theme").value=prefs.preferences?.theme === "auto" ? "system" : prefs.preferences?.theme || "dark";
       renderList($("#exam-list"), exams.items || [], x=>simpleRow(x.is_historical ? "Экзамен · результат не полностью подтверждён" : `${x.score}% · ${x.correct_answers}/${x.total_questions}`,new Date(x.completed_at).toLocaleString("ru-RU")), "Результатов экзаменов пока нет.");
       renderList($("#subject-performance"), (discipline.items || []).filter(item => item.completed_topics || item.verified_answers),
@@ -159,7 +193,34 @@
   document.querySelector("[data-scroll]").onclick=()=>openPage("?page=profile");
   $("#choose-pet").onclick=()=>$("#pet-dialog").showModal();
   $("#close-pet").onclick=()=>$("#pet-dialog").close();
-  $("#profile-form").addEventListener("submit",async e=>{e.preventDefault();const button=e.currentTarget.querySelector("button");button.disabled=true;try{await api("/me",{method:"PATCH",body:JSON.stringify({username:$("#username").value.trim(),birth_date:$("#birth-date").value||null,education:$("#education").value.trim(),study_course:$("#study-course").value.trim(),avatar_url:$("#avatar-url").value.trim()||null})});message($("#profile-status"),"Профиль сохранён.");await load();}catch(error){log("profile_update",error);message($("#profile-status"),error.message,true);}finally{button.disabled=false;}});
+  $("#profile-form").addEventListener("submit",async e=>{e.preventDefault();const button=e.currentTarget.querySelector("button");button.disabled=true;try{await api("/me",{method:"PATCH",body:JSON.stringify({username:$("#username").value.trim(),birth_date:$("#birth-date").value||null,education:$("#education").value.trim(),study_course:$("#study-course").value.trim()})});message($("#profile-status"),"Профиль сохранён.");await load();}catch(error){log("profile_update",error);message($("#profile-status"),error.message,true);}finally{button.disabled=false;}});
+  $("#avatar-file").addEventListener("change", event => {
+    if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = null;
+    const file=event.target.files?.[0];
+    if (!file) { $("#avatar-preview").hidden=!avatarObjectUrl; $("#avatar-placeholder").hidden=!!avatarObjectUrl; return; }
+    if (!(["image/jpeg","image/png","image/webp"].includes(file.type)) || file.size>4*1024*1024) {
+      message($("#profile-status"),"Выберите JPEG, PNG или WebP размером до 4 МБ.",true);event.target.value="";return;
+    }
+    previewObjectUrl=URL.createObjectURL(file);$("#avatar-preview").src=previewObjectUrl;$("#avatar-preview").hidden=false;$("#avatar-placeholder").hidden=true;
+  });
+  $("#avatar-upload").addEventListener("click", async () => {
+    const file=$("#avatar-file").files?.[0];if(!file){message($("#profile-status"),"Сначала выберите фотографию.",true);return;}
+    const button=$("#avatar-upload");button.disabled=true;
+    try {
+      const fresh=await auth.auth.getSession();if(fresh.error||!fresh.data.session)throw new Error("Сессия истекла. Войдите снова.");session=fresh.data.session;
+      const form=new FormData();form.append("avatar",file);
+      const response=await fetch("/api/v1/me/avatar",{method:"POST",headers:{Authorization:`Bearer ${session.access_token}`},body:form,signal:AbortSignal.timeout(25000)});
+      const body=await response.json().catch(()=>({}));if(!response.ok)throw new Error(body.error||`Ошибка загрузки (${response.status})`);
+      $("#avatar-file").value="";if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=null;
+      await load();message($("#profile-status"),"Фотография сохранена.");
+    } catch(error){log("avatar_upload",error);message($("#profile-status"),error.message,true);}finally{button.disabled=false;}
+  });
+  $("#avatar-delete").addEventListener("click",async()=>{
+    const button=$("#avatar-delete");button.disabled=true;
+    try {await api("/me/avatar",{method:"DELETE"});if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=null;$("#avatar-file").value="";await load();message($("#profile-status"),"Фотография удалена.");}
+    catch(error){log("avatar_delete",error);message($("#profile-status"),error.message,true);button.disabled=false;}
+  });
   $("#pet-form").addEventListener("submit",async e=>{e.preventDefault();const button=e.currentTarget.querySelector("button");button.disabled=true;try{await api("/me/settings",{method:"PATCH",body:JSON.stringify({pet:new FormData(e.currentTarget).get("pet")})});$("#pet-dialog").close();message($("#pet-status"),"Питомец сохранён в профиле. Desktop получит изменение при синхронизации.");await load();}catch(error){log("pet_update",error);message($("#pet-status"),error.message,true);}finally{button.disabled=false;}});
   $("#save-preferences").addEventListener("click",async()=>{try{const theme=$("#pref-theme").value;const saved=await api("/me/settings",{method:"PATCH",body:JSON.stringify({preferences:{notifications_enabled:$("#pref-notifications").checked,theme}})});settings.preferences=saved.preferences;applyTheme(theme);message($("#settings-status"),"Настройки сохранены.");}catch(error){log("save_preferences",error);message($("#settings-status"),error.message,true);}});
   window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => applyTheme(settings.preferences?.theme));

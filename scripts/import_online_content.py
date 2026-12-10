@@ -5,6 +5,7 @@ import json
 import re
 from fractions import Fraction
 from pathlib import Path
+from sqlalchemy.exc import SQLAlchemyError
 
 from core.lesson_ids import stable_id
 from server.app import create_app
@@ -30,6 +31,16 @@ def legacy_tasks():
                                             for row in records):
         raise ValueError("core/questions.py: неизвестный формат TASKS")
     return records
+
+
+def unused_inline_theory_count():
+    """Count old UI constants separately; the current LessonLoader never reads them."""
+    path = ROOT / "ui" / "main_window.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    assignment = next((node for node in tree.body if isinstance(node, ast.Assign)
+                       and any(isinstance(target, ast.Name) and target.id == "LESSONS"
+                               for target in node.targets)), None)
+    return len(ast.literal_eval(assignment.value)) if assignment else 0
 
 
 def inventory(*, validate_lessons=True):
@@ -76,10 +87,27 @@ def inventory(*, validate_lessons=True):
              if path.is_file() and path.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".svg"}]
     publication_review = [item["id"] for _, _, item in questions if isinstance(item, dict)
                           and (item.get("answer_type") not in VALIDATORS or item.get("image"))]
-    return {"subjects": len(subjects), "topics": len(catalog), "lessons": len(lessons),
-            "questions": len(recognized), "python_fallback_questions": sum(
+    def content_metrics(value):
+        counts={"formulas":0,"images":0,"python_blocks":0,"interactive_modules":0,"tables":0}
+        def visit(item):
+            if isinstance(item,dict):
+                kind=item.get("type")
+                if kind=="formula" or "latex" in item:counts["formulas"]+=1
+                if kind=="image" or item.get("image_url") or item.get("image"):counts["images"]+=1
+                if kind=="python" or "python_code" in item:counts["python_blocks"]+=1
+                if kind=="module":counts["interactive_modules"]+=1
+                if kind=="table":counts["tables"]+=1
+                for child in item.values():visit(child)
+            elif isinstance(item,list):
+                for child in item:visit(child)
+        visit(value)
+        return counts
+    metrics=content_metrics([item for _,item in lessons]+[item for _,_,item in questions])
+    return {"subjects": len(subjects), "sections": 0, "topics": len(catalog), "lessons": len(lessons),
+            "questions": len(recognized), "unused_inline_theory_definitions": unused_inline_theory_count(),
+            "python_fallback_questions": sum(
                 str(path).endswith("questions.py") for path, _, _ in questions),
-            "images": len(media), "image_paths": media, "statuses": statuses,
+            **metrics, "images": len(media), "image_paths": media, "statuses": statuses,
             "questions_requiring_media_or_validator_review": publication_review,
             "lesson_validation_warnings": sum(issue.get("severity") == "warning"
                                               for issue in lesson_issues),
@@ -237,9 +265,31 @@ def main():
     parser.add_argument("--actor-id", help="Existing admin profile ID, required for --apply")
     parser.add_argument("--update-existing", action="store_true", help="Create a new private draft for matching IDs")
     parser.add_argument("--inventory-json", action="store_true", help="Print a local source inventory as JSON")
+    parser.add_argument("--compare-db", action="store_true", help="Read existing cloud IDs without writing")
     args = parser.parse_args()
     if args.inventory_json:
         print(json.dumps(inventory(), ensure_ascii=False, indent=2))
+        return
+    if args.compare_db:
+        if args.apply:raise SystemExit("--compare-db нельзя совмещать с --apply")
+        subjects,lessons,questions,errors,_=build_plan()
+        if errors:raise SystemExit(f"Источники содержат {len(errors)} ошибок; сравнение остановлено")
+        app=create_app()
+        try:
+            with app.app_context():
+                existing={"subjects":{row[0] for row in db.session.query(Subject.id).all()},
+                          "topics":{row[0] for row in db.session.query(Topic.id).all()},
+                          "lessons":{row[0] for row in db.session.query(Lesson.id).all()},
+                          "questions":{row[0] for row in db.session.query(Question.id).all()}}
+                db.session.rollback()
+        except SQLAlchemyError as error:
+            raise SystemExit(f"Сравнение с PostgreSQL недоступно ({type(error).__name__}); импорт не запускался") from None
+        planned={"subjects":{stable_id(item["name"]) for item in subjects},
+                 "topics":{stable_id(name) for item in subjects for name in item["topics"]},
+                 "lessons":{item["id"] for _,item in lessons},
+                 "questions":{item["id"] for _,_,item in questions}}
+        print(json.dumps({kind:{"existing":len(existing[kind]),"matching":len(existing[kind]&ids),
+                                "missing":len(ids-existing[kind])} for kind,ids in planned.items()},ensure_ascii=False,indent=2))
         return
     plan = build_plan()
     subjects, lessons, questions, errors, statuses = plan

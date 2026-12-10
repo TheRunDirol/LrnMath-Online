@@ -114,6 +114,7 @@ class Question(db.Model):
     __tablename__ = "questions"
     id = db.Column(db.String(160), primary_key=True)
     topic_id = db.Column(db.String(160), db.ForeignKey("topics.id"), nullable=False, index=True)
+    title = db.Column(db.String(240), nullable=False, default="", server_default="")
     question_text = db.Column(db.Text, nullable=False)
     question_type = db.Column(db.String(32), nullable=False, default="choice")
     difficulty = db.Column(db.String(24), nullable=False, default="medium")
@@ -253,3 +254,25 @@ class UserPet(db.Model):
     display_name = db.Column(db.String(80), nullable=False, default="Луми")
     state = db.Column(db.JSON, nullable=False, default=dict)
     updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class ExamDefinition(db.Model):
+    __tablename__ = "exam_definitions"
+    id = db.Column(db.String(36), primary_key=True)
+    title = db.Column(db.String(240), nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    subject_id = db.Column(db.String(160), db.ForeignKey("subjects.id"), nullable=False)
+    topic_ids = db.Column(db.JSON, nullable=False)
+    question_count = db.Column(db.Integer, nullable=False)
+    duration_minutes = db.Column(db.Integer, nullable=False)
+    pass_points = db.Column(db.Integer, nullable=False)
+    max_points = db.Column(db.Integer, nullable=False)
+    shuffle = db.Column(db.Boolean, nullable=False)
+    archived = db.Column(db.Boolean, nullable=False, default=False)
+
+
+class ExamQuestion(db.Model):
+    __tablename__ = "exam_questions"
+    exam_id = db.Column(db.String(36), db.ForeignKey("exam_definitions.id"), primary_key=True)
+    question_id = db.Column(db.String(160), db.ForeignKey("questions.id"), primary_key=True)
+    position = db.Column(db.Integer, nullable=False)

@@ -129,8 +129,42 @@ class OnlineClient:
             self.database.cache_online_profile(profile)
         return profile
 
-    def update_profile(self,username,avatar_url=None):
-        profile=self.api_request("PATCH","/me",{"username":username,"avatar_url":avatar_url})
+    def cached_avatar_path(self):
+        profile=self.database.get_json_setting("online:profile",{}) or {}
+        version=self.database.get_json_setting("online:avatar_version","")
+        path=Path(self.database.path).with_suffix(".avatar.jpg")
+        return path if version and version==profile.get("avatar_url") and path.is_file() else None
+
+    def _refresh_avatar_cache(self):
+        profile=self.database.get_json_setting("online:profile",{}) or {}
+        reference=profile.get("avatar_url") or ""
+        if not reference.startswith("storage:"):
+            self.database.set_json_setting("online:avatar_version","")
+            return
+        if self.cached_avatar_path():return
+        token=self.access_token()
+        for attempt in range(2):
+            try:
+                response=requests.get(self.api_base+"/me/avatar",
+                    headers={"Authorization":"Bearer "+token},timeout=15)
+            except requests.RequestException as error:
+                raise OnlineNetworkError("Не удалось загрузить фотографию профиля") from error
+            if response.status_code==401 and attempt==0:
+                token=self.access_token(force_refresh=True)
+                continue
+            if response.status_code!=200:
+                raise OnlineAPIError("Не удалось загрузить фотографию профиля",response.status_code,"avatar_download_failed")
+            if len(response.content)>2*1024*1024 or response.headers.get("Content-Type","").split(";",1)[0]!="image/jpeg":
+                raise OnlineAPIError("Сервер вернул некорректную фотографию профиля")
+            target=Path(self.database.path).with_suffix(".avatar.jpg")
+            temp=target.with_suffix(".avatar.tmp")
+            temp.write_bytes(response.content)
+            temp.replace(target)
+            self.database.set_json_setting("online:avatar_version",reference)
+            return
+
+    def update_profile(self,username):
+        profile=self.api_request("PATCH","/me",{"username":username})
         self._assert_session_owner(profile)
         self._assert_local_owner(profile)
         self.database.cache_online_profile(profile)
@@ -378,6 +412,11 @@ class OnlineClient:
                     elif receipt.get("type")=="lesson_complete" and payload.get("lesson_id"):
                         self.conn.execute("UPDATE online_lesson_progress SET confirmed=? WHERE lesson_id=?",
                             (1 if payload.get("completed") is True else -1,payload["lesson_id"]))
+                    elif receipt.get("type")=="progress" and payload.get("completed") is False:
+                        source=json.loads(row["payload"])
+                        if source.get("completed") is True:
+                            self.conn.execute("UPDATE progress SET completed=0 WHERE subject=? AND topic=?",
+                                (source.get("subject_id"),source.get("topic_id")))
                 if "xp" in acknowledgement:
                     self.conn.execute("UPDATE profile SET xp=? WHERE id=1",(max(0,int(acknowledgement["xp"])),))
                 self.conn.executemany("UPDATE online_outbox SET synced_at=?,last_error='' WHERE event_id=?",
@@ -399,27 +438,18 @@ class OnlineClient:
         known_awards = {item["id"] for item in self.database.get_json_setting("online:verified_achievements", [])}
         new_achievements = sum(item["id"] not in known_awards for item in cloud.get("achievements", []))
         self._apply_cloud_changes(cloud)
-        # Older deployments do not expose the catalogue yet.
-        pages = self.database.get_json_setting("online:catalog", {}) or {}
+        try:self._refresh_avatar_cache()
+        except (OnlineNetworkError, OnlineAPIError) as error:
+            _logger.warning("avatar_cache_refresh_failed status=%s code=%s",getattr(error,"status_code",None),getattr(error,"code",None))
+        try:
+            awards=self.api_request("GET","/me/achievements")
+            if isinstance(awards,dict):
+                self.database.set_json_setting("online:achievement_catalog",awards)
+        except (OnlineNetworkError, OnlineAPIError) as error:
+            _logger.warning("achievement_catalog_refresh_failed status=%s code=%s",getattr(error,"status_code",None),getattr(error,"code",None))
+        # Curriculum remains bundled locally. Cloud publication/version deltas
+        # are intentionally not requested by the Desktop client.
         catalog_changed = catalog_more = False
-        for _ in range(3):
-            try:
-                delta = self.api_request("POST", "/catalog/changes",
-                                         {"versions": {key: item["version"] for key, item in pages.items()}})
-            except OnlineAPIError as error:
-                if error.status_code != 404:
-                    raise
-                break
-            changes, removed = delta["changes"], delta["removed"]
-            if changes or removed:
-                pages.update(changes)
-                for key in removed:
-                    pages.pop(key, None)
-                self.database.set_json_setting("online:catalog", pages)
-                catalog_changed = True
-            catalog_more = bool(delta.get("more") and changes)
-            if not catalog_more:
-                break
         return {"sent": len(rows), "synced": len(accepted) if rows else 0, "pending": self.pending_count(),
                 "status": "online", "catalog_changed": catalog_changed, "catalog_more": catalog_more,
                 "more_activity": len(cloud.get("activities", [])) == 500,
@@ -537,8 +567,9 @@ class OnlineClient:
                             if local_id and self.conn.execute("SELECT 1 FROM notes WHERE id=?",(local_id,)).fetchone():
                                 self.conn.execute("UPDATE notes SET title=?,body=?,updated_at=? WHERE id=?",(payload["title"],payload["content"],event.get("occurred_at",datetime.now(timezone.utc).isoformat()),local_id))
                             else:
-                                self.conn.execute("INSERT INTO notes(subject,topic,title,body) VALUES(?,?,?,?)",
-                                    (payload.get("subject"), payload.get("topic"), payload["title"], payload["content"]))
+                                self.conn.execute("INSERT INTO notes(subject,topic,title,body,created_at) VALUES(?,?,?,?,?)",
+                                    (payload.get("subject"), payload.get("topic"), payload["title"], payload["content"],
+                                     payload.get("created_at") or event.get("occurred_at")))
                                 local_id=self.conn.execute("SELECT last_insert_rowid()").fetchone()[0]
                             self.conn.execute("INSERT OR REPLACE INTO online_note_map(cloud_id,local_id) VALUES(?,?)",(cloud_id,local_id))
                 elif kind == "mistake":
