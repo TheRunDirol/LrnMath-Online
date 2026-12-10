@@ -114,8 +114,6 @@ class MainWindow(QMainWindow):
             for topic in sub["topics"]:
                 child=QTreeWidgetItem([topic]); child.setIcon(0,icon(icon_name,16,"#778397")); child.setData(0,Qt.ItemDataRole.UserRole,("topic",(sub["name"],topic))); parent.addChild(child); self.nav_icon_items.append((child,icon_name))
             parent.setExpanded(index==1)
-        self._extra_catalog_nodes = []
-        self._refresh_catalog_navigation()
         self._nav_icons_by_id={id(nav_item):(nav_item,icon_name) for nav_item,icon_name in self.nav_icon_items}; self._active_nav_item=None
         self.nav.currentItemChanged.connect(lambda current, previous: self.navigate(current))
         profile=QFrame(); profile.setObjectName("Card"); prof=QVBoxLayout(profile); prof.setContentsMargins(8,7,8,7); prof.setSpacing(3)
@@ -239,6 +237,12 @@ class MainWindow(QMainWindow):
     def learning_changed(self):
         self.refresh_chrome()
         if self.current and self.current[1]:self._refresh_topic_gate(*self.current)
+        unlocked=self.db.consume_new_achievements()
+        if unlocked and self.preferences.get("notifications_enabled",True):
+            names=", ".join(item.get("name","Новое достижение") for item in unlocked[:3])
+            self.sound_manager.play("achievement")
+            self.statusBar().showMessage(f"Новое достижение: {names}",7000)
+        if unlocked:self.refresh_profile_page()
         self._request_online_sync()
 
     def refresh_chrome(self):
@@ -477,9 +481,7 @@ class MainWindow(QMainWindow):
                 self.settings_workspace.reload_preferences()
         if result.get("new_achievements") and self.preferences["notifications_enabled"]:
             self.statusBar().showMessage("Получено достижение. Подробнее в профиле LrnMath.", 6500)
-        if result.get("status") == "online" and (
-            result.get("catalog_more") or result.get("more_activity") or result.get("pending") and result.get("synced")
-        ):
+        if result.get("status") == "online" and (result.get("more_activity") or result.get("pending") and result.get("synced")):
             QTimer.singleShot(1200, self._request_online_sync)
         self.refresh_chrome()
         current=self.stack.currentWidget()
@@ -493,22 +495,16 @@ class MainWindow(QMainWindow):
             if current is self.topic_pages.get((subject,topic)):
                 widgets=self.topic_progress_widgets.get((subject,topic))
                 if widgets:
-                    row=self.db.conn.execute("SELECT completed,correct,attempts FROM progress WHERE subject=? AND topic=?",(subject,topic)).fetchone()
-                    progress=dict(row) if row else {"completed":0,"correct":0,"attempts":0}
+                    row=self.db.conn.execute("SELECT completed,correct,attempts,completed_at FROM progress WHERE subject=? AND topic=?",(subject,topic)).fetchone()
+                    progress=dict(row) if row else {"completed":0,"correct":0,"attempts":0,"completed_at":None}
                     percent=round(progress["correct"]/progress["attempts"]*100) if progress["attempts"] else 0
-                    widgets[0].setText(f"{progress['correct']} правильных ответов из {progress['attempts']}  ·  {'Тема завершена' if progress['completed'] else 'В процессе'}")
+                    date_text=f" · завершена {str(progress['completed_at'])[:10]}" if progress.get("completed_at") else ""
+                    widgets[0].setText(f"{progress['correct']} правильных ответов из {progress['attempts']}  ·  {'Тема завершена'+date_text if progress['completed'] else 'В процессе'}")
                     widgets[1].setText(f"{percent}%")
-                lesson_widgets=getattr(self,"lesson_progress_widgets",{}).get((subject,topic))
-                if lesson_widgets:
-                    button,lesson_id=lesson_widgets
-                    state=self.db.conn.execute("SELECT confirmed FROM online_lesson_progress WHERE lesson_id=?",(lesson_id,)).fetchone()
-                    confirmed=int(state["confirmed"]) if state else None
-                    button.setText("Урок завершён" if confirmed==1 else "Урок не подтверждён · повторить" if confirmed==-1 else "Ожидает подтверждения" if confirmed==0 and state else "Отметить урок изученным")
-                    button.setEnabled(confirmed!=1 and not (confirmed==0 and state))
                 self._refresh_topic_gate(subject,topic)
 
     def _online_sync_failed(self,message):
-        self.statusBar().showMessage("Нет подключения — используются сохранённые материалы и локальные данные.",6500)
+        self.statusBar().showMessage("Нет подключения — локальные уроки и прогресс доступны офлайн.",6500)
         if hasattr(self,"profile_account_panel"):
             self.profile_account_panel._failed(message)
 
@@ -658,12 +654,14 @@ class MainWindow(QMainWindow):
         self.profile_page_progress.setValue(level["progress_percent"])
         summary = self.db.summary()
         achievements = self.db.get_json_setting("online:verified_achievements", []) or []
+        local_awards=[item for item in self.db.local_achievement_catalog() if item.get("earned_at")]
+        achievement_count=len({str(item.get("id")) for item in achievements}|{item["id"] for item in local_awards})
         cloud_stats = self.db.get_json_setting("online:statistics", {}) or {}
         clear_layout(self.profile_metrics)
         exam_count=self.db.conn.execute("SELECT COUNT(*) FROM exams").fetchone()[0]
         metrics=[("ИЗУЧЕНО ТЕМ",summary["completed"],"подтверждено в профиле"),
                  ("РЕШЕНО ЗАДАНИЙ",summary["attempts"],"попыток на устройстве"),
-                 ("ДОСТИЖЕНИЯ",len(achievements),"подтверждены сервером"),
+                 ("ДОСТИЖЕНИЯ",achievement_count,"получено"),
                  ("ЭКЗАМЕНЫ",exam_count,"на устройстве"),
                  ("СЕРИЯ ЗАНЯТИЙ",profile["streak"],"дней подряд")]
         columns=3 if self.stack.width()>1100 else 2
@@ -678,9 +676,10 @@ class MainWindow(QMainWindow):
         clear_layout(self.profile_awards)
         award_data=self.db.get_json_setting("online:achievement_catalog",{}) or {}
         earned_by_id={str(item.get("id")):item for item in award_data.get("items",[]) if isinstance(item,dict)}
-        catalog=award_data.get("catalog",[])
+        catalog=self.db.local_achievement_catalog()
+        for item in local_awards:earned_by_id[item["id"]]=item
         if not catalog:
-            empty=QLabel("Условия достижений появятся после синхронизации с сервером.");empty.setObjectName("Muted");empty.setWordWrap(True);self.profile_awards.addWidget(empty,0,0)
+            empty=QLabel("Достижений пока нет.");empty.setObjectName("Muted");empty.setWordWrap(True);self.profile_awards.addWidget(empty,0,0)
         for index,item in enumerate(catalog):
             earned=earned_by_id.get(str(item.get("id")))
             current=int(item.get("progress") or 0);target=max(1,int(item.get("target") or 1))
@@ -693,7 +692,7 @@ class MainWindow(QMainWindow):
         confirmed = cloud_stats.get("verified_correct", "нет данных")
         self.profile_activity.setText(
             f"Попыток на устройстве: {summary['attempts']} · верных подтверждено: {confirmed}"
-            f" · завершено тем: {summary['completed']} · достижений: {len(achievements)}")
+            f" · завершено тем: {summary['completed']} · достижений: {achievement_count}")
         named = [award["name"] for award in achievements[:3] if award.get("name")]
         if named:
             self.profile_activity.setText(self.profile_activity.text() + "\nНедавние награды: " + ", ".join(named))
@@ -726,42 +725,6 @@ class MainWindow(QMainWindow):
         self.home_grid=QGridLayout(); self.home_grid.setSpacing(10); lay.addLayout(self.home_grid)
         progress_card=QFrame(); progress_card.setObjectName("Card"); pl=QVBoxLayout(progress_card); pl.setContentsMargins(15,12,15,12); pl.setSpacing(7); ptitle=QLabel("ПРОГРЕСС КУРСА"); ptitle.setObjectName("KpiCaption"); pl.addWidget(ptitle); self.home_progress=QLabel(); self.home_progress.setObjectName("Muted"); pl.addWidget(self.home_progress); self.course_bar=QProgressBar(); self.course_bar.setTextVisible(False); pl.addWidget(self.course_bar); lay.addWidget(progress_card)
         lay.addStretch(); return page
-    def _refresh_catalog_navigation(self):
-        existing = {item["name"]: set(item["topics"]) for item in SUBJECTS}
-        additions = {}
-        catalog = self.db.get_json_setting("online:catalog", {}) or {}
-        for item in catalog.values():
-            row = item["record"]
-            if row["topic"] not in existing.get(row["subject"], ()):
-                additions.setdefault(row["subject"], set()).add(row["topic"])
-        if getattr(self, "_catalog_additions", None) == additions:
-            return
-        for node in self._extra_catalog_nodes:
-            parent = node.parent()
-            if parent:
-                parent.removeChild(node)
-            else:
-                self.nav.takeTopLevelItem(self.nav.indexOfTopLevelItem(node))
-        self._extra_catalog_nodes.clear()
-        self._catalog_additions = additions
-        roots = {data[1]: item for index in range(self.nav.topLevelItemCount())
-                 if (item := self.nav.topLevelItem(index))
-                 and (data := item.data(0, Qt.ItemDataRole.UserRole)) and data[0] == "subject"}
-        for subject, topics in sorted(additions.items()):
-            parent = roots.get(subject)
-            if parent is None:
-                parent = QTreeWidgetItem([subject])
-                parent.setIcon(0, icon("grid", 19))
-                self.nav.addTopLevelItem(parent)
-                self._extra_catalog_nodes.append(parent)
-            for topic in sorted(topics):
-                item = QTreeWidgetItem([topic])
-                item.setData(0, Qt.ItemDataRole.UserRole, ("topic", (subject, topic)))
-                item.setIcon(0, icon("book_open", 16))
-                parent.addChild(item)
-                if subject in roots:
-                    self._extra_catalog_nodes.append(item)
-
     def refresh_home(self):
         while self.home_grid.count():
             item=self.home_grid.takeAt(0); widget=item.widget()
@@ -831,43 +794,26 @@ class MainWindow(QMainWindow):
 
     def _build_topic_page(self,subject,topic,lesson):
         page,lay=self.page_shell(""); page.setMinimumWidth(0); page.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Preferred)
-        p=self.db.conn.execute("SELECT completed,correct,attempts FROM progress WHERE subject=? AND topic=?",(subject,topic)).fetchone(); p=dict(p) if p else {"completed":0,"correct":0,"attempts":0}
+        p=self.db.conn.execute("SELECT completed,correct,attempts,completed_at FROM progress WHERE subject=? AND topic=?",(subject,topic)).fetchone(); p=dict(p) if p else {"completed":0,"correct":0,"attempts":0,"completed_at":None}
         header=QFrame(); header.setObjectName("Card"); hbox=QHBoxLayout(header); hbox.setContentsMargins(14,11,14,11)
         heading=QVBoxLayout(); crumb=QLabel(subject.upper()); crumb.setObjectName("Eyebrow"); heading.addWidget(crumb); title=QLabel(topic); title.setObjectName("Title"); title.setWordWrap(True); heading.addWidget(title); hbox.addLayout(heading,1)
         ask=QPushButton(f"Спросить {self.db.profile()['pet']}"); ask.setIcon(icon("message",18)); ask.clicked.connect(self.open_pet); hbox.addWidget(ask)
         percent=round(p['correct']/p['attempts']*100) if p['attempts'] else 0; badge=QLabel(f"{percent}%"); badge.setAlignment(Qt.AlignmentFlag.AlignCenter); badge.setFixedSize(42,42); badge.setStyleSheet("background:#11141c;border:1px solid #282d39;border-radius:12px;font-weight:800;color:#00dce9"); hbox.addWidget(badge)
         if not hasattr(self,"topic_progress_widgets"):self.topic_progress_widgets={}
         lay.addWidget(header)
-        line=QVBoxLayout(); info=QLabel(f"{p['correct']} правильных ответов из {p['attempts']}  ·  {'Тема завершена' if p['completed'] else 'В процессе'}"); info.setObjectName("Muted"); info.setWordWrap(True); line.addWidget(info)
+        line=QVBoxLayout(); date_text=f" · завершена {str(p['completed_at'])[:10]}" if p.get("completed_at") else ""; info=QLabel(f"{p['correct']} правильных ответов из {p['attempts']}  ·  {'Тема завершена'+date_text if p['completed'] else 'В процессе'}"); info.setObjectName("Muted"); info.setWordWrap(True); line.addWidget(info)
         actions=QGridLayout(); actions.setSpacing(7)
-        self.topic_progress_widgets[(subject,topic)]=(info,badge)
+        self.topic_progress_widgets[(subject,topic)]=(info,badge,title)
         lesson_id=lesson.get("id") if isinstance(lesson,dict) else None
         practice_available=bool(questions_for_topic(subject,topic))
         gate=self.db.topic_completion_status(subject,topic,lesson_id=lesson_id,
                                              practice_available=practice_available)
         reset=QPushButton("Сбросить прогресс"); reset.setIcon(icon("rotate",18)); reset.setObjectName("Ghost"); reset.clicked.connect(lambda:self.reset_topic(subject,topic)); actions.addWidget(reset,1,0)
-        done=QPushButton("Изучена" if gate["completed"] else "Отметить изученной"); done.setIcon(icon("check",18,"#07151b")); done.setObjectName("Accent"); done.setEnabled(gate["ready"]); done.clicked.connect(lambda:self.mark_complete(subject,topic)); actions.addWidget(done,0,0)
+        done=QPushButton("Тема изучена" if gate["completed"] else "Отметить тему изученной"); done.setIcon(icon("check",18,"#07151b")); done.setObjectName("Accent"); done.setEnabled(not gate["completed"]); done.clicked.connect(lambda:self.mark_complete(subject,topic)); actions.addWidget(done,0,0)
         self.topic_completion_controls=getattr(self,"topic_completion_controls",{})
-        gate_label=QLabel(" · ".join(gate["missing"]) if gate["missing"] else "Условия выполнены — подтвердите завершение темы." if not gate["completed"] else "Тема изучена")
+        gate_label=QLabel(" · ".join(gate["missing"]) if gate["missing"] else f"Проверено: {gate['correct']}/{gate['attempts']} ({gate['accuracy']}%). Можно завершить тему." if not gate["completed"] else "Тема изучена")
         gate_label.setObjectName("Muted");gate_label.setWordWrap(True)
         self.topic_completion_controls[(subject,topic)]=(done,gate_label,lesson_id,practice_available)
-        if isinstance(lesson_id,str) and lesson_id.strip():
-            if not hasattr(self,"lesson_progress_widgets"):self.lesson_progress_widgets={}
-            lesson_state=self.db.conn.execute("SELECT confirmed FROM online_lesson_progress WHERE lesson_id=?",(lesson_id,)).fetchone()
-            state=int(lesson_state["confirmed"]) if lesson_state else None
-            lesson_button=QPushButton("Урок завершён" if state==1 else "Урок не подтверждён · повторить" if state==-1 else "Ожидает подтверждения" if state==0 and lesson_state else "Отметить урок изученным")
-            lesson_button.setObjectName("Ghost");lesson_button.setEnabled(state!=1 and not (state==0 and lesson_state))
-            self.lesson_progress_widgets[(subject,topic)]=(lesson_button,lesson_id)
-            def complete_current_lesson():
-                inserted=self.db.complete_lesson(lesson_id)
-                if inserted:
-                    lesson_button.setText("Ожидает подтверждения")
-                    lesson_button.setEnabled(False)
-                    self._refresh_topic_gate(subject,topic)
-                    self._request_online_sync()
-                else:
-                    lesson_button.setText("Урок уже сохранён")
-            lesson_button.clicked.connect(complete_current_lesson);actions.addWidget(lesson_button,0,1)
         note=QPushButton("В конспект"); note.setIcon(icon("file_text",18)); note.clicked.connect(lambda:self.quick_note(subject,topic)); actions.addWidget(note,1,1)
         line.addLayout(actions);lay.addLayout(line);lay.addWidget(gate_label)
         tabs=QTabWidget(); tabs.setMinimumWidth(0); tabs.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding); tabs.setDocumentMode(True); tabs.setIconSize(QSize(18,18)); lazy_tabs={}
@@ -877,24 +823,13 @@ class MainWindow(QMainWindow):
             lazy_tabs[index]={"placeholder":placeholder,"layout":placeholder_layout,"builder":builder,"loaded":False,"label":label}
             if initial:
                 lazy_tabs[index]["layout"].addWidget(builder()); lazy_tabs[index]["loaded"]=True
-        from ui.published_materials import PublishedMaterials
         local_topic = any(item["name"] == subject and topic in item["topics"] for item in SUBJECTS)
-        def learning_tab(questions):
-            published = PublishedMaterials(self.db, self._request_online_sync, subject, topic, questions=questions)
-            if not local_topic:
-                return published
-            if not questions:
-                feed=QWidget();sequence=QVBoxLayout(feed);sequence.setContentsMargins(0,0,0,0);sequence.setSpacing(8)
-                sequence.addWidget(QLabel("Основной урок"));sequence.addWidget(self._page_scroll(self._theory_widget(subject,topic,lesson)),2)
-                sequence.addWidget(QLabel("Опубликованные материалы"));sequence.addWidget(published,1)
-                return feed
-            sections = QTabWidget()
-            local = self.practice_workspace(subject,topic)
-            sections.addTab(local, "Основная практика")
-            sections.addTab(published, "Опубликованные задания")
-            return sections
-        add_lazy_tab("Теория","book_open",lambda:learning_tab(False),initial=True)
-        add_lazy_tab("Практика","clipboard_list",lambda:learning_tab(True))
+        def learning_tab(theory):
+            if theory:
+                return self._page_scroll(self._theory_widget(subject,topic,lesson))
+            return self.practice_workspace(subject,topic)
+        add_lazy_tab("Теория","book_open",lambda:learning_tab(True),initial=True)
+        add_lazy_tab("Практика","clipboard_list",lambda:learning_tab(False))
         if local_topic:
             self._add_local_topic_tabs(add_lazy_tab, subject, topic, lesson)
         tabs.currentChanged.connect(lambda index:self._load_topic_tab(tabs,index,lazy_tabs) if index in lazy_tabs else None)
@@ -1374,16 +1309,20 @@ class MainWindow(QMainWindow):
         gate=self.db.topic_completion_status(s,t,lesson_id=lesson_id,
                                              practice_available=practice_available)
         if gate["missing"]:
-            QMessageBox.information(self,"Что осталось сделать","\n".join(gate["missing"]));return
+            QMessageBox.information(self,"Пока нельзя завершить тему","\n".join(gate["missing"]));return
         if gate["completed"]:return
         choice=QMessageBox.question(self,"Завершить тему",f"Отметить тему «{t}» изученной?" )
         if choice!=QMessageBox.StandardButton.Yes:return
         result=self.db.complete_topic(s,t,lesson_id=lesson_id,practice_available=practice_available)
         if result["completed"]:
-            message=("Тема отмечена как завершённая. +20 XP." if result["xp_awarded"] else
-                     "Завершение темы отправлено на проверку сервером. Подтверждённый статус и XP появятся после синхронизации.")
+            message=(f"Тема изучена: {result.get('accuracy',0)}% правильных ответов. +20 XP." if result["xp_awarded"] else
+                     f"Тема изучена: {result.get('accuracy',0)}% правильных ответов. Результат сохранён локально и синхронизируется при подключении.")
         else:
             message="Эта тема уже завершена."
+        unlocked=self.db.consume_new_achievements() if result["completed"] else []
+        if unlocked and self.preferences.get("notifications_enabled",True):
+            self.sound_manager.play("achievement")
+            self.statusBar().showMessage("Достижение получено: "+", ".join(item.get("name","Награда") for item in unlocked[:3]),8000)
         QMessageBox.information(self,"Тема завершена",message);self._refresh_topic_gate(s,t);self.refresh_home();self._request_online_sync()
 
     def _refresh_topic_gate(self,subject,topic):
@@ -1392,13 +1331,19 @@ class MainWindow(QMainWindow):
         button,label,lesson_id,practice_available=controls
         gate=self.db.topic_completion_status(subject,topic,lesson_id=lesson_id,
                                              practice_available=practice_available)
-        pending=bool(gate["completed"] and self.db.get_json_setting("online:active_user_id") and
-            self.db.conn.execute("SELECT 1 FROM online_outbox WHERE event_type='progress' AND synced_at IS NULL AND owner_user_id=? AND json_extract(payload,'$.subject_id')=? AND json_extract(payload,'$.topic_id')=? LIMIT 1",
-                (self.db.get_json_setting("online:active_user_id"),subject,topic)).fetchone())
-        button.setEnabled(gate["ready"])
-        button.setText("На проверке" if pending else "Изучена" if gate["completed"] else "Отметить изученной")
-        label.setText("Ожидается подтверждение сервера" if pending else "Тема изучена" if gate["completed"] else " · ".join(gate["missing"])
-                      if gate["missing"] else "Условия выполнены — подтвердите завершение темы.")
+        progress=self.db.conn.execute("SELECT completed,correct,attempts,completed_at FROM progress WHERE subject=? AND topic=?",(subject,topic)).fetchone()
+        if progress:
+            progress=dict(progress);percent=round(progress["correct"]*100/progress["attempts"]) if progress["attempts"] else 0
+            date_text=f" · завершена {str(progress['completed_at'])[:10]}" if progress.get("completed_at") else ""
+            widgets=self.topic_progress_widgets.get((subject,topic))
+            if widgets:
+                widgets[0].setText(f"{progress['correct']} правильных ответов из {progress['attempts']}  ·  {'Тема завершена'+date_text if progress['completed'] else 'В процессе'}")
+                widgets[1].setText(f"{percent}%")
+                widgets[2].setText(topic+("  ✓" if progress["completed"] else ""))
+        button.setEnabled(not gate["completed"])
+        button.setText("Тема изучена" if gate["completed"] else "Отметить тему изученной")
+        label.setText("Тема изучена" if gate["completed"] else " · ".join(gate["missing"])
+                      if gate["missing"] else f"Проверено: {gate['correct']}/{gate['attempts']} ({gate['accuracy']}%). Можно завершить тему.")
     def reset_topic(self,s,t):
         answer=QMessageBox.question(self,"Сброс прогресса",f"Удалить прогресс и журнал попыток только по теме «{t}»?")
         if answer==QMessageBox.StandardButton.Yes:
@@ -1422,7 +1367,7 @@ class MainWindow(QMainWindow):
         grid=QGridLayout(); completed_subjects=0
         for subject in SUBJECTS:
             done=self.db.conn.execute("SELECT COUNT(*) FROM progress WHERE subject=? AND completed=1",(subject['name'],)).fetchone()[0]
-            if done==len(subject['topics']):completed_subjects+=1
+            if subject['topics'] and done>=len(subject['topics']):completed_subjects+=1
         self.stats_columns=4 if self.width()>=1180 else 2
         xp_level=level_progress(p['xp'])
         metrics = [

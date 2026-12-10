@@ -87,7 +87,8 @@ class Database:
         CREATE TABLE IF NOT EXISTS profile(id INTEGER PRIMARY KEY CHECK(id=1), name TEXT NOT NULL DEFAULT 'Студент', pet TEXT NOT NULL DEFAULT 'Луми', mode TEXT NOT NULL DEFAULT 'Лёгкий режим', xp INTEGER NOT NULL DEFAULT 0, last_active TEXT, streak INTEGER NOT NULL DEFAULT 0);
         INSERT OR IGNORE INTO profile(id) VALUES(1);
         CREATE TABLE IF NOT EXISTS topics(subject TEXT NOT NULL, title TEXT NOT NULL, PRIMARY KEY(subject,title));
-        CREATE TABLE IF NOT EXISTS progress(subject TEXT NOT NULL, topic TEXT NOT NULL, completed INTEGER NOT NULL DEFAULT 0, correct INTEGER NOT NULL DEFAULT 0, attempts INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(subject,topic));
+        CREATE TABLE IF NOT EXISTS progress(subject TEXT NOT NULL, topic TEXT NOT NULL, completed INTEGER NOT NULL DEFAULT 0, correct INTEGER NOT NULL DEFAULT 0, attempts INTEGER NOT NULL DEFAULT 0, completed_at TEXT, PRIMARY KEY(subject,topic));
+        CREATE TABLE IF NOT EXISTS local_achievements(id TEXT PRIMARY KEY, earned_at TEXT NOT NULL, xp_reward INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS attempts(id INTEGER PRIMARY KEY, subject TEXT, topic TEXT, prompt TEXT, answer TEXT, expected TEXT, correct INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
         CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, subject TEXT, topic TEXT, title TEXT NOT NULL, body TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
         CREATE TABLE IF NOT EXISTS exams(id INTEGER PRIMARY KEY, subject TEXT NOT NULL, correct INTEGER NOT NULL, total INTEGER NOT NULL, grade INTEGER NOT NULL, results TEXT NOT NULL, finished_at TEXT NOT NULL);
@@ -121,6 +122,8 @@ class Database:
         if "created_at" not in {row[1] for row in self.conn.execute("PRAGMA table_info(notes)")}:
             self.conn.execute("ALTER TABLE notes ADD COLUMN created_at TEXT")
             self.conn.execute("UPDATE notes SET created_at=updated_at WHERE created_at IS NULL")
+        if "completed_at" not in {row[1] for row in self.conn.execute("PRAGMA table_info(progress)")}:
+            self.conn.execute("ALTER TABLE progress ADD COLUMN completed_at TEXT")
         self.conn.executemany(
             "INSERT OR IGNORE INTO expert_criteria(criterion_id,label,weight,description) VALUES(?,?,?,?)",
             [
@@ -241,6 +244,7 @@ class Database:
         with self.conn:
             self.conn.execute("UPDATE profile SET xp=xp+? WHERE id=1", (amount,))
             self._queue_online_event("xp", {"amount": amount, "reason": "manual_award"})
+            self._evaluate_local_achievements()
         return self.profile()["xp"]
 
     def record_attempt(self, subject, topic, prompt, answer, expected, correct, question_id=None, *, submitted_answer=None):
@@ -255,6 +259,7 @@ class Database:
             "answer": answer if submitted_answer is None else submitted_answer, "expected": expected,
             "is_correct": bool(correct), "xp": local_xp})
         self._activity()
+        self._evaluate_local_achievements()
         self.conn.commit()
 
     def _activity(self):
@@ -263,32 +268,22 @@ class Database:
         self.conn.execute("UPDATE profile SET last_active=?,streak=? WHERE id=1", (today,streak))
 
     def topic_completion_status(self, subject, topic, *, lesson_id=None, practice_available=True):
-        """Use local, checked work for an offline completion gate."""
+        """Gate completion on checked practice results, independent of theory views."""
         row=self.conn.execute("SELECT attempts,correct,completed FROM progress WHERE subject=? AND topic=?",
                               (subject,topic)).fetchone()
         attempts=int(row["attempts"]) if row else 0
         correct=int(row["correct"]) if row else 0
         completed=bool(row["completed"]) if row else False
-        catalog=self.get_json_setting("online:catalog",{}) or {}
-        published=[(key,value.get("record",{})) for key,value in catalog.items()
-                   if isinstance(value,dict) and isinstance(value.get("record"),dict)
-                   and value["record"].get("subject")==subject
-                   and value["record"].get("topic")==topic]
-        lesson_ids={str(record["id"]) for key,record in published
-                    if key.startswith("lessons:") and record.get("id")}
-        if lesson_id:lesson_ids.add(str(lesson_id))
-        theory_ready=any(self.conn.execute(
-            "SELECT 1 FROM online_lesson_progress WHERE lesson_id=? AND confirmed>=0",(key,)).fetchone()
-            for key in lesson_ids)
-        practice_available=practice_available or any(key.startswith("questions:") for key,_ in published)
         accuracy=round(correct/attempts*100) if attempts else None
         missing=[]
-        if not theory_ready:missing.append("Отметьте основной урок изученным")
-        if practice_available:
-            if attempts<5:missing.append(f"Решите ещё {5-attempts} проверяемых заданий")
-            if accuracy is None or accuracy<70:missing.append("Достигните точности не менее 70%")
+        if attempts == 0:
+            missing.append("Сначала пройдите практику: пока нет проверенных ответов.")
+        elif correct < 0 or correct > attempts:
+            missing.append("Не удалось проверить сохранённую статистику темы. Сначала синхронизируйте данные или повторите практику.")
+        elif correct * 100 < attempts * 70:
+            missing.append(f"Для завершения темы нужно не менее 70% правильных ответов. Текущий результат: {accuracy}%.")
         return {"completed":completed,"attempts":attempts,"correct":correct,
-                "accuracy":accuracy,"theory_ready":theory_ready,"missing":missing,
+                "accuracy":accuracy,"missing":missing,
                 "ready":not missing and not completed}
 
     def complete_topic(self, subject, topic, *, lesson_id=None, practice_available=True):
@@ -311,7 +306,8 @@ class Database:
                 return {"completed": False, "xp_awarded": False}
 
             self.conn.execute(
-                "UPDATE progress SET completed=1 WHERE subject=? AND topic=?", (subject,topic)
+                "UPDATE progress SET completed=1,completed_at=? WHERE subject=? AND topic=?",
+                (datetime.now(timezone.utc).isoformat(), subject,topic)
             )
             linked=bool(self.get_json_setting("online:active_user_id"))
             reward = self.conn.execute(
@@ -321,8 +317,72 @@ class Database:
             if awarded:
                 self.conn.execute("UPDATE profile SET xp=xp+20 WHERE id=1")
             self._queue_online_event("progress", {"subject_id": subject, "topic_id": topic,
-                "progress": 100, "completed": True, "xp": 20 if awarded else 0})
-        return {"completed": True, "xp_awarded": awarded}
+                "subject":subject,"topic":topic,"progress":100,"completed":True,
+                "attempts":gate["attempts"],"correct":gate["correct"],"completed_at":datetime.now(timezone.utc).isoformat()})
+            self._evaluate_local_achievements()
+        return {"completed": True, "xp_awarded": awarded,"accuracy":gate["accuracy"]}
+
+    def local_achievement_catalog(self):
+        """Progress for local achievements; every counter comes from persisted records."""
+        profile=self.profile()
+        subjects=json.loads((Path(__file__).resolve().parents[1]/"data"/"subjects.json").read_text(encoding="utf-8"))
+        completed=int(self.conn.execute("SELECT COUNT(*) FROM progress WHERE completed=1").fetchone()[0])
+        attempts=int(self.conn.execute("SELECT COUNT(*) FROM attempts").fetchone()[0])
+        correct=int(self.conn.execute("SELECT COALESCE(SUM(correct),0) FROM attempts").fetchone()[0])
+        best_accuracy=int(self.conn.execute("SELECT COALESCE(MAX(100.0*correct/NULLIF(attempts,0)),0) FROM progress WHERE attempts>=5").fetchone()[0])
+        longest=int(self.conn.execute("SELECT COUNT(*) FROM (SELECT correct FROM attempts ORDER BY id DESC LIMIT 10) WHERE correct=1").fetchone()[0])
+        active_days={str(row[0]) for row in self.conn.execute("SELECT DISTINCT date(created_at) FROM attempts WHERE created_at IS NOT NULL")}
+        active_days.update(str(row[0]) for row in self.conn.execute("SELECT DISTINCT date(finished_at) FROM exams WHERE finished_at IS NOT NULL"))
+        day=date.today()
+        if day.isoformat() not in active_days:day=date.fromordinal(day.toordinal()-1)
+        best_streak=0
+        while day.isoformat() in active_days:
+            best_streak+=1;day=date.fromordinal(day.toordinal()-1)
+        passed=int(self.conn.execute("SELECT COUNT(*) FROM exams WHERE grade>=3").fetchone()[0])
+        mastered=sum(1 for item in subjects if item.get("topics") and all(self.conn.execute(
+            "SELECT 1 FROM progress WHERE subject=? AND topic=? AND completed=1",(item["name"],topic)).fetchone() for topic in item["topics"]))
+        defs=[
+            ("first-correct","Первое решение","Верно решите первое задание","✓",correct,1,10),
+            ("first-topic","Первые шаги","Завершите первую тему","▤",completed,1,20),
+            ("ten-answers","Начинающий математик","Решите 10 заданий", "✓",attempts,10,20),
+            ("fifty-answers","Практик","Решите 50 заданий","✎",attempts,50,50),
+            ("excellent-topic","Отличник","Наберите не менее 90% в теме после 5 проверенных ответов","★",best_accuracy,90,40),
+            ("perfect-ten","Без ошибок","Ответьте правильно на 10 последних заданий подряд","⚡",longest,10,50),
+            ("five-topics","Исследователь","Завершите 5 тем","⌕",completed,5,40),
+            ("three-day-streak","Марафонец","Занимайтесь 3 дня подряд","♨",best_streak,3,30),
+            ("exam-pass","Экзаменатор","Сдайте экзамен на оценку не ниже 3","⚑",passed,1,40),
+            ("discipline-master","Мастер дисциплины","Завершите все темы одной дисциплины","♜",mastered,1,100),
+            ("veteran","Ветеран","Накопите 500 XP","✦",int(profile["xp"]),500,75),
+        ]
+        earned={row["id"]:dict(row) for row in self.conn.execute("SELECT id,earned_at,xp_reward FROM local_achievements")}
+        return [dict(id=key,name=name,description=description,icon=icon,progress=min(progress,target),target=target,
+                     xp_reward=reward,earned_at=earned.get(key,{}).get("earned_at"))
+                for key,name,description,icon,progress,target,reward in defs]
+
+    def _evaluate_local_achievements(self):
+        newly=[]
+        linked=bool(self.get_json_setting("online:active_user_id"))
+        for item in self.local_achievement_catalog():
+            if item["earned_at"] or item["progress"] < item["target"]:continue
+            now=datetime.now(timezone.utc).isoformat()
+            cursor=self.conn.execute("INSERT OR IGNORE INTO local_achievements(id,earned_at,xp_reward) VALUES(?,?,?)",
+                                     (item["id"],now,item["xp_reward"]))
+            if cursor.rowcount != 1:continue
+            if not linked:
+                self.conn.execute("UPDATE profile SET xp=xp+? WHERE id=1",(item["xp_reward"],))
+            else:
+                self._queue_online_event("achievement",{"achievement_id":item["id"],"earned_at":now})
+            newly.append({**item,"earned_at":now})
+        if newly:
+            previous=self.get_json_setting("local:new_achievements",[])
+            self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('local:new_achievements',?)",
+                              (json.dumps((previous+newly)[-30:],ensure_ascii=False),))
+        return newly
+
+    def consume_new_achievements(self):
+        items=self.get_json_setting("local:new_achievements",[]) or []
+        self.set_json_setting("local:new_achievements",[])
+        return items
 
     def complete_lesson(self, lesson_id, completed_at=None):
         if not isinstance(lesson_id,str) or not lesson_id.strip():
@@ -402,5 +462,7 @@ class Database:
         cursor=self.conn.execute("INSERT INTO exams(subject,correct,total,grade,results,finished_at) VALUES(?,?,?,?,?,?)",(subject,correct,total,grade,json.dumps(results,ensure_ascii=False),finished_at))
         self._queue_online_event("exam", {"local_id": cursor.lastrowid, "subject": subject, "correct": int(correct),
             "total": int(total), "grade": int(grade), "results": results, "finished_at": finished_at})
+        self._activity()
+        self._evaluate_local_achievements()
         self.conn.commit()
         return cursor.lastrowid

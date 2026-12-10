@@ -313,26 +313,62 @@ def learning_awards():
     from sqlalchemy.dialects.postgresql import insert as pg_insert
     from sqlalchemy.dialects.sqlite import insert as sqlite_insert
     insert = sqlite_insert if db.engine.dialect.name == "sqlite" else pg_insert
-    milestones = (
-        ("first-correct", "Первое решение", "Верно решить проверенное задание", "✓",
-         UserAnswer.query.filter_by(user_id=g.user_id, is_correct=True).count(), 1),
-        ("five-topics", "Пять тем", "Завершить пять тем", "▤",
-         UserProgress.query.filter_by(user_id=g.user_id, completed=True).count(), 5),
-        ("first-exam", "Первый экзамен", "Сохранить результат экзамена", "★",
-         ExamResult.query.filter_by(user_id=g.user_id).count(), 1),
+    answer_count=UserAnswer.query.filter_by(user_id=g.user_id).count()
+    correct_count=UserAnswer.query.filter_by(user_id=g.user_id,is_correct=True).count()
+    completed=UserProgress.query.filter_by(user_id=g.user_id,completed=True).count()
+    xp_total=int(db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount),0)).filter_by(user_id=g.user_id).scalar() or 0)
+    exams=ExamResult.query.filter_by(user_id=g.user_id).all()
+    passed=sum(float(row.score or 0)>=60 for row in exams if not row.is_historical)
+    last_ten=[bool(row.is_correct) for row in UserAnswer.query.filter_by(user_id=g.user_id).order_by(UserAnswer.id.desc()).limit(10).all()]
+    perfect_ten=len(last_ten) if last_ten and all(last_ten) else 0
+    topic_accuracy=0
+    topic_rows=(db.session.query(Question.topic_id,db.func.count(UserAnswer.id),db.func.sum(db.case((UserAnswer.is_correct.is_(True),1),else_=0)))
+        .join(UserAnswer,UserAnswer.question_id==Question.id).filter(UserAnswer.user_id==g.user_id)
+        .group_by(Question.topic_id).having(db.func.count(UserAnswer.id)>=5).all())
+    if topic_rows:topic_accuracy=max(int(100*int(row[2] or 0)/row[1]) for row in topic_rows)
+    activity_dates={str(value) for (value,) in db.session.query(db.func.date(UserActivity.occurred_at)).filter(
+        UserActivity.user_id==g.user_id,UserActivity.event_type.in_(("attempt","exam","progress"))).distinct().all()}
+    streak=0;day=date.today()
+    if day.isoformat() not in activity_dates:day-=timedelta(days=1)
+    while day.isoformat() in activity_dates:
+        streak+=1;day-=timedelta(days=1)
+    subject_topic_counts=dict(db.session.query(Topic.subject_id,db.func.count(Topic.id)).filter_by(is_active=True).group_by(Topic.subject_id).all())
+    completed_by_subject=dict(db.session.query(Topic.subject_id,db.func.count(UserProgress.id)).join(
+        UserProgress,db.and_(UserProgress.topic_id==Topic.id,UserProgress.user_id==g.user_id,UserProgress.completed.is_(True)))
+        .filter(Topic.is_active.is_(True)).group_by(Topic.subject_id).all())
+    mastered=sum(1 for key,count in subject_topic_counts.items() if count and completed_by_subject.get(key,0)>=count)
+    milestones=(
+        ("first-correct","Первое решение","Верно решить проверенное задание","✓",correct_count,1,10),
+        ("first-topic","Первые шаги","Завершить первую тему","▤",completed,1,20),
+        ("ten-answers","Начинающий математик","Решить 10 проверенных заданий","✎",answer_count,10,20),
+        ("fifty-answers","Практик","Решить 50 проверенных заданий","⚡",answer_count,50,50),
+        ("excellent-topic","Отличник","Набрать не менее 90% в теме после 5 проверенных ответов","★",topic_accuracy,90,40),
+        ("perfect-ten","Без ошибок","Правильно ответить на 10 последних заданий подряд","✓",perfect_ten,10,50),
+        ("five-topics","Исследователь","Завершить 5 тем","⌕",completed,5,40),
+        ("three-day-streak","Марафонец","Заниматься 3 дня подряд","♨",streak,3,30),
+        ("exam-pass","Экзаменатор","Сдать экзамен с результатом не ниже 60%","⚑",passed,1,40),
+        ("discipline-master","Мастер дисциплины","Завершить все темы одной дисциплины","♜",mastered,1,100),
+        ("veteran","Ветеран","Накопить 500 XP","✦",xp_total,500,75),
     )
     catalog = []
-    for key, name, condition, icon, progress, target in milestones:
+    for key, name, condition, icon, progress, target, reward in milestones:
+        db.session.execute(insert(Achievement).values(id=key,name=name,description=condition,icon=icon,xp_reward=reward)
+            .on_conflict_do_nothing(index_elements=["id"]))
+        existing=UserAchievement.query.filter_by(user_id=g.user_id,achievement_id=key).first()
         if progress >= target:
-            db.session.execute(insert(Achievement).values(id=key, name=name, description=condition,
-                icon=icon, xp_reward=0).on_conflict_do_nothing(index_elements=["id"]))
-            db.session.execute(insert(UserAchievement).values(user_id=g.user_id, achievement_id=key)
-                .on_conflict_do_nothing(index_elements=["user_id", "achievement_id"]))
+            if existing is None:
+                db.session.execute(insert(UserAchievement).values(user_id=g.user_id,achievement_id=key)
+                    .on_conflict_do_nothing(index_elements=["user_id","achievement_id"]))
+                db.session.flush()
+                if UserAchievement.query.filter_by(user_id=g.user_id,achievement_id=key).count():
+                    reward_key=f"achievement:{key}"[:128]
+                    if not XpEvent.query.filter_by(user_id=g.user_id,idempotency_key=reward_key).first():
+                        db.session.add(XpEvent(user_id=g.user_id,amount=reward,reason=f"achievement:{key}",idempotency_key=reward_key))
         definition=db.session.get(Achievement,key)
         catalog.append(dict(id=key,name=definition.name if definition else name,
                             description=definition.description if definition else condition,
                             icon=definition.icon if definition else icon,progress=min(progress,target),
-                            target=target,xp_reward=definition.xp_reward if definition else 0))
+                            target=target,xp_reward=reward))
     return catalog
 
 
@@ -341,12 +377,13 @@ def learning_awards():
 def my_achievements():
     catalog = learning_awards()
     db.session.commit()
+    catalog_by_id={row["id"]:row for row in catalog}
     rows=UserAchievement.query.filter_by(user_id=g.user_id).all()
     items=[]
     for earned in rows:
         item=Achievement.query.get(earned.achievement_id)
         if item:items.append(dict(id=item.id,name=item.name,description=item.description,icon=item.icon,
-                                  xp_reward=item.xp_reward,earned_at=earned.earned_at.isoformat()))
+                                  xp_reward=catalog_by_id.get(item.id,{}).get("xp_reward",item.xp_reward),earned_at=earned.earned_at.isoformat()))
     return jsonify(items=items,catalog=catalog)
 
 @api.get("/me/attempts")
@@ -1611,10 +1648,20 @@ def import_history():
             if subject_row and topic_row:
                 row=UserProgress.query.filter_by(user_id=g.user_id,subject_id=sid,topic_id=tid).first()
                 if row is None:row=UserProgress(user_id=g.user_id,subject_id=sid,topic_id=tid)
-                try:attempts=max(0,int(payload.get("attempts",0))); correct=max(0,int(payload.get("correct",0)))
+                try:attempts=int(payload.get("attempts",0)); correct=int(payload.get("correct",0))
                 except (TypeError,ValueError):attempts=correct=0
-                row.progress=max(row.progress or 0,100 if payload.get("completed") else (100*correct/attempts if attempts else 0))
-                row.completed=bool(row.completed or payload.get("completed")); db.session.add(row)
+                valid_results=0<attempts<=1_000_000 and 0<=correct<=attempts
+                requested=bool(payload.get("completed")) and valid_results and correct*100>=attempts*70
+                newly_completed=requested and not bool(row.completed)
+                row.progress=max(row.progress or 0,100 if requested else (100*correct/attempts if valid_results else 0))
+                row.completed=bool(row.completed or requested); db.session.add(row)
+                if newly_completed:
+                    reward_key=f"topic-complete:{sid}:{tid}"[:128]
+                    if not XpEvent.query.filter_by(user_id=g.user_id,idempotency_key=reward_key).first():
+                        db.session.add(XpEvent(user_id=g.user_id,amount=20,reason="topic_complete",idempotency_key=reward_key))
+                    payload={**payload,"completed":True,"verification":"server_checked","xp_awarded":20}
+                else:
+                    payload={**payload,"completed":bool(row.completed),"verification":"server_checked"}
             else:payload={**payload,"verification":"catalog_reference_missing"}
         elif kind=="attempts":
             attempt=HistoricalAttempt(user_id=g.user_id,source_id=key,subject=str(payload.get("subject","")),topic=str(payload.get("topic","")),

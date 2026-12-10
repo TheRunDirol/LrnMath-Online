@@ -385,7 +385,7 @@ class OnlineClient:
             return {"synced":0,"pending":self.pending_count(),"status":"consent_required"}
         # Preserve local transaction order when several events share a timestamp.
         # In particular, a topic reset must arrive after that topic's queued work.
-        rows = self.conn.execute("SELECT * FROM online_outbox WHERE synced_at IS NULL AND owner_user_id=? ORDER BY rowid LIMIT 5",(user_id,)).fetchall()
+        rows = self.conn.execute("SELECT * FROM online_outbox WHERE synced_at IS NULL AND owner_user_id=? AND event_type<>'lesson_complete' ORDER BY rowid LIMIT 5",(user_id,)).fetchall()
         if rows:
             events=[]
             for row in rows:
@@ -409,9 +409,6 @@ class OnlineClient:
                         self.conn.execute("UPDATE exams SET correct=?,total=?,grade=?,results=? WHERE id=?",
                             (int(payload.get("correct",0)),int(payload.get("total",0)),int(payload.get("grade",0)),
                              json.dumps(payload.get("results",[]),ensure_ascii=False),int(payload["local_id"])))
-                    elif receipt.get("type")=="lesson_complete" and payload.get("lesson_id"):
-                        self.conn.execute("UPDATE online_lesson_progress SET confirmed=? WHERE lesson_id=?",
-                            (1 if payload.get("completed") is True else -1,payload["lesson_id"]))
                     elif receipt.get("type")=="progress" and payload.get("completed") is False:
                         source=json.loads(row["payload"])
                         if source.get("completed") is True:
@@ -449,9 +446,8 @@ class OnlineClient:
             _logger.warning("achievement_catalog_refresh_failed status=%s code=%s",getattr(error,"status_code",None),getattr(error,"code",None))
         # Curriculum remains bundled locally. Cloud publication/version deltas
         # are intentionally not requested by the Desktop client.
-        catalog_changed = catalog_more = False
         return {"sent": len(rows), "synced": len(accepted) if rows else 0, "pending": self.pending_count(),
-                "status": "online", "catalog_changed": catalog_changed, "catalog_more": catalog_more,
+                "status": "online",
                 "more_activity": len(cloud.get("activities", [])) == 500,
                 "new_achievements": new_achievements, "cloud": cloud}
 
@@ -479,17 +475,15 @@ class OnlineClient:
                 self.conn.execute("INSERT OR IGNORE INTO progress(subject,topic) VALUES(?,?)", (subject, topic))
                 local = self.conn.execute("SELECT completed FROM progress WHERE subject=? AND topic=?", (subject, topic)).fetchone()
                 if not local or row.get("completed") or not local["completed"]:
-                    self.conn.execute("UPDATE progress SET completed=MAX(completed,?) WHERE subject=? AND topic=?",
-                        (int(bool(row.get("completed"))), subject, topic))
+                    completed=bool(row.get("completed"))
+                    completed_at=row.get("completed_at") or (row.get("updated_at") if completed else None)
+                    self.conn.execute("UPDATE progress SET completed=MAX(completed,?),completed_at=COALESCE(completed_at,?) WHERE subject=? AND topic=?",
+                        (int(completed),completed_at,subject,topic))
             if "xp" in cloud:
                 self.conn.execute("UPDATE profile SET xp=? WHERE id=1", (max(0, int(cloud["xp"])),))
             if isinstance(cloud.get("statistics"), dict):
                 self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('online:statistics',?)",
                                   (json.dumps(cloud["statistics"], ensure_ascii=False),))
-            for lesson in cloud.get("lessons",[]):
-                if lesson.get("lesson_id") and lesson.get("completed_at"):
-                    self.conn.execute("INSERT OR REPLACE INTO online_lesson_progress(lesson_id,completed_at,confirmed,is_historical) VALUES(?,?,1,?)",
-                        (lesson["lesson_id"],lesson["completed_at"],int(bool(lesson.get("is_historical")))))
             for event in cloud.get("activities", []):
                 event_id = event.get("id")
                 if not event_id or self.conn.execute("SELECT 1 FROM online_sync_applied WHERE event_id=?", (event_id,)).fetchone():
@@ -528,9 +522,6 @@ class OnlineClient:
                     if lesson_ids:
                         placeholders=",".join("?" for _ in lesson_ids)
                         self.conn.execute(f"DELETE FROM online_lesson_progress WHERE lesson_id IN ({placeholders})",lesson_ids)
-                elif kind == "lesson_complete" and payload.get("completed") is True and payload.get("lesson_id"):
-                    self.conn.execute("INSERT OR REPLACE INTO online_lesson_progress(lesson_id,completed_at,confirmed,is_historical) VALUES(?,?,1,?)",
-                        (payload["lesson_id"],payload.get("completed_at",event.get("occurred_at",datetime.now(timezone.utc).isoformat())),int(bool(payload.get("is_historical")))))
                 elif kind == "exam":
                     finished=payload.get("finished_at") or event.get("occurred_at",datetime.now(timezone.utc).isoformat())
                     total=payload.get("total",payload.get("total_questions",0));correct=payload.get("correct",payload.get("correct_answers",0))
@@ -619,7 +610,9 @@ class OnlineClient:
                                   ("online:" + field, json.dumps(settings[field], ensure_ascii=False)))
 
     def pending_count(self):
-        return self.conn.execute("SELECT count(*) FROM online_outbox WHERE synced_at IS NULL").fetchone()[0]
+        owner=self.database.get_json_setting("online:active_user_id")
+        if not owner:return 0
+        return self.conn.execute("SELECT count(*) FROM online_outbox WHERE synced_at IS NULL AND owner_user_id=? AND event_type<>'lesson_complete'",(owner,)).fetchone()[0]
 
     def note_conflicts(self):
         return [dict(row) for row in self.conn.execute(
