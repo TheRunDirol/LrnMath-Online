@@ -35,7 +35,12 @@ def upgrade():
             op.execute(f"ALTER TABLE public.{table} ENABLE ROW LEVEL SECURITY")
             op.execute(f"REVOKE ALL ON public.{table} FROM anon, authenticated")
         op.execute("REVOKE ALL ON public.sync_events FROM anon, authenticated")
-        op.execute("REVOKE SELECT ON public.questions FROM anon, authenticated")
+        op.execute("REVOKE ALL PRIVILEGES ON public.questions FROM anon, authenticated")
+        op.execute(
+            "REVOKE ALL PRIVILEGES (id, topic_id, title, question_text, question_type, difficulty, "
+            "explanation, points, is_active, hint, image_url, formulas, created_by, created_at, updated_at) "
+            "ON TABLE public.questions FROM anon, authenticated"
+        )
         op.execute(
             "GRANT SELECT (id, topic_id, title, question_text, question_type, difficulty, points, "
             "is_active, hint, image_url, formulas, created_by, created_at, updated_at) "
