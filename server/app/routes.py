@@ -570,7 +570,8 @@ def delete_my_avatar():
 def get_settings():
     item = UserSetting.query.get(g.user_id)
     pet=UserPet.query.get(g.user_id)
-    return jsonify(pet=pet.pet_type if pet else (item.pet if item else "Луми"),pet_name=pet.display_name if pet else "Луми",pet_state=pet.state if pet else {},preferences=normalize_shared_preferences(item.preferences or {}) if item else {},pet_saved=bool(item and pet),mode_saved=bool(item and (item.preferences or {}).get("desktop_mode")),math_level=(item.preferences or {}).get("math_level") if item else None)
+    selected=pet.pet_type if pet else (item.pet if item else "Луми")
+    return jsonify(pet=selected,pet_name=pet.display_name if pet else selected,pet_state=pet.state if pet else {},preferences=normalize_shared_preferences(item.preferences or {}) if item else {},pet_saved=bool(item and pet),mode_saved=bool(item and (item.preferences or {}).get("desktop_mode")),math_level=(item.preferences or {}).get("math_level") if item else None)
 
 @api.patch("/me/settings")
 @require_user
@@ -583,8 +584,10 @@ def update_settings():
             return jsonify(error="Некорректный питомец"), 400
         item.pet = data["pet"]
         pet=UserPet.query.get(g.user_id) or UserPet(user_id=g.user_id)
+        previous_type=pet.pet_type
         pet.pet_type=data["pet"]
         if isinstance(data.get("pet_name"),str):pet.display_name=data["pet_name"][:80]
+        elif not pet.display_name or pet.display_name==previous_type:pet.display_name=pet.pet_type
         if isinstance(data.get("pet_state"),dict):pet.state=data["pet_state"]
         db.session.add(pet)
     if "preferences" in data:
@@ -1466,7 +1469,10 @@ def sync_push():
                 setting=UserSetting.query.get(g.user_id) or UserSetting(user_id=g.user_id)
                 setting.pet=payload["pet"][:80];db.session.add(setting)
                 pet=UserPet.query.get(g.user_id) or UserPet(user_id=g.user_id)
-                pet.pet_type=payload["pet"][:80];db.session.add(pet)
+                previous_type=pet.pet_type
+                pet.pet_type=payload["pet"][:80]
+                if not pet.display_name or pet.display_name==previous_type:pet.display_name=pet.pet_type
+                db.session.add(pet)
             db.session.add(UserActivity(user_id=g.user_id,event_key=event["id"],event_type=kind,payload=payload))
         elif kind=="settings":
             setting=UserSetting.query.get(g.user_id) or UserSetting(user_id=g.user_id)
@@ -1479,7 +1485,10 @@ def sync_push():
             db.session.add(setting)
             if isinstance(payload.get("pet"),str) or isinstance(payload.get("pet_state"),dict):
                 pet=UserPet.query.get(g.user_id) or UserPet(user_id=g.user_id)
-                if isinstance(payload.get("pet"),str):pet.pet_type=payload["pet"][:80]
+                if isinstance(payload.get("pet"),str):
+                    previous_type=pet.pet_type
+                    pet.pet_type=payload["pet"][:80]
+                    if not pet.display_name or pet.display_name==previous_type:pet.display_name=pet.pet_type
                 if isinstance(payload.get("pet_name"),str):pet.display_name=payload["pet_name"][:80]
                 if isinstance(payload.get("pet_state"),dict):pet.state=payload["pet_state"]
                 db.session.add(pet)

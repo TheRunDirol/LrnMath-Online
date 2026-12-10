@@ -118,17 +118,14 @@
         ? `Верно подтверждено: ${stats.verified_correct} из ${verified}` : "Нет подтверждённых ответов";
       $("#metric-accuracy").textContent = verified && stats.accuracy != null ? `${stats.accuracy}%` : "Нет данных";
       $("#metric-exams").textContent=Number(stats.exams)||0;
-      $("#pet-name").textContent=prefs.pet_name || prefs.pet || "Питомец не выбран";
-      const petType=prefs.pet||"Пиксель";
-      const choice = [...document.querySelectorAll(".pet-options input")].find(x=>x.value===petType);
-      if(choice) {
-        choice.checked=true;
-        $("#pet-image").src=choice.parentElement.querySelector("img").src;
-        $("#pet-image").alt=petType;
-      }
+      const petType=prefs.pet||"Луми";
+      const petImages={"Луми":"lumi.svg","Луна":"luna.svg","Искра":"iskra.svg","Пиксель":"pixel-mascot.svg"};
+      $("#pet-name").textContent=prefs.pet_name || petType;
+      $("#pet-image").src="/static/images/"+(petImages[petType]||petImages["Луми"]);
+      $("#pet-image").alt=`${prefs.pet_name || petType} — ${petType}`;
       $("#pet-icon").hidden=true;
       $("#pet-mode").textContent=`Режим обучения: ${prefs.preferences?.desktop_mode || "не указан"}`;
-      const petState=prefs.pet_state || {}; $("#pet-state").textContent=Object.keys(petState).length ? "Состояние питомца сохранено" : "ИИ-питомец LrnMath";
+      const petState=prefs.pet_state || {}; $("#pet-state").textContent=`Уровень аккаунта ${level} · ${xp.toLocaleString("ru-RU")} XP`+(Object.keys(petState).length ? " · Состояние питомца сохранено" : "");
       $("#profile-email").textContent=`${me.email || "Email не указан"} · ${session.user?.email_confirmed_at ? "почта подтверждена" : "почта не подтверждена"}`;
       $("#profile-created").textContent=me.created_at ? new Date(me.created_at).toLocaleDateString("ru-RU") : "—";
       $("#profile-verified").textContent=session.user?.email_confirmed_at ? "Подтверждена" : "Не подтверждена";
@@ -185,8 +182,6 @@
   window.addEventListener("popstate",showPage);
   showPage();
   document.querySelector("[data-scroll]").onclick=()=>openPage("?page=profile");
-  $("#choose-pet").onclick=()=>$("#pet-dialog").showModal();
-  $("#close-pet").onclick=()=>$("#pet-dialog").close();
   $("#profile-form").addEventListener("submit",async e=>{e.preventDefault();const button=e.currentTarget.querySelector("button");button.disabled=true;try{await api("/me",{method:"PATCH",body:JSON.stringify({username:$("#username").value.trim(),birth_date:$("#birth-date").value||null,education:$("#education").value.trim(),study_course:$("#study-course").value.trim()})});message($("#profile-status"),"Профиль сохранён.");await load();}catch(error){log("profile_update",error);message($("#profile-status"),error.message,true);}finally{button.disabled=false;}});
   $("#avatar-file").addEventListener("change", event => {
     if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
@@ -215,7 +210,6 @@
     try {await api("/me/avatar",{method:"DELETE"});if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=null;$("#avatar-file").value="";await load();message($("#profile-status"),"Фотография удалена.");}
     catch(error){log("avatar_delete",error);message($("#profile-status"),error.message,true);button.disabled=false;}
   });
-  $("#pet-form").addEventListener("submit",async e=>{e.preventDefault();const button=e.currentTarget.querySelector("button");button.disabled=true;try{await api("/me/settings",{method:"PATCH",body:JSON.stringify({pet:new FormData(e.currentTarget).get("pet")})});$("#pet-dialog").close();message($("#pet-status"),"Питомец сохранён в профиле. Desktop получит изменение при синхронизации.");await load();}catch(error){log("pet_update",error);message($("#pet-status"),error.message,true);}finally{button.disabled=false;}});
   $("#save-preferences").addEventListener("click",async()=>{const button=$("#save-preferences");button.disabled=true;try{const saved=await api("/me/settings",{method:"PATCH",body:JSON.stringify({preferences:{notifications_enabled:$("#pref-notifications").checked}})});settings.preferences=saved.preferences;message($("#settings-status"),"Настройки сохранены.");}catch(error){log("save_preferences",error);message($("#settings-status"),error.message,true);}finally{button.disabled=false;}});
   $("#change-password-form").addEventListener("submit",async event=>{event.preventDefault();const form=event.currentTarget,button=$("#change-password-submit"),oldPassword=$("#current-password").value,newPassword=$("#new-password").value;
     if(newPassword.length<8||!/[a-z]/.test(newPassword)||!/[A-Z]/.test(newPassword)||!/[0-9]/.test(newPassword)){message($("#settings-status"),"Пароль должен содержать не менее 8 символов, строчные и заглавные буквы и цифру.",true);return;}

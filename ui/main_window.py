@@ -33,6 +33,7 @@ from ui.sound_manager import SoundManager
 from ui.ai_practice import AiPracticeWidget
 from ui.expert_evaluation import ExpertEvaluationWidget
 from ui.loading_overlay import PageLoadingManager
+from ui.online_practice import OnlinePracticeWidget, PracticeRequest
 from ui.ai_wave_panel import AiWavePanel
 from ui.pet_assets import pet_pixmap
 from ui.style import build_stylesheet, adapt_inline_stylesheet
@@ -86,7 +87,7 @@ class MainWindow(QMainWindow):
         self.online_sync_timer=QTimer(self);self.online_sync_timer.setInterval(180000);self.online_sync_timer.timeout.connect(self._request_online_sync)
         self._shutdown_prepared=False; self._shutdown_deadline=0.0
         self._shutdown_timer=QTimer(self); self._shutdown_timer.setInterval(100); self._shutdown_timer.timeout.connect(self._poll_shutdown)
-        if self.online_client.has_session():
+        if self.online_client.has_session() and not getattr(self.online_client,"offline_mode",False):
             self.online_sync_timer.start();QTimer.singleShot(1000,self._request_online_sync)
         root=QWidget(); root.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding); self.setCentralWidget(root); shell=QVBoxLayout(root); shell.setContentsMargins(0,0,0,0); shell.setSpacing(0)
         top=QWidget(); top.setObjectName("TopBar"); top.setFixedHeight(52); top_l=QHBoxLayout(top); top_l.setContentsMargins(14,0,14,0); top_l.setSpacing(11)
@@ -653,6 +654,7 @@ class MainWindow(QMainWindow):
         if getattr(self,"ai_chat",None) is not None and self.ai_chat.worker is not None:workers.append(self.ai_chat.worker)
         from ui.ai_practice import GeminiGenerationWorker
         workers.extend(self.findChildren(GeminiGenerationWorker))
+        workers.extend(self.findChildren(PracticeRequest))
         self._logout_workers=[worker for worker in workers if worker.isRunning()]
         for worker in self._logout_workers:worker.finished.connect(self._finish_logout)
         for exam in self.exam_pages.values():exam.timer.stop()
@@ -1260,7 +1262,13 @@ class MainWindow(QMainWindow):
         return w
 
     def practice_workspace(self,subject,topic):
-        """Topic practice uses the same navigable assessment screen as AI and exams."""
+        """Show published cloud questions with server grading and a local fallback."""
+        if self.online_client.has_session():
+            return OnlinePracticeWidget(self.online_client,subject,topic,
+                lambda:self._local_practice_workspace(subject,topic))
+        return self._local_practice_workspace(subject,topic)
+
+    def _local_practice_workspace(self,subject,topic):
         try:
             pool=mixed_practice_questions(questions_for_topic(subject,topic))
         except (OSError,ValueError,json.JSONDecodeError) as exc:

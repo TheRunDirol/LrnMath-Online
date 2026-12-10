@@ -93,7 +93,7 @@ class OnlineClient:
         response.raise_for_status()
         return response
 
-    def api_request(self,method,path,payload=None,params=None):
+    def api_request(self,method,path,payload=None,params=None,headers=None):
         if self._cancel_requests.is_set():
             raise OnlineRequestCancelled("Синхронизация остановлена при закрытии приложения.")
         token=self.access_token()
@@ -103,7 +103,7 @@ class OnlineClient:
                 raise OnlineRequestCancelled("Синхронизация остановлена при закрытии приложения.")
             try:
                 response=requests.request(method,self.api_base+path,json=payload,params=params,
-                    headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"},timeout=20)
+                    headers={"Authorization":"Bearer "+token,"Content-Type":"application/json",**(headers or {})},timeout=20)
             except requests.RequestException as error:
                 if self._cancel_requests.is_set():
                     raise OnlineRequestCancelled("Синхронизация остановлена при закрытии приложения.") from error

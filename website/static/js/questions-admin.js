@@ -2,6 +2,17 @@ import {renderQuestion} from "./content-ui.js";
 import {$, element, types, difficulties, selectOptions, topicsFor, button, feedback, handle, boot} from "./assessment-admin.js";
 
 boot(async (api, catalog, subjects) => {
+  const productionHost = "lrn-math-ai-online.vercel.app";
+  if (location.hostname.endsWith(".vercel.app") && location.hostname !== productionHost) {
+    const notice = document.createElement("p");
+    notice.className = "auth-status";
+    notice.textContent = "Это preview-развёртывание. Вопросы здесь могут находиться в другой базе; Desktop синхронизируется с Production. ";
+    const link = document.createElement("a");
+    link.href = `https://${productionHost}/admin/questions`;
+    link.textContent = "Открыть Production-конструктор";
+    notice.append(link);
+    $("workspace").prepend(notice);
+  }
   const filters = $("filters");
   const f = filters.elements;
   const form = $("question-form");
@@ -277,10 +288,23 @@ boot(async (api, catalog, subjects) => {
     if (submit?.disabled) return;
     if (submit) submit.disabled = true;
     handle(async () => {
-      if (current) await api("/admin/questions/" + encodeURIComponent(current.id), {method:"PATCH", body:payload()});
-      else await api("/admin/questions", {method:"POST", body:payload()});
+      const prepared=payload();
+      const saved=current
+        ? await api("/admin/questions/" + encodeURIComponent(current.id), {method:"PATCH", body:prepared})
+        : await api("/admin/questions", {method:"POST", body:prepared});
       $("editor").close();
       await load();
+      if (prepared.is_active) {
+        try {
+          const published=await api("/topics/"+encodeURIComponent(prepared.topic_id)+"/questions");
+          const visible=(published.items||[]).some(question=>question.id===saved.id);
+          feedback("status",visible
+            ? `Вопрос ${saved.id} сохранён и доступен через API темы ${prepared.topic_id}.`
+            : `Вопрос ${saved.id} сохранён, но API темы ${prepared.topic_id} его не возвращает. Проверьте активность дисциплины и темы.`);
+        } catch (error) {
+          feedback("status",`Вопрос ${saved.id} сохранён; проверка публичного API не удалась: ${error.message}`);
+        }
+      }
     }, "editor-error")().finally(() => { if (submit) submit.disabled = false; });
   };
   $("preview").onclick = handle(() => {
