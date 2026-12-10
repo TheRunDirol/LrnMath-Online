@@ -10,11 +10,12 @@
   const auth = window.supabase.createClient(cfg.supabaseUrl, cfg.supabasePublishableKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: authStorage } });
   let activityDays = [];
   let session = null, profile = null, settings = {}, historyRows = [], progressRows = [], refreshHandle = null;
+  let dashboardReady = false;
   const clean = (value) => String(value || "").replace(/\b(?:sb_secret_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_.-]+)\b/g, "[REDACTED]").slice(0, 240);
   function log(stage, error) { console.error("[LrnMath dashboard]", { stage, status: error?.status || null, code: error?.code || null, message: clean(error?.message || error) }); }
   function message(node, text, error = false) { if (node) { node.textContent = text || ""; node.classList.toggle("error", error); } }
   function applyTheme(preference) {
-    const light = preference === "light" || preference === "system" && window.matchMedia?.("(prefers-color-scheme: light)").matches;
+    const light = preference === "light" || ["auto", "system"].includes(preference) && window.matchMedia("(prefers-color-scheme: light)").matches;
     document.body.classList.toggle("theme-light", Boolean(light));
   }
   async function api(path, options = {}) {
@@ -46,6 +47,8 @@
     });
     labels.replaceChildren(...labelTexts.map(text => { const span=document.createElement("span"); span.textContent=text; return span; }));
     const active = counts.filter(Boolean).length;
+    svg.hidden = !active;
+    labels.hidden = !active;
     const metricDays = $("#metric-days"); if (metricDays) metricDays.textContent = String(active);
     $("#active-days").textContent = active ? `Активность за период: ${active} ${active === 1 ? "день" : "дней"} · ${counts.reduce((a,b)=>a+b,0)} событий` : "За этот период событий обучения пока нет.";
   }
@@ -58,13 +61,15 @@
   async function load() {
     message($("#dashboard-status"), "Загружаем профиль и статистику…");
     try {
-      const [me, stats, progress, exams, achievements, history, prefs, activity] = await Promise.all([
+      const [me, stats, progress, exams, achievements, history, prefs, activity, discipline, attempts] = await Promise.all([
         api("/me"), api("/me/stats"), api("/me/progress"), api("/me/exams"), api("/me/achievements"), api("/me/history"), api("/me/settings"), api("/me/activity-days"),
+        api("/me/subject-stats"), api("/me/attempts"),
       ]);
       if (!me.onboarding_completed) { location.replace("/login"); return; }
       activityDays=activity.items || []; profile=me; settings=prefs; historyRows=history.items || []; progressRows=progress.items || [];
       applyTheme(prefs.preferences?.theme || "dark");
-      $("#dashboard").hidden=false;
+      dashboardReady = true;
+      showPage();
       $("#top-username").textContent=me.username || me.email || "Ученик";
       $("#profile-name").textContent=me.username || "Ученик LrnMath";
       $("#profile-caption").textContent=me.education ? `${me.education}${me.study_course ? ` · ${me.study_course}` : ""}` : "Ученик LrnMath";
@@ -79,7 +84,11 @@
       $("#xp-next").textContent=`${100-within} XP до следующего уровня`;
       const answered=Number(stats.answered)||0;
       $("#metric-topics").textContent=Number(stats.completed_topics)||0; $("#metric-answers").textContent=answered;
-      $("#metric-accuracy").textContent=(stats.verified_answers ?? answered)?`${Number(stats.accuracy)||0}%`:"—"; $("#metric-exams").textContent=Number(stats.exams)||0;
+      const verified = Number(stats.verified_answers) || 0;
+      $("#metric-verified").textContent = verified && Number.isFinite(stats.verified_correct)
+        ? `Верно подтверждено: ${stats.verified_correct} из ${verified}` : "Нет подтверждённых ответов";
+      $("#metric-accuracy").textContent = verified && stats.accuracy != null ? `${stats.accuracy}%` : "Нет данных";
+      $("#metric-exams").textContent=Number(stats.exams)||0;
       $("#pet-name").textContent=prefs.pet_name || prefs.pet || "Питомец не выбран";
       const petType=prefs.pet||"Пиксель";
       const choice = [...document.querySelectorAll(".pet-options input")].find(x=>x.value===petType);
@@ -96,8 +105,14 @@
       $("#profile-verified").textContent=session.user?.email_confirmed_at ? "Подтверждена" : "Не подтверждена";
       $("#profile-math").textContent=prefs.math_level || "Не указан";
       $("#username").value=me.username || ""; $("#birth-date").value=me.birth_date || ""; $("#education").value=me.education || ""; $("#study-course").value=me.study_course || ""; $("#avatar-url").value=me.avatar_url || "";
-      $("#pref-notifications").checked=prefs.preferences?.notifications_enabled === true; $("#pref-theme").value=prefs.preferences?.theme || "dark";
-      renderList($("#exam-list"), exams.items || [], x=>simpleRow(`${x.score}% · ${x.correct_answers}/${x.total_questions}`,new Date(x.completed_at).toLocaleString("ru-RU")), "Результатов экзаменов пока нет.");
+      $("#pref-notifications").checked=prefs.preferences?.notifications_enabled === true; $("#pref-theme").value=prefs.preferences?.theme === "auto" ? "system" : prefs.preferences?.theme || "dark";
+      renderList($("#exam-list"), exams.items || [], x=>simpleRow(x.is_historical ? "Экзамен · результат не полностью подтверждён" : `${x.score}% · ${x.correct_answers}/${x.total_questions}`,new Date(x.completed_at).toLocaleString("ru-RU")), "Результатов экзаменов пока нет.");
+      renderList($("#subject-performance"), (discipline.items || []).filter(item => item.completed_topics || item.verified_answers),
+        item => simpleRow(item.name, `Изучено тем: ${item.completed_topics} · Верных: ${item.verified_correct} из ${item.verified_answers} проверенных`),
+        "Статистика появится после прохождения темы или проверки ответов.");
+      renderList($("#recent-attempts"), (attempts.items || []).slice(0, 12),
+        item => simpleRow(item.prompt || "Задание", `${item.verified ? (item.is_correct ? "Верно" : "Неверно") : "Без серверной проверки"} · ${new Date(item.created_at).toLocaleString("ru-RU")}`),
+        "Выполненных заданий пока нет.");
       const awards = new Map((achievements.catalog || []).map(x=>[x.id,x]));
       for(const earned of achievements.items || []) awards.set(earned.id,{...awards.get(earned.id),...earned});
       renderList($("#achievement-list"), [...awards.values()], x=>{const el=document.createElement("article");el.className="achievement-item";const icon=document.createElement("i");icon.textContent=x.icon||"✦";const b=document.createElement("b");b.textContent=x.name;const small=document.createElement("small");small.textContent=x.description+" · "+(x.earned_at?new Date(x.earned_at).toLocaleDateString("ru-RU"):x.progress+" / "+x.target);el.append(icon,b,small);return el;}, "Полученных достижений пока нет.");
@@ -105,7 +120,7 @@
       renderList($("#topic-list"), enriched, x=>{const el=document.createElement("article");el.className="topic-row";const head=document.createElement("div");head.className="topic-row-head";const name=document.createElement("b");name.textContent=x.name;const val=document.createElement("span");val.textContent=x.completed?"Завершено":`${Math.round(Number(x.progress)||0)}%`;head.append(name,val);const bar=document.createElement("div");bar.className="topic-bar";const fill=document.createElement("span");fill.style.width=`${x.completed?100:Math.max(0,Math.min(100,Number(x.progress)||0))}%`;bar.append(fill);el.append(head,bar);return el;}, "Прогресс появится после синхронизации обучения из Desktop.");
       const sortedHistory=[...historyRows].sort((a,b)=>new Date(b.occurred_at)-new Date(a.occurred_at));
       renderList($("#history-list"), sortedHistory.slice(0,8), x=>{const title=({attempt:"Практическая попытка",exam:"Экзамен",progress:"Обновлён прогресс темы",lesson_complete:"Завершён урок",topic_reset:"Сброшен прогресс темы",mistake:"Работа над ошибкой"})[x.type]||"Событие аккаунта";return simpleRow(title,new Date(x.occurred_at).toLocaleString("ru-RU"));}, "История появится после активности в LrnMath Desktop.");
-      renderChart(Number($("#activity-range").value)); message($("#dashboard-status"), "Данные аккаунта загружены.");
+      renderChart(Number($("#activity-range").value)); message($("#dashboard-status"), "");
     } catch(error) {
       log("load_dashboard",error);
       const msg=error.code==="database_schema_outdated"?"Схема облачной базы требует обновления. Обратитесь к администратору.":error.message||"Не удалось загрузить кабинет. Проверь соединение.";
@@ -122,12 +137,12 @@
     } catch { return rows.map(x=>({...x,name:String(x.topic_id)})); }
   }
   $("#activity-range").addEventListener("change",()=>renderChart(Number($("#activity-range").value)));
-  const links = [...document.querySelectorAll(".dashboard-sidebar a")];
+  const links = [...document.querySelectorAll('.dashboard-sidebar a[href^="?page="]')];
   function showPage() {
     const requested = new URL(location.href).searchParams.get("page");
     const page = links.some(a => a.search === "?page="+requested) ? requested : "overview";
     for (const section of document.querySelectorAll("[data-pages]"))
-      section.hidden = !section.dataset.pages.split(" ").includes(page);
+      section.hidden = !dashboardReady || !section.dataset.pages.split(" ").includes(page);
     for (const link of links) {
       const active = link.search === "?page="+page;
       link.classList.toggle("active", active);
@@ -146,7 +161,8 @@
   $("#close-pet").onclick=()=>$("#pet-dialog").close();
   $("#profile-form").addEventListener("submit",async e=>{e.preventDefault();const button=e.currentTarget.querySelector("button");button.disabled=true;try{await api("/me",{method:"PATCH",body:JSON.stringify({username:$("#username").value.trim(),birth_date:$("#birth-date").value||null,education:$("#education").value.trim(),study_course:$("#study-course").value.trim(),avatar_url:$("#avatar-url").value.trim()||null})});message($("#profile-status"),"Профиль сохранён.");await load();}catch(error){log("profile_update",error);message($("#profile-status"),error.message,true);}finally{button.disabled=false;}});
   $("#pet-form").addEventListener("submit",async e=>{e.preventDefault();const button=e.currentTarget.querySelector("button");button.disabled=true;try{await api("/me/settings",{method:"PATCH",body:JSON.stringify({pet:new FormData(e.currentTarget).get("pet")})});$("#pet-dialog").close();message($("#pet-status"),"Питомец сохранён в профиле. Desktop получит изменение при синхронизации.");await load();}catch(error){log("pet_update",error);message($("#pet-status"),error.message,true);}finally{button.disabled=false;}});
-  $("#save-preferences").addEventListener("click",async()=>{try{const old=settings.preferences||{},theme=$("#pref-theme").value;await api("/me/settings",{method:"PATCH",body:JSON.stringify({preferences:{...old,notifications_enabled:$("#pref-notifications").checked,theme}})});applyTheme(theme);message($("#settings-status"),"Настройки сохранены.");}catch(error){log("save_preferences",error);message($("#settings-status"),error.message,true);}});
+  $("#save-preferences").addEventListener("click",async()=>{try{const theme=$("#pref-theme").value;const saved=await api("/me/settings",{method:"PATCH",body:JSON.stringify({preferences:{notifications_enabled:$("#pref-notifications").checked,theme}})});settings.preferences=saved.preferences;applyTheme(theme);message($("#settings-status"),"Настройки сохранены.");}catch(error){log("save_preferences",error);message($("#settings-status"),error.message,true);}});
+  window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => applyTheme(settings.preferences?.theme));
   $("#change-password").addEventListener("click",async()=>{try{const {error}=await auth.auth.resetPasswordForEmail(session.user.email,{redirectTo:`${location.origin}/reset-password`});if(error)throw error;message($("#settings-status"),"Письмо для смены пароля отправлено.");}catch(error){log("password_reset",error);message($("#settings-status"),error.message,true);}});
   $("#signout").addEventListener("click",async()=>{const button=$("#signout");button.disabled=true;try{const {error}=await auth.auth.signOut();if(error)throw error;location.replace("/login");}catch(error){log("sign_out",error);message($("#dashboard-status"),"Не удалось завершить сессию. Повтори попытку.",true);button.disabled=false;}});
   auth.auth.getSession().then(({data,error})=>{if(error)throw error;session=data.session;if(!session){location.replace("/login");return;}load();}).catch(error=>{log("restore_session",error);location.replace("/login");});

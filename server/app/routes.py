@@ -1,10 +1,13 @@
 from functools import wraps
+from fractions import Fraction
 from datetime import datetime, timezone, timedelta
 import json
 import re
 import json as _json
 import hashlib
 import time
+from random import SystemRandom
+from types import SimpleNamespace
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
@@ -13,15 +16,17 @@ from uuid import uuid4
 from core.exam_rules import grade_for
 from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy import inspect as sa_inspect
 import jwt
 from jwt import PyJWKClient
 from jwt.exceptions import PyJWKClientError
 from core.lesson_ids import stable_id
+from core.preferences import normalize_shared_preferences
 from .extensions import db, limiter
 from .models import (Profile, Note, UserProgress, UserSetting, XpEvent,
                      Subject, Topic, Lesson, Question, QuestionOption,
                      UserAnswer, ExamResult, Achievement, UserAchievement,
-                     AuditLog, SyncEvent, QuestionAnswerKey)
+                     AuditLog, ContentRevision, SyncEvent, QuestionAnswerKey)
 from .models import UserActivity, HistoricalAttempt, HistoricalImport, MistakeRecord, UserPet, UserLessonProgress
 
 api = Blueprint("api_v1", __name__, url_prefix="/api/v1")
@@ -242,7 +247,7 @@ def my_lessons():
 @require_user
 @limiter.limit("60 per minute")
 def complete_lesson(lesson_id):
-    lesson=Lesson.query.filter_by(id=lesson_id,is_published=True).first()
+    lesson=published_lessons().filter(Lesson.id == lesson_id).first()
     if lesson is None:return jsonify(error="Опубликованный урок не найден"),404
     row=UserLessonProgress.query.filter_by(user_id=g.user_id,lesson_id=lesson.id).first()
     created=row is None
@@ -347,8 +352,8 @@ def my_attempts():
         items.append(dict(id=row.id,question_id=row.question_id,prompt=question.question_text if question else "",
             answer=row.selected_answer,is_correct=row.is_correct,verified=True,is_historical=False,created_at=row.created_at.isoformat()))
     legacy=HistoricalAttempt.query.filter_by(user_id=g.user_id).order_by(HistoricalAttempt.created_at.desc()).limit(500).all()
-    items.extend(dict(id=x.source_id,question_id=x.question_id,prompt=x.prompt,answer=x.answer,is_correct=x.locally_correct,
-        verified=x.question_id is not None,is_historical=x.is_historical,created_at=x.created_at.isoformat()) for x in legacy)
+    items.extend(dict(id=x.source_id,question_id=x.question_id,prompt=x.prompt,answer=x.answer,is_correct=None,
+        verified=False,is_historical=x.is_historical,created_at=x.created_at.isoformat()) for x in legacy)
     items.sort(key=lambda x:x["created_at"],reverse=True)
     return jsonify(items=items[:500])
 
@@ -451,12 +456,13 @@ def update_profile():
 def get_settings():
     item = UserSetting.query.get(g.user_id)
     pet=UserPet.query.get(g.user_id)
-    return jsonify(pet=pet.pet_type if pet else (item.pet if item else "Луми"),pet_name=pet.display_name if pet else "Луми",pet_state=pet.state if pet else {},preferences=item.preferences if item else {},pet_saved=bool(item and pet),mode_saved=bool(item and (item.preferences or {}).get("desktop_mode")),math_level=(item.preferences or {}).get("math_level") if item else None)
+    return jsonify(pet=pet.pet_type if pet else (item.pet if item else "Луми"),pet_name=pet.display_name if pet else "Луми",pet_state=pet.state if pet else {},preferences=normalize_shared_preferences(item.preferences or {}) if item else {},pet_saved=bool(item and pet),mode_saved=bool(item and (item.preferences or {}).get("desktop_mode")),math_level=(item.preferences or {}).get("math_level") if item else None)
 
 @api.patch("/me/settings")
 @require_user
 def update_settings():
     data = request.get_json(silent=True) or {}
+    Profile.query.filter_by(id=g.user_id).with_for_update().one()
     item = UserSetting.query.get(g.user_id) or UserSetting(user_id=g.user_id)
     if "pet" in data:
         if data["pet"] not in {"Луми","Луна","Искра","Пиксель"}:
@@ -470,7 +476,7 @@ def update_settings():
     if "preferences" in data:
         if not isinstance(data["preferences"], dict):
             return jsonify(error="Настройки должны быть объектом"), 400
-        prefs=data["preferences"]
+        prefs=normalize_shared_preferences(data["preferences"])
         if "desktop_mode" in prefs and prefs["desktop_mode"] not in {"Лёгкий режим","Ускоренный курс","Интенсивный вызов"}:return jsonify(error="Выберите существующий режим обучения"),400
         if "math_level" in prefs and prefs["math_level"] not in {"Начальный","Средний","Продвинутый"}:return jsonify(error="Выберите уровень математики"),400
         item.preferences = {**(item.preferences or {}),**prefs}
@@ -479,19 +485,43 @@ def update_settings():
     db.session.add(UserActivity(user_id=g.user_id,event_key=str(uuid4()),event_type="settings",payload={
         "pet":item.pet,"pet_name":pet.display_name if pet else "Луми","pet_state":pet.state if pet else {},"preferences":item.preferences}))
     db.session.commit()
-    return jsonify(pet=item.pet, preferences=item.preferences)
+    return jsonify(pet=item.pet, preferences=normalize_shared_preferences(item.preferences or {}))
 
-@api.get("/me/stats")
-@require_user
-def stats():
+def account_stats():
     xp = db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount), 0)).filter_by(user_id=g.user_id).scalar()
     completed = UserProgress.query.filter_by(user_id=g.user_id, completed=True).count()
     completed_lessons=UserLessonProgress.query.filter_by(user_id=g.user_id).count()
     answers = UserAnswer.query.filter_by(user_id=g.user_id)
     total, correct = answers.count(), answers.filter_by(is_correct=True).count()
-    return jsonify(xp=int(xp), level=int(xp)//100+1, completed_topics=completed,
-                   verified_answers=total, answered=total+HistoricalAttempt.query.filter_by(user_id=g.user_id).count(), accuracy=round(correct*100/total, 1) if total else 0,
+    return dict(xp=int(xp), level=int(xp)//100+1, completed_topics=completed,
+                   verified_answers=total, verified_correct=correct,
+                   answered=total+HistoricalAttempt.query.filter_by(user_id=g.user_id).count(), accuracy=round(correct*100/total, 1) if total else None,
                    exams=ExamResult.query.filter_by(user_id=g.user_id).count(),completed_lessons=completed_lessons)
+
+
+@api.get("/me/stats")
+@require_user
+def stats():
+    return jsonify(account_stats())
+
+
+@api.get("/me/subject-stats")
+@require_user
+def subject_stats():
+    progress = dict(db.session.query(UserProgress.subject_id, db.func.count(UserProgress.id))
+                    .filter_by(user_id=g.user_id, completed=True).group_by(UserProgress.subject_id).all())
+    verified = {subject: (total, correct) for subject, total, correct in (
+        db.session.query(Topic.subject_id, db.func.count(UserAnswer.id),
+                         db.func.sum(db.case((UserAnswer.is_correct.is_(True), 1), else_=0)))
+        .select_from(UserAnswer).join(Question, UserAnswer.question_id == Question.id)
+        .join(Topic, Question.topic_id == Topic.id).filter(UserAnswer.user_id == g.user_id)
+        .group_by(Topic.subject_id))}
+    items = []
+    for subject in Subject.query.filter_by(is_active=True).order_by(Subject.position):
+        total, correct = verified.get(subject.id, (0, 0))
+        items.append(dict(id=subject.id, name=subject.name, completed_topics=progress.get(subject.id, 0),
+                          verified_answers=total, verified_correct=correct))
+    return jsonify(items=items)
 
 @api.get("/subjects")
 def subjects():
@@ -500,47 +530,78 @@ def subjects():
 
 @api.get("/subjects/<subject_id>/topics")
 def subject_topics(subject_id):
+    if not Subject.query.filter_by(id=subject_id, is_active=True).first():
+        return jsonify(items=[])
     rows = Topic.query.filter_by(subject_id=subject_id,is_active=True).order_by(Topic.position).all()
     return jsonify(items=[dict(id=x.id,name=x.name,description=x.description,content_status=x.content_status) for x in rows])
 
 @api.get("/topics/<topic_id>")
 def topic_detail(topic_id):
     topic = Topic.query.get_or_404(topic_id)
-    if not topic.is_active:return jsonify(error="Тема недоступна"),404
+    if not topic.is_active or not Subject.query.filter_by(id=topic.subject_id, is_active=True).first():
+        return jsonify(error="Тема недоступна"),404
     lessons = Lesson.query.filter_by(topic_id=topic_id,is_published=True).order_by(Lesson.position).all()
-    return jsonify(id=topic.id,subject_id=topic.subject_id,name=topic.name,
-                   description=topic.description,content_status=topic.content_status,lessons=[dict(id=x.id,title=x.title,content=x.content) for x in lessons])
+    return catalog_response(dict(id=topic.id,subject_id=topic.subject_id,name=topic.name,
+                   description=topic.description,content_status=topic.content_status,lessons=[dict(id=x.id,title=x.title,content=x.content) for x in lessons]))
 
 @api.get("/topics/<topic_id>/questions")
 def topic_questions(topic_id):
-    rows = Question.query.filter_by(topic_id=topic_id,is_active=True).all()
-    return jsonify(items=[dict(id=q.id,topic_id=q.topic_id,question_text=q.question_text,
-      question_type=q.question_type,difficulty=q.difficulty,points=q.points,
-      hint=q.hint,image_url=q.image_url,formulas=q.formulas,
-      options=[dict(id=o.id,text=o.option_text) for o in QuestionOption.query.filter_by(question_id=q.id).order_by(QuestionOption.position)]) for q in rows])
+    rows = published_questions().filter(Question.topic_id == topic_id).order_by(Question.id).all()
+    return catalog_response(dict(items=[public_question(q) for q in rows]))
+
+
+def catalog_response(payload):
+    response = jsonify(payload)
+    response.add_etag()
+    response.headers["Cache-Control"] = "no-cache"
+    return response.make_conditional(request)
+
+
+def matching_choices(key):
+    return sorted(set(key.answer.values())) if key and isinstance(key.answer, dict) else []
+
+
+def public_question(question):
+    options = QuestionOption.query.filter_by(question_id=question.id).order_by(QuestionOption.position).all()
+    right = matching_choices(db.session.get(QuestionAnswerKey, question.id)) if question.question_type == "matching" else []
+    return dict(id=question.id, topic_id=question.topic_id, question_text=question.question_text,
+                question_type=question.question_type, difficulty=question.difficulty, points=question.points,
+                hint=question.hint, image_url=question.image_url, formulas=question.formulas,
+                options=[dict(id=option.id, text=option.option_text) for option in options], match_choices=right)
 
 @api.post("/catalog/changes")
 @require_user
 def catalog_changes():
-    known = (request.get_json(silent=True) or {}).get("versions", {})
+    body = request.get_json(silent=True)
+    known = body.get("versions", {}) if isinstance(body, dict) else {}
     if not isinstance(known,dict) or len(known)>50000:
         return jsonify(error="Некорректные версии каталога"),400
     live = set()
     changes = {}
     size = 0
     more = False
+    published_ids = published_questions().with_entities(Question.id)
+    options_by_question = {}
+    options = (QuestionOption.query.filter(QuestionOption.question_id.in_(published_ids.statement))
+               .order_by(QuestionOption.question_id, QuestionOption.position, QuestionOption.id))
+    for option in options:
+        options_by_question.setdefault(option.question_id, []).append(option.option_text)
     for model, published in ((Lesson,Lesson.is_published),(Question,Question.is_active)):
-        rows = db.session.query(model,Topic.name,Subject.name).join(Topic,model.topic_id==Topic.id).join(
-            Subject,Topic.subject_id==Subject.id).filter(published.is_(True),Topic.is_active.is_(True),Subject.is_active.is_(True)).order_by(model.id)
+        rows = db.session.query(model, Topic, Subject).select_from(model).join(Topic,model.topic_id==Topic.id).join(
+            Subject,Topic.subject_id==Subject.id).filter(published.is_(True),Topic.is_active.is_(True),Subject.is_active.is_(True)).order_by(
+                Subject.position, Topic.position, Lesson.position if model is Lesson else Question.id, model.id)
         for item,topic,subject in rows:
             key=model.__tablename__+":"+item.id
             live.add(key)
-            record=dict(id=item.id,topic=topic,subject=subject)
+            record = dict(id=item.id, topic=topic.name, topic_id=topic.id, subject=subject.name, subject_id=subject.id,
+                          position=item.position if model is Lesson else 0)
             if model is Lesson:
                 record.update(title=item.title,content=item.content)
             else:
                 record.update(title=item.question_text,kind=item.question_type,hint=item.hint,image=item.image_url,
-                    formulas=item.formulas,options=[o.option_text for o in QuestionOption.query.filter_by(question_id=item.id).order_by(QuestionOption.position)])
+                    formulas=item.formulas,options=options_by_question.get(item.id, []))
+                if item.question_type == "matching":
+                    record["match_choices"] = matching_choices(db.session.get(QuestionAnswerKey, item.id))
             encoded=json.dumps(record,sort_keys=True,ensure_ascii=False).encode()
             version=hashlib.sha256(encoded).hexdigest()
             if known.get(key)==version:continue
@@ -552,12 +613,28 @@ def catalog_changes():
     return jsonify(changes=changes,removed=sorted(set(known)-live),more=more)
 
 
-def check_answer(question, submitted):
-    key=QuestionAnswerKey.query.filter_by(question_id=question.id).first()
+def published_questions():
+    return (Question.query.join(Topic, Question.topic_id == Topic.id)
+            .join(Subject, Topic.subject_id == Subject.id)
+            .filter(Question.is_active.is_(True), Topic.is_active.is_(True), Subject.is_active.is_(True)))
+
+
+def published_lessons():
+    return (Lesson.query.join(Topic, Lesson.topic_id == Topic.id)
+            .join(Subject, Topic.subject_id == Subject.id)
+            .filter(Lesson.is_published.is_(True), Topic.is_active.is_(True), Subject.is_active.is_(True)))
+
+
+def check_answer(question, submitted, *, key=None, pinned_options=None):
+    if key is None:
+        key = db.session.get(QuestionAnswerKey, question.id)
     if key is None:
         return False
     expected=key.answer
     def find_option(value):
+        if pinned_options is not None:
+            return next((SimpleNamespace(option_text=option["text"]) for option in pinned_options
+                         if str(value) in (str(option["id"]), option["text"])), None)
         option=QuestionOption.query.filter_by(question_id=question.id,option_text=str(value)).first()
         if option is None and str(value).isdigit():
             option=QuestionOption.query.filter_by(question_id=question.id,id=int(value)).first()
@@ -573,14 +650,103 @@ def check_answer(question, submitted):
             chosen.append(option.option_text if option else str(value))
         return sorted(chosen)==sorted(map(str,expected if isinstance(expected,list) else [expected]))
     if question.question_type=="numeric":
+        if isinstance(submitted, bool) or not isinstance(submitted, (str, int, float)):
+            return False
+        actual_text = str(submitted).strip().replace(",", ".")
+        expected_text = str(expected).strip().replace(",", ".")
+        if len(actual_text) > 120:
+            return False
+        numeric = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:/[+-]?\d+)?"
         try:
-            tolerance=float(key.validator.split(":",1)[1]) if key.validator.startswith("numeric:") else 1e-6
-            return abs(float(submitted)-float(expected))<=tolerance
-        except (TypeError,ValueError):
+            tolerance = float(key.validator.split(":",1)[1]) if key.validator.startswith("numeric:") else 1e-6
+            if re.fullmatch(numeric, actual_text) and re.fullmatch(numeric, expected_text):
+                return abs(Fraction(actual_text) - Fraction(expected_text)) <= tolerance
+            return abs(float(actual_text) - float(expected_text)) <= tolerance
+        except (ValueError, ZeroDivisionError):
             return False
     if question.question_type=="short_text":
         return isinstance(submitted,str) and submitted.strip().casefold()==str(expected).strip().casefold()
+    if question.question_type == "matching":
+        return isinstance(submitted, dict) and isinstance(expected, dict) and submitted == expected
     return False
+
+
+def grade_desktop_exam_answer(detail):
+    """Grade a legacy Desktop snapshot only when its published prompt is identifiable."""
+    if not isinstance(detail.get("question_id"), str) or not isinstance(detail.get("prompt"), str):
+        return None
+    question_id, prompt = detail["question_id"], detail["prompt"]
+    current = published_questions().filter(Question.id == question_id).first()
+    previous = [row.snapshot for row in ContentRevision.query.filter_by(kind="question", material_id=question_id)
+                .filter(ContentRevision.action.in_(("baseline", "publish")))
+                .order_by(ContentRevision.id.desc()).limit(20) if row.snapshot.get("question_text") == prompt]
+    answer = detail["answer"]
+    options = detail.get("options")
+    options = {str(item["id"]): item["text"] for item in options
+               if isinstance(item, dict) and "id" in item and isinstance(item.get("text"), str)} if isinstance(options, list) else {}
+    if isinstance(answer, str):
+        choice_answer = options.get(answer, answer)
+    elif isinstance(answer, list):
+        choice_answer = [options.get(str(value), value) for value in answer]
+    else:
+        choice_answer = answer
+    if current is not None and current.question_text == prompt:
+        key = db.session.get(QuestionAnswerKey, question_id)
+        if key is None:
+            return None
+        if any(row.get("answer_key") != key.answer or row.get("question_type") != current.question_type
+               for row in previous):
+            return None
+        submitted = choice_answer if current.question_type in ("choice", "multi_choice") else answer
+        return current, check_answer(current, submitted, key=key)
+    if not previous or db.session.get(Question, question_id) is None:
+        return None
+    snapshot = previous[0]
+    if any(any(row.get(key) != snapshot.get(key) for key in ("answer_key", "question_type", "points"))
+           for row in previous[1:]):
+        return None
+    old = SimpleNamespace(id=question_id, question_type=snapshot["question_type"], points=snapshot.get("points", 1),
+                          explanation=snapshot.get("explanation", ""))
+    key = SimpleNamespace(answer=snapshot["answer_key"], validator="builtin")
+    pinned_options = [dict(id=index, text=value) for index, value in enumerate(snapshot.get("options", []))]
+    submitted = choice_answer if old.question_type in ("choice", "multi_choice") else answer
+    return old, check_answer(old, submitted, key=key, pinned_options=pinned_options)
+
+
+@api.post("/exams/start")
+@require_user
+@limiter.limit("10 per minute")
+def start_catalog_exam():
+    payload = request.get_json(silent=True) or {}
+    subject_id = payload.get("subject_id")
+    if not isinstance(subject_id, str):
+        return jsonify(error="Выберите дисциплину"), 400
+    subject = db.session.get(Subject, subject_id)
+    if not subject or not subject.is_active:
+        return jsonify(error="Дисциплина недоступна"), 404
+    rows = (published_questions().filter(Subject.id == subject_id)
+            .join(QuestionAnswerKey, QuestionAnswerKey.question_id == Question.id)
+            .add_entity(QuestionAnswerKey).with_for_update(of=Question, read=True).all())
+    if len(rows) < 15 or len({question.topic_id for question, _ in rows}) < 2:
+        return jsonify(error="Для экзамена нужно не менее 15 вопросов из двух тем"), 409
+    rng = SystemRandom()
+    first = rng.choice(rows)
+    second = rng.choice([row for row in rows if row[0].topic_id != first[0].topic_id])
+    picked = [first, second] + rng.sample([row for row in rows if row not in (first, second)], 13)
+    rng.shuffle(picked)
+    exam_id = str(uuid4())
+    questions, grading = [], {}
+    for question, key in picked:
+        public = public_question(question)
+        questions.append(public)
+        grading[question.id] = {**public, "answer": key.answer, "validator": key.validator,
+                                "explanation": question.explanation}
+    if len(json.dumps(questions, ensure_ascii=True).encode()) > 3500000:
+        return jsonify(error="Иллюстрации выбранных вопросов слишком велики. Повторите выбор или уменьшите изображения"), 409
+    db.session.add(SyncEvent(user_id=g.user_id, event_key="exam-start:" + exam_id, event_type="exam_started",
+                             payload={"subject": subject.name, "grading": grading}))
+    db.session.commit()
+    return jsonify(id=exam_id, questions=questions), 201
 
 @api.post("/attempts")
 @require_user
@@ -588,13 +754,19 @@ def check_answer(question, submitted):
 def submit_attempt():
     data=request.get_json(silent=True) or {}
     key=request.headers.get("Idempotency-Key", "")
+    if not isinstance(data, dict):
+        return jsonify(error="Передайте объект попытки"), 400
     qid, answer=data.get("question_id"), data.get("answer")
-    if not key or len(key)>128 or not isinstance(qid,str) or answer is None:
+    if not key or len(key)>128 or key.startswith(("exam:", "exam-start:")) or not isinstance(qid,str) or answer is None:
         return jsonify(error="Нужны Idempotency-Key, вопрос и ответ"),400
+    Profile.query.filter_by(id=g.user_id).with_for_update().one()
     prior=SyncEvent.query.filter_by(user_id=g.user_id,event_key=key).first()
     if prior:
-        return jsonify(prior.payload),200
-    question=Question.query.filter_by(id=qid,is_active=True).first()
+        if prior.event_type != "attempt" or prior.payload.get("question_id") != qid:
+            return jsonify(error="Ключ повтора уже связан с другой операцией"), 409
+        fields = ("question_id", "is_correct", "explanation", "xp_awarded")
+        return jsonify({name: prior.payload[name] for name in fields if name in prior.payload}), 200
+    question=published_questions().filter(Question.id == qid).first()
     if question is None:
         return jsonify(error="Вопрос не найден"),404
     correct=check_answer(question,answer)
@@ -617,26 +789,58 @@ def submit_attempt():
 @limiter.limit("10 per minute")
 def submit_exam():
     data=request.get_json(silent=True) or {}; key=request.headers.get("Idempotency-Key","")
+    if not isinstance(data, dict):
+        return jsonify(error="Передайте объект ответов экзамена"), 400
     answers=data.get("answers")
     if not key or len(key)>100 or not isinstance(answers,list) or not 1<=len(answers)<=100:
         return jsonify(error="Передайте Idempotency-Key и список ответов длиной от 1 до 100"),400
+    Profile.query.filter_by(id=g.user_id).with_for_update().one()
+    exam_id = data.get("exam_id")
+    pinned = None
+    if exam_id is not None:
+        if not isinstance(exam_id, str) or len(exam_id) != 36:
+            return jsonify(error="Некорректный идентификатор экзамена"), 400
+        start = SyncEvent.query.filter_by(user_id=g.user_id, event_key="exam-start:" + exam_id,
+                                         event_type="exam_started").first()
+        if start is None:
+            return jsonify(error="Этот экзамен недоступен"), 404
+        key, pinned = exam_id, start.payload
     prior=SyncEvent.query.filter_by(user_id=g.user_id,event_key="exam:"+key).first()
-    if prior:return jsonify(prior.payload),200
+    if prior:
+        if prior.event_type != "exam_submit":
+            return jsonify(error="Ключ повтора уже связан с другой операцией"), 409
+        return jsonify(prior.payload), 200
     details=[]; correct_count=0; total_points=0; earned_points=0
+    seen = set()
     for index,item in enumerate(answers):
         if not isinstance(item,dict) or not isinstance(item.get("question_id"),str) or "answer" not in item:
             return jsonify(error="Каждый ответ должен содержать question_id и answer"),400
-        question=Question.query.filter_by(id=item["question_id"],is_active=True).first()
-        if question is None:return jsonify(error="Вопрос не найден или снят с публикации"),404
-        correct=check_answer(question,item["answer"]);correct_count+=int(correct);points=max(0,question.points);total_points+=points
+        question_id = item["question_id"]
+        if question_id in seen:
+            return jsonify(error="Вопросы не должны повторяться"), 400
+        seen.add(question_id)
+        if pinned:
+            snapshot = pinned["grading"].get(question_id)
+            if snapshot is None or len(answers) != len(pinned["grading"]):
+                return jsonify(error="Набор ответов не совпадает с начатым экзаменом"), 400
+            question = SimpleNamespace(**snapshot)
+            correct = check_answer(question, item["answer"], key=question, pinned_options=question.options)
+        else:
+            question = published_questions().filter(Question.id == question_id).first()
+            if question is None:
+                return jsonify(error="Вопрос не найден или снят с публикации"), 404
+            correct = check_answer(question,item["answer"])
+        correct_count+=int(correct);points=max(0,question.points);total_points+=points
         award=points if correct else 0;earned_points+=award
-        details.append({"question_id":question.id,"answer":item["answer"],"is_correct":correct,"explanation":question.explanation,"xp_awarded":award})
+        details.append({"question_id":question.id,"prompt":question.question_text,"answer_type":question.question_type,
+                        "answer":item["answer"],"is_correct":correct,"correct":correct,
+                        "explanation":question.explanation,"xp_awarded":award})
         db.session.add(UserAnswer(user_id=g.user_id,question_id=question.id,selected_answer=item["answer"],is_correct=correct))
         if award:
             db.session.add(XpEvent(user_id=g.user_id,amount=award,reason="exam",idempotency_key=f"exam:{key}:{index}"[:128]))
     score=round(100*correct_count/len(answers),2)
     finished_at=datetime.now(timezone.utc)
-    subject=str(data.get("subject",""))[:200]
+    subject=pinned["subject"] if pinned else str(data.get("subject",""))[:200]
     grade=grade_for(correct_count,len(answers))
     if grade>=3:
         earned_points+=50
@@ -661,8 +865,15 @@ def admin_users():
     term=request.args.get("q","").strip()[:160]
     if term:
         pattern=f"%{term}%"
-        query=query.filter(db.or_(Profile.email.ilike(pattern),Profile.username.ilike(pattern)))
-    rows=query.order_by(Profile.created_at.desc()).limit(500).all()
+        query=query.filter(db.or_(Profile.id.ilike(pattern),Profile.email.ilike(pattern),
+                                  Profile.username.ilike(pattern)))
+    page = max(1, request.args.get("page", 1, type=int))
+    page_size = min(100, max(10, request.args.get("page_size", 25, type=int)))
+    sort_fields = {"created": Profile.created_at, "username": Profile.username, "email": Profile.email}
+    column = sort_fields.get(request.args.get("sort"), Profile.created_at)
+    order = column.asc() if request.args.get("direction") == "asc" else column.desc()
+    total = query.count()
+    rows = query.order_by(order, Profile.id).offset((page - 1) * page_size).limit(page_size).all()
     auth_users=_supabase_auth_users()
     ids=[row.id for row in rows]
     pets={p.user_id:p for p in UserPet.query.filter(UserPet.user_id.in_(ids)).all()} if ids else {}
@@ -671,7 +882,7 @@ def admin_users():
         created_at=x.created_at.isoformat() if x.created_at else None,onboarding_completed=x.onboarding_completed,
         email_confirmed_at=(auth_users.get(x.id) or {}).get("email_confirmed_at") if auth_users is not None else None,
         pet=(pets.get(x.id).display_name if pets.get(x.id) else (settings.get(x.id).pet if settings.get(x.id) else None))) for x in rows],
-        email_verification_available=auth_users is not None)
+        email_verification_available=auth_users is not None, page=page, page_size=page_size, total=total)
 
 @api.get("/admin/overview")
 @require_admin
@@ -685,10 +896,21 @@ def admin_overview():
     xp=int(db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount),0)).scalar() or 0)
     auth_users=_supabase_auth_users()
     confirmed=sum(1 for item in auth_users.values() if item.get("email_confirmed_at")) if auth_users is not None else None
+    drafts=None
+    if sa_inspect(db.engine).has_table("content_revisions"):
+        latest_revisions=(db.session.query(db.func.max(ContentRevision.id).label("revision_id"))
+                          .group_by(ContentRevision.kind,ContentRevision.material_id).subquery())
+        drafts=(db.session.query(db.func.count(ContentRevision.id))
+                .join(latest_revisions,ContentRevision.id==latest_revisions.c.revision_id)
+                .filter(ContentRevision.action=="draft").scalar() or 0)
     return jsonify(users_total=total,users_active=active,users_onboarded=onboarded,
         users_unconfirmed=(total-confirmed if confirmed is not None else None),users_confirmed=confirmed,
         registrations_recent=registrations,active_learners=active_users or 0,total_xp=xp,
         completed_topics=UserProgress.query.filter_by(completed=True).count(),exam_count=ExamResult.query.count(),
+        subjects_count=Subject.query.count(),topics_count=Topic.query.count(),
+        lessons_published=Lesson.query.filter_by(is_published=True).count(),
+        questions_count=Question.query.count(),questions_published=Question.query.filter_by(is_active=True).count(),
+        content_drafts=drafts,
         email_verification_available=auth_users is not None)
 
 @api.get("/admin/users/<user_id>")
@@ -715,7 +937,7 @@ def admin_user_detail(user_id):
         progress=[dict(subject_id=x.subject_id,topic_id=x.topic_id,progress=x.progress,completed=x.completed,updated_at=x.updated_at.isoformat()) for x in progress],
         completed_lessons=[dict(lesson_id=x.lesson_id,completed_at=x.completed_at.isoformat(),is_historical=x.is_historical) for x in lesson_progress],
         exams=[dict(id=x.id,score=x.score,total_questions=x.total_questions,correct_answers=x.correct_answers,completed_at=x.completed_at.isoformat()) for x in exams],
-        attempts=[dict(id=x.source_id,subject=x.subject,topic=x.topic,prompt=x.prompt,answer=x.answer,verified=x.question_id is not None,is_historical=x.is_historical,created_at=x.created_at.isoformat()) for x in attempts],
+        attempts=[dict(id=x.source_id,subject=x.subject,topic=x.topic,prompt=x.prompt,answer=x.answer,verified=False,is_historical=x.is_historical,created_at=x.created_at.isoformat()) for x in attempts],
         mistakes=[dict(id=x.source_id,subject=x.subject,topic=x.topic,prompt=x.prompt,answer=x.answer,resolved=x.resolved,status=x.status,times_missed=x.times_missed,last_review_answer=x.last_review_answer,created_at=x.created_at.isoformat()) for x in mistakes],
         notes=[dict(id=x.id,title=x.title,content=x.content,updated_at=x.updated_at.isoformat()) for x in notes],
         answers=[dict(id=x.id,question_id=x.question_id,answer=x.selected_answer,is_correct=x.is_correct,created_at=x.created_at.isoformat()) for x in answers],
@@ -750,16 +972,37 @@ def admin_update_user(user_id):
     if "role" in data and data["role"] not in {"user","admin"}:
         return jsonify(error="Недопустимая роль"),400
     if "is_active" in data and not isinstance(data["is_active"],bool):return jsonify(error="is_active должен быть логическим значением"),400
+    if "username" in data:
+        value = data["username"]
+        if not _valid_username(value):
+            return jsonify(error="Никнейм должен содержать 3–32 латинские буквы, цифры или символы . _ -"), 400
+        value = value.strip()
+        if Profile.query.filter(Profile.id != user_id, db.func.lower(Profile.username) == value.lower()).first():
+            return jsonify(error="Никнейм уже занят"), 409
+        user.username = value
     changes_active_admin=(user.role=="admin" and user.is_active and
         (("role" in data and data["role"]!="admin") or data.get("is_active") is False))
     if changes_active_admin:
         admins=Profile.query.filter_by(role="admin",is_active=True).with_for_update().all()
         if len(admins)<=1:return jsonify(error="Нельзя отключить или понизить последнего активного администратора"),409
+    old_role, was_active = user.role, user.is_active
     if "role" in data: user.role="admin" if data["role"]=="admin" else "student"
     if "is_active" in data: user.is_active=bool(data["is_active"])
-    db.session.add(AuditLog(actor_id=g.user_id,action="update_user",target_type="profile",target_id=user_id))
-    db.session.commit()
-    return jsonify(id=user.id,role=_public_role(user.role),is_active=user.is_active)
+    actions = []
+    if user.role != old_role:
+        actions.append("change_user_role")
+    if user.is_active != was_active:
+        actions.append("unblock_user" if user.is_active else "block_user")
+    if "username" in data:
+        actions.append("update_user_name")
+    for action in actions:
+        db.session.add(AuditLog(actor_id=g.user_id,action=action,target_type="profile",target_id=user_id))
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify(error="Не удалось сохранить изменения профиля. Проверьте уникальность никнейма"), 409
+    return jsonify(id=user.id,username=user.username,role=_public_role(user.role),is_active=user.is_active)
 
 def valid_material_image(value):
     if not isinstance(value,str):return False
@@ -886,15 +1129,9 @@ def admin_update_question(question_id):
 def admin_delete_question(question_id):
     item=Question.query.get_or_404(question_id)
     db.session.add(AuditLog(actor_id=g.user_id,action="delete_question",target_type="question",target_id=item.id))
-    used=UserAnswer.query.filter_by(question_id=item.id).first() or HistoricalAttempt.query.filter_by(question_id=item.id).first()
-    if used:
-        item.is_active=False
-        db.session.commit()
-        return jsonify(id=question_id,archived=True),200
-    QuestionOption.query.filter_by(question_id=item.id).delete()
-    QuestionAnswerKey.query.filter_by(question_id=item.id).delete()
-    db.session.delete(item);db.session.commit()
-    return jsonify(id=question_id,deleted=True),200
+    item.is_active = False
+    db.session.commit()
+    return jsonify(id=question_id, archived=True), 200
 
 @api.get("/admin/subjects")
 @require_admin
@@ -931,22 +1168,50 @@ def admin_questions():
             answer_key=key.answer if key else None,options=[o.option_text for o in QuestionOption.query.filter_by(question_id=x.id).order_by(QuestionOption.position)]))
     return jsonify(items=items)
 
+def _catalog_error(data, *, creating, topic):
+    """Reject malformed catalogue edits before touching shared course rows."""
+    if not isinstance(data, dict):
+        return "Передайте объект дисциплины или темы"
+    if creating and (not isinstance(data.get("id"),str)
+                     or not re.fullmatch(r"[A-Za-z0-9_.-]{1,160}",data["id"])):
+        return "ID должен содержать от 1 до 160 латинских символов, цифр, точек, дефисов или подчёркиваний"
+    if "name" in data or creating:
+        if not isinstance(data.get("name"),str) or not 1 <= len(data["name"].strip()) <= 200:
+            return "Название обязательно и не должно превышать 200 символов"
+    if "description" in data and (not isinstance(data["description"],str)
+                                   or len(data["description"]) > 10000):
+        return "Описание должно быть текстом до 10000 символов"
+    if "position" in data and (type(data["position"]) is not int
+                               or abs(data["position"]) > 100000):
+        return "Порядок должен быть целым числом от −100000 до 100000"
+    if "is_active" in data and type(data["is_active"]) is not bool:
+        return "Статус видимости должен быть логическим значением"
+    if topic and ("subject_id" in data or creating):
+        if not isinstance(data.get("subject_id"),str) or not re.fullmatch(
+                r"[A-Za-z0-9_.-]{1,160}",data["subject_id"]):
+            return "Укажите корректный ID дисциплины"
+    return None
+
+
 @api.post("/admin/subjects")
 @require_admin
 def admin_create_subject():
-    data=request.get_json(silent=True) or {}
-    if not data.get("id") or not data.get("name"):
-        return jsonify(error="ID и название обязательны"),400
+    data=request.get_json(silent=True)
+    error=_catalog_error(data, creating=True, topic=False)
+    if error:return jsonify(error=error),400
     if db.session.get(Subject,str(data["id"])):
         return jsonify(error="Дисциплина с таким ID уже существует"),409
-    row=Subject(id=str(data["id"]),name=str(data["name"]),description=str(data.get("description","")),position=int(data.get("position",0)))
+    row=Subject(id=data["id"],name=data["name"].strip(),description=data.get("description", ""),
+                position=data.get("position",0),is_active=data.get("is_active",True))
     db.session.add(row); db.session.add(AuditLog(actor_id=g.user_id,action="create_subject",target_type="subject",target_id=row.id)); db.session.commit()
     return jsonify(id=row.id,name=row.name),201
 
 @api.patch("/admin/subjects/<subject_id>")
 @require_admin
 def admin_update_subject(subject_id):
-    row=Subject.query.get_or_404(subject_id); data=request.get_json(silent=True) or {}
+    row=Subject.query.get_or_404(subject_id); data=request.get_json(silent=True)
+    error=_catalog_error(data, creating=False, topic=False)
+    if error:return jsonify(error=error),400
     for field in ("name","description","position","is_active"):
         if field in data:setattr(row,field,data[field])
     db.session.add(AuditLog(actor_id=g.user_id,action="update_subject",target_type="subject",target_id=row.id)); db.session.commit()
@@ -962,18 +1227,22 @@ def admin_delete_subject(subject_id):
 @api.post("/admin/topics")
 @require_admin
 def admin_create_topic():
-    data=request.get_json(silent=True) or {}
-    if not data.get("id") or not data.get("subject_id") or not data.get("name"):
-        return jsonify(error="ID, дисциплина и название обязательны"),400
+    data=request.get_json(silent=True)
+    error=_catalog_error(data, creating=True, topic=True)
+    if error:return jsonify(error=error),400
     if not db.session.get(Subject,data["subject_id"]):return jsonify(error="Дисциплина не найдена"),404
     if db.session.get(Topic,str(data["id"])):return jsonify(error="Тема с таким ID уже существует"),409
-    row=Topic(id=str(data["id"]),subject_id=data["subject_id"],name=data["name"],description=data.get("description",""),position=int(data.get("position",0)),is_active=bool(data.get("is_active",True)))
+    row=Topic(id=data["id"],subject_id=data["subject_id"],name=data["name"].strip(),
+              description=data.get("description",""),position=data.get("position",0),
+              is_active=data.get("is_active",True))
     db.session.add(row);db.session.add(AuditLog(actor_id=g.user_id,action="create_topic",target_type="topic",target_id=row.id));db.session.commit();return jsonify(id=row.id),201
 
 @api.patch("/admin/topics/<topic_id>")
 @require_admin
 def admin_update_topic(topic_id):
-    row=Topic.query.get_or_404(topic_id); data=request.get_json(silent=True) or {}
+    row=Topic.query.get_or_404(topic_id); data=request.get_json(silent=True)
+    error=_catalog_error(data, creating=False, topic=True)
+    if error:return jsonify(error=error),400
     if "subject_id" in data and not db.session.get(Subject,data["subject_id"]):return jsonify(error="Дисциплина не найдена"),404
     for field in ("subject_id","name","description","position","is_active"):
         if field in data:setattr(row,field,data[field])
@@ -1035,9 +1304,10 @@ def admin_update_lesson(lesson_id):
 def admin_delete_lesson(lesson_id):
     row=Lesson.query.get_or_404(lesson_id)
     topic=db.session.get(Topic,row.topic_id)
-    db.session.add(AuditLog(actor_id=g.user_id,action="delete_lesson",target_type="lesson",target_id=row.id))
-    db.session.delete(row)
-    if topic and not Lesson.query.filter(Lesson.topic_id==topic.id,Lesson.id!=lesson_id).first():topic.content_status="missing"
+    db.session.add(AuditLog(actor_id=g.user_id,action="unpublish_lesson",target_type="lesson",target_id=row.id))
+    row.is_published = False
+    if topic and not Lesson.query.filter(Lesson.topic_id == topic.id, Lesson.id != lesson_id, Lesson.is_published.is_(True)).first():
+        topic.content_status = "missing"
     db.session.commit();return "",204
 
 @api.post("/sync/push")
@@ -1048,11 +1318,15 @@ def sync_push():
     events=data.get("events",[])
     if not isinstance(events,list) or len(events)>100:
         return jsonify(error="Пакет должен содержать не более 100 событий"),400
+    # Serialize simultaneous batches for this account before checking event receipts.
+    Profile.query.filter_by(id=g.user_id).with_for_update().one()
     applied=[]
     receipts={}
     note_mappings=[]
     for event in events:
         if not isinstance(event,dict) or not isinstance(event.get("id"),str):
+            continue
+        if event["id"].startswith(("exam-start:", "exam:")):
             continue
         previous=SyncEvent.query.filter_by(user_id=g.user_id,event_key=event["id"]).first()
         if previous:
@@ -1120,8 +1394,10 @@ def sync_push():
                 "lesson_ids":topic_lesson_ids if topic else [],"deleted":True}))
         elif kind=="attempt" and isinstance(payload,dict):
             question=None
-            if payload.get("question_id"):
-                question=Question.query.filter_by(id=payload.get("question_id"),is_active=True).first()
+            if isinstance(payload.get("question_id"), str):
+                question = published_questions().filter(Question.id == payload["question_id"]).first()
+                if question and payload.get("prompt") != question.question_text:
+                    question = None
             if question:
                 answer=payload.get("answer")
                 correct=check_answer(question,answer)
@@ -1162,7 +1438,11 @@ def sync_push():
         elif kind=="settings":
             setting=UserSetting.query.get(g.user_id) or UserSetting(user_id=g.user_id)
             if isinstance(payload.get("pet"),str):setting.pet=payload["pet"][:80]
-            if isinstance(payload.get("preferences"),dict):setting.preferences=payload["preferences"]
+            if isinstance(payload.get("preferences"),dict):
+                setting.preferences = {
+                    **(setting.preferences or {}),
+                    **normalize_shared_preferences(payload["preferences"]),
+                }
             db.session.add(setting)
             if isinstance(payload.get("pet"),str) or isinstance(payload.get("pet_state"),dict):
                 pet=UserPet.query.get(g.user_id) or UserPet(user_id=g.user_id)
@@ -1178,12 +1458,13 @@ def sync_push():
                 verified_details=[];verified_total=0;verified_correct=0;earned=0;all_verified=bool(source_details)
                 for index,detail in enumerate(source_details):
                     if not isinstance(detail,dict):all_verified=False;continue
-                    question=Question.query.filter_by(id=detail.get("question_id"),is_active=True).first() if isinstance(detail.get("question_id"),str) else None
-                    if question is None or "answer" not in detail:
+                    graded = grade_desktop_exam_answer(detail) if "answer" in detail else None
+                    if graded is None:
                         all_verified=False
                         verified_details.append({k:v for k,v in detail.items() if k not in {"expected","correct","is_correct","xp"}}|{"verification":"offline_unverified"})
                         continue
-                    correct=check_answer(question,detail["answer"]);verified_total+=1;verified_correct+=int(correct)
+                    question, correct = graded
+                    verified_total+=1;verified_correct+=int(correct)
                     verified_details.append({"question_id":question.id,"answer":detail["answer"],"is_correct":correct,"explanation":question.explanation,"verification":"server_checked"})
                     db.session.add(UserAnswer(user_id=g.user_id,question_id=question.id,selected_answer=detail["answer"],is_correct=correct))
                     if correct:
@@ -1240,7 +1521,7 @@ def sync_push():
             db.session.add(UserActivity(user_id=g.user_id,event_key=event["id"],event_type=kind,payload=payload))
         elif kind=="lesson_complete":
             lesson_id=payload.get("lesson_id")
-            lesson=Lesson.query.filter_by(id=lesson_id,is_published=True).first() if isinstance(lesson_id,str) else None
+            lesson=published_lessons().filter(Lesson.id == lesson_id).first() if isinstance(lesson_id,str) else None
             if lesson is None:
                 payload={"lesson_id":str(lesson_id or "")[:160],"completed":False,"verification":"lesson_unavailable"}
             else:
@@ -1268,17 +1549,26 @@ def sync_push():
 @api.get("/sync/pull")
 @require_user
 def sync_pull():
-    rows=UserProgress.query.filter_by(user_id=g.user_id).all()
+    rows = (db.session.query(UserProgress, Subject.name, Topic.name).select_from(UserProgress)
+            .join(Subject, UserProgress.subject_id == Subject.id)
+            .join(Topic, UserProgress.topic_id == Topic.id)
+            .filter(UserProgress.user_id == g.user_id).all())
     try:cursor=max(0,int(request.args.get("after",0)))
     except ValueError:return jsonify(error="Курсор синхронизации должен быть числом"),400
     activities=UserActivity.query.filter(UserActivity.user_id==g.user_id,UserActivity.id>cursor).order_by(UserActivity.id.asc()).limit(500).all()
     lesson_rows=UserLessonProgress.query.filter_by(user_id=g.user_id).all()
     user=Profile.query.get(g.user_id)
-    return jsonify(achievements=[dict(id=row.achievement_id, earned_at=row.earned_at.isoformat()) for row in UserAchievement.query.filter_by(user_id=g.user_id)],profile=dict(id=user.id,email=user.email,username=user.username,avatar_url=user.avatar_url,
+    statistics=account_stats()
+    awards = (db.session.query(UserAchievement, Achievement).select_from(UserAchievement)
+              .join(Achievement, UserAchievement.achievement_id == Achievement.id)
+              .filter(UserAchievement.user_id == g.user_id).order_by(UserAchievement.earned_at.desc()).all())
+    return jsonify(achievements=[dict(id=item.id, name=item.name, earned_at=row.earned_at.isoformat())
+                                 for row, item in awards],profile=dict(id=user.id,email=user.email,username=user.username,avatar_url=user.avatar_url,
             role=user.role,is_active=user.is_active,created_at=user.created_at.isoformat() if user.created_at else None),
-        progress=[dict(subject_id=x.subject_id,topic_id=x.topic_id,progress=x.progress,completed=x.completed,updated_at=x.updated_at.isoformat()) for x in rows],
+        progress=[dict(subject_id=x.subject_id,topic_id=x.topic_id,subject=subject,topic=topic,
+                       progress=x.progress,completed=x.completed,updated_at=x.updated_at.isoformat()) for x,subject,topic in rows],
         lessons=[dict(lesson_id=x.lesson_id,completed_at=x.completed_at.isoformat(),is_historical=x.is_historical) for x in lesson_rows],
-        xp=int(db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount),0)).filter_by(user_id=g.user_id).scalar()),
+        xp=statistics["xp"], statistics=statistics,
         settings=(lambda x,p: {"pet":x.pet if x else (p.pet_type if p else "Луми"),"pet_name":p.display_name if p else "Луми","pet_state":p.state if p else {},"preferences":x.preferences if x else {}})(UserSetting.query.get(g.user_id),UserPet.query.get(g.user_id)),
           activities=[dict(cursor=x.id,id=x.event_key,type=x.event_type,payload=x.payload,occurred_at=x.occurred_at.isoformat()) for x in activities],
           next_cursor=max([cursor]+[x.id for x in activities]))

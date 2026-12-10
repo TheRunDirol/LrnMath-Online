@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Редактор материалов · LrnMath</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="stylesheet" href="/static/css/content.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+</head>
+<body>
+  <header class="site-top">
+    <a class="brand" href="/admin"><span class="brand-mark">M</span>LrnMath</a>
+    <a href="/admin">Администрирование</a>
+  </header>
+  <main class="admin-main">
+    <h1>Учебные материалы</h1>
+    <p id="content-status" role="status">Проверка доступа…</p>
+    <div id="cms" hidden>
+      <section class="panel" aria-labelledby="catalog-title">
+        <div class="account-head"><div><h2 id="catalog-title">Структура дисциплин и тем</h2><p class="muted">Порядок, видимость и привязка темы сохраняются в общем каталоге.</p></div>
+          <button type="button" id="catalog-add-subject">Создать дисциплину</button></div>
+        <div id="catalog-tree" class="content-list"></div>
+        <p id="catalog-status" role="status"></p>
+      </section>
+      <dialog id="catalog-dialog" class="panel">
+        <form id="catalog-form">
+          <h2 id="catalog-form-title">Материал каталога</h2>
+          <input type="hidden" id="catalog-kind"><input type="hidden" id="catalog-id">
+          <label>Название <input id="catalog-name" required maxlength="200"></label>
+          <label>Описание <textarea id="catalog-description" maxlength="10000"></textarea></label>
+          <label id="catalog-subject-field">Дисциплина <select id="catalog-subject"></select></label>
+          <label>Порядок <input type="number" id="catalog-position" value="0" min="-100000" max="100000" required></label>
+          <label><input type="checkbox" id="catalog-active" checked> Видим студентам</label>
+          <p id="catalog-form-status" role="status"></p>
+          <div class="dashboard-actions"><button type="submit">Сохранить</button><button type="button" id="catalog-cancel" class="button-ghost">Отмена</button></div>
+        </form>
+      </dialog>
+      <div class="content-grid">
+        <section class="panel">
+          <h2>Каталог</h2>
+          <div class="content-filters">
+            <input id="search-material" aria-label="Поиск материала" placeholder="Название или ID">
+            <select id="filter-subject" aria-label="Дисциплина"></select>
+            <select id="filter-topic" aria-label="Тема"></select>
+            <select id="filter-kind" aria-label="Тип материала"><option value="">Все типы</option><option value="lesson">Теория</option><option value="question">Вопросы</option></select>
+          </div>
+          <div id="material-list" class="content-list"></div>
+          <div class="dashboard-actions">
+            <button type="button" id="new-lesson">Новый урок</button>
+            <button type="button" id="new-question">Новый вопрос</button>
+          </div>
+          <details>
+            <summary>Импорт, экспорт и пакетные изменения</summary>
+            <p class="muted">Экспорт зависит от фильтров. Импорт сохраняет вопросы как черновики по их ID.</p>
+            <div class="dashboard-actions">
+              <button type="button" id="preview-local-import" class="button-ghost">Проверить локальные учебные материалы</button>
+              <button type="button" id="apply-local-import" hidden>Импортировать новые как черновики</button>
+            </div>
+            <div id="local-import-report" class="muted" role="status"></div>
+            <label>Файл импорта <input type="file" id="import-questions" accept=".json,application/json"></label>
+            <div class="dashboard-actions">
+              <button type="button" id="export-questions" class="button-ghost">Экспортировать вопросы</button>
+              <button type="button" id="batch-difficulty" class="button-ghost">Сменить сложность в черновиках</button>
+            </div>
+            <p id="batch-status" role="status"></p>
+          </details>
+        </section>
+        <section class="panel">
+          <h2 id="editor-title">Редактор</h2>
+          <form id="material-editor" hidden>
+            <div class="content-filters">
+              <label>ID <input id="material-id" required maxlength="160" pattern="[A-Za-z0-9_.\-]+"></label>
+              <label>Тема <select id="material-topic" required></select></label>
+            </div>
+            <div id="editor-fields"></div>
+            <div class="dashboard-actions">
+              <button type="submit">Сохранить черновик</button>
+              <button type="button" id="material-preview" class="button-ghost">Предпросмотр</button>
+              <button type="button" id="material-publish">Опубликовать</button>
+              <button type="button" id="material-unpublish" class="button-ghost">Снять с публикации</button>
+            </div>
+            <p id="editor-status" role="status"></p>
+          </form>
+          <article id="preview-content" class="lesson-content" hidden></article>
+          <details id="revision-history" hidden><summary>История версий</summary><div id="versions"></div><pre id="version-diff" class="version-diff" hidden></pre></details>
+        </section>
+      </div>
+      <section class="panel">
+        <h2>Журнал действий</h2>
+        <div id="audit-log" class="content-list"></div>
+        <button id="audit-more" class="button-ghost" hidden>Более ранние действия</button>
+      </section>
+    </div>
+  </main>
+  <script src="/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+  <script type="module" src="/static/js/cms.js"></script>
+</body>
+</html>

@@ -7,10 +7,11 @@ import re
 
 from matplotlib import rc_context
 from matplotlib.backends.backend_agg import FigureCanvasAgg
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
+from matplotlib.transforms import Bbox
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtGui import QPixmap
+from PySide6.QtWidgets import QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 
 _MATRIX_ENV = re.compile(r"\\begin\{(pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|matrix|smallmatrix|array|cases|aligned|gathered)\}(?:\{([^{}]*)\})?(.*?)\\end\{\1\}", re.S)
@@ -72,23 +73,12 @@ def _matrix_parts(latex):
 
 
 @lru_cache(maxsize=256)
-def formula_data_uri(latex, display=False):
+def formula_data_uri(latex, display=False, theme="dark"):
     """Render one ordinary formula into a local PNG for inline rich text."""
     latex=normalize_math(latex)
     if _MATRIX_ENV.search(latex):return None
-    width=max(1.25,min(8.0,len(latex)*0.095+0.35))
-    figure=Figure(figsize=(width,0.72 if not display else 0.86),dpi=120,facecolor="none")
-    figure.patch.set_alpha(0)
-    axis=figure.add_subplot(111); axis.set_axis_off()
-    axis.patch.set_alpha(0)
-    fontsize=max(7.5,14.5-max(0,len(latex)-36)*0.075)
-    with rc_context({"mathtext.fontset":"stix","font.family":"DejaVu Sans"}):
-        axis.text(0.5 if display else 0.01,0.5,f"${latex}$",transform=axis.transAxes,
-                  ha="center" if display else "left",va="center",color="#f3f2fa",fontsize=fontsize)
-        canvas=FigureCanvasAgg(figure)
-        canvas.draw()
-        buffer=BytesIO(); canvas.print_png(buffer)
-    return "data:image/png;base64,"+base64.b64encode(buffer.getvalue()).decode("ascii")
+    image = _render_formula(latex, 14 if display else 12, "#182c43" if theme == "light" else "#f3f2fa")
+    return "data:image/png;base64," + base64.b64encode(image).decode("ascii") if image else None
 
 
 class FormulaWidget(QWidget):
@@ -102,29 +92,47 @@ class FormulaWidget(QWidget):
         if parts:
             self._build_matrix(parts,plain_text)
             return
-        layout=QVBoxLayout(self); layout.setContentsMargins(2,2,2,2); layout.setSpacing(0)
-        figure_width=max(0.35,min(0.85,len(str(latex or ""))*0.08+0.25)) if compact else max(0.75,min(7.4,len(str(latex or ""))*0.11+0.45))
-        figure=Figure(figsize=(figure_width,0.40 if compact else 0.68),dpi=120,facecolor="none")
-        figure.patch.set_alpha(0)
-        axis=figure.add_subplot(111); axis.set_axis_off()
-        axis.patch.set_alpha(0)
-        normalized=normalize_math(latex)
-        font_size=max(6.5,12-max(0,len(normalized)-12)*0.1) if compact else max(8,15-max(0,len(normalized)-34)*0.12)
-        with rc_context({"mathtext.fontset":"stix","font.family":"DejaVu Sans"}):
-            axis.text(0.5 if display else 0.015,0.5,f"${normalized}$",transform=axis.transAxes,
-                      ha="center" if display else "left",va="center",color="#f3f2fa",fontsize=font_size)
-        figure.subplots_adjust(left=0.01,right=0.99,top=0.96,bottom=0.04)
-        canvas=FigureCanvasQTAgg(figure); canvas.setObjectName("FormulaCanvas")
-        canvas.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground,True)
-        canvas.setStyleSheet("background:transparent;border:0")
-        canvas.setMinimumSize(0,30 if compact else 44); canvas.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Preferred)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(2, 2, 2, 2)
+        self._latex, self._plain, self._font_size = latex, plain_text or latex, 12 if compact else 15
+        self._formula_label = QLabel()
+        self._formula_label.setTextFormat(Qt.TextFormat.PlainText)
+        self._formula_label.setWordWrap(True)
+        self._formula_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self._formula_label.setAlignment(Qt.AlignmentFlag.AlignHCenter if display else Qt.AlignmentFlag.AlignLeft)
+        self._formula_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        layout.addWidget(self._formula_label, 1)
+        app = QApplication.instance()
+        self.set_formula_theme(app.property("_lrnmath_theme") if app else "dark")
+
+    def set_formula_theme(self, theme):
+        if not hasattr(self, "_formula_label") or getattr(self, "_rendered_theme", None) == theme:
+            return
+        self._rendered_theme = theme
+        color = "#182c43" if theme == "light" else "#f3f2fa"
         try:
-            with rc_context({"mathtext.fontset":"stix","font.family":"DejaVu Sans"}):canvas.draw()
-        except Exception:
-            canvas.deleteLater(); fallback=QLabel(plain_text); fallback.setObjectName("FormulaPlainText")
-            fallback.setWordWrap(True); fallback.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-            fallback.setStyleSheet("font-family:Cambria Math, Segoe UI;font-size:15px;color:#f3f2fa"); layout.addWidget(fallback)
-        else:layout.addWidget(canvas)
+            image = _render_formula(self._latex, self._font_size, color)
+        except (ValueError, OverflowError, RuntimeError):
+            image = b""
+        self._pixmap = QPixmap()
+        if image and self._pixmap.loadFromData(image, "PNG"):
+            self._render_to_width()
+        else:
+            self._formula_label.setText(self._plain)
+            self._formula_label.setStyleSheet(f"font-family: Cambria Math; color: {color}")
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._render_to_width()
+
+    def _render_to_width(self):
+        if not hasattr(self, "_pixmap") or self._pixmap.isNull():
+            return
+        width = min(max(1, self.width() - 4), self._pixmap.width())
+        if width < self._pixmap.width() * 0.65:
+            self._formula_label.setText(self._plain)
+        else:
+            self._formula_label.setPixmap(self._pixmap.scaledToWidth(width, Qt.TransformationMode.SmoothTransformation))
 
     def _build_matrix(self,parts,plain_text):
         env,rows,separators,left,right,prefix,suffix=parts
@@ -150,3 +158,18 @@ class FormulaWidget(QWidget):
             delim.setStyleSheet("font-family:Cambria Math,Segoe UI;font-size:28px;color:#f3f2fa"); layout.addWidget(delim)
         if suffix:layout.addWidget(FormulaWidget(suffix,suffix,display=False))
         self.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Preferred)
+
+
+@lru_cache(maxsize=256)
+def _render_formula(latex, font_size, color):
+    figure = Figure(figsize=(2, 1), dpi=110, facecolor="none")
+    canvas = FigureCanvasAgg(figure)
+    with rc_context({"mathtext.fontset": "stix"}):
+        label = figure.text(0.01, 0.5, f"${latex}$", va="center", fontsize=font_size, color=color)
+        bounds = label.get_window_extent(canvas.get_renderer())
+        if bounds.width > 3000:
+            return b""
+        crop = Bbox.from_extents(bounds.x0 - 3, bounds.y0 - 3, bounds.x1 + 3, bounds.y1 + 3)
+        output = BytesIO()
+        figure.savefig(output, format="png", transparent=True, bbox_inches=crop.transformed(figure.dpi_scale_trans.inverted()))
+    return output.getvalue()

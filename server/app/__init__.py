@@ -1,20 +1,36 @@
 import os
 from pathlib import Path
 from flask import Flask, jsonify, send_from_directory
-from dotenv import load_dotenv
 from limits.errors import StorageError
+from sqlalchemy.exc import SQLAlchemyError
+import jwt
+from core.runtime_environment import load_runtime_environment
 # Read the repository environment before importing app modules or creating routes.
-load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+load_runtime_environment()
 from .extensions import db, migrate, limiter
 from . import models
 from .routes import api
+from . import cms
 
 WEBSITE_DIR=Path(__file__).resolve().parents[2]/"website"
+
+
+def public_supabase_key(value):
+    if value.startswith("sb_publishable_"):
+        return value
+    try:
+        claims = jwt.decode(value, options={"verify_signature": False})
+    except jwt.PyJWTError:
+        return ""
+    return value if claims.get("role") == "anon" else ""
+
 
 def create_app(test_config=None):
     app = Flask(__name__, static_folder=str(WEBSITE_DIR/"static"), static_url_path="/static")
     raw_database_url=os.getenv("DATABASE_URL", "").strip()
-    uri = raw_database_url.replace("postgres://", "postgresql+psycopg://", 1)
+    uri = raw_database_url
+    if uri.startswith(("postgres://", "postgresql://")):
+        uri = "postgresql+psycopg://" + uri.partition("://")[2]
     if os.getenv("VERCEL") == "1" and not uri.startswith("postgresql"):
         raise RuntimeError("DATABASE_URL must point to PostgreSQL on Vercel; SQLite is local-only")
     limiter_storage_uri=(os.getenv("RATELIMIT_STORAGE_URI") or "").strip()
@@ -28,9 +44,10 @@ def create_app(test_config=None):
     if uri.startswith("postgresql"):
         # Keep per-function connection use small; the shared pooler is the
         # connection manager across independently scaled Vercel instances.
-        engine_options={"pool_pre_ping":True,"pool_size":1,"max_overflow":0,"pool_recycle":1800}
+        engine_options={"pool_pre_ping":True,"pool_size":1,"max_overflow":0,"pool_recycle":1800,
+                        "hide_parameters":True}
     supabase_url=os.getenv("SUPABASE_URL", "").strip().rstrip("/")
-    publishable_key=(os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY") or "").strip()
+    publishable_key=public_supabase_key((os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY") or "").strip())
     issuer=(os.getenv("SUPABASE_JWT_ISSUER") or (supabase_url+"/auth/v1" if supabase_url else "")).strip()
     jwks_url=(os.getenv("SUPABASE_JWKS_URL") or (supabase_url+"/auth/v1/.well-known/jwks.json" if supabase_url else "")).strip()
     app.config.update(SQLALCHEMY_DATABASE_URI=uri or "sqlite://",
@@ -70,6 +87,14 @@ def create_app(test_config=None):
     @limiter.exempt
     def admin_home():
         return send_from_directory(WEBSITE_DIR, "admin.html")
+    @app.get("/admin/content")
+    @limiter.exempt
+    def content_editor():
+        return send_from_directory(WEBSITE_DIR, "cms.html")
+    @app.get("/learn")
+    @limiter.exempt
+    def learn_home():
+        return send_from_directory(WEBSITE_DIR, "learn.html")
     @app.get("/register")
     @limiter.exempt
     def register_home():
@@ -100,11 +125,13 @@ def create_app(test_config=None):
         from flask import Response
         import json
         # Only the public project URL and publishable key are exposed to the browser.
+        key = public_supabase_key(app.config["SUPABASE_PUBLISHABLE_KEY"])
         payload = {"supabaseUrl": app.config["SUPABASE_URL"],
-                   "supabasePublishableKey": app.config["SUPABASE_PUBLISHABLE_KEY"],
-                   "authConfigured": bool(app.config["SUPABASE_AUTH_CONFIGURED"]),
-                   "backendConfigured": bool(app.config["ONLINE_AUTH_CONFIGURED"])}
-        return Response("window.LRNMATH_CONFIG=" + json.dumps(payload) + ";", mimetype="application/javascript")
+                   "supabasePublishableKey": key,
+                   "authConfigured": bool(key and app.config["SUPABASE_AUTH_CONFIGURED"]),
+                   "backendConfigured": bool(key and app.config["ONLINE_AUTH_CONFIGURED"])}
+        return Response("window.LRNMATH_CONFIG=" + json.dumps(payload) + ";", mimetype="application/javascript",
+                        headers={"Cache-Control": "no-store"})
     @app.errorhandler(404)
     def not_found(_error):
         return jsonify(error="Ресурс не найден"), 404
@@ -112,6 +139,16 @@ def create_app(test_config=None):
     def internal_error(_error):
         db.session.rollback()
         return jsonify(error="Внутренняя ошибка сервера"), 500
+    @app.errorhandler(SQLAlchemyError)
+    def database_error(error):
+        db.session.rollback()
+        original = getattr(error, "orig", None)
+        sqlstate = getattr(original, "sqlstate", None)
+        schema_missing = sqlstate in {"42P01", "42703"}
+        message = ("Схема базы данных требует обновления. Проверьте миграции окружения."
+                   if schema_missing else "База данных временно недоступна. Повторите попытку позже.")
+        app.logger.warning("Database request failed (type=%s sqlstate=%s)", type(error).__name__, sqlstate)
+        return jsonify(error=message, code="database_schema_outdated" if schema_missing else "database_unavailable"), 503
     @app.errorhandler(StorageError)
     def limiter_storage_unavailable(_error):
         # Do not log the wrapped Redis exception: provider messages can contain

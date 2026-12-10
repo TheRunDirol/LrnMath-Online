@@ -7,11 +7,15 @@ from pathlib import Path
 from datetime import date, datetime, timezone
 from PySide6.QtCore import QStandardPaths
 from core.lesson_ids import stable_id
+from core.local_profile import local_profile_name
 
 class Database:
     def __init__(self, path=None):
         if path is None:
             base = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation))
+            profile_name = local_profile_name()
+            if profile_name:
+                base = base / "profiles" / profile_name
             base.mkdir(parents=True, exist_ok=True)
             path = base / "lrnmath.sqlite3"
         self.base_path = str(path)
@@ -183,9 +187,14 @@ class Database:
         import json
         encoded = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
         with self.conn:
+            previous = self.get_json_setting(key, {}) if key == "ui_preferences" else {}
             self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)", (key, encoded))
             if key == "ui_preferences":
-                self._queue_online_event("settings", {"preferences": value})
+                from core.preferences import normalize_preferences
+                baseline = normalize_preferences(previous)
+                changed = {name: item for name, item in value.items() if item != baseline.get(name)}
+                if changed:
+                    self._queue_online_event("settings", {"preferences": changed})
 
     def delete_setting(self, key):
         with self.conn:
@@ -231,14 +240,17 @@ class Database:
             self._queue_online_event("xp", {"amount": amount, "reason": "manual_award"})
         return self.profile()["xp"]
 
-    def record_attempt(self, subject, topic, prompt, answer, expected, correct, question_id=None):
+    def record_attempt(self, subject, topic, prompt, answer, expected, correct, question_id=None, *, submitted_answer=None):
         cursor=self.conn.execute("INSERT INTO attempts(subject,topic,prompt,answer,expected,correct) VALUES(?,?,?,?,?,?)", (subject,topic,prompt,answer,expected,int(correct)))
         self.conn.execute("INSERT OR IGNORE INTO progress(subject,topic) VALUES(?,?)", (subject,topic))
         self.conn.execute("UPDATE progress SET attempts=attempts+1, correct=correct+? WHERE subject=? AND topic=?", (int(correct),subject,topic))
-        # One small XP award per correct response, with attempt XP logged only once.
-        if correct: self.conn.execute("UPDATE profile SET xp=xp+5 WHERE id=1")
+        # Linked accounts receive practice XP only after server verification.
+        local_xp = 5 if correct and not self.get_json_setting("online:active_user_id") else 0
+        if local_xp:
+            self.conn.execute("UPDATE profile SET xp=xp+? WHERE id=1", (local_xp,))
         self._queue_online_event("attempt", {"local_attempt_id":cursor.lastrowid,"question_id":question_id,"subject": subject, "topic": topic, "prompt": prompt,
-            "answer": answer, "expected": expected, "is_correct": bool(correct), "xp": 5 if correct else 0})
+            "answer": answer if submitted_answer is None else submitted_answer, "expected": expected,
+            "is_correct": bool(correct), "xp": local_xp})
         self._activity()
         self.conn.commit()
 

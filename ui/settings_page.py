@@ -3,7 +3,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-from PySide6.QtCore import Qt, Signal, QThread
+from PySide6.QtCore import QSignalBlocker, Qt, Signal, QThread
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton,
     QSlider, QSpinBox, QVBoxLayout, QWidget,
@@ -65,7 +65,7 @@ class SettingsPage(QWidget):
         subtitle=QLabel("Оформление, удобство интерфейса и звук приложения."); subtitle.setObjectName("Muted"); outer.addWidget(subtitle)
 
         appearance,box=self._card("Внешний вид и интерфейс")
-        self.theme=QComboBox(); self.theme.addItem("Тёмная тема","dark"); self.theme.addItem("Светлая тема","light"); self.theme.addItem("Как в Windows","auto")
+        self.theme=QComboBox(); self.theme.addItem("Тёмная тема","dark"); self.theme.addItem("Светлая тема","light"); self.theme.addItem("Как в Windows","system")
         self.theme.setCurrentIndex(max(0,self.theme.findData(self.prefs["theme"]))); self._row(box,"Тема оформления",self.theme)
         self.scale=QComboBox()
         for value in (90,100,110,125,150): self.scale.addItem(f"{value}%",value)
@@ -73,6 +73,9 @@ class SettingsPage(QWidget):
         self.text_size=QSpinBox(); self.text_size.setRange(11,18); self.text_size.setSuffix(" px"); self.text_size.setValue(self.prefs["text_size"]); self._row(box,"Размер основного текста",self.text_size)
         self.transition=QCheckBox("Анимация переходов между разделами"); self.transition.setChecked(self.prefs["transition_animations"]); box.addWidget(self.transition)
         self.rewards=QCheckBox("Анимации карточек и наград"); self.rewards.setChecked(self.prefs["reward_animations"]); box.addWidget(self.rewards)
+        self.notifications = QCheckBox("Уведомления об учебных результатах")
+        self.notifications.setChecked(self.prefs["notifications_enabled"])
+        box.addWidget(self.notifications)
         outer.addWidget(appearance)
 
         ai,ai_box=self._card("Подключение ИИ")
@@ -120,6 +123,7 @@ class SettingsPage(QWidget):
         self.theme.currentIndexChanged.connect(self._changed); self.scale.currentIndexChanged.connect(self._changed)
         self.text_size.valueChanged.connect(self._changed); self.transition.toggled.connect(self._changed); self.rewards.toggled.connect(self._changed)
         self.sound_enabled.toggled.connect(self._changed); self.volume.valueChanged.connect(self._volume_changed)
+        self.notifications.toggled.connect(self._changed)
         for check in self.effect_checks.values(): check.toggled.connect(self._changed)
 
     @staticmethod
@@ -227,10 +231,31 @@ class SettingsPage(QWidget):
         worker=self.ai_worker; self.ai_worker=None; self.check_ai.setEnabled(True)
         if worker:worker.deleteLater()
 
+    def reload_preferences(self):
+        self.prefs = load_preferences(self.db)
+        controls = (
+            (self.theme, lambda: self.theme.setCurrentIndex(self.theme.findData(self.prefs["theme"]))),
+            (self.scale, lambda: self.scale.setCurrentIndex(self.scale.findData(self.prefs["scale"]))),
+            (self.text_size, lambda: self.text_size.setValue(self.prefs["text_size"])),
+            (self.transition, lambda: self.transition.setChecked(self.prefs["transition_animations"])),
+            (self.rewards, lambda: self.rewards.setChecked(self.prefs["reward_animations"])),
+            (self.notifications, lambda: self.notifications.setChecked(self.prefs["notifications_enabled"])),
+            (self.sound_enabled, lambda: self.sound_enabled.setChecked(self.prefs["sound_enabled"])),
+            (self.volume, lambda: self.volume.setValue(self.prefs["sound_volume"])),
+        )
+        for widget, apply in controls:
+            with QSignalBlocker(widget):
+                apply()
+        self.volume_value.setText(f"{self.volume.value()}%")
+        for name, checkbox in self.effect_checks.items():
+            with QSignalBlocker(checkbox):
+                checkbox.setChecked(self.prefs["sound_effects"][name])
+
     def _changed(self,*_):
         self.prefs.update({
             "theme":self.theme.currentData(), "scale":self.scale.currentData(), "text_size":self.text_size.value(),
             "transition_animations":self.transition.isChecked(), "reward_animations":self.rewards.isChecked(),
+            "notifications_enabled":self.notifications.isChecked(),
             "sound_enabled":self.sound_enabled.isChecked(), "sound_volume":self.volume.value(),
             "sound_effects":{key:check.isChecked() for key,check in self.effect_checks.items()},
         })

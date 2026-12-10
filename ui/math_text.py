@@ -2,9 +2,10 @@
 
 import html
 import re
+import base64
 
 from PySide6.QtCore import QTimer, Qt
-from PySide6.QtWidgets import QFrame, QLabel, QSizePolicy, QTextBrowser, QTextEdit, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QFrame, QLabel, QSizePolicy, QTextBrowser, QTextEdit, QVBoxLayout, QWidget
 
 from ui.formula_widget import FormulaWidget, formula_data_uri, normalize_math, _MATRIX_ENV
 
@@ -32,7 +33,7 @@ class _RichTextBlock(QTextBrowser):
         super().resizeEvent(event); self._fit_document()
 
 
-def _markdown_html(text):
+def _markdown_html(text, color="#e7edf6"):
     raw_lines=text.splitlines(); blocks=[]; paragraph=[]; index=0
     separator=re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$")
     def cells(raw):return [part.strip().replace(r"\|","|") for part in re.split(r"(?<!\\)\|",raw.strip().strip("|"))]
@@ -59,7 +60,7 @@ def _markdown_html(text):
         heading=re.match(r"^\s{0,3}(#{1,6})\s+(.*)$",raw)
         if heading:
             flush_paragraph(); level=min(5,len(heading.group(1))+1)
-            blocks.append(f'<h{level} style="margin:6px 0 8px;color:#e8eef8;line-height:1.3">{inline(heading.group(2))}</h{level}>'); continue
+            blocks.append(f'<h{level} style="margin:6px 0 8px;line-height:1.3">{inline(heading.group(2))}</h{level}>'); continue
         bullet=re.match(r"^\s*[-*+]\s+(.*)$",raw)
         if bullet:
             flush_paragraph(); items=[]
@@ -78,7 +79,7 @@ def _markdown_html(text):
             blocks.append("<ol style='margin:0 0 10px;padding-left:24px;line-height:1.45'>"+"".join(items)+"</ol>"); continue
         paragraph.append(inline(raw))
     flush_paragraph()
-    return "<div style='white-space:normal;color:#e7edf6'>"+"".join(blocks)+"</div>"
+    return f"<div style='white-space:normal;color:{color}'>"+"".join(blocks)+"</div>"
 
 
 def _fallback_math(token):
@@ -111,7 +112,14 @@ class MathTextWidget(QWidget):
         layout=QVBoxLayout(self); layout.setContentsMargins(0,0,0,0); layout.setSpacing(4)
         source=str(text or "")[:20000]
         self._source=source; self._layout=layout; self._reflow_queued=False
+        app = QApplication.instance()
+        self._theme = "light" if app and app.property("_lrnmath_theme") == "light" else "dark"
         self._populate(source)
+
+    def set_math_theme(self, theme):
+        if self._theme != theme:
+            self._theme = theme
+            self._reflow()
 
     def _populate(self,source):
         layout=self._layout
@@ -121,7 +129,8 @@ class MathTextWidget(QWidget):
             if section.startswith("```"):
                 code=QLabel(section.strip("`\n ")); code.setWordWrap(True); code.setTextFormat(Qt.TextFormat.PlainText)
                 code.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-                code.setStyleSheet("font-family:Consolas,monospace;background:#101b25;padding:7px;border-radius:5px")
+                colors = "color:#182c43;background:#e6eff7" if self._theme == "light" else "color:#e7edf6;background:#101b25"
+                code.setStyleSheet(f"font-family:Consolas,monospace;{colors};padding:7px;border-radius:5px")
                 layout.addWidget(code); continue
             self._render_section(layout,section)
 
@@ -141,34 +150,37 @@ class MathTextWidget(QWidget):
 
     def _render_section(self,layout,section):
         cursor=0; rich=[]
+        color = "#182c43" if self._theme == "light" else "#e7edf6"
         def flush():
             if rich:
                 block=_RichTextBlock(); block.set_html("".join(rich)); layout.addWidget(block); rich.clear()
         for match in _MATH.finditer(section):
-            if match.start()>cursor:rich.append(_markdown_html(section[cursor:match.start()]))
+            if match.start()>cursor:rich.append(_markdown_html(section[cursor:match.start()], color))
             token=match.group(0); is_display=token.startswith(("$$",r"\[",r"\begin{"))
             if token.startswith(r"\begin{"):latex=token
             else:latex=token[2:-2] if token.startswith(("$$",r"\(",r"\[")) else token[1:-1]
             latex=normalize_math(latex)
             if _MATRIX_ENV.search(latex):
-                flush(); widget=FormulaWidget(latex,token,display=True); widget.setSizePolicy(QSizePolicy.Policy.Maximum,QSizePolicy.Policy.Preferred); layout.addWidget(widget,0,Qt.AlignmentFlag.AlignHCenter if is_display else Qt.AlignmentFlag.AlignLeft)
+                flush()
+                layout.addWidget(FormulaWidget(latex,token,display=is_display))
             elif is_display or len(latex)>42:
                 flush()
                 try:
                     widget=FormulaWidget(latex,token,display=True)
-                    layout.addWidget(widget,0,Qt.AlignmentFlag.AlignHCenter)
+                    layout.addWidget(widget)
                 except Exception:
-                    rich.append(f'<span style="font-family:Cambria Math,Segoe UI;color:#f3f2fa">{_fallback_math(token)}</span>')
+                    rich.append(f'<span style="font-family:Cambria Math,Segoe UI;color:{color}">{_fallback_math(token)}</span>')
             else:
                 try:
-                    data=formula_data_uri(latex,is_display)
+                    data=formula_data_uri(latex,is_display,self._theme)
                     if data is None:raise ValueError("unsupported formula")
-                    width=min(max(90,int((len(latex)*0.095+0.35)*110)),max(90,self.render_width-14))
+                    bounds=base64.b64decode(data.partition(",")[2][:32])
+                    width=min(int.from_bytes(bounds[16:20], "big"),max(60,self.render_width-14))
                     image=f'<img src="{data}" width="{width}" style="vertical-align:middle">'
                     rich.append(f'<div align="center">{image}</div>' if is_display else image)
                 except Exception:
-                    rich.append(f'<span style="font-family:Cambria Math,Segoe UI;color:#f3f2fa">{_fallback_math(token)}</span>')
+                    rich.append(f'<span style="font-family:Cambria Math,Segoe UI;color:{color}">{_fallback_math(token)}</span>')
             cursor=match.end()
-        if cursor<len(section):rich.append(_markdown_html(section[cursor:]))
+        if cursor<len(section):rich.append(_markdown_html(section[cursor:], color))
         flush()
 

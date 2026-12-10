@@ -1,6 +1,5 @@
 import sys
 from pathlib import Path
-from dotenv import load_dotenv
 from PySide6.QtWidgets import QApplication,QDialog,QVBoxLayout,QLabel,QLineEdit,QComboBox,QPushButton,QGridLayout,QHBoxLayout,QRadioButton,QButtonGroup,QFrame,QSizePolicy,QMessageBox
 from PySide6.QtCore import QStandardPaths,Qt,QTimer
 from PySide6.QtGui import QPalette,QDesktopServices
@@ -13,6 +12,7 @@ from core.online_client import OnlineNetworkError, OnlineSessionExpiredError, On
 from ui.style import build_stylesheet
 from ui.icons import icon, icon_size
 from core.preferences import load_preferences, resolve_theme
+from core.runtime_environment import load_runtime_environment
 
 class Welcome(QDialog):
     def __init__(self,db):
@@ -44,7 +44,7 @@ class Welcome(QDialog):
         if combo.findText(value)>=0:combo.setCurrentText(value)
 
 def main():
-    load_dotenv(Path(__file__).resolve().with_name(".env"))
+    load_runtime_environment()
     app=QApplication(sys.argv); app.setApplicationName("LrnMath"); app.setOrganizationName("LrnMath")
     db=Database()
     online=OnlineClient(db)

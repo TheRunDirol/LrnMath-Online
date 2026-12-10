@@ -14,3 +14,29 @@ body.theme-light{--text:#10283d;--muted:#526d83;background:radial-gradient(ellip
 [data-pages][hidden]{display:none!important} #pet-dialog{color:inherit;background:var(--panel,#112238);border:1px solid #408497;border-radius:16px;padding:24px} #pet-dialog::backdrop{background:#061019b3}
 
 .pet-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border:0}.pet-options label{display:grid;padding:8px;border:1px solid #517088;border-radius:10px}.pet-options label:has(:checked){border-color:#18d7db}.pet-options img{width:64px;height:64px;object-fit:contain}
+
+.dashboard-main [hidden] { display: none !important; }
+#dashboard-status:empty { display: none; }
+.dashboard-main .panel, .dashboard-main .metric, .profile-hero > article { min-width: 0; }
+.dashboard-main .panel, #top-username, #profile-name { overflow-wrap: anywhere; }
+.dashboard-main .avatar, .user-menu .avatar { flex: 0 0 auto; }
+.user-menu { min-width: 0; }
+#top-username { min-width: 0; }
+.pet-panel > img { max-width: 40%; height: auto; aspect-ratio: 1; object-fit: contain; }
+#pet-dialog { max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; }
+.pet-options input { width: auto; }
+body.theme-light { --cyan: #006481; --red: #aa2638; color-scheme: light; }
+body.theme-light #pet-dialog { background: #f4faff; color: #10283d; }
+body.theme-light .dashboard-sidebar a.active, body.theme-light .dashboard-sidebar a:hover { color: #074b67; background: #d4ecfb; }
+body.theme-light .dashboard-main .button-ghost, body.theme-light .site-top .button-ghost { color: #005c7a; }
+body.theme-light .chart-labels { color: #4c6781; }
+@media (max-width: 760px) {
+  .dashboard-layout { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-sidebar nav { min-width: 0; flex-wrap: wrap; }
+  .dashboard-sidebar a { white-space: nowrap; }
+  .profile-main { flex-wrap: wrap; }
+}
+@media (max-width: 380px) {
+  .dashboard-main .panel, .dashboard-main .dashboard-card { padding: 16px; }
+  .site-top .user-menu { gap: 5px; }
+}

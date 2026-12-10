@@ -14,6 +14,7 @@ import logging
 import keyring
 import requests
 from core.lesson_ids import stable_id
+from core.local_profile import local_profile_name
 
 _logger=logging.getLogger("lrnmath.online")
 
@@ -40,6 +41,8 @@ class OnlineClient:
 
     def __init__(self, database, api_base=None, supabase_url=None, anon_key=None):
         self.database = database
+        profile_name = local_profile_name()
+        self.session_service = f"{self.SERVICE} ({profile_name})" if profile_name else self.SERVICE
         self.supabase_url = (supabase_url or os.getenv("SUPABASE_URL", "")).rstrip("/")
         self.anon_key = anon_key or os.getenv("SUPABASE_PUBLISHABLE_KEY", "") or os.getenv("SUPABASE_ANON_KEY", "")
         self.website_url = (os.getenv("LRNMATH_WEBSITE_URL") or os.getenv("APP_BASE_URL") or self.DEFAULT_WEBSITE_URL).rstrip("/")
@@ -150,7 +153,7 @@ class OnlineClient:
                 requests.post(self.supabase_url + "/auth/v1/logout",
                     headers=self._supabase_headers(token), timeout=12)
         finally:
-            try:keyring.delete_password(self.SERVICE, "session")
+            try:keyring.delete_password(self.session_service, "session")
             except keyring.errors.PasswordDeleteError:pass
 
     def _auth_request(self, route, payload):
@@ -217,7 +220,7 @@ class OnlineClient:
                  "expires_at":float(expiry or 0),"user_id":str(user_id or ""),"token_type":data.get("token_type","bearer")}
         if not session["user_id"]:raise OnlineAPIError("Supabase не вернул идентификатор владельца сессии.")
         if not session["refresh_token"]:raise OnlineSessionExpiredError("В сессии отсутствует refresh token. Войдите в аккаунт повторно.")
-        with self._session_lock:keyring.set_password(self.SERVICE,"session",json.dumps(session))
+        with self._session_lock:keyring.set_password(self.session_service,"session",json.dumps(session))
 
     @staticmethod
     def _token_claim(token, name):
@@ -230,7 +233,7 @@ class OnlineClient:
             return None
 
     def _read_session(self,required=True):
-        with self._session_lock:raw=keyring.get_password(self.SERVICE,"session")
+        with self._session_lock:raw=keyring.get_password(self.session_service,"session")
         if not raw:return None
         try:session=json.loads(raw)
         except (TypeError,json.JSONDecodeError):
@@ -245,7 +248,7 @@ class OnlineClient:
 
     def _clear_session(self):
         with self._session_lock:
-            try:keyring.delete_password(self.SERVICE,"session")
+            try:keyring.delete_password(self.session_service,"session")
             except keyring.errors.PasswordDeleteError:pass
 
     def session_user_id(self):
@@ -305,7 +308,7 @@ class OnlineClient:
         return data["access_token"]
 
     def has_session(self):
-        return bool(keyring.get_password(self.SERVICE, "session"))
+        return bool(keyring.get_password(self.session_service, "session"))
 
     def link_consent_key(self):
         profile=self.database.get_json_setting("online:profile",{}) or {}
@@ -368,10 +371,7 @@ class OnlineClient:
                 for row in rows:
                     receipt=acknowledgement.get("receipts",{}).get(row["event_id"],{})
                     payload=receipt.get("payload") or {}
-                    if receipt.get("type")=="attempt" and payload.get("verification")=="server_checked" and payload.get("local_attempt_id"):
-                        self.conn.execute("UPDATE attempts SET correct=? WHERE id=?",
-                            (int(bool(payload.get("is_correct"))),int(payload["local_attempt_id"])))
-                    elif receipt.get("type")=="exam" and payload.get("local_id") and payload.get("verification") in {"server_checked","partially_or_fully_unverified"}:
+                    if receipt.get("type")=="exam" and payload.get("local_id") and payload.get("verification") in {"server_checked","partially_or_fully_unverified"}:
                         self.conn.execute("UPDATE exams SET correct=?,total=?,grade=?,results=? WHERE id=?",
                             (int(payload.get("correct",0)),int(payload.get("total",0)),int(payload.get("grade",0)),
                              json.dumps(payload.get("results",[]),ensure_ascii=False),int(payload["local_id"])))
@@ -385,7 +385,8 @@ class OnlineClient:
                 # The server returns our own activity events in the next pull.
                 # Mark acknowledged IDs now so they are not replayed as remote edits.
                 self.conn.executemany("INSERT OR IGNORE INTO online_sync_applied(event_id,applied_at) VALUES(?,?)",
-                    [(row["event_id"], now) for row in rows if row["event_id"] in accepted])
+                    [(event["id"], now) for event in events if event["id"] in accepted
+                     and not (event["type"] == "attempt" and event["payload"].get("server_grading_only"))])
                 self.conn.commit()
             except (OnlineNetworkError, requests.RequestException, ValueError) as error:
                 self.conn.executemany("UPDATE online_outbox SET attempts=attempts+1,last_error=? WHERE event_id=?",
@@ -395,19 +396,34 @@ class OnlineClient:
         cursor = self.conn.execute("SELECT value FROM online_sync_state WHERE key='activity_cursor'").fetchone()
         cursor_value = int(cursor[0]) if cursor else 0
         cloud = self.api_request("GET", "/sync/pull", params={"after": cursor_value})
+        known_awards = {item["id"] for item in self.database.get_json_setting("online:verified_achievements", [])}
+        new_achievements = sum(item["id"] not in known_awards for item in cloud.get("achievements", []))
         self._apply_cloud_changes(cloud)
         # Older deployments do not expose the catalogue yet.
         pages = self.database.get_json_setting("online:catalog", {}) or {}
-        try:
-            delta=self.api_request("POST","/catalog/changes",{"versions":{k:v["version"] for k,v in pages.items()}})
-        except OnlineAPIError as error:
-            if error.status_code != 404:raise
-        else:
-            if delta["changes"] or delta["removed"]:
-                pages.update(delta["changes"])
-                for key in delta["removed"]:pages.pop(key,None)
-                self.database.set_json_setting("online:catalog",pages)
-        return {"sent": len(rows), "synced": len(accepted) if rows else 0, "pending": self.pending_count(), "status": "online", "cloud": cloud}
+        catalog_changed = catalog_more = False
+        for _ in range(3):
+            try:
+                delta = self.api_request("POST", "/catalog/changes",
+                                         {"versions": {key: item["version"] for key, item in pages.items()}})
+            except OnlineAPIError as error:
+                if error.status_code != 404:
+                    raise
+                break
+            changes, removed = delta["changes"], delta["removed"]
+            if changes or removed:
+                pages.update(changes)
+                for key in removed:
+                    pages.pop(key, None)
+                self.database.set_json_setting("online:catalog", pages)
+                catalog_changed = True
+            catalog_more = bool(delta.get("more") and changes)
+            if not catalog_more:
+                break
+        return {"sent": len(rows), "synced": len(accepted) if rows else 0, "pending": self.pending_count(),
+                "status": "online", "catalog_changed": catalog_changed, "catalog_more": catalog_more,
+                "more_activity": len(cloud.get("activities", [])) == 500,
+                "new_achievements": new_achievements, "cloud": cloud}
 
     def _apply_cloud_changes(self, cloud):
         cursor = int(cloud.get("next_cursor", 0))
@@ -420,22 +436,26 @@ class OnlineClient:
                 topics.update({stable_id(name): name for name in item["topics"]})
         except (OSError, ValueError, KeyError):
             pass
+        if isinstance(cloud.get("profile"),dict):
+            self._assert_local_owner(cloud["profile"])
+            self.database.cache_online_profile({**(self.database.get_json_setting("online:profile", {}) or {}), **cloud["profile"]})
         with self.conn:
-            if isinstance(cloud.get("profile"),dict):
-                self._assert_local_owner(cloud["profile"])
-                self.database.cache_online_profile({**(self.database.get_json_setting("online:profile", {}) or {}), **cloud["profile"]})
-            for award in cloud.get("achievements", []):
-                self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)", ("online:achievement:"+award["id"],json.dumps(award)))
+            if isinstance(cloud.get("achievements"), list):
+                self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('online:verified_achievements',?)",
+                                  (json.dumps(cloud["achievements"], ensure_ascii=False),))
             for row in cloud.get("progress", []):
-                subject = subjects.get(row["subject_id"], row["subject_id"])
-                topic = topics.get(row["topic_id"], row["topic_id"])
+                subject = row.get("subject") or subjects.get(row["subject_id"], row["subject_id"])
+                topic = row.get("topic") or topics.get(row["topic_id"], row["topic_id"])
                 self.conn.execute("INSERT OR IGNORE INTO progress(subject,topic) VALUES(?,?)", (subject, topic))
                 local = self.conn.execute("SELECT completed FROM progress WHERE subject=? AND topic=?", (subject, topic)).fetchone()
                 if not local or row.get("completed") or not local["completed"]:
                     self.conn.execute("UPDATE progress SET completed=MAX(completed,?) WHERE subject=? AND topic=?",
                         (int(bool(row.get("completed"))), subject, topic))
-            cloud_xp=max(0,int(cloud.get("xp",0)))
-            self.conn.execute("UPDATE profile SET xp=? WHERE id=1", (cloud_xp,))
+            if "xp" in cloud:
+                self.conn.execute("UPDATE profile SET xp=? WHERE id=1", (max(0, int(cloud["xp"])),))
+            if isinstance(cloud.get("statistics"), dict):
+                self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('online:statistics',?)",
+                                  (json.dumps(cloud["statistics"], ensure_ascii=False),))
             for lesson in cloud.get("lessons",[]):
                 if lesson.get("lesson_id") and lesson.get("completed_at"):
                     self.conn.execute("INSERT OR REPLACE INTO online_lesson_progress(lesson_id,completed_at,confirmed,is_historical) VALUES(?,?,1,?)",
@@ -455,26 +475,14 @@ class OnlineClient:
                             (json.dumps(payload.get("avatar_url"),ensure_ascii=False),))
                     if payload.get("pet"):
                         self.conn.execute("UPDATE profile SET pet=? WHERE id=1",(payload["pet"],))
-                elif kind == "settings":
-                    if payload.get("pet"):
-                        self.conn.execute("UPDATE profile SET pet=? WHERE id=1", (payload["pet"],))
-                    if isinstance(payload.get("preferences"), dict):
-                        pending=self.conn.execute("SELECT 1 FROM online_outbox WHERE synced_at IS NULL AND event_type='settings' LIMIT 1").fetchone()
-                        if pending:
-                            self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)",("online:preferences_conflict",json.dumps(payload["preferences"],ensure_ascii=False)))
-                        else:
-                            from core.preferences import normalize_preferences
-                            current=self.conn.execute("SELECT value FROM settings WHERE key='ui_preferences'").fetchone()
-                            local=json.loads(current[0]) if current else {}
-                            merged=normalize_preferences({**local,**payload["preferences"]})
-                            self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('ui_preferences',?)",(json.dumps(merged,ensure_ascii=False),))
-                    if payload.get("pet_name"):
-                        self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)", ("online:pet_name", json.dumps(payload["pet_name"],ensure_ascii=False)))
-                    if isinstance(payload.get("pet_state"), dict):
-                        self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)", ("online:pet_state", json.dumps(payload["pet_state"],ensure_ascii=False)))
-                elif kind == "attempt" and {"subject", "topic", "prompt", "answer"}.issubset(payload):
+                elif kind == "attempt" and payload.get("verification") == "server_checked" and {
+                    "subject", "topic", "prompt", "answer"
+                }.issubset(payload):
+                    answer = payload["answer"]
+                    if not isinstance(answer, str):
+                        answer = json.dumps(answer, ensure_ascii=False)
                     self.conn.execute("INSERT INTO attempts(subject,topic,prompt,answer,expected,correct) VALUES(?,?,?,?,?,?)",
-                        (payload["subject"], payload["topic"], payload["prompt"], payload["answer"], payload.get("expected", ""), int(bool(payload.get("is_correct")))))
+                        (payload["subject"], payload["topic"], payload["prompt"], answer, payload.get("expected", ""), int(bool(payload.get("is_correct")))))
                     self.conn.execute("INSERT OR IGNORE INTO progress(subject,topic) VALUES(?,?)",(payload["subject"],payload["topic"]))
                     self.conn.execute("UPDATE progress SET attempts=attempts+1,correct=correct+? WHERE subject=? AND topic=?",
                         (int(bool(payload.get("is_correct"))),payload["subject"],payload["topic"]))
@@ -546,12 +554,38 @@ class OnlineClient:
                     item["question"]={**(item.get("question") or {}),"prompt":payload.get("prompt",(item.get("question") or {}).get("prompt",""))}
                     if item not in mistakes:mistakes.append(item)
                     self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('assessment_mistakes_v1',?)",(json.dumps(mistakes,ensure_ascii=False),))
-                elif kind == "achievement":
-                    self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)",
-                        ("online:achievement:"+str(payload.get("achievement_id",event_id)),json.dumps(payload,ensure_ascii=False)))
                 self.conn.execute("INSERT OR IGNORE INTO online_sync_applied(event_id,applied_at) VALUES(?,?)",
                     (event_id, datetime.now(timezone.utc).isoformat()))
+            if isinstance(cloud.get("settings"), dict):
+                self._apply_settings_snapshot(cloud["settings"])
             self.conn.execute("INSERT OR REPLACE INTO online_sync_state(key,value) VALUES('activity_cursor',?)", (str(cursor),))
+
+    def _apply_settings_snapshot(self, settings):
+        from core.preferences import normalize_preferences
+
+        owner = self.database.get_json_setting("online:active_user_id")
+        pending_preferences = {}
+        pending_fields = set()
+        rows = self.conn.execute(
+            "SELECT payload FROM online_outbox WHERE owner_user_id=? AND synced_at IS NULL "
+            "AND event_type IN ('profile', 'settings') ORDER BY rowid", (owner,))
+        for row in rows:
+            payload = json.loads(row["payload"])
+            pending_fields.update(payload.keys())
+            pending_preferences.update(payload.get("preferences") or {})
+        remote = settings.get("preferences") or {}
+        local = self.database.get_json_setting("ui_preferences", {}) or {}
+        merged = normalize_preferences({**local, **remote, **pending_preferences})
+        self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('ui_preferences',?)",
+                          (json.dumps(merged, ensure_ascii=False),))
+        if settings.get("pet") and "pet" not in pending_fields:
+            self.conn.execute("UPDATE profile SET pet=? WHERE id=1", (settings["pet"],))
+        if remote.get("desktop_mode") and "mode" not in pending_fields and "desktop_mode" not in pending_preferences:
+            self.conn.execute("UPDATE profile SET mode=? WHERE id=1", (remote["desktop_mode"],))
+        for field in ("pet_name", "pet_state"):
+            if field in settings and field not in pending_fields:
+                self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)",
+                                  ("online:" + field, json.dumps(settings[field], ensure_ascii=False)))
 
     def pending_count(self):
         return self.conn.execute("SELECT count(*) FROM online_outbox WHERE synced_at IS NULL").fetchone()[0]

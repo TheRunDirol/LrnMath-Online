@@ -1,15 +1,90 @@
 """Preview or explicitly import the existing course JSON into PostgreSQL."""
 import argparse
+import ast
 import json
+import re
+from fractions import Fraction
 from pathlib import Path
 
 from core.lesson_ids import stable_id
 from server.app import create_app
 from server.app.extensions import db
-from server.app.models import Lesson, Question, QuestionAnswerKey, QuestionOption, Subject, Topic
+from server.app.models import AuditLog, ContentRevision, Lesson, Profile, Question, Subject, Topic
 
 ROOT = Path(__file__).resolve().parents[1]
 VALIDATORS = {"choice", "multi_choice", "numeric", "short_text"}
+
+
+def legacy_tasks():
+    """Read the authored fallback tuples without executing Desktop code."""
+    path = ROOT / "core" / "questions.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    assignment = next((node for node in tree.body if isinstance(node, ast.Assign)
+                       and any(isinstance(target, ast.Name) and target.id == "TASKS"
+                               for target in node.targets)), None)
+    if assignment is None:
+        raise ValueError("core/questions.py: список TASKS не найден")
+    records = ast.literal_eval(assignment.value)
+    if not isinstance(records, list) or any(not isinstance(row, tuple) or len(row) != 5
+                                            or any(not isinstance(value, str) for value in row)
+                                            for row in records):
+        raise ValueError("core/questions.py: неизвестный формат TASKS")
+    return records
+
+
+def inventory(*, validate_lessons=True):
+    """Local-only inventory; never opens a database or imports executable modules."""
+    subjects, lessons, questions, errors, statuses = build_plan()
+    lesson_issues = []
+    if validate_lessons:
+        from core.lesson_loader import LessonLoader
+        lesson_issues = LessonLoader(ROOT).audit_catalog()["issues"]
+        errors.extend(f"{issue.get('location')}: {issue.get('message')}"
+                      for issue in lesson_issues if issue.get("severity") == "error")
+    catalog = {(stable_id(subject["name"]), stable_id(topic)) for subject in subjects
+               for topic in subject["topics"]}
+    known_ids = set()
+    recognized = []
+    for path, catalog_row, item in questions:
+        question_id = item.get("id") if isinstance(item, dict) else None
+        if not isinstance(catalog_row.get("subject"), str) or not isinstance(catalog_row.get("topic"), str):
+            errors.append(f"{path.relative_to(ROOT)}: отсутствуют названия дисциплины или темы")
+            continue
+        pair = (stable_id(catalog_row["subject"]), stable_id(catalog_row["topic"]))
+        if pair not in catalog or not isinstance(item, dict) or not all(
+                isinstance(item.get(key), str) and item[key].strip()
+                for key in ("id", "prompt", "answer_type", "explanation")):
+            errors.append(f"{path.relative_to(ROOT)}: недопустимая тема или структура вопроса")
+            continue
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,160}", question_id) or question_id in known_ids:
+            errors.append(f"{path.relative_to(ROOT)}: пустой или повторяющийся ID вопроса {question_id!r}")
+        else:
+            known_ids.add(question_id)
+            recognized.append(question_id)
+    lesson_ids = set()
+    for path, item in lessons:
+        pair = (item.get("subject_id"), item.get("topic_id")) if isinstance(item, dict) else None
+        if not isinstance(item, dict) or pair not in catalog or not isinstance(item.get("id"), str) \
+                or not re.fullmatch(r"[A-Za-z0-9_.-]{1,160}", item["id"]) \
+                or item["id"] in lesson_ids or not isinstance(item.get("title"), str) \
+                or not item["title"].strip():
+            errors.append(f"{path.relative_to(ROOT)}: неизвестная тема, повторяющийся ID или недопустимый урок")
+            continue
+        lesson_ids.add(item["id"])
+    media = [path.relative_to(ROOT).as_posix() for base in ("lessons", "questions")
+             for path in (ROOT / "data" / base).rglob("*")
+             if path.is_file() and path.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".svg"}]
+    publication_review = [item["id"] for _, _, item in questions if isinstance(item, dict)
+                          and (item.get("answer_type") not in VALIDATORS or item.get("image"))]
+    return {"subjects": len(subjects), "topics": len(catalog), "lessons": len(lessons),
+            "questions": len(recognized), "python_fallback_questions": sum(
+                str(path).endswith("questions.py") for path, _, _ in questions),
+            "images": len(media), "image_paths": media, "statuses": statuses,
+            "questions_requiring_media_or_validator_review": publication_review,
+            "lesson_validation_warnings": sum(issue.get("severity") == "warning"
+                                              for issue in lesson_issues),
+            "errors": errors,
+            "sources": ["data/subjects.json", "data/lessons/", "data/questions/", "core/questions.py:TASKS"]}
 
 
 def read_json(path):
@@ -23,6 +98,8 @@ def build_plan():
     for path in sorted((ROOT / "data" / "lessons").rglob("*.json")):
         try:
             value = read_json(path)
+            if not isinstance(value, dict):
+                raise ValueError("Урок должен быть JSON-объектом")
             lessons.append((path, value))
         except (OSError, ValueError) as error:
             errors.append(f"{path.relative_to(ROOT)}: {error}")
@@ -31,9 +108,33 @@ def build_plan():
             continue
         try:
             value = read_json(path)
+            if not isinstance(value, dict) or not isinstance(value.get("questions"), list):
+                raise ValueError("Банк вопросов должен содержать список questions")
             questions.extend((path, value, item) for item in value.get("questions", []))
         except (OSError, ValueError) as error:
             errors.append(f"{path.relative_to(ROOT)}: {error}")
+    authored_topics = {(stable_id(catalog["subject"]), stable_id(catalog["topic"]))
+                       for _, catalog, _ in questions if isinstance(catalog.get("subject"), str)
+                       and isinstance(catalog.get("topic"), str)}
+    catalog_topics = {(stable_id(subject["name"]), stable_id(topic)) for subject in subjects
+                      for topic in subject["topics"]}
+    try:
+        counts = {}
+        for index, (subject, topic, prompt, answer, explanation) in enumerate(legacy_tasks(), 1):
+            pair = (stable_id(subject), stable_id(topic))
+            counts[pair] = counts.get(pair, 0) + 1
+            if pair not in catalog_topics:
+                errors.append(f"core/questions.py:TASKS[{index}]: тема отсутствует в каталоге")
+                continue
+            # Desktop uses these tuples only when no authored JSON bank exists.
+            if pair in authored_topics:
+                continue
+            item = {"id": f"legacy-{pair[0]}-{pair[1]}-{counts[pair]}", "answer_type": "short_text",
+                    "prompt": prompt, "expected_answer": answer, "explanation": explanation,
+                    "hint": explanation, "difficulty": "medium", "points": 1}
+            questions.append((ROOT / "core" / "questions.py", {"subject": subject, "topic": topic}, item))
+    except (OSError, ValueError, SyntaxError) as error:
+        errors.append(f"core/questions.py: {error}")
     lesson_by_id = {(value.get("subject_id"), value.get("topic_id")): value for _, value in lessons}
     statuses = {"complete": 0, "partial": 0, "missing": 0}
     for subject in subjects:
@@ -41,64 +142,105 @@ def build_plan():
         for name in subject["topics"]:
             lesson = lesson_by_id.get((sid, stable_id(name)))
             status = lesson.get("status", "partial") if lesson else "missing"
-            statuses[status if status in {"complete", "partial"} else "partial"] += 1
+            statuses[status if status in statuses else "partial"] += 1
     return subjects, lessons, questions, errors, statuses
 
 
-def apply_import(subjects, lessons, questions):
-    lesson_by_id={(value.get("subject_id"),value.get("topic_id")):value for _,value in lessons}
-    for position, subject in enumerate(subjects):
-        sid = stable_id(subject["name"])
-        row = db.session.get(Subject, sid) or Subject(id=sid)
-        row.name, row.position, row.is_active = subject["name"], position, True
-        db.session.add(row)
-        for index, name in enumerate(subject["topics"]):
-            tid = stable_id(name)
-            topic = db.session.get(Topic, tid) or Topic(id=tid)
-            lesson=lesson_by_id.get((sid,tid))
-            status=lesson.get("status","partial") if lesson else "missing"
-            if status not in {"complete","partial","missing"}:status="partial"
-            topic.subject_id, topic.name, topic.position, topic.content_status = sid, name, index, status
-            db.session.add(topic)
-    for _, value in lessons:
-        topic_id = value.get("topic_id")
-        if not topic_id or not db.session.get(Topic, topic_id):
-            continue
-        row = db.session.get(Lesson, value.get("id")) or Lesson(id=value.get("id"))
-        row.topic_id, row.title = topic_id, value.get("title", "")
-        row.content = value
-        row.content_status = value.get("status", "partial")
-        row.is_published = row.content_status in {"complete", "partial"}
-        db.session.add(row)
-    for path, catalog, item in questions:
-        qtype = item.get("answer_type", "short_text")
-        qid = item.get("id")
-        topic_id = stable_id(catalog.get("topic", ""))
-        subject_id = stable_id(catalog.get("subject", ""))
-        topic = db.session.get(Topic, topic_id)
-        if not qid or not topic or topic.subject_id != subject_id:
-            continue
-        row = db.session.get(Question, qid) or Question(id=qid)
-        row.topic_id, row.question_text = topic_id, item.get("prompt", "")
-        row.question_type = qtype
-        row.difficulty = item.get("difficulty", "medium")
-        row.explanation, row.hint = item.get("explanation", ""), item.get("hint", "")
-        row.points = int(item.get("points", 1))
-        row.is_active = qtype in VALIDATORS and bool(item.get("expected_answer") is not None)
-        db.session.add(row)
-        if qtype in VALIDATORS and item.get("expected_answer") is not None:
-            db.session.merge(QuestionAnswerKey(question_id=qid, answer=item["expected_answer"], validator="builtin"))
-        QuestionOption.query.filter_by(question_id=qid).delete()
-        for index, option in enumerate(item.get("options", [])):
-            text = option.get("text", "") if isinstance(option, dict) else str(option)
-            db.session.add(QuestionOption(question_id=qid, option_text=text, position=index))
-    db.session.commit()
+def apply_import(subjects, lessons, questions, *, actor_id, update_existing=False):
+    """Stage local materials as private CMS drafts; never replace published rows."""
+    actor = db.session.get(Profile, actor_id)
+    if actor is None or actor.role != "admin" or not actor.is_active:
+        raise ValueError("Укажите ID действующего администратора для журнала импорта")
+    counts = {"subjects": 0, "topics": 0, "lessons": 0, "questions": 0, "skipped": 0}
+    try:
+        for position, subject in enumerate(subjects):
+            sid = stable_id(subject["name"])
+            row = db.session.get(Subject, sid)
+            if row is None:
+                db.session.add(Subject(id=sid, name=subject["name"], position=position,
+                                       description="", is_active=True))
+                counts["subjects"] += 1
+            for index, name in enumerate(subject["topics"]):
+                tid = stable_id(name)
+                topic = db.session.get(Topic, tid)
+                if topic is not None and topic.subject_id != sid:
+                    raise ValueError(f"Тема {tid} уже привязана к другой дисциплине")
+                if topic is None:
+                    db.session.add(Topic(id=tid, subject_id=sid, name=name, position=index,
+                                         description="", content_status="missing", is_active=True))
+                    counts["topics"] += 1
+        db.session.flush()
+
+        def stage(kind, material_id, snapshot):
+            model = Lesson if kind == "lesson" else Question
+            latest = (ContentRevision.query.filter_by(kind=kind, material_id=material_id)
+                      .order_by(ContentRevision.id.desc()).first())
+            if latest is not None and latest.snapshot == snapshot:
+                counts["skipped"] += 1
+                return
+            if not update_existing and (latest is not None or db.session.get(model, material_id) is not None):
+                counts["skipped"] += 1
+                return
+            db.session.add(ContentRevision(kind=kind, material_id=material_id, actor_id=actor_id,
+                                           action="draft", snapshot=snapshot))
+            db.session.add(AuditLog(actor_id=actor_id, action="cms_import_draft",
+                                    target_type=kind, target_id=material_id))
+            counts[kind + "s"] += 1
+
+        for _, value in lessons:
+            if not db.session.get(Topic, value["topic_id"]):
+                raise ValueError(f"Урок {value.get('id')} ссылается на неизвестную тему")
+            stage("lesson", value["id"], {"topic_id": value["topic_id"],
+                 "title": value["title"], "content": value, "position": 0})
+        for path, catalog, item in questions:
+            qid = item["id"]
+            topic_id = stable_id(catalog["topic"])
+            subject_id = stable_id(catalog["subject"])
+            topic = db.session.get(Topic, topic_id)
+            if topic is None or topic.subject_id != subject_id:
+                raise ValueError(f"Вопрос {qid} ссылается на неизвестную тему")
+            options = item.get("options", [])
+            labels = {str(option["id"]): option["text"] for option in options if isinstance(option, dict)}
+            answer = item.get("expected_answer")
+            if item.get("answer_type") == "choice":
+                answer = labels.get(str(answer), answer)
+            elif item.get("answer_type") == "multi_choice":
+                values = answer if isinstance(answer, list) else str(answer or "").split("|")
+                answer = [labels.get(str(value).strip(), str(value).strip()) for value in values]
+            elif item.get("answer_type") == "numeric" and isinstance(answer, str) \
+                    and re.fullmatch(r"[+-]?\d+/[+-]?\d+", answer.strip()):
+                try:
+                    answer = float(Fraction(answer))
+                except ZeroDivisionError as error:
+                    raise ValueError(f"Вопрос {qid}: нулевой знаменатель в ответе") from error
+            # Unsupported visual checks remain private drafts until an editor
+            # supplies a server-validated question type and hosted media URL.
+            snapshot = {"topic_id": topic_id, "question_text": item.get("prompt", ""),
+                        "question_type": item.get("answer_type", "short_text"),
+                        "difficulty": item.get("difficulty", "medium"),
+                        "hint": item.get("hint", ""), "explanation": item.get("explanation", ""),
+                        "points": int(item.get("points", 1)), "options": [
+                            option.get("text", "") if isinstance(option, dict) else str(option)
+                            for option in options], "answer_key": answer,
+                        "image_url": item.get("image_url") or "", "formulas": item.get("formulas", [])}
+            stage("question", qid, snapshot)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
+    return counts
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true", help="Write to the configured cloud database")
+    parser.add_argument("--actor-id", help="Existing admin profile ID, required for --apply")
+    parser.add_argument("--update-existing", action="store_true", help="Create a new private draft for matching IDs")
+    parser.add_argument("--inventory-json", action="store_true", help="Print a local source inventory as JSON")
     args = parser.parse_args()
+    if args.inventory_json:
+        print(json.dumps(inventory(), ensure_ascii=False, indent=2))
+        return
     plan = build_plan()
     subjects, lessons, questions, errors, statuses = plan
     print(f"Предпросмотр: {len(subjects)} дисциплин, {sum(len(s['topics']) for s in subjects)} тем, {len(lessons)} уроков, {len(questions)} вопросов")
@@ -106,15 +248,20 @@ def main():
     print(f"Ошибок чтения JSON: {len(errors)}")
     for error in errors:
         print(error)
+    if args.apply and errors:
+        raise SystemExit("Импорт отменён: исправьте ошибки источников до записи в базу.")
     if not args.apply:
-        print("Режим preview. Для импорта укажите --apply после настройки DATABASE_URL.")
+        print("Режим preview. Импорт создаёт только приватные черновики и требует --apply, --actor-id и проверенную схему.")
         return
+    if not args.actor_id:
+        raise SystemExit("Отказ от записи: укажите --actor-id действующего администратора.")
     if not __import__("os").getenv("DATABASE_URL", "").startswith(("postgresql://", "postgresql+psycopg://")):
         raise SystemExit("Отказ от записи: для --apply требуется PostgreSQL DATABASE_URL.")
     app = create_app()
     with app.app_context():
-        apply_import(subjects, lessons, questions)
-    print("Импорт завершён.")
+        result = apply_import(subjects, lessons, questions, actor_id=args.actor_id,
+                              update_existing=args.update_existing)
+    print("Импорт черновиков завершён:", json.dumps(result, ensure_ascii=False))
 
 
 if __name__ == "__main__":

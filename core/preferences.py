@@ -4,6 +4,7 @@ from copy import deepcopy
 
 DEFAULT_PREFERENCES = {
     "theme": "dark",
+    "notifications_enabled": False,
     "scale": 100,
     "text_size": 12,
     "transition_animations": False,
@@ -18,17 +19,34 @@ DEFAULT_PREFERENCES = {
 }
 
 
+def normalize_shared_preferences(value):
+    """Accept legacy Desktop values and store one theme name on both clients."""
+    result = dict(value)
+    if result.get("theme") == "auto":
+        result["theme"] = "system"
+    if "theme" in result and result["theme"] not in ("dark", "light", "system"):
+        result.pop("theme")
+    if "notifications_enabled" in result and not isinstance(result["notifications_enabled"], bool):
+        result.pop("notifications_enabled")
+    return result
+
+
 def normalize_preferences(value):
     result = deepcopy(DEFAULT_PREFERENCES)
     if isinstance(value, dict):
-        result.update({key: val for key, val in value.items() if key in result})
+        result.update({key: val for key, val in normalize_shared_preferences(value).items()
+                       if key in result and key != "sound_effects"})
         effects = value.get("sound_effects")
         if isinstance(effects, dict):
             result["sound_effects"].update({key: bool(val) for key, val in effects.items() if key in result["sound_effects"]})
-    if result["theme"] not in {"dark", "light", "auto"}: result["theme"] = "dark"
-    if result["scale"] not in {90, 100, 110, 125, 150}: result["scale"] = 100
-    result["text_size"] = max(11, min(18, int(result["text_size"])))
-    result["sound_volume"] = max(0, min(100, int(result["sound_volume"])))
+    if result["scale"] not in (90, 100, 110, 125, 150):
+        result["scale"] = 100
+    for key, lower, upper in (("text_size", 11, 18), ("sound_volume", 0, 100)):
+        try:
+            number = int(result[key])
+        except (TypeError, ValueError, OverflowError):
+            number = DEFAULT_PREFERENCES[key]
+        result[key] = max(lower, min(upper, number))
     result["transition_animations"] = bool(result["transition_animations"])
     result["reward_animations"] = bool(result["reward_animations"])
     result["ai_panel_open"] = bool(result["ai_panel_open"])
@@ -47,5 +65,5 @@ def save_preferences(db, value):
 
 
 def resolve_theme(mode, *, system_dark):
-    if mode == "auto": return "dark" if system_dark else "light"
+    if mode in ("auto", "system"): return "dark" if system_dark else "light"
     return mode if mode in {"dark", "light"} else "dark"
