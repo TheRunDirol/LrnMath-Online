@@ -457,11 +457,12 @@ class Database:
         row = self.conn.execute("SELECT * FROM exams WHERE id=?", (int(exam_id),)).fetchone()
         return dict(row) if row else None
 
-    def save_exam(self, subject, correct, total, grade, results, finished_at):
+    def save_exam(self, subject, correct, total, grade, results, finished_at, *, queue_online=True):
         import json
         cursor=self.conn.execute("INSERT INTO exams(subject,correct,total,grade,results,finished_at) VALUES(?,?,?,?,?,?)",(subject,correct,total,grade,json.dumps(results,ensure_ascii=False),finished_at))
-        self._queue_online_event("exam", {"local_id": cursor.lastrowid, "subject": subject, "correct": int(correct),
-            "total": int(total), "grade": int(grade), "results": results, "finished_at": finished_at})
+        if queue_online:
+            self._queue_online_event("exam", {"local_id": cursor.lastrowid, "subject": subject, "correct": int(correct),
+                "total": int(total), "grade": int(grade), "results": results, "finished_at": finished_at})
         self._activity()
         self._evaluate_local_achievements()
         self.conn.commit()

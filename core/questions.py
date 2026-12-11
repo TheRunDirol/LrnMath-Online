@@ -41,13 +41,16 @@ class Question:
     topic: str
     prompt: str
     answer_type: str
-    expected_answer: str
+    expected_answer: object
     explanation: str
     difficulty: str = "medium"
     hint: str = ""
     options: tuple = ()
     visualization: dict | None = None
     image: str | None = None
+    materials: tuple = ()
+    source: str = "local"
+    tolerance: float = 1e-6
 
     def as_dict(self):
         return {
@@ -56,6 +59,7 @@ class Question:
             "expected_answer": self.expected_answer, "explanation": self.explanation,
             "difficulty": self.difficulty, "hint": self.hint,
             "options": list(self.options), "visualization": self.visualization, "image": self.image,
+            "materials":list(self.materials),"source":self.source,"tolerance":self.tolerance,
         }
 
 
@@ -136,6 +140,7 @@ def mixed_practice_questions(questions):
     result=list(questions)
     eligible=[]
     for index,question in enumerate(result):
+        if question.source=="cloud":continue
         if question.answer_type!="numeric":continue
         try:
             value=parse_expression(question.expected_answer)
@@ -181,6 +186,15 @@ def questions_for_subject(subject, subjects=None, tasks=None):
 def check_question_answer(question: Question, answer: str | list | tuple) -> bool:
     from core.math_engine import equivalent
 
+    if question.answer_type == "matching":
+        return isinstance(answer,dict) and answer == question.expected_answer
+    if question.answer_type == "fill_blank":
+        expected=question.expected_answer if isinstance(question.expected_answer,list) else [question.expected_answer]
+        actual=answer if isinstance(answer,list) else [answer]
+        return len(actual)==len(expected) and all(isinstance(a,str) and
+            " ".join(a.casefold().split())==" ".join(str(b).casefold().split())
+            for a,b in zip(actual,expected))
+
     if question.answer_type == "multi_choice":
         expected = {part.strip() for part in question.expected_answer.split("|") if part.strip()}
         if isinstance(answer, (list, tuple, set)):
@@ -203,7 +217,14 @@ def check_question_answer(question: Question, answer: str | list | tuple) -> boo
         return actual == expected
     answer = str(answer).strip()
     if question.answer_type in {"choice", "visual_choice", "image_choice"}:
-        return answer == question.expected_answer
+        return answer == str(question.expected_answer)
+    if question.answer_type == "short_text":
+        return " ".join(answer.casefold().split())==" ".join(str(question.expected_answer).casefold().split())
+    if question.answer_type == "numeric" and question.source=="cloud":
+        try:
+            from fractions import Fraction
+            return abs(Fraction(answer.replace(",","."))-Fraction(str(question.expected_answer).replace(",",".")))<=Fraction(str(question.tolerance))
+        except (ValueError,ZeroDivisionError):return False
     try:
         return equivalent(answer, question.expected_answer)
     except Exception:

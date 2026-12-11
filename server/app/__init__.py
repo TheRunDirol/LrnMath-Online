@@ -10,7 +10,7 @@ load_runtime_environment()
 from .extensions import db, migrate, limiter
 from . import models
 from .routes import api, require_admin
-from . import cms, question_admin, exam_admin, site_analytics
+from . import cms, question_admin, exam_admin, site_analytics, desktop_catalog
 
 WEBSITE_DIR=Path(__file__).resolve().parents[2]/"website"
 
@@ -75,6 +75,9 @@ def create_app(test_config=None):
                       ONLINE_AUTH_CONFIGURED=all((supabase_url,publishable_key,issuer,jwks_url,raw_database_url)))
     if test_config:
         app.config.update(test_config)
+    if app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite:"):
+        app.config["SQLALCHEMY_ENGINE_OPTIONS"]={k:v for k,v in app.config["SQLALCHEMY_ENGINE_OPTIONS"].items()
+            if k not in {"pool_size","max_overflow","pool_timeout","connect_args"}}
     db.init_app(app)
     migrate.init_app(app, db, directory=str(Path(__file__).resolve().parents[1]/"flask_migrations"))
     limiter.init_app(app)

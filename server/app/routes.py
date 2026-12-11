@@ -21,7 +21,7 @@ from sqlalchemy import Integer, cast, inspect as sa_inspect
 from sqlalchemy.orm import load_only
 import jwt
 from jwt import PyJWKClient
-from jwt.exceptions import PyJWKClientError
+from jwt.exceptions import PyJWKClientConnectionError, PyJWKClientError
 from core.lesson_ids import stable_id
 from core.preferences import normalize_shared_preferences
 from .extensions import db, limiter
@@ -29,7 +29,7 @@ from .models import (Profile, Note, UserProgress, UserSetting, XpEvent,
                      Subject, Topic, Lesson, Question, QuestionOption,
                      UserAnswer, ExamResult, Achievement, UserAchievement,
                      AuditLog, ContentRevision, SyncEvent, QuestionAnswerKey)
-from .models import UserActivity, HistoricalAttempt, HistoricalImport, MistakeRecord, UserPet, UserLessonProgress
+from .models import UserActivity, HistoricalAttempt, HistoricalImport, MistakeRecord, UserPet, UserLessonProgress, ExamDefinition, ExamQuestion
 from .avatar_storage import AvatarStorageError, avatar_bucket, process_image, storage_path, storage_request
 
 api = Blueprint("api_v1", __name__, url_prefix="/api/v1")
@@ -69,25 +69,86 @@ def _supabase_auth_users():
     current_app.extensions["lrnm_auth_admin_users"]=(cache_key,time.monotonic()+30,result)
     return result
 
-def _confirmed_supabase_session(token):
+_AUTH_API_KEY_CODES={"invalid_api_key","missing_api_key","unauthorized_invalid_api_key",
+                     "unauthorized_missing_api_key","api_key_invalid"}
+_AUTH_SESSION_CODES={"bad_jwt","invalid_jwt","session_expired","session_not_found",
+                     "user_not_found","no_authorization","invalid_credentials"}
+
+
+def _auth_error_code(error):
+    """Keep only known machine codes; never log upstream messages or response bodies."""
+    header=error.headers.get("sb-error-code") if error.headers else None
+    try:
+        body=_json.loads(error.read(4096).decode("utf-8"))
+    except (OSError,ValueError,UnicodeError):
+        body=None
+    candidates=(header,body.get("code") if isinstance(body,dict) else None,
+                body.get("error_code") if isinstance(body,dict) else None,
+                body.get("error") if isinstance(body,dict) else None)
+    known=_AUTH_API_KEY_CODES|_AUTH_SESSION_CODES|{"request_timeout","over_request_rate_limit",
+        "unexpected_failure","email_not_confirmed","user_banned"}
+    for value in candidates:
+        if isinstance(value,str) and value.lower() in known:
+            return value.lower()
+    return "unknown"
+
+
+def _auth_failure(status,code):
+    if code in _AUTH_API_KEY_CODES:return "auth_api_key_invalid"
+    if status==401:return "auth_session_rejected"
+    if code=="request_timeout" or status in (408,504):return "auth_timeout"
+    if code=="over_request_rate_limit" or status==429:return "auth_rate_limited"
+    if code=="email_not_confirmed":return "email_not_confirmed"
+    if code in _AUTH_SESSION_CODES:return "auth_session_rejected"
+    if status==403:return "auth_access_denied"
+    if status in (400,404):return "auth_configuration_invalid"
+    return "auth_service_unavailable"
+
+
+def _confirmed_supabase_session(token,expected_user_id=None):
     """Fail closed until Auth confirms the session's email; cache by token digest briefly."""
     base=current_app.config.get("SUPABASE_URL","").rstrip("/")
     public_key=current_app.config.get("SUPABASE_PUBLISHABLE_KEY","")
-    if not base or not public_key:return None
+    if not base or not public_key:return None,"auth_configuration_missing"
     digest=hashlib.sha256(token.encode("utf-8")).hexdigest()
     cache=current_app.extensions.setdefault("lrnmath_email_confirmation_cache",{})
     now=time.monotonic();cached=cache.get(digest)
-    if cached and cached[0]>now:return cached[1]
+    if cached and cached[0]>now:
+        if expected_user_id is not None and (len(cached)<3 or str(cached[2])!=str(expected_user_id)):
+            return None,"auth_session_rejected"
+        return cached[1],None
     req=Request(f"{base}/auth/v1/user",headers={"apikey":public_key,"Authorization":f"Bearer {token}","Accept":"application/json"})
     try:
         with urlopen(req,timeout=5) as response:user=_json.loads(response.read().decode("utf-8"))
-    except (HTTPError,URLError,TimeoutError,ValueError,OSError) as error:
-        current_app.logger.warning("Supabase Auth confirmation check unavailable (%s)",type(error).__name__)
-        return None
+    except HTTPError as error:
+        status=error.code if type(error.code) is int else None
+        code=_auth_error_code(error)
+        reason=_auth_failure(status,code)
+        current_app.logger.warning("supabase_auth_user_failed endpoint=/auth/v1/user status=%s code=%s category=%s",
+                                   status,code,reason)
+        return None,reason
+    except TimeoutError:
+        current_app.logger.warning("supabase_auth_user_failed endpoint=/auth/v1/user status=none code=timeout category=auth_timeout")
+        return None,"auth_timeout"
+    except URLError as error:
+        reason="auth_timeout" if isinstance(error.reason,TimeoutError) else "auth_network_unavailable"
+        current_app.logger.warning("supabase_auth_user_failed endpoint=/auth/v1/user status=none code=%s category=%s",
+                                   "timeout" if reason=="auth_timeout" else "network_error",reason)
+        return None,reason
+    except OSError:
+        current_app.logger.warning("supabase_auth_user_failed endpoint=/auth/v1/user status=none code=network_error category=auth_network_unavailable")
+        return None,"auth_network_unavailable"
+    except ValueError:
+        current_app.logger.warning("supabase_auth_user_failed endpoint=/auth/v1/user status=200 code=invalid_json category=auth_service_unavailable")
+        return None,"auth_service_unavailable"
+    if not isinstance(user,dict) or not user.get("id"):
+        return None,"auth_user_missing"
+    if expected_user_id is not None and str(user["id"])!=str(expected_user_id):
+        return None,"auth_session_rejected"
     confirmed=bool(isinstance(user,dict) and (user.get("email_confirmed_at") or user.get("confirmed_at")))
     if len(cache)>4096:cache.clear()
-    cache[digest]=(now+90,confirmed)
-    return confirmed
+    cache[digest]=(now+90,confirmed,str(user["id"]))
+    return confirmed,None
 
 def _valid_username(value):
     return isinstance(value,str) and bool(_USERNAME_RE.fullmatch(value.strip()))
@@ -122,9 +183,23 @@ def require_user(fn):
                 audience="authenticated", options={"require": ["exp","sub","iss"]})
             if claims.get("is_anonymous") is True:
                 return jsonify(error="Подтвердите адрес электронной почты перед использованием аккаунта",code="email_not_confirmed"),403
-            confirmed=_confirmed_supabase_session(value)
-            if confirmed is None:
-                return jsonify(error="Не удалось проверить подтверждение почты в Supabase. Повторите запрос позже",code="email_confirmation_check_unavailable"),503
+            confirmed,auth_error=_confirmed_supabase_session(value,claims["sub"])
+            if auth_error:
+                errors={
+                    "auth_configuration_missing":("Не настроено подключение сервера к Supabase Auth",503),
+                    "auth_configuration_invalid":("Неверно настроен адрес Supabase Auth на сервере",503),
+                    "auth_api_key_invalid":("Публичный ключ Supabase Auth отклонён сервером",503),
+                    "auth_session_rejected":("Сессия отклонена Supabase. Войдите снова",401),
+                    "auth_access_denied":("Supabase Auth отказал в доступе",403),
+                    "auth_timeout":("Supabase Auth не ответил вовремя. Повторите позже",503),
+                    "auth_rate_limited":("Supabase Auth временно ограничил запросы. Повторите позже",503),
+                    "email_not_confirmed":("Подтвердите адрес электронной почты перед использованием аккаунта",403),
+                    "auth_network_unavailable":("Сервер не может связаться с Supabase Auth. Повторите позже",503),
+                    "auth_service_unavailable":("Supabase Auth временно недоступен. Повторите позже",503),
+                    "auth_user_missing":("Пользователь не найден в Supabase Auth",401),
+                }
+                message,status=errors[auth_error]
+                return jsonify(error=message,code=auth_error),status
             if not confirmed:
                 return jsonify(error="Подтвердите адрес электронной почты перед использованием аккаунта",code="email_not_confirmed"),403
             g.user_id, g.user_email = claims["sub"], claims.get("email")
@@ -140,9 +215,12 @@ def require_user(fn):
             elif g.user_email and account.email != g.user_email:
                 account.email=g.user_email
                 db.session.commit()
-        except PyJWKClientError as error:
-            current_app.logger.error("JWT signing-key lookup failed (%s)",type(error).__name__)
+        except PyJWKClientConnectionError:
+            current_app.logger.error("JWT signing-key service unavailable category=jwks_network_error")
             return jsonify(error="Не удалось проверить сессию. Проверьте соединение сервера с Supabase и повторите вход.",code="jwt_key_service_unavailable"),503
+        except PyJWKClientError:
+            current_app.logger.warning("JWT signing key rejected status=401 code=jwt_signing_key_unknown")
+            return jsonify(error="Недействительная или просроченная сессия",code="jwt_invalid_or_expired"),401
         except SQLAlchemyError as error:
             db.session.rollback()
             original=getattr(error,"orig",None)
@@ -162,12 +240,12 @@ def require_user(fn):
                     options={"verify_signature":False,"verify_exp":False,"verify_aud":False,"verify_iss":False})
                 issuer_matches=unverified.get("iss")==current_app.config["SUPABASE_JWT_ISSUER"]
                 audience_matches=unverified.get("aud")=="authenticated"
-                algorithm=header.get("alg")
-                key_id=header.get("kid")
+                algorithm=header.get("alg") if header.get("alg") in {"ES256","RS256","HS256"} else "other"
+                key_id_present=bool(header.get("kid"))
             except (jwt.PyJWTError,KeyError,ValueError,TypeError):
-                issuer_matches=audience_matches=False;algorithm=key_id=None
-            current_app.logger.warning("JWT rejected status=401 code=jwt_invalid_or_expired validation=%s alg=%s kid=%s issuer_match=%s audience_match=%s",
-                type(error).__name__,str(algorithm or "unknown")[:16],str(key_id or "none")[:80],issuer_matches,audience_matches)
+                issuer_matches=audience_matches=False;algorithm="unknown";key_id_present=False
+            current_app.logger.warning("JWT rejected status=401 code=jwt_invalid_or_expired validation=%s alg=%s kid_present=%s issuer_match=%s audience_match=%s",
+                type(error).__name__,algorithm,key_id_present,issuer_matches,audience_matches)
             return jsonify(error="Недействительная или просроченная сессия",code="jwt_invalid_or_expired"), 401
         return fn(*args, **kwargs)
     return wrapped
@@ -798,7 +876,8 @@ def check_answer(question, submitted, *, key=None, pinned_options=None):
         except (ValueError, ZeroDivisionError):
             return False
     if question.question_type=="short_text":
-        return isinstance(submitted,str) and submitted.strip().casefold()==str(expected).strip().casefold()
+        return (isinstance(submitted,str) and
+                " ".join(submitted.casefold().split())==" ".join(str(expected).casefold().split()))
     if question.question_type == "matching":
         return isinstance(submitted, dict) and isinstance(expected, dict) and submitted == expected
     if question.question_type == "fill_blank":
@@ -866,7 +945,9 @@ def start_catalog_exam():
     subject = db.session.get(Subject, subject_id)
     if not subject or not subject.is_active:
         return jsonify(error="Дисциплина недоступна"), 404
-    rows = (published_questions().filter(Subject.id == subject_id)
+    # Use only exam-reserved questions: practice questions have offline answer keys.
+    reserved_ids=db.session.query(ExamQuestion.question_id)
+    rows = (published_questions().filter(Subject.id == subject_id,Question.id.in_(reserved_ids))
             .join(QuestionAnswerKey, QuestionAnswerKey.question_id == Question.id)
             .add_entity(QuestionAnswerKey).with_for_update(of=Question, read=True).all())
     if len(rows) < 15 or len({question.topic_id for question, _ in rows}) < 2:
@@ -1056,15 +1137,26 @@ def admin_overview():
         drafts=(db.session.query(db.func.count(ContentRevision.id))
                 .join(latest_revisions,ContentRevision.id==latest_revisions.c.revision_id)
                 .filter(ContentRevision.action=="draft").scalar() or 0)
-    return jsonify(users_total=total,users_active=active,users_onboarded=onboarded,
-        users_unconfirmed=(total-confirmed if confirmed is not None else None),users_confirmed=confirmed,
+    verified_total=len(auth_users) if auth_users is not None else None
+    practice_answers=UserAnswer.query.count()
+    practice_correct=UserAnswer.query.filter_by(is_correct=True).count()
+    return jsonify(users_total=verified_total if verified_total is not None else total,
+        users_source="supabase_auth" if auth_users is not None else "profiles_only",
+        users_active=active,users_onboarded=onboarded,
+        users_unconfirmed=(verified_total-confirmed if confirmed is not None else None),users_confirmed=confirmed,
         registrations_recent=registrations,active_learners=active_users or 0,total_xp=xp,
         completed_topics=UserProgress.query.filter_by(completed=True).count(),exam_count=ExamResult.query.count(),
         subjects_count=Subject.query.count(),topics_count=Topic.query.count(),
         lessons_published=Lesson.query.filter_by(is_published=True).count(),
         questions_count=Question.query.count(),questions_published=Question.query.filter_by(is_active=True).count(),
+        questions_archived=Question.query.filter_by(is_active=False).count(),
+        exam_definitions_count=ExamDefinition.query.count(),
+        exam_definitions_active=ExamDefinition.query.filter_by(archived=False).count(),
+        practice_attempts=practice_answers,
+        practice_accuracy=round(100*practice_correct/practice_answers,1) if practice_answers else None,
         content_drafts=drafts,
-        email_verification_available=auth_users is not None)
+        email_verification_available=auth_users is not None,
+        refreshed_at=now.isoformat(),timezone="UTC")
 
 @api.get("/admin/users/<user_id>")
 @require_admin

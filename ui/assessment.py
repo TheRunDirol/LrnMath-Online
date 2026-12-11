@@ -5,7 +5,7 @@ import random
 import sqlite3
 import time
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from uuid import uuid4
 
@@ -13,7 +13,7 @@ from PySide6.QtCore import Qt, QTimer, QSize
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QApplication, QButtonGroup, QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout,
-    QLabel, QLineEdit, QMessageBox, QPushButton, QRadioButton, QScrollArea,
+    QLabel, QLineEdit, QMessageBox, QPushButton, QRadioButton, QScrollArea, QDialog,
     QSplitter, QStackedWidget, QVBoxLayout, QWidget, QSizePolicy, QProgressBar,
 )
 
@@ -23,6 +23,7 @@ from core.questions import Question, check_question_answer
 from database.db import Database
 from ui.formula_widget import FormulaWidget
 from ui.math_text import MathTextWidget
+from ui.question_content import GraphMaterial, table_material, code_material
 from ui.matrix_transform import MatrixTransformWidget
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,10 +42,12 @@ def _card(title=None, parent=None):
 def _question_from_dict(data):
     return Question(
         id=data["id"], subject=data["subject"], topic=data["topic"], prompt=data["prompt"],
-        answer_type=data["answer_type"], expected_answer=str(data["expected_answer"]),
+        answer_type=data["answer_type"], expected_answer=data["expected_answer"],
         explanation=data.get("explanation", ""), difficulty=data.get("difficulty", "medium"),
         hint=data.get("hint", ""), options=tuple(data.get("options", [])),
         visualization=data.get("visualization"), image=data.get("image"),
+        materials=tuple(data.get("materials") or ()),source=data.get("source","local"),
+        tolerance=float(data.get("tolerance",1e-6)),
     )
 
 
@@ -71,6 +74,8 @@ def _submitted_practice_answer(question, answer):
 def _answer_display(question, answer):
     if answer in (None, "", []):
         return "—"
+    if isinstance(answer,dict):
+        return "; ".join(f"{left} → {right}" for left,right in answer.items()) or "—"
     options = {str(item.get("id")): item.get("text", str(item.get("id"))) for item in question.options}
     if isinstance(answer, (list, tuple, set)):
         values = [str(v) for v in answer if str(v).strip()]
@@ -90,10 +95,10 @@ def _expected_value(question):
 
 def _local_image_path(image_path):
     if not isinstance(image_path,str) or not image_path.strip():return None
-    path=(ROOT/image_path).resolve()
-    try:path.relative_to(ROOT)
-    except ValueError:return None
-    return path if path.suffix.casefold() in {".png",".jpg",".jpeg"} and path.is_file() else None
+    path=(ROOT/image_path).resolve() if not Path(image_path).is_absolute() else Path(image_path).resolve()
+    if path.is_relative_to(ROOT):allowed=True
+    else:allowed=path.parent.name=="catalog_media"
+    return path if allowed and path.suffix.casefold() in {".png",".jpg",".jpeg",".webp"} and path.is_file() else None
 
 
 def _option_row(layout,host,control,option):
@@ -131,6 +136,29 @@ def _answer_input(question, initial=None, parent=None):
         host.answer = lambda: group.checkedButton().property("answer_id") if group.checkedButton() else ""
         host.input_control = radios
         host.button_group = group
+    elif kind == "matching":
+        fields=[]
+        public_matching=question.visualization or {}
+        prompts=(public_matching.get("match_prompts") if question.source=="server_exam" else None)
+        choices=(public_matching.get("match_choices") if question.source=="server_exam" else None)
+        for left in (prompts if prompts is not None else question.expected_answer if isinstance(question.expected_answer,dict) else []):
+            row=QWidget(host); pair=QHBoxLayout(row); pair.setContentsMargins(0,2,0,2)
+            label=MathTextWidget(left); pair.addWidget(label,1)
+            combo=QComboBox(); combo.addItem("Выберите пару","")
+            for right in (choices if choices is not None else sorted(set(question.expected_answer.values()))):combo.addItem(right,right)
+            if isinstance(initial,dict):combo.setCurrentIndex(max(0,combo.findData(initial.get(left))))
+            pair.addWidget(combo,1);layout.addWidget(row);fields.append((left,combo))
+        host.answer=lambda:{left:combo.currentData() for left,combo in fields} if fields and all(combo.currentData() for _,combo in fields) else ""
+        host.input_control=[combo for _,combo in fields]
+    elif kind == "fill_blank":
+        fields=[]
+        count=max(1,question.prompt.count("{{blank}}"))
+        for index in range(count):
+            field=QLineEdit();field.setPlaceholderText(f"Пропуск {index+1}")
+            if isinstance(initial,list) and index<len(initial):field.setText(str(initial[index]))
+            layout.addWidget(field);fields.append(field)
+        host.answer=lambda:[field.text().strip() for field in fields] if all(field.text().strip() for field in fields) else ""
+        host.input_control=fields
     else:
         field = QLineEdit(); field.setPlaceholderText("Введите ответ" if kind != "error_find" else "Опишите найденную ошибку")
         if initial is not None: field.setText(str(initial))
@@ -156,6 +184,14 @@ class QuestionImage(QLabel):
             self.setFixedHeight(scaled.height())
         super().resizeEvent(event)
 
+    def mousePressEvent(self,event):
+        dialog=QDialog(self);dialog.setWindowTitle("Иллюстрация задания")
+        dialog.resize(min(1100,self.original.width()+40),min(800,self.original.height()+40))
+        outer=QVBoxLayout(dialog);scroll=QScrollArea();scroll.setWidgetResizable(False)
+        full=QLabel();full.setPixmap(self.original);scroll.setWidget(full);outer.addWidget(scroll)
+        dialog.exec()
+        super().mousePressEvent(event)
+
 
 def _add_question_visual(layout, question):
     spec = question.visualization or {}
@@ -165,6 +201,14 @@ def _add_question_visual(layout, question):
         latex = spec.get("latex", "")
         plain = spec.get("plain_text", latex)
         if latex: layout.addWidget(FormulaWidget(latex, plain))
+    for block in question.materials:
+        if isinstance(block,str):layout.addWidget(FormulaWidget(block,block));continue
+        if not isinstance(block,dict):continue
+        kind=block.get("type")
+        if kind=="latex":layout.addWidget(FormulaWidget(block.get("latex", ""),block.get("latex", "")))
+        elif kind in {"graph","points"}:layout.addWidget(GraphMaterial(block))
+        elif kind=="table":layout.addWidget(table_material(block))
+        elif kind=="python":layout.addWidget(code_material(block))
     image_path = question.image or (spec.get("path") or spec.get("image") if spec.get("kind") in {"image", "image_choice"} else None)
     path=_local_image_path(image_path)
     if path:
@@ -172,6 +216,9 @@ def _add_question_visual(layout, question):
         if not pixmap.isNull():
             image = QuestionImage(pixmap)
             layout.addWidget(image)
+    elif image_path:
+        message=QLabel("Иллюстрация недоступна. Проверьте синхронизацию и подключение к интернету.")
+        message.setWordWrap(True);message.setObjectName("Muted");layout.addWidget(message)
 
 
 class AssessmentSessionWidget(QWidget):
@@ -179,13 +226,18 @@ class AssessmentSessionWidget(QWidget):
 
     def __init__(self, db, questions, *, mode, subject, topic=None, on_complete=None,
                  on_mistakes=None, on_history=None, on_topics=None, on_xp_changed=None,
-                 question_count=None, sound_manager=None, source="standard", parent=None):
+                 question_count=None, sound_manager=None, source="standard", shuffle=True,
+                 duration_minutes=None, server_graded=False, parent=None):
         super().__init__(parent)
         self.db = db; self.store = AssessmentStore(db); self.mode = mode; self.source=source
         self.subject = subject; self.topic = topic; self.on_complete = on_complete
         self.on_mistakes = on_mistakes; self.on_history = on_history
         self.on_topics = on_topics; self.on_xp_changed = on_xp_changed
         self.sound_manager=sound_manager
+        self.server_graded=server_graded
+        self._submitting=False
+        self.shuffle=shuffle
+        self.duration_seconds=max(0,int(duration_minutes or 0))*60
         self.question_count = question_count or len(questions)
         self.source_questions = list(questions)
         self.setObjectName("AssessmentSession")
@@ -198,17 +250,19 @@ class AssessmentSessionWidget(QWidget):
             self.session = saved
             self.questions = [_question_from_dict(item) for item in saved["questions"]]
         else:
-            self.questions = _randomized_questions(self.source_questions[:])
+            self.questions = _randomized_questions(self.source_questions[:]) if shuffle else self.source_questions[:]
             now = datetime.now(timezone.utc).isoformat(timespec="seconds")
             self.session = {
                 "session_id": str(uuid4()), "mode": mode, "subject": subject,
                 "topic": topic, "source": source, "status": "in_progress", "question_count": len(self.questions),
                 "questions": [question.as_dict() for question in self.questions],
                 "answers": {}, "current_index": 0, "elapsed_seconds": 0,
-                "created_at": now,
+                "created_at": now, "duration_seconds":self.duration_seconds,
+                "deadline_at":(datetime.now(timezone.utc)+timedelta(seconds=self.duration_seconds)).isoformat(timespec="seconds") if self.duration_seconds else None,
             }
             self.store.save_session(self.session)
         self.answers = dict(self.session.get("answers", {}))
+        self.duration_seconds=int(self.session.get("duration_seconds",self.duration_seconds))
         self.index = min(max(0, int(self.session.get("current_index", 0))), max(0, len(self.questions)-1))
         self._elapsed_base = max(0, int(self.session.get("elapsed_seconds", 0)))
         self._started_monotonic = time.monotonic()
@@ -229,6 +283,7 @@ class AssessmentSessionWidget(QWidget):
         super().showEvent(event)
         if self.session.get("status")=="in_progress" and self._paused:
             self._started_monotonic=time.monotonic(); self._paused=False; self.timer.start()
+            if self._deadline_reached():QTimer.singleShot(0,self.finish_session)
 
     def hideEvent(self,event):
         if self.session.get("status")=="in_progress" and self.timer.isActive():
@@ -266,10 +321,10 @@ class AssessmentSessionWidget(QWidget):
         self.answered_label = QLabel(); self.answered_label.setObjectName("Muted"); meta.addWidget(self.answered_label); head_layout.addLayout(meta)
         outer.addWidget(head)
 
-        split = QSplitter(Qt.Orientation.Horizontal); split.setChildrenCollapsible(False); split.setHandleWidth(6); split.setMinimumSize(0,0); split.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Maximum); self.splitter = split
+        split = QSplitter(Qt.Orientation.Horizontal); split.setChildrenCollapsible(False); split.setHandleWidth(6); split.setMinimumSize(0,0); split.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding); self.splitter = split
         question_frame, qlayout = _card("Текущий вопрос")
         question_frame.setMinimumSize(0,0)
-        question_frame.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Maximum)
+        question_frame.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Preferred)
         qlayout.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.question_title = MathTextWidget(""); qlayout.addWidget(self.question_title)
         self.question_layout=qlayout
@@ -286,7 +341,10 @@ class AssessmentSessionWidget(QWidget):
         else:
             self.hint_button = None
         qlayout.addStretch(1)
-        split.addWidget(question_frame)
+        question_scroll=QScrollArea();question_scroll.setWidgetResizable(True)
+        question_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        question_scroll.setWidget(question_frame);split.addWidget(question_scroll)
+        self.question_scroll=question_scroll
 
         nav_frame, nav_layout = _card("Навигация по заданиям")
         nav_frame.setMinimumSize(0,0)
@@ -301,8 +359,12 @@ class AssessmentSessionWidget(QWidget):
             self.nav_grid.addWidget(button,i//self.navigation_columns,i%self.navigation_columns); self.nav_buttons.append(button)
         legend=QLabel("Бирюзовый — текущий\nЗелёный — отвечено\nСерый — нет ответа")
         legend.setWordWrap(True); legend.setObjectName("Muted"); nav_layout.addWidget(legend)
-        split.addWidget(nav_frame); split.setStretchFactor(0,9); split.setStretchFactor(1,1); split.setSizes([950,200])
-        outer.addWidget(split)
+        nav_scroll=QScrollArea();nav_scroll.setWidgetResizable(True)
+        nav_scroll.setFrameShape(QFrame.Shape.NoFrame);nav_scroll.setMaximumWidth(225)
+        nav_scroll.setWidget(nav_frame);split.addWidget(nav_scroll)
+        self.navigation_scroll=nav_scroll
+        split.setStretchFactor(0,9); split.setStretchFactor(1,1); split.setSizes([950,200])
+        outer.addWidget(split,1)
         footer = QHBoxLayout(); self.previous_button=QPushButton("← Назад"); self.next_button=QPushButton("Далее →")
         self.finish_button=QPushButton("Завершить тест" if self.mode=="practice" else "Завершить экзамен"); self.finish_button.setObjectName("Accent")
         self.previous_button.clicked.connect(lambda:self.go_to(self.index-1)); self.next_button.clicked.connect(lambda:self.go_to(self.index+1))
@@ -329,9 +391,18 @@ class AssessmentSessionWidget(QWidget):
 
     def _tick(self):
         if self._closed: return
-        self.timer_label.setText(self._format_time(self._elapsed()))
+        if self._deadline_reached():
+            self.finish_session(); return
+        if self.duration_seconds:
+            remaining=max(0,int((datetime.fromisoformat(self.session["deadline_at"])-datetime.now(timezone.utc)).total_seconds()))
+            self.timer_label.setText("Осталось "+self._format_time(remaining))
+        else:self.timer_label.setText(self._format_time(self._elapsed()))
         if self._elapsed()-self._last_persist>=5:
             self._save_session(); self._last_persist=self._elapsed()
+
+    def _deadline_reached(self):
+        deadline=self.session.get("deadline_at")
+        return bool(deadline and datetime.now(timezone.utc)>=datetime.fromisoformat(deadline))
 
     def _clear_layout(self,layout):
         while layout.count():
@@ -373,12 +444,11 @@ class AssessmentSessionWidget(QWidget):
         self.question_meta.setText(f"{question.topic} · {question.difficulty.capitalize()}" if self.mode=="exam" else f"Вопрос {self.index+1} · {question.difficulty.capitalize()}")
         _add_question_visual(self.visual_layout,question)
         self.answer_field=_answer_input(question,initial,self.answer_host); self.answer_layout.addWidget(self.answer_field)
-        if isinstance(self.answer_field.input_control,list):
-            for control in self.answer_field.input_control: control.toggled.connect(self._answer_changed)
-        elif hasattr(self.answer_field,"button_group"):
-            for control in self.answer_field.input_control: control.toggled.connect(self._answer_changed)
-        else:
-            self.answer_field.input_control.textChanged.connect(self._answer_changed)
+        controls=self.answer_field.input_control if isinstance(self.answer_field.input_control,list) else [self.answer_field.input_control]
+        for control in controls:
+            if hasattr(control,"toggled"):control.toggled.connect(self._answer_changed)
+            elif hasattr(control,"currentIndexChanged"):control.currentIndexChanged.connect(self._answer_changed)
+            else:control.textChanged.connect(self._answer_changed)
         if self.hint_button: self.hint_button.setEnabled(bool(question.hint)); self.hint_label.clear(); self.hint_label.hide()
         self.answer_status.setText("Выбор сохранён. Проверка будет после завершения." if initial else "Выберите или введите ответ. Результат будет известен после завершения.")
         self.previous_button.setEnabled(self.index>0); self.next_button.setEnabled(self.index<len(self.questions)-1)
@@ -436,7 +506,20 @@ class AssessmentSessionWidget(QWidget):
 
     def finish_session(self):
         if self.session.get("status")!="in_progress": return self.result
+        if self._submitting:return None
         self._save_current_answer(); self.timer.stop(); self.autosave_timer.stop(); self._closed=True
+        if self.server_graded:
+            self._closed=False
+            self._submitting=True
+            self.finish_button.setEnabled(False)
+            self.answer_status.setText("Ответы отправляются на проверку серверу…")
+            self._save_session()
+            self.on_complete({"session_id":self.session["session_id"],
+                              "answers":[{"question_id":q.id,"answer":self.answers.get(q.id,"")}
+                                         for q in self.questions],
+                              "elapsed_seconds":self._elapsed(),
+                              "finished_at":datetime.now(timezone.utc).isoformat(timespec="seconds")})
+            return None
         finished=datetime.now(timezone.utc).isoformat(timespec="seconds")
         items=[]; correct=skipped=0
         for question in self.questions:
@@ -450,6 +533,7 @@ class AssessmentSessionWidget(QWidget):
                 "answer":answer,"expected":question.expected_answer,
                 "explanation":question.explanation,"correct":is_correct,"skipped":is_skipped,
                 "visualization":question.visualization,"image":question.image,
+                "materials":list(question.materials),"source":question.source,"tolerance":question.tolerance,
                 "options":list(question.options),
             })
         result={
@@ -481,6 +565,19 @@ class AssessmentSessionWidget(QWidget):
             record=result; self.store.save_result(result)
         self.result=result; self.display_result(record)
         return result
+
+    def server_submission_failed(self,message):
+        self._submitting=False
+        self.finish_button.setEnabled(True)
+        self.answer_status.setText(message)
+
+    def complete_server_result(self,result):
+        self._submitting=False;self._closed=True
+        self.session["status"]="completed"
+        self.store.clear_session(self.mode,self.subject,self.topic,self.source)
+        self.store.save_result(result)
+        self.result=result
+        self.display_result(result)
 
     def display_result(self,record):
         result_page=AssessmentResultWidget(
@@ -627,6 +724,9 @@ class AssessmentResultWidget(QWidget):
         for index,(caption,value,color) in enumerate((("Результат",f"{percent}%","#39df93"),("Оценка",str(grade),"#00dce9"),("Правильно",str(correct),"#39df93"),("Ошибки",str(wrong),"#ff7066"),("Пропущено",str(skipped),"#a0a8b6"),("Время",AssessmentSessionWidget._format_time(record.get("elapsed_seconds",0)),"#aeb8cb"))):
             tile=QFrame(); tile.setObjectName("Inset"); tl=QVBoxLayout(tile); cap=QLabel(caption); cap.setObjectName("Muted"); val=QLabel(value); val.setStyleSheet(f"font-size:19px;font-weight:800;color:{color}"); tl.addWidget(cap); tl.addWidget(val); stats.addWidget(tile,index//6,index%6)
         hl.addLayout(stats)
+        if record.get("exam_definition_id"):
+            score=QLabel(f"{record.get('exam_title') or 'Экзамен'} · балл: {record.get('score',0)} · "+("порог пройден" if record.get("passed") else "порог не пройден"))
+            score.setWordWrap(True);hl.addWidget(score)
         if record.get("mode")=="exam" and record.get("retake_available_at"):
             available=datetime.fromisoformat(record["retake_available_at"]).astimezone().strftime("%d.%m.%Y в %H:%M")
             cooldown=QLabel(f"Следующая попытка по этой дисциплине доступна {available}. Просмотр результата и истории уже открыт.")
@@ -688,20 +788,22 @@ class AssessmentResultWidget(QWidget):
             user_w.setStyleSheet("color:#65dfb1" if is_correct else "color:#ff9b88")
             self.detail_content.addWidget(user_w)
 
-            expected_lines=[f"✓ {options_map.get(eid,eid)}" for eid in expected_list]
-            expected_text=f"Правильные варианты ({len(expected_list)} из {len(question.options)}):\n"+"\n".join(expected_lines)
-            expected_w=MathTextWidget(expected_text)
-            expected_w.setStyleSheet("color:#65dfb1;font-weight:650")
-            self.detail_content.addWidget(expected_w)
+            if item.get("source")!="server_exam":
+                expected_lines=[f"✓ {options_map.get(eid,eid)}" for eid in expected_list]
+                expected_text=f"Правильные варианты ({len(expected_list)} из {len(question.options)}):\n"+"\n".join(expected_lines)
+                expected_w=MathTextWidget(expected_text)
+                expected_w.setStyleSheet("color:#65dfb1;font-weight:650")
+                self.detail_content.addWidget(expected_w)
         else:
             user_answer_str=_answer_display(question,item.get("answer"))
             answer_title="Ваш ответ: " if is_correct else "Ваш ответ (не зачтено): "
             answer=MathTextWidget(answer_title+user_answer_str)
             answer.setStyleSheet("color:#65dfb1" if is_correct else "color:#ff9b88")
             self.detail_content.addWidget(answer)
-            expected=MathTextWidget("Правильный ответ: "+_answer_display(question,expected_vals))
-            expected.setStyleSheet("color:#65dfb1;font-weight:650")
-            self.detail_content.addWidget(expected)
+            if item.get("source")!="server_exam":
+                expected=MathTextWidget("Правильный ответ: "+_answer_display(question,expected_vals))
+                expected.setStyleSheet("color:#65dfb1;font-weight:650")
+                self.detail_content.addWidget(expected)
         explanation=MathTextWidget("Объяснение: "+item.get("explanation", "")); self.detail_content.addWidget(explanation)
 
 

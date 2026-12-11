@@ -1,0 +1,61 @@
+"""Account-authenticated offline snapshot for the Desktop learning client."""
+from flask import current_app, jsonify, make_response, request
+from sqlalchemy.orm import load_only
+
+from .extensions import db, limiter
+from .models import (ExamDefinition, ExamQuestion, Question, QuestionAnswerKey,
+                     QuestionOption, Subject, Topic)
+from .routes import api, require_user
+from .exam_admin import exam_public_version
+
+
+@api.get("/desktop/catalog")
+@require_user
+@limiter.limit("20 per minute")
+def desktop_catalog():
+    # Questions assigned to an exam are fetched through the protected exam-start
+    # endpoint. Never put their answer keys in an offline client snapshot.
+    page=request.args.get("page", 1, type=int)
+    per_page=request.args.get("per_page", 100, type=int)
+    if page is None or page < 1 or per_page is None or not 1 <= per_page <= 200:
+        return jsonify(error="Некорректная страница каталога"), 400
+    exam_question_ids=db.session.query(ExamQuestion.question_id)
+    query=(db.session.query(Question, Topic, Subject, QuestionAnswerKey)
+          .join(Topic, Question.topic_id==Topic.id)
+          .join(Subject, Topic.subject_id==Subject.id)
+          .join(QuestionAnswerKey, QuestionAnswerKey.question_id==Question.id)
+          .options(load_only(Question.id,Question.topic_id,Question.question_text,
+                             Question.question_type,Question.difficulty,Question.explanation,
+                             Question.points,Question.is_active,Question.hint,Question.image_url,
+                             Question.formulas))
+          .filter(Question.is_active.is_(True),Topic.is_active.is_(True),
+                  Subject.is_active.is_(True),~Question.id.in_(exam_question_ids)))
+    total=query.count()
+    pages=max(1,(total+per_page-1)//per_page)
+    if page>pages:
+        return jsonify(error="Страница каталога не существует"), 400
+    rows=query.order_by(Question.id).offset((page-1)*per_page).limit(per_page).all()
+    options={}
+    if rows:
+        for row in (QuestionOption.query.filter(QuestionOption.question_id.in_([q.id for q,_,_,_ in rows]))
+                    .order_by(QuestionOption.question_id,QuestionOption.position)):
+            options.setdefault(row.question_id,[]).append({"id":row.id,"text":row.option_text})
+    questions=[dict(id=q.id,subject_id=s.id,subject=s.name,topic_id=t.id,topic=t.name,
+        prompt=q.question_text,answer_type=q.question_type,answer_key=key.answer,
+        validator=key.validator,explanation=q.explanation,difficulty=q.difficulty,
+        hint=q.hint,image_url=q.image_url,formulas=q.formulas or [],
+        options=options.get(q.id,[]),points=q.points)
+        for q,t,s,key in rows]
+    exams=[]
+    if page==1:
+        for exam in ExamDefinition.query.filter_by(archived=False).order_by(ExamDefinition.id):
+            ids=[link.question_id for link in ExamQuestion.query.filter_by(exam_id=exam.id).order_by(ExamQuestion.position)]
+            exams.append(dict(id=exam.id,title=exam.title,description=exam.description,
+                subject_id=exam.subject_id,topic_ids=exam.topic_ids,question_ids=ids,
+                question_count=exam.question_count,duration_minutes=exam.duration_minutes,
+                pass_points=exam.pass_points,max_points=exam.max_points,shuffle=exam.shuffle,
+                version=exam_public_version(exam,ids)))
+    current_app.logger.info("desktop_catalog_page page=%s pages=%s total=%s returned=%s",page,pages,total,len(questions))
+    response=make_response(jsonify(questions=questions,exams=exams,page=page,pages=pages,total=total))
+    response.headers["Cache-Control"]="private, no-store"
+    return response

@@ -1,0 +1,562 @@
+"""Focused tests for the Desktop snapshot and shared assessment engine."""
+import json
+import sqlite3
+from pathlib import Path
+
+from core.catalog import CatalogStore
+from core.lesson_ids import stable_id
+from core.questions import check_question_answer, questions_for_topic
+
+
+SUBJECT=json.loads((Path(__file__).resolve().parents[1]/"data"/"subjects.json").read_text(encoding="utf-8"))[0]
+TOPIC=SUBJECT["topics"][0]
+
+
+def question(qid="remote-one",prompt="Удалённое задание",kind="short_text",answer="готово"):
+    return dict(id=qid,subject=SUBJECT["name"],subject_id=stable_id(SUBJECT["name"]),
+                topic=TOPIC,topic_id=stable_id(TOPIC),prompt=prompt,answer_type=kind,
+                answer_key=answer,options=[],formulas=[],difficulty="medium")
+
+
+def test_catalog_merges_updates_and_archives_without_duplicates():
+    store=CatalogStore(sqlite3.connect(":memory:"))
+    local=questions_for_topic(SUBJECT["name"],TOPIC)
+    first=question()
+    assert store.apply({"questions":[first],"exams":[]})["questions"]==1
+    merged=store.questions_for_topic(SUBJECT["name"],TOPIC)
+    assert len(merged)==len({q.id for q in local}|{first["id"]})
+    assert next(q for q in merged if q.id==first["id"]).prompt==first["prompt"]
+    changed=question(prompt="Исправленное задание")
+    assert store.apply({"questions":[changed],"exams":[]})["updated"]==1
+    assert next(q for q in store.questions_for_topic(SUBJECT["name"],TOPIC) if q.id==first["id"]).prompt==changed["prompt"]
+    assert store.apply({"questions":[],"exams":[]})["archived"]==1
+    assert {q.id for q in store.questions_for_topic(SUBJECT["name"],TOPIC)}=={q.id for q in local}
+
+
+def test_matching_and_exam_snapshot_versions():
+    store=CatalogStore(sqlite3.connect(":memory:"))
+    matching=question(kind="matching",answer={"лево":"право","верх":"низ"})
+    exam=dict(id="exam-one",subject_id=stable_id(SUBJECT["name"]),title="Проверка",
+              question_ids=[matching["id"]],question_count=1,duration_minutes=10,shuffle=False,
+              version="server-v1")
+    store.apply({"questions":[matching],"exams":[exam]})
+    actual=next(q for q in store.questions_for_topic(SUBJECT["name"],TOPIC) if q.id==matching["id"])
+    assert check_question_answer(actual,{"лево":"право","верх":"низ"})
+    assert not check_question_answer(actual,{"лево":"низ","верх":"право"})
+    old=store.exams_for_subject(SUBJECT["name"])[0]
+    changed=question(qid="remote-one",prompt="Исправлено")
+    exam["version"]="server-v2"
+    store.apply({"questions":[changed],"exams":[exam]})
+    assert store.exams_for_subject(SUBJECT["name"])[0]["version"]!=old["version"]
+    exam["title"]="Новая версия"
+    exam["version"]="server-v3"
+    store.apply({"questions":[changed],"exams":[exam]})
+    new=store.exams_for_subject(SUBJECT["name"])[0]
+    assert old["title"]=="Проверка" and new["title"]=="Новая версия"
+    assert old["version"]!=new["version"]
+
+
+def test_rejects_unknown_subject_and_duplicate_ids():
+    store=CatalogStore(sqlite3.connect(":memory:"))
+    invalid=question();invalid["topic_id"]="other"
+    store.apply({"questions":[invalid],"exams":[]})
+    assert all(q.id!="remote-one" for q in store.questions_for_topic(SUBJECT["name"],TOPIC))
+    import pytest
+    with pytest.raises(ValueError,match="повторяющийся ID"):
+        store.apply({"questions":[question(),question()],"exams":[]})
+
+
+def test_catalog_keeps_local_question_on_id_collision_and_uses_topic_ids():
+    local=questions_for_topic(SUBJECT["name"],TOPIC)
+    assert local
+    store=CatalogStore(sqlite3.connect(":memory:"))
+    collision=question(qid=local[0].id,prompt="Не заменять локальный вопрос")
+    renamed=question(qid="remote-renamed",prompt="Вопрос из общего банка")
+    renamed["subject"]="Старое название дисциплины"
+    renamed["topic"]="Старое название темы"
+    result=store.apply({"questions":[collision,renamed],"exams":[]})
+    merged={item.id:item for item in store.questions_for_topic(SUBJECT["name"],TOPIC)}
+    assert merged[local[0].id].prompt==local[0].prompt
+    assert merged["remote-renamed"].prompt==renamed["prompt"]
+    assert result["skipped"]=={"local_id_collision":1}
+
+
+def test_published_exam_uses_server_result_without_answer_key(monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM","offscreen")
+    import time
+    from types import SimpleNamespace
+    from PySide6.QtWidgets import QApplication
+    from database.db import Database
+    from ui.exam_page import ExamPage, SCALE
+    from core.exam_rules import grade_for
+    app=QApplication.instance() or QApplication([])
+    db=Database(":memory:")
+    exam=dict(id="exam-one",subject_id=stable_id(SUBJECT["name"]),title="Экзамен сайта",
+              question_ids=["remote-one","remote-three"],question_count=2,duration_minutes=10,
+              pass_points=50,max_points=100,shuffle=False)
+    CatalogStore(db.conn).apply({"questions":[],"exams":[exam]})
+    calls=[]
+    def api_request(method,path,payload=None,headers=None):
+        calls.append(path)
+        if path.endswith("/start"):
+            return {"id":"12345678-1234-1234-1234-123456789012","questions":[
+                {"id":"remote-one","topic_id":stable_id(TOPIC),"question_text":"Удалённое задание",
+                 "question_type":"short_text","options":[],"points":1},
+                {"id":"remote-three","topic_id":stable_id(TOPIC),"question_text":"Тяжёлое задание",
+                 "question_type":"short_text","options":[],"points":3}],"deadline":None}
+        assert payload["answers"]==[{"question_id":"remote-one","answer":"готово"},
+                                     {"question_id":"remote-three","answer":"ошибка"}]
+        return {"correct_answers":1,"score":50,"exam_points":25,"passed":False,
+                "details":[{"question_id":"remote-one","is_correct":True,"explanation":"Проверено сервером"},
+                           {"question_id":"remote-three","is_correct":False,"explanation":"Проверено сервером"}]}
+    page=ExamPage(db,SUBJECT["name"],online_client=SimpleNamespace(api_request=api_request))
+    assert page.catalog.exams_for_subject(SUBJECT["name"])[0]["title"]=="Экзамен сайта"
+    page.start_published_exam(exam)
+    deadline=time.monotonic()+3
+    while page.session_widget is None and time.monotonic()<deadline:app.processEvents();time.sleep(.01)
+    assert page.session_widget is not None
+    assert page.session_widget.questions[0].id=="remote-one"
+    assert page.session_widget.questions[0].expected_answer is None
+    assert page.session_widget.session["exam_definition"]["id"]=="exam-one"
+    old_version=page.session_widget.session["exam_definition"]["version"]
+    CatalogStore(db.conn).apply({"questions":[],"exams":[]})
+    assert page.session_widget.questions[0].id=="remote-one"
+    assert CatalogStore(db.conn).exams_for_subject(SUBJECT["name"])==[]
+    page.session_widget.answer_field.input_control.setText("готово")
+    page.session_widget.go_to(1)
+    page.session_widget.answer_field.input_control.setText("ошибка")
+    page.finish_exam()
+    deadline=time.monotonic()+3
+    while page.session_widget.result is None and time.monotonic()<deadline:app.processEvents();time.sleep(.01)
+    assert page.session_widget.result["score"]==25
+    assert page.session_widget.result["percent"]==50
+    assert grade_for(25,100,SCALE)==2
+    assert page.session_widget.result["grade"]==3
+    assert page.session_widget.result["passed"] is False
+    assert calls==["/exams/exam-one/start","/exams/submit"]
+    assert db.conn.execute("SELECT COUNT(*) FROM online_outbox WHERE event_type='exam'").fetchone()[0]==0
+    saved=db.exam_history(SUBJECT["name"])[0]["results"]
+    if isinstance(saved,str):saved=json.loads(saved)
+    assert db.exam_history(SUBJECT["name"])[0]["grade"]==3
+    assert saved[0]["exam_version"]==old_version
+    assert "expected" not in saved[0]
+    assert saved[0]["exam_title"]=="Экзамен сайта"
+    while page.exam_worker is not None and time.monotonic()<deadline:app.processEvents();time.sleep(.01)
+    page.session_widget.shutdown();page.close();db.conn.close()
+
+
+def test_website_exam_restores_saved_attempt_and_old_version(monkeypatch,tmp_path):
+    import time
+    from types import SimpleNamespace
+    from PySide6.QtWidgets import QApplication
+    from database.db import Database
+    from core.assessment_store import AssessmentStore
+    from ui.exam_page import ExamPage
+    monkeypatch.setenv("QT_QPA_PLATFORM","offscreen")
+    app=QApplication.instance() or QApplication([])
+    path=tmp_path/"resume.sqlite3"
+    db=Database(path)
+    exam=dict(id="exam-one",subject_id=stable_id(SUBJECT["name"]),title="Экзамен сайта",
+              question_ids=["remote-one"],question_count=1,duration_minutes=10,
+              pass_points=1,max_points=1,shuffle=False,version="server-old")
+    CatalogStore(db.conn).apply({"questions":[],"exams":[exam]})
+    response={"id":"12345678-1234-1234-1234-123456789012","version":"server-old",
+              "questions":[{"id":"remote-one","topic_id":stable_id(TOPIC),
+                            "question_text":"Сохранённый вопрос","question_type":"short_text",
+                            "options":[],"points":1}],"deadline":None}
+    client=SimpleNamespace(api_request=lambda *args,**kwargs:response)
+    page=ExamPage(db,SUBJECT["name"],online_client=client)
+    page.start_published_exam(exam)
+    deadline=time.monotonic()+3
+    while (page.session_widget is None or page.exam_worker is not None) and time.monotonic()<deadline:
+        app.processEvents();time.sleep(.01)
+    assert page.session_widget is not None
+    page.session_widget.answer_field.input_control.setText("мой ответ")
+    page.session_widget._save_session()
+    original=page.session_widget.session
+    assert AssessmentStore(db).load_session("exam",SUBJECT["name"],source=original["source"])
+    stale={**original,"source":"website:aaa","server_attempt_id":None,"created_at":"2000-01-01"}
+    AssessmentStore(db).save_session(stale)
+    CatalogStore(db.conn).apply({"questions":[],"exams":[{**exam,"version":"server-new"}]})
+    page.session_widget.shutdown();page.close();page.deleteLater();app.processEvents();db.conn.close()
+    reopened=Database(path)
+    restored=ExamPage(reopened,SUBJECT["name"],online_client=client)
+    assert restored.session_widget is not None
+    assert restored.session_widget.session["session_id"]==original["session_id"]
+    assert restored.session_widget.session["server_attempt_id"]==original["server_attempt_id"]
+    assert restored.session_widget.answers["remote-one"]=="мой ответ"
+    assert restored.current_definition["version"]=="server-old"
+    assert restored.catalog.exams_for_subject(SUBJECT["name"])[0]["version"]=="server-new"
+    restored.session_widget.shutdown();restored.close();reopened.conn.close()
+
+
+def test_exam_worker_survives_page_destruction_during_request(monkeypatch):
+    import threading
+    import time
+    from types import SimpleNamespace
+    from PySide6.QtCore import QCoreApplication, QEvent
+    from PySide6.QtWidgets import QApplication
+    from database.db import Database
+    from ui.exam_page import ExamPage, active_exam_requests
+    from ui.main_window import MainWindow
+    monkeypatch.setenv("QT_QPA_PLATFORM","offscreen")
+    app=QApplication.instance() or QApplication([])
+    db=Database(":memory:")
+    exam=dict(id="exam-one",subject_id=stable_id(SUBJECT["name"]),title="Экзамен сайта",
+              question_ids=["remote-one"],question_count=1,duration_minutes=10,
+              pass_points=1,max_points=1,shuffle=False,version="v1")
+    CatalogStore(db.conn).apply({"questions":[],"exams":[exam]})
+    started=threading.Event();release=threading.Event()
+    def request(*args,**kwargs):
+        started.set()
+        assert release.wait(3)
+        return {"id":"12345678-1234-1234-1234-123456789012","questions":[]}
+    page=ExamPage(db,SUBJECT["name"],online_client=SimpleNamespace(api_request=request))
+    page.start_published_exam(exam)
+    assert started.wait(2)
+    worker=page.exam_worker
+    page.close();page.deleteLater()
+    QCoreApplication.sendPostedEvents(None,QEvent.Type.DeferredDelete)
+    assert worker.isRunning() and worker in active_exam_requests()
+    assert worker in MainWindow._active_background_workers(SimpleNamespace(findChildren=lambda kind:[]))
+    release.set()
+    deadline=time.monotonic()+3
+    while worker in active_exam_requests() and time.monotonic()<deadline:
+        app.processEvents();time.sleep(.01)
+    assert worker not in active_exam_requests()
+    db.conn.close()
+
+
+def test_desktop_exam_inputs_match_server_answer_types(monkeypatch):
+    from types import SimpleNamespace
+    from PySide6.QtWidgets import QApplication
+    from core.questions import Question
+    from server.app.routes import check_answer
+    from ui.assessment import _answer_input
+    monkeypatch.setenv("QT_QPA_PLATFORM","offscreen")
+    app=QApplication.instance() or QApplication([])
+    options=({"id":1,"text":"да"},{"id":2,"text":"нет"})
+    cases=(
+        ("choice","да",lambda field:field.input_control[0].setChecked(True)),
+        ("multi_choice",["да","нет"],lambda field:[item.setChecked(True) for item in field.input_control]),
+        ("numeric","2",lambda field:field.input_control.setText("2,0")),
+        ("short_text","два слова",lambda field:field.input_control.setText(" ДВА   СЛОВА ")),
+        ("matching",{"лево":"право","верх":"низ"},
+         lambda field:[combo.setCurrentIndex(combo.findData(value)) for combo,value in
+                       zip(field.input_control,("право","низ"))]),
+        ("fill_blank",["один","два"],
+         lambda field:[item.setText(value) for item,value in zip(field.input_control,("один","два"))]),
+    )
+    for kind,expected,fill in cases:
+        question=Question(id="exam-"+kind,subject=SUBJECT["name"],topic=TOPIC,
+                          prompt="{{blank}} + {{blank}}" if kind=="fill_blank" else kind,
+                          answer_type=kind,expected_answer=None,explanation="",
+                          options=options if kind in {"choice","multi_choice"} else (),
+                          visualization={"match_prompts":["лево","верх"],
+                                         "match_choices":["низ","право"]} if kind=="matching" else None,
+                          source="server_exam")
+        field=_answer_input(question)
+        fill(field)
+        submitted=field.answer()
+        server_question=SimpleNamespace(id=question.id,question_type=kind)
+        key=SimpleNamespace(answer=expected,validator="numeric:1e-6")
+        assert check_answer(server_question,submitted,key=key,pinned_options=list(options)),kind
+        field.deleteLater()
+    app.processEvents()
+
+
+def test_long_question_graph_and_image_use_scrollable_content(monkeypatch,tmp_path):
+    monkeypatch.setenv("QT_QPA_PLATFORM","offscreen")
+    from PySide6.QtGui import QPixmap, QColor
+    from PySide6.QtWidgets import QApplication, QScrollArea
+    from core.questions import Question
+    from database.db import Database
+    from ui.assessment import AssessmentSessionWidget, QuestionImage
+    from ui.question_content import GraphMaterial
+    app=QApplication.instance() or QApplication([])
+    media=tmp_path/"catalog_media";media.mkdir()
+    path=media/"sample.png";pixmap=QPixmap(800,400);pixmap.fill(QColor("red"));assert pixmap.save(str(path))
+    q=Question(id="visual-one",subject=SUBJECT["name"],topic=TOPIC,prompt="Длинное условие "*150,
+               answer_type="short_text",expected_answer="да",explanation="",
+               image=str(path),materials=({"type":"graph","points":[[-2,4],[0,0],[2,4]],
+                                            "expression":"x*x","x_min":-2,"x_max":2},))
+    db=Database(":memory:")
+    widget=AssessmentSessionWidget(db,[q],mode="practice",subject=q.subject,topic=q.topic)
+    widget.resize(700,500);widget.show();app.processEvents()
+    graphs=widget.findChildren(GraphMaterial);images=widget.findChildren(QuestionImage)
+    assert len(graphs)==1 and graphs[0].height()>=290
+    assert len(images)==1 and images[0].pixmap().width()<=800
+    assert widget.findChildren(QScrollArea)
+    widget.shutdown();widget.close();db.conn.close()
+
+
+def test_supabase_image_is_cached_for_offline_use(monkeypatch,tmp_path):
+    from types import SimpleNamespace
+    from core.online_client import OnlineClient
+    class Response:
+        status_code=200
+        def __enter__(self):return self
+        def __exit__(self,*args):return False
+        def raise_for_status(self):pass
+        def iter_content(self,size):yield b"image-data"
+    monkeypatch.setattr("core.online_client.requests.get",lambda *a,**k:Response())
+    client=SimpleNamespace(database=SimpleNamespace(path=str(tmp_path/"account.sqlite")),
+                           supabase_url="https://example.supabase.co")
+    payload={"questions":[{"id":"image-one","image_url":"https://example.supabase.co/storage/v1/object/public/questions/one.png"}]}
+    OnlineClient._cache_catalog_media(client,payload)
+    assert Path(payload["questions"][0]["image_path"]).read_bytes()==b"image-data"
+
+
+def test_admin_publish_desktop_practice_archive_and_offline(monkeypatch,tmp_path):
+    """Exercise the admin API, protected snapshot and the ordinary practice view."""
+    from types import SimpleNamespace
+    from PySide6.QtWidgets import QApplication
+    from database.db import Database
+    from core.online_client import OnlineClient
+    from server.app import create_app, routes
+    from server.app.extensions import db as server_db
+    from server.app.models import Profile, Question as ServerQuestion, QuestionAnswerKey
+    from ui.main_window import MainWindow
+
+    monkeypatch.setenv("QT_QPA_PLATFORM","offscreen")
+    qt=QApplication.instance() or QApplication([])
+    app=create_app({"TESTING":True,"SQLALCHEMY_DATABASE_URI":"sqlite://",
+                    "RATELIMIT_ENABLED":False,"SUPABASE_JWKS_URL":"test-jwks"})
+    app.extensions["supabase_jwks"]=SimpleNamespace(
+        get_signing_key_from_jwt=lambda token:SimpleNamespace(key="test-key"))
+    monkeypatch.setattr(routes.jwt,"decode",lambda token,*args,**kwargs:
+        {"sub":"admin-id" if token=="admin-token" else "student-id",
+         "email":"test@example.invalid","iss":"test-issuer","aud":"authenticated"})
+    monkeypatch.setattr(routes,"_confirmed_supabase_session",lambda token,user_id:(True,None))
+    headers=lambda token:{"Authorization":"Bearer "+token}
+    with app.app_context():
+        server_db.create_all()
+        server_db.session.add_all([Profile(id="admin-id",email="admin@example.invalid",role="admin"),
+                                   Profile(id="student-id",email="student@example.invalid",role="student")])
+        server_db.session.commit()
+        http=app.test_client()
+        draft={"subject_id":stable_id(SUBJECT["name"]),"topic_id":stable_id(TOPIC),
+               "question_text":"Опубликованное задание","question_type":"short_text",
+               "answer_key":"готово","is_active":False}
+        assert http.post("/api/v1/admin/questions",json=draft,headers=headers("student-token")).status_code==403
+        assert http.post("/api/v1/admin/questions",json={**draft,"subject_id":"wrong"},
+                         headers=headers("admin-token")).status_code==400
+        assert http.post("/api/v1/admin/questions",json={**draft,"topic_id":"wrong"},
+                         headers=headers("admin-token")).status_code==400
+        invalid_choice={**draft,"question_type":"choice","options":["верный"],
+                        "answer_key":"неверный","formulas":[{"type":"latex","latex":"x"}]}
+        assert http.post("/api/v1/admin/questions",json=invalid_choice,
+                         headers=headers("admin-token")).status_code==400
+        created=http.post("/api/v1/admin/questions",json=draft,headers=headers("admin-token"))
+        assert created.status_code==201
+        qid=created.json["id"]
+        assert server_db.session.get(ServerQuestion,qid).is_active is False
+        assert server_db.session.get(QuestionAnswerKey,qid).answer=="готово"
+        assert http.get("/api/v1/desktop/catalog").status_code==401
+        assert http.get("/api/v1/desktop/catalog",headers=headers("student-token")).json["questions"]==[]
+
+        published=http.patch(f"/api/v1/admin/questions/{qid}",json={"is_active":True},headers=headers("admin-token"))
+        assert published.status_code==200
+        assert server_db.session.get(ServerQuestion,qid).is_active is True
+        assert qid in {row["id"] for row in http.get(f"/api/v1/topics/{stable_id(TOPIC)}/questions").json["items"]}
+        api_result=http.get("/api/v1/desktop/catalog",headers=headers("student-token"))
+        assert api_result.status_code==200
+        assert api_result.json["total"]==1
+        assert api_result.json["questions"][0]["answer_key"]=="готово"
+        assert http.get("/api/v1/desktop/catalog?page=2&per_page=1",headers=headers("student-token")).status_code==400
+
+        desktop_db=Database(tmp_path/"desktop.sqlite3")
+        desktop_db.set_json_setting("online:active_user_id","student-id")
+        online=OnlineClient(desktop_db,api_base="https://example.invalid/api/v1",
+                            supabase_url="https://example.invalid",anon_key="sb_publishable_test")
+        monkeypatch.setattr(online,"access_token",lambda: "student-token")
+        monkeypatch.setattr(online,"get_profile",lambda cache=False:{"id":"student-id"})
+        monkeypatch.setattr(online,"link_consent_granted",lambda:False)
+        monkeypatch.setattr(online,"_cache_catalog_media",lambda payload:None)
+        calls=[]
+        def api_request(method,path,payload=None,params=None,headers=None):
+            calls.append(path)
+            response=http.get("/api/v1"+path,query_string=params,headers={"Authorization":"Bearer student-token"})
+            assert response.status_code==200
+            return response.json
+        monkeypatch.setattr(online,"api_request",api_request)
+        first=online.sync()
+        assert calls==["/desktop/catalog"]
+        assert (first["catalog"]["created"],first["catalog"]["questions"])==(1,1)
+        assert desktop_db.conn.execute("SELECT COUNT(*) FROM desktop_catalog_questions").fetchone()[0]==1
+        stub=SimpleNamespace(db=desktop_db,catalog=online.catalog,sound_manager=None,
+                             show_mistakes=lambda **kw:None,show_subject=lambda *a:None,
+                             learning_changed=lambda:None)
+        practice=MainWindow.practice_workspace(stub,SUBJECT["name"],TOPIC)
+        session=getattr(practice,"practice_session",practice)
+        assert qid in {question.id for question in session.questions}
+        assert any(question.source=="local" for question in session.questions)
+
+        again=online.sync()
+        assert again["catalog"]["created"]==again["catalog"]["updated"]==again["catalog"]["archived"]==0
+        assert desktop_db.conn.execute("SELECT COUNT(*) FROM desktop_catalog_questions").fetchone()[0]==1
+        second=http.post("/api/v1/admin/questions",json={**draft,"question_text":"Второй вопрос","is_active":True},
+                         headers=headers("admin-token"))
+        assert second.status_code==201
+        pages=[http.get(f"/api/v1/desktop/catalog?page={page}&per_page=1",
+                        headers=headers("student-token")) for page in (1,2)]
+        assert all(response.status_code==200 for response in pages)
+        assert [response.json["page"] for response in pages]==[1,2]
+        assert all(response.json["pages"]==2 and response.json["total"]==2 for response in pages)
+        assert {response.json["questions"][0]["id"] for response in pages}=={qid,second.json["id"]}
+        enlarged=online.sync()
+        assert (enlarged["catalog"]["created"],enlarged["catalog"]["questions"])==(1,2)
+        monkeypatch.setattr(online,"api_request",lambda *args,**kwargs:(_ for _ in ()).throw(ConnectionError("offline")))
+        assert qid in {question.id for question in online.catalog.questions_for_topic(SUBJECT["name"],TOPIC)}
+        monkeypatch.setattr(online,"api_request",api_request)
+        archived=http.delete(f"/api/v1/admin/questions/{qid}",headers=headers("admin-token"))
+        assert archived.status_code==200
+        after=online.sync()
+        assert after["catalog"]["archived"]==1
+        assert qid not in {question.id for question in online.catalog.questions_for_topic(SUBJECT["name"],TOPIC)}
+        assert second.json["id"] in {question.id for question in online.catalog.questions_for_topic(SUBJECT["name"],TOPIC)}
+        assert qid in {question.id for question in session.questions}
+        session.shutdown();practice.close();desktop_db.conn.close()
+        server_db.session.remove();server_db.drop_all()
+
+
+def test_catalog_pagination_rejects_incomplete_snapshot():
+    from core.online_client import OnlineClient
+    from core.catalog import CatalogStore
+    import pytest
+    store=CatalogStore(sqlite3.connect(":memory:"))
+    store.apply({"questions":[question()],"exams":[]})
+    client=OnlineClient.__new__(OnlineClient)
+    pages={1:{"questions":[question(qid="new")],"exams":[],"page":1,"pages":2,"total":2},
+           2:{"questions":[question(qid="another")],"exams":[],"page":2,"pages":2,"total":2}}
+    client.api_request=lambda *a,**k:pages[k["params"]["page"]]
+    complete=client._fetch_catalog()
+    assert {row["id"] for row in complete["questions"]}=={"new","another"}
+    pages[2]={**pages[2],"page":1}
+    with pytest.raises(ValueError,match="изменился"):
+        client._fetch_catalog()
+    assert "remote-one" in {q.id for q in store.questions_for_topic(SUBJECT["name"],TOPIC)}
+
+
+def test_catalog_http_log_excludes_access_token(monkeypatch,caplog):
+    import logging
+    import threading
+    from core.online_client import OnlineClient
+    client=OnlineClient.__new__(OnlineClient)
+    client.api_base="https://example.invalid/api/v1"
+    client._cancel_requests=threading.Event()
+    client.access_token=lambda force_refresh=False:"test-secret-jwt"
+    class Response:
+        status_code=200
+        def json(self):return {"questions":[],"exams":[],"page":1,"pages":1,"total":0}
+    monkeypatch.setattr("core.online_client.requests.request",lambda *a,**k:Response())
+    with caplog.at_level(logging.INFO,logger="lrnmath.online"):
+        client.api_request("GET","/desktop/catalog",params={"page":1,"per_page":200})
+    assert "endpoint=/desktop/catalog status=200 page=1" in caplog.text
+    assert "test-secret-jwt" not in caplog.text
+
+
+def test_catalog_failure_does_not_block_outbox(monkeypatch):
+    from core.online_client import OnlineAPIError, OnlineClient
+    from database.db import Database
+    db=Database(":memory:")
+    db.set_json_setting("online:active_user_id","student-id")
+    client=OnlineClient(db,api_base="https://example.invalid/api/v1",
+                        supabase_url="https://example.invalid",anon_key="sb_publishable_test")
+    monkeypatch.setattr(client,"access_token",lambda:"student-token")
+    monkeypatch.setattr(client,"get_profile",lambda cache=False:{"id":"student-id"})
+    monkeypatch.setattr(client,"link_consent_granted",lambda:True)
+    monkeypatch.setattr(client,"_apply_cloud_changes",lambda cloud:None)
+    monkeypatch.setattr(client,"_refresh_avatar_cache",lambda:None)
+    event_id=client.queue_event("note",{"title":"test","body":"test"})
+    calls=[]
+    def request(method,path,payload=None,params=None,headers=None):
+        calls.append(path)
+        if path=="/desktop/catalog":raise OnlineAPIError("Маршрут отсутствует",404,"not_found")
+        if path=="/sync/push":return {"applied":[event_id],"receipts":{}}
+        if path=="/sync/pull":return {"activities":[],"achievements":[]}
+        if path=="/me/achievements":return {}
+        raise AssertionError(path)
+    monkeypatch.setattr(client,"api_request",request)
+    result=client.sync()
+    assert result["status"]=="online" and result["synced"]==1 and result["pending"]==0
+    assert result["catalog"] is None
+    assert calls[:3]==["/desktop/catalog","/sync/push","/sync/pull"]
+    db.conn.close()
+
+
+def test_exam_keys_stay_out_of_catalog_and_server_scores_weighted_answers(monkeypatch):
+    from types import SimpleNamespace
+    from server.app import create_app, routes
+    from server.app.extensions import db
+    from server.app.models import (Profile, Subject, Topic, Question, QuestionAnswerKey, QuestionOption,
+                                   UserActivity,
+                                   ExamDefinition, ExamQuestion)
+    app=create_app({"TESTING":True,"SQLALCHEMY_DATABASE_URI":"sqlite://",
+                    "RATELIMIT_ENABLED":False,"SUPABASE_JWKS_URL":"test-jwks"})
+    app.extensions["supabase_jwks"]=SimpleNamespace(
+        get_signing_key_from_jwt=lambda token:SimpleNamespace(key="test-key"))
+    monkeypatch.setattr(routes.jwt,"decode",lambda *args,**kwargs:
+        {"sub":"student-id","email":"test@example.invalid","iss":"test-issuer","aud":"authenticated"})
+    monkeypatch.setattr(routes,"_confirmed_supabase_session",lambda token,user_id:(True,None))
+    headers={"Authorization":"Bearer student-token"}
+    subject_id=stable_id(SUBJECT["name"]);topic_id=stable_id(TOPIC)
+    with app.app_context():
+        db.create_all()
+        db.session.add_all([Profile(id="student-id",email="student@example.invalid",role="student"),
+            Subject(id=subject_id,name=SUBJECT["name"]),
+            Topic(id=topic_id,subject_id=subject_id,name=TOPIC)])
+        for qid,points,answer in (("weighted-one",1,"да"),("weighted-three",3,"нет")):
+            db.session.add(Question(id=qid,topic_id=topic_id,question_text=qid,
+                                    question_type="short_text",points=points,is_active=True))
+            db.session.add(QuestionAnswerKey(question_id=qid,answer=answer))
+        db.session.add(ExamDefinition(id="exam-weighted",title="Весовой экзамен",description="",
+                       subject_id=subject_id,topic_ids=[topic_id],question_count=2,duration_minutes=10,
+                       pass_points=50,max_points=100,shuffle=False,archived=False))
+        db.session.add_all([ExamQuestion(exam_id="exam-weighted",question_id=qid,position=index)
+                            for index,qid in enumerate(("weighted-one","weighted-three"))])
+        db.session.commit()
+        http=app.test_client()
+        catalog=http.get("/api/v1/desktop/catalog",headers=headers)
+        assert catalog.status_code==200
+        assert catalog.json["questions"]==[]
+        assert catalog.json["exams"][0]["question_ids"]==["weighted-one","weighted-three"]
+        started=http.post("/api/v1/exams/exam-weighted/start",headers=headers)
+        assert started.status_code==201
+        assert "answer" not in str(started.json)
+        old_version=catalog.json["exams"][0]["version"]
+        assert started.json["version"]==old_version
+        exam_question=db.session.get(Question,"weighted-one")
+        exam_question.question_text="Обновлённый текст"
+        db.session.commit()
+        text_version=http.get("/api/v1/desktop/catalog",headers=headers).json["exams"][0]["version"]
+        assert text_version!=old_version
+        db.session.add(QuestionOption(question_id="weighted-one",option_text="Вариант",position=0))
+        db.session.commit()
+        options_version=http.get("/api/v1/desktop/catalog",headers=headers).json["exams"][0]["version"]
+        assert options_version!=text_version
+        exam_question.points=2
+        db.session.commit()
+        points_version=http.get("/api/v1/desktop/catalog",headers=headers).json["exams"][0]["version"]
+        assert points_version!=options_version
+        assert http.post("/api/v1/exams/exam-weighted/start",headers=headers).json["version"]==points_version
+        submitted=http.post("/api/v1/exams/submit",headers={**headers,"Idempotency-Key":"weighted-attempt"},
+            json={"exam_id":started.json["id"],"answers":[
+                {"question_id":"weighted-one","answer":"да"},
+                {"question_id":"weighted-three","answer":"ошибка"}]})
+        assert submitted.status_code==201
+        assert submitted.json["score"]==50
+        assert submitted.json["exam_points"]==25
+        assert submitted.json["passed"] is False
+        assert UserActivity.query.filter_by(user_id="student-id",event_type="exam").one().payload["grade"]==3
+        other_topic_id=stable_id(TOPIC+"-practice")
+        db.session.add(Topic(id=other_topic_id,subject_id=subject_id,name="Другая тема"))
+        for index in range(13):
+            qid=f"practice-{index}"
+            db.session.add(Question(id=qid,topic_id=other_topic_id,question_text=qid,
+                                    question_type="short_text",points=1,is_active=True))
+            db.session.add(QuestionAnswerKey(question_id=qid,answer="практика"))
+        db.session.commit()
+        assert len(http.get("/api/v1/desktop/catalog",headers=headers).json["questions"])==13
+        assert http.post("/api/v1/exams/start",json={"subject_id":subject_id},headers=headers).status_code==409
+        db.session.remove();db.drop_all()

@@ -1,5 +1,6 @@
 """Configurable exams. Started attempts use the existing private sync snapshot."""
 import json
+import hashlib
 from datetime import datetime, timedelta, timezone
 from random import SystemRandom
 from uuid import uuid4
@@ -22,6 +23,16 @@ def question_ids(exam):
 def serialize(exam):
     return dict(id=exam.id, archived=exam.archived, question_ids=question_ids(exam),
                 **{field: getattr(exam, field) for field in FIELDS})
+
+
+def exam_public_version(exam, ids=None):
+    ids=question_ids(exam) if ids is None else ids
+    by_id={row.id:row for row in Question.query.filter(Question.id.in_(ids)).all()}
+    snapshot={"definition":dict(id=exam.id,archived=exam.archived,question_ids=ids,
+                                 **{field:getattr(exam,field) for field in FIELDS}),
+              "questions":[public_question(by_id[qid]) if qid in by_id else None for qid in ids]}
+    encoded=json.dumps(snapshot,ensure_ascii=False,sort_keys=True,separators=(",",":"))
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
 def save_definition(exam):
@@ -137,4 +148,5 @@ def start_defined_exam(definition_id):
                              payload=dict(subject=exam.title, definition_id=exam.id, settings=settings,
                                           deadline=deadline, grading=grading)))
     db.session.commit()
-    return jsonify(id=attempt_id, questions=public, deadline=deadline, settings=settings), 201
+    return jsonify(id=attempt_id, questions=public, deadline=deadline, settings=settings,
+                   version=exam_public_version(exam,ids)), 201

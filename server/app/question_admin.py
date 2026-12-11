@@ -136,23 +136,23 @@ def validate(data, previous=None):
             continue
         if not isinstance(value, dict):
             raise Invalid("formulas", "Некорректный блок содержимого")
-        kind = value.get("type")
-        if kind == "latex":
+        block_type = value.get("type")
+        if block_type == "latex":
             if set(value) != {"type", "latex"}:
                 raise Invalid("formulas", "Формула содержит неизвестные поля")
             bounded_text(value.get("latex"), "formulas", 2000, True)
-        elif kind == "python":
+        elif block_type == "python":
             if set(value) != {"type", "code"}:
                 raise Invalid("formulas", "Блок Python содержит неизвестные поля")
             bounded_text(value.get("code"), "formulas", 12000, True)
-        elif kind == "table":
+        elif block_type == "table":
             rows = value.get("rows")
             if set(value) != {"type", "rows"} or not isinstance(rows, list) or not 1 <= len(rows) <= 30:
                 raise Invalid("formulas", "Таблица должна содержать от 1 до 30 строк")
             if not all(isinstance(row, list) and 1 <= len(row) <= 12 and all(
                     isinstance(cell, str) and len(cell) <= 1000 for cell in row) for row in rows):
                 raise Invalid("formulas", "Проверьте строки и ячейки таблицы")
-        elif kind == "points":
+        elif block_type == "points":
             points = value.get("points")
             if set(value) != {"type", "points"} or not isinstance(points, list) or not 1 <= len(points) <= 200:
                 raise Invalid("formulas", "Укажите от 1 до 200 координатных точек")
@@ -161,7 +161,7 @@ def validate(data, previous=None):
                     raise Invalid("formulas", "Координаты должны быть конечными числами")
                 if "label" in point:
                     bounded_text(point["label"], "formulas", 120)
-        elif kind == "graph":
+        elif block_type == "graph":
             if set(value) == {"type", "function"} and value.get("function") in ("linear", "quadratic", "sin", "cos"):
                 continue
             allowed = {"type", "expression", "x_min", "x_max", "points"}

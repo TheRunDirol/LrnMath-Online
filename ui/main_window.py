@@ -33,7 +33,7 @@ from ui.sound_manager import SoundManager
 from ui.ai_practice import AiPracticeWidget
 from ui.expert_evaluation import ExpertEvaluationWidget
 from ui.loading_overlay import PageLoadingManager
-from ui.online_practice import OnlinePracticeWidget, PracticeRequest
+from core.catalog import CatalogStore
 from ui.ai_wave_panel import AiWavePanel
 from ui.pet_assets import pet_pixmap
 from ui.style import build_stylesheet, adapt_inline_stylesheet
@@ -83,7 +83,7 @@ def clear_layout(layout):
 class MainWindow(QMainWindow):
     logoutRequested = Signal()
     def __init__(self, db:Database, online_client=None):
-        super().__init__(); self.db=db; self.online_client=online_client or OnlineClient(db); self.online_sync_worker=None; self.current=None; self.lesson_loader=LessonLoader(ROOT); self.preferences=load_preferences(db); self.sound_manager=SoundManager(db); self.sound_manager.install(QApplication.instance()); self.setWindowTitle("LrnMath — высшая математика"); self.resize(1440,900); self.setMinimumSize(760,560)
+        super().__init__(); self.db=db; self.online_client=online_client or OnlineClient(db); self.catalog=CatalogStore(db.conn); self.online_sync_worker=None; self.current=None; self.lesson_loader=LessonLoader(ROOT); self.preferences=load_preferences(db); self.sound_manager=SoundManager(db); self.sound_manager.install(QApplication.instance()); self.setWindowTitle("LrnMath — высшая математика"); self.resize(1440,900); self.setMinimumSize(760,560)
         self.online_sync_timer=QTimer(self);self.online_sync_timer.setInterval(180000);self.online_sync_timer.timeout.connect(self._request_online_sync)
         self._shutdown_prepared=False; self._shutdown_deadline=0.0
         self._shutdown_timer=QTimer(self); self._shutdown_timer.setInterval(100); self._shutdown_timer.timeout.connect(self._poll_shutdown)
@@ -147,7 +147,7 @@ class MainWindow(QMainWindow):
         self.columns.setStretchFactor(0,0); self.columns.setStretchFactor(1,1); self.columns.setStretchFactor(2,0); self.columns.setSizes([250,850,340])
         self.pages={}; self.page_factories={"home":self.home_page,"stats":self.stats_page,"fib":self.fibonacci_page,
             "expert":self.expert_page,"lab":self.lab_page,"notes":self.notes_page,"profile":self.profile_page,"settings":self.settings_page}
-        self.subject_pages={}; self.topic_pages={}; self.lesson_cache={}; self.mistakes_pages={}; self.exam_page_scrolls={}
+        self.subject_pages={}; self.topic_pages={}; self.topic_tabs={}; self.lesson_cache={}; self.mistakes_pages={}; self.exam_page_scrolls={}
         self.exam_pages={}
         self._ensure_page("home")
         self.ai_chat.settingsRequested.connect(lambda:self._open_named_page("settings"))
@@ -179,7 +179,12 @@ class MainWindow(QMainWindow):
         super().closeEvent(event)
 
     def _active_background_workers(self):
-        return [worker for worker in self.findChildren(QThread) if worker.isRunning()]
+        from ui.online_practice import active_practice_requests
+        from ui.exam_page import active_exam_requests
+        workers=[worker for worker in self.findChildren(QThread) if worker.isRunning()]
+        workers.extend(worker for worker in active_practice_requests() if worker.isRunning())
+        workers.extend(worker for worker in active_exam_requests() if worker.isRunning())
+        return workers
 
     def _prepare_window_shutdown(self):
         if self._shutdown_prepared:
@@ -498,9 +503,16 @@ class MainWindow(QMainWindow):
         self.online_sync_worker=OnlineSyncWorker(self.online_client,self)
         self.online_sync_worker.finishedSync.connect(self._online_sync_finished)
         self.online_sync_worker.failedSync.connect(self._online_sync_failed)
+        self.online_sync_worker.finished.connect(self._online_sync_thread_finished)
         self.online_sync_worker.start()
 
+    def _online_sync_thread_finished(self):
+        worker=self.sender()
+        if worker is self.online_sync_worker:self.online_sync_worker=None
+        if worker is not None:worker.deleteLater()
+
     def _online_sync_finished(self,result):
+        if result.get("catalog") is not None:self._refresh_catalog_views()
         if hasattr(self,"profile_account_panel"):
             self.profile_account_panel.refresh()
             if result.get("status")=="consent_required":
@@ -536,6 +548,25 @@ class MainWindow(QMainWindow):
                     widgets[0].setText(f"{progress['correct']} правильных ответов из {progress['attempts']}  ·  {'Тема завершена'+date_text if progress['completed'] else 'В процессе'}")
                     widgets[1].setText(f"{percent}%")
                 self._refresh_topic_gate(subject,topic)
+
+    def _refresh_catalog_views(self):
+        for (subject,topic),(tabs,lazy_tabs) in list(self.topic_tabs.items()):
+            pool=mixed_practice_questions(self.catalog.questions_for_topic(subject,topic))
+            controls=getattr(self,"topic_completion_controls",{}).get((subject,topic))
+            if controls:
+                self.topic_completion_controls[(subject,topic)]=(controls[0],controls[1],controls[2],bool(pool))
+                self._refresh_topic_gate(subject,topic)
+            state=next((item for item in lazy_tabs.values() if item["label"]=="Практика" and item["loaded"]),None)
+            if not state:continue
+            old=state["layout"].itemAt(0).widget() if state["layout"].count() else None
+            session=old if isinstance(old,AssessmentSessionWidget) else getattr(old,"practice_session",None)
+            if session:
+                session.source_questions=pool
+                if session.session.get("status")=="in_progress":continue
+            if old:
+                state["layout"].removeWidget(old);old.hide();old.deleteLater()
+            state["layout"].addWidget(self.practice_workspace(subject,topic))
+        for exam in self.exam_pages.values():exam.refresh_gate()
 
     def _online_sync_failed(self,message):
         self.statusBar().showMessage("Нет подключения — локальные уроки и прогресс доступны офлайн.",6500)
@@ -653,18 +684,29 @@ class MainWindow(QMainWindow):
         if self.online_sync_worker is not None:workers.append(self.online_sync_worker)
         if getattr(self,"ai_chat",None) is not None and self.ai_chat.worker is not None:workers.append(self.ai_chat.worker)
         from ui.ai_practice import GeminiGenerationWorker
+        from ui.online_practice import active_practice_requests
+        from ui.exam_page import active_exam_requests
         workers.extend(self.findChildren(GeminiGenerationWorker))
-        workers.extend(self.findChildren(PracticeRequest))
+        practice_workers=active_practice_requests()
+        exam_workers=active_exam_requests()
         self._logout_workers=[worker for worker in workers if worker.isRunning()]
         for worker in self._logout_workers:worker.finished.connect(self._finish_logout)
+        for worker in practice_workers:worker.finished.connect(self._finish_logout)
+        for worker in practice_workers:worker.requestInterruption()
+        for worker in exam_workers:worker.finished.connect(self._finish_logout)
+        for worker in exam_workers:worker.cancel()
         for exam in self.exam_pages.values():exam.timer.stop()
         for session in self.findChildren(AssessmentSessionWidget):session.shutdown()
-        if self._logout_workers:
+        if self._logout_workers or practice_workers or exam_workers:
             self.statusBar().showMessage("Завершаю фоновые запросы перед выходом…")
             return
         self._finish_logout()
 
     def _finish_logout(self):
+        from ui.online_practice import active_practice_requests
+        from ui.exam_page import active_exam_requests
+        if any(worker.isRunning() for worker in active_practice_requests()):return
+        if any(worker.isRunning() for worker in active_exam_requests()):return
         if any(worker.isRunning() for worker in getattr(self,"_logout_workers",[])):return
         if getattr(self,"_logout_emitted",False):return
         self._logout_emitted=True
@@ -840,7 +882,7 @@ class MainWindow(QMainWindow):
         actions=QGridLayout(); actions.setSpacing(7)
         self.topic_progress_widgets[(subject,topic)]=(info,badge,title)
         lesson_id=lesson.get("id") if isinstance(lesson,dict) else None
-        practice_available=bool(questions_for_topic(subject,topic))
+        practice_available=bool(self.catalog.questions_for_topic(subject,topic))
         gate=self.db.topic_completion_status(subject,topic,lesson_id=lesson_id,
                                              practice_available=practice_available)
         reset=QPushButton("Сбросить прогресс"); reset.setIcon(icon("rotate",18)); reset.setObjectName("Ghost"); reset.clicked.connect(lambda:self.reset_topic(subject,topic)); actions.addWidget(reset,1,0)
@@ -868,6 +910,7 @@ class MainWindow(QMainWindow):
         if local_topic:
             self._add_local_topic_tabs(add_lazy_tab, subject, topic, lesson)
         tabs.currentChanged.connect(lambda index:self._load_topic_tab(tabs,index,lazy_tabs) if index in lazy_tabs else None)
+        self.topic_tabs[(subject,topic)]=(tabs,lazy_tabs)
         lay.addWidget(tabs, 1)
         return page
 
@@ -882,7 +925,7 @@ class MainWindow(QMainWindow):
             cache_key=("topic",subject,topic)
             if cache_key not in self.exam_pages:
                 self.exam_pages[cache_key]=ExamPage(
-                    self.db,subject,on_xp_changed=self.learning_changed,
+                    self.db,subject,on_xp_changed=self.learning_changed,online_client=self.online_client,
                     sound_manager=self.sound_manager,
                     on_mistakes=lambda session_id:self.show_mistakes(session_id=session_id),
                     on_topics=lambda:self.show_subject(subject))
@@ -906,6 +949,7 @@ class MainWindow(QMainWindow):
         created=[False]
         def build():
             exam=ExamPage(self.db,subject,on_xp_changed=self.learning_changed,sound_manager=self.sound_manager,
+                online_client=self.online_client,
                 on_mistakes=lambda session_id:self.show_mistakes(session_id=session_id),
                 on_topics=lambda:self.show_subject(subject))
             self.exam_pages[subject]=exam; page=self._page_scroll(exam); self.exam_page_scrolls[subject]=page; created[0]=True
@@ -1262,22 +1306,26 @@ class MainWindow(QMainWindow):
         return w
 
     def practice_workspace(self,subject,topic):
-        """Show published cloud questions with server grading and a local fallback."""
-        if self.online_client.has_session():
-            return OnlinePracticeWidget(self.online_client,subject,topic,
-                lambda:self._local_practice_workspace(subject,topic))
-        return self._local_practice_workspace(subject,topic)
-
-    def _local_practice_workspace(self,subject,topic):
+        """Use one assessment screen for bundled and synchronized questions."""
         try:
-            pool=mixed_practice_questions(questions_for_topic(subject,topic))
+            pool=mixed_practice_questions(self.catalog.questions_for_topic(subject,topic))
         except (OSError,ValueError,json.JSONDecodeError) as exc:
             return self._assessment_message(f"Не удалось загрузить задания темы «{topic}»: {exc}")
         if not pool:
             return self._assessment_message(f"Для темы «{topic}» пока нет банка заданий.")
 
         count=min(15,len(pool))
-        questions=random.sample(pool,count) if len(pool)>count else list(pool)
+        if len(pool)>count:
+            cloud=[question for question in pool if question.source=="cloud"]
+            local=[question for question in pool if question.source!="cloud"]
+            questions=[]
+            if cloud:questions.append(random.choice(cloud))
+            if local and len(questions)<count:questions.append(random.choice(local))
+            selected={question.id for question in questions}
+            questions.extend(random.sample([question for question in pool if question.id not in selected],
+                                           count-len(questions)))
+            random.shuffle(questions)
+        else:questions=list(pool)
         session=AssessmentSessionWidget(
             self.db,questions,mode="practice",subject=subject,topic=topic,
             question_count=count,
@@ -1346,7 +1394,7 @@ class MainWindow(QMainWindow):
     def mark_complete(self,s,t):
         controls=getattr(self,"topic_completion_controls",{}).get((s,t))
         lesson_id=controls[2] if controls else None
-        practice_available=controls[3] if controls else bool(questions_for_topic(s,t))
+        practice_available=controls[3] if controls else bool(self.catalog.questions_for_topic(s,t))
         gate=self.db.topic_completion_status(s,t,lesson_id=lesson_id,
                                              practice_available=practice_available)
         if gate["missing"]:

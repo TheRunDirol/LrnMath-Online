@@ -6,7 +6,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, QThread, Signal
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QFrame,
     QStackedWidget, QScrollArea,
@@ -14,7 +14,9 @@ from PySide6.QtWidgets import (
 
 from core.assessment_store import AssessmentStore
 from core.exam_rules import seconds_until_retake, grade_for, RETAKE_DELAY
-from core.questions import questions_for_subject
+from core.catalog import CatalogStore
+from core.lesson_ids import stable_id
+from core.questions import Question
 from ui.assessment import AssessmentResultWidget, AssessmentSessionWidget, _question_from_dict
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,6 +24,34 @@ SCALE = json.loads((ROOT / "data" / "exam_grading.json").read_text(encoding="utf
 EXAM_QUESTION_COUNT = 15
 MIN_EXAM_QUESTIONS = EXAM_QUESTION_COUNT
 MIN_EXAM_TOPICS = 2
+_ACTIVE_EXAM_WORKERS=set()
+
+
+def active_exam_requests():
+    return tuple(_ACTIVE_EXAM_WORKERS)
+
+
+def _release_exam_worker(worker):
+    _ACTIVE_EXAM_WORKERS.discard(worker)
+    worker.deleteLater()
+
+
+class ExamApiWorker(QThread):
+    succeeded=Signal(object)
+    failed=Signal(str)
+
+    def __init__(self,client,path,payload=None,headers=None,parent=None):
+        super().__init__(parent)
+        self.client=client;self.path=path;self.payload=payload;self.headers=headers
+
+    def run(self):
+        try:self.succeeded.emit(self.client.api_request("POST",self.path,self.payload,headers=self.headers))
+        except Exception as error:self.failed.emit(str(error)[:240])
+
+    def cancel(self):
+        self.requestInterruption()
+        cancel=getattr(self.client,"cancel_pending_requests",None)
+        if callable(cancel):cancel()
 
 
 def select_exam_questions(pool, *, count=EXAM_QUESTION_COUNT, minimum_topics=MIN_EXAM_TOPICS, rng=None):
@@ -61,11 +91,13 @@ def _question_count_message(pool, required=EXAM_QUESTION_COUNT, minimum_topics=M
 class ExamPage(QWidget):
     def __init__(self, db, subject, on_xp_changed=None, question_provider=None,
                  question_count=EXAM_QUESTION_COUNT, minimum_topics=MIN_EXAM_TOPICS,
-                 on_mistakes=None, on_topics=None, sound_manager=None):
+                 on_mistakes=None, on_topics=None, sound_manager=None, online_client=None):
         super().__init__()
         self.db=db; self.subject=subject; self.on_xp_changed=on_xp_changed
         self.sound_manager=sound_manager
-        self.question_provider=question_provider or questions_for_subject
+        self.online_client=online_client;self.exam_worker=None;self.pending_result=None
+        self.catalog=CatalogStore(db.conn)
+        self.question_provider=question_provider or self.catalog.questions_for_subject
         self.question_count=int(question_count); self.minimum_topics=int(minimum_topics)
         self.on_mistakes=on_mistakes; self.on_topics=on_topics
         self.store=AssessmentStore(db); self.questions=[]; self.mode="idle"
@@ -74,11 +106,13 @@ class ExamPage(QWidget):
         self.stack=QStackedWidget(); self.layout.addWidget(self.stack)
         self.timer=QTimer(self); self.timer.setInterval(1000); self.timer.timeout.connect(self._refresh_countdown)
         self.session_widget=None; self.gate_page=None; self.countdown=None; self.start_button=None
+        self.current_definition=None
         self.refresh_gate()
 
     def _pool(self):
         try:
-            return [question for question in self.question_provider(self.subject) if question.subject==self.subject]
+            return [question for question in self.question_provider(self.subject)
+                    if question.subject==self.subject and question.source!="cloud"]
         except (OSError, ValueError, json.JSONDecodeError):
             return []
 
@@ -89,15 +123,20 @@ class ExamPage(QWidget):
 
     def refresh_gate(self):
         saved=self.store.load_session("exam",self.subject)
+        if not saved or saved.get("status")!="in_progress":
+            saved=self.store.active_website_exam(self.subject)
         if saved and saved.get("status")=="in_progress" and not self.session_widget:
             questions=[_question_from_dict(item) for item in saved.get("questions",[])]
-            if questions:
-                self._open_session(questions); return
+            if questions and (not str(saved.get("source","")).startswith("website:") or saved.get("server_attempt_id")):
+                self.current_definition=saved.get("exam_definition")
+                self._open_session(questions,source=saved.get("source","standard"),
+                    shuffle=False,duration_minutes=int(saved.get("duration_seconds") or 0)//60); return
         # A saved in-progress attempt is resumed rather than replaced by a new one.
         if self.session_widget and self.session_widget.session.get("status")=="in_progress":
             self.stack.setCurrentWidget(self.session_widget); return
         self.timer.stop(); self._clear_stack(); self.session_widget=None
         pool=self._pool(); history=self.db.exam_history(self.subject); last=history[0] if history else None
+        definitions=self.catalog.exams_for_subject(self.subject)
         wait=seconds_until_retake(last["finished_at"]) if last else 0
         ready_questions=select_exam_questions(pool,count=self.question_count,minimum_topics=self.minimum_topics)
         ready=bool(ready_questions)
@@ -107,6 +146,15 @@ class ExamPage(QWidget):
         title=QLabel(f"Экзамен · {self.subject}"); title.setObjectName("Title"); title.setWordWrap(True); h.addWidget(title)
         intro=QLabel("15 случайных заданий из разных тем дисциплины · без лимита времени · ответы и пояснения открываются после завершения.")
         intro.setWordWrap(True); intro.setObjectName("Muted"); h.addWidget(intro); outer.addWidget(header)
+        if definitions:
+            published,published_layout=self._card("Экзамены Website Admin"); outer.addWidget(published)
+            for definition in definitions:
+                count=int(definition.get("question_count") or 0)
+                row=QHBoxLayout(); label=QLabel(f"{definition.get('title') or 'Экзамен'} · {count} заданий · {definition.get('duration_minutes') or 0} мин. · проверка сервером")
+                label.setWordWrap(True); row.addWidget(label,1)
+                button=QPushButton("Начать"); button.setEnabled(self.online_client is not None and wait==0)
+                button.clicked.connect(lambda _=False,exam=definition:self.start_published_exam(exam))
+                row.addWidget(button); published_layout.addLayout(row)
         bank,bank_layout=self._card("Готовность банка вопросов"); outer.addWidget(bank)
         coverage=_question_count_message(pool,self.question_count,self.minimum_topics)
         self.availability=QLabel(coverage); self.availability.setWordWrap(True); bank_layout.addWidget(self.availability)
@@ -170,6 +218,8 @@ class ExamPage(QWidget):
 
     def start_exam(self):
         # Check the durable exam record on every start; navigating or reopening cannot bypass it.
+        if self.session_widget and self.session_widget.session.get("status")=="in_progress":
+            self.stack.setCurrentWidget(self.session_widget);return
         last=self.db.last_exam(self.subject)
         if last and seconds_until_retake(last["finished_at"]):
             self.refresh_gate(); return
@@ -179,26 +229,113 @@ class ExamPage(QWidget):
         selected=select_exam_questions(pool,count=self.question_count,minimum_topics=self.minimum_topics)
         if not selected:
             self.refresh_gate(); return
+        self.current_definition=None
         self._open_session(selected)
 
-    def _open_session(self,questions):
+    def _definition_questions(self,definition,pool=None):
+        pool=self._pool() if pool is None else pool
+        by_id={q.id:q for q in pool}
+        explicit=definition.get("question_ids") or []
+        if explicit:
+            return [by_id[qid] for qid in dict.fromkeys(explicit) if qid in by_id]
+        topics=set(definition.get("topic_ids") or [])
+        from core.lesson_ids import stable_id
+        return [q for q in pool if not topics or stable_id(q.topic) in topics]
+
+    def start_published_exam(self,definition):
+        if self.session_widget and self.session_widget.session.get("status")=="in_progress":
+            self.stack.setCurrentWidget(self.session_widget);return
+        current=next((row for row in self.catalog.exams_for_subject(self.subject)
+                      if row["id"]==definition["id"]),None)
+        if not current:return self.refresh_gate()
+        last=self.db.last_exam(self.subject)
+        if last and seconds_until_retake(last["finished_at"]):return self.refresh_gate()
+        if self.online_client is None or self.exam_worker is not None:return
+        self.current_definition=current
+        self._exam_request(f"/exams/{current['id']}/start",None,self._exam_started)
+
+    def _exam_request(self,path,payload,on_success,headers=None):
+        worker=ExamApiWorker(self.online_client,path,payload,headers)
+        _ACTIVE_EXAM_WORKERS.add(worker)
+        self.exam_worker=worker
+        worker.succeeded.connect(on_success)
+        worker.failed.connect(self._exam_failed)
+        worker.finished.connect(self._exam_worker_finished)
+        worker.finished.connect(lambda w=worker:_release_exam_worker(w))
+        worker.start()
+
+    def _exam_worker_finished(self):
+        worker=self.sender()
+        if worker is self.exam_worker:self.exam_worker=None
+
+    def _exam_failed(self,message):
+        if self.pending_result is not None and self.session_widget:
+            self.session_widget.server_submission_failed("Не удалось проверить экзамен: "+message)
+            self.pending_result=None
+        elif self.gate_page:
+            self.countdown.setText("Не удалось начать экзамен: "+message)
+
+    def _exam_started(self,response):
+        definition=self.current_definition
+        if not isinstance(response,dict) or not isinstance(response.get("questions"),list) or not response.get("id"):
+            self._exam_failed("Сервер вернул неполную попытку")
+            return
+        if response.get("version"):
+            definition={**definition,"version":response["version"]}
+            self.current_definition=definition
+        topics={stable_id(topic):topic for subject in json.loads((ROOT/"data"/"subjects.json").read_text(encoding="utf-8"))
+                for topic in subject["topics"]}
+        questions=[Question(id=row["id"],subject=self.subject,topic=topics.get(row.get("topic_id"),""),
+                            prompt=row["question_text"],answer_type=row["question_type"],
+                            expected_answer=None,explanation="",difficulty=row.get("difficulty") or "medium",
+                            options=tuple(row.get("options") or ()),image=row.get("image_url"),
+                            materials=tuple(row.get("formulas") or ()),source="server_exam",
+                            visualization={"match_prompts":row.get("match_prompts") or [],
+                                           "match_choices":row.get("match_choices") or []})
+                   for row in response["questions"]]
+        source=f"website:{definition['id']}:{response['id']}"
+        self._open_session(questions,source=source,shuffle=False,
+                           duration_minutes=definition.get("duration_minutes"))
+        self.session_widget.session["server_attempt_id"]=response["id"]
+        self.session_widget.session["deadline_at"]=response.get("deadline")
+        self.session_widget._save_session()
+
+    def _open_session(self,questions,source="standard",shuffle=True,duration_minutes=None):
         self.mode="exam"; self.timer.stop(); self.questions=list(questions)
         self.session_widget=AssessmentSessionWidget(
             self.db,questions,mode="exam",subject=self.subject,on_complete=self._save_exam,
             on_mistakes=self._open_mistakes,on_history=self.show_history,
             on_topics=self.on_topics,on_xp_changed=self.on_xp_changed,
             question_count=self.question_count,
-            sound_manager=self.sound_manager,
+            sound_manager=self.sound_manager,source=source,shuffle=shuffle,
+            duration_minutes=duration_minutes,server_graded=source.startswith("website:"),
         )
         self.questions=self.session_widget.questions
+        if self.current_definition and not self.session_widget.session.get("exam_definition"):
+            self.session_widget.session["exam_definition"]=self.current_definition
+            self.session_widget._save_session()
         self.session_widget.setObjectName("ExamAttempt")
         self.stack.addWidget(self.session_widget); self.stack.setCurrentWidget(self.session_widget)
-        self.timer=self.session_widget.timer
 
     def _save_exam(self,result):
+        definition=getattr(self,"current_definition",None)
+        if definition and self.session_widget and self.session_widget.server_graded:
+            if self.exam_worker is not None:return
+            self.pending_result=result
+            attempt_id=self.session_widget.session.get("server_attempt_id")
+            self._exam_request("/exams/submit",{"exam_id":attempt_id,"answers":result["answers"]},
+                               self._exam_submitted,headers={"Idempotency-Key":result["session_id"]})
+            return
+        if definition:
+            points=round(result["correct"]*float(definition.get("max_points") or result["total"])/max(result["total"],1),2)
+            result.update(exam_definition_id=definition["id"],exam_version=definition["version"],
+                          exam_title=definition.get("title"),score=points,
+                          passed=points>=float(definition.get("pass_points") or 0))
         rows=[]
         for item in result["items"]:
-            rows.append({**item,"session_id":result["session_id"],"elapsed_seconds":result["elapsed_seconds"]})
+            rows.append({**item,"session_id":result["session_id"],"elapsed_seconds":result["elapsed_seconds"],
+                         "exam_definition_id":result.get("exam_definition_id"),"exam_version":result.get("exam_version"),
+                         "exam_title":result.get("exam_title"),"score":result.get("score"),"passed":result.get("passed")})
         grade=grade_for(result["correct"],result["total"],SCALE)
         exam_id=self.db.save_exam(self.subject,result["correct"],result["total"],grade,rows,result["finished_at"])
         result["grade"]=grade; result["exam_id"]=exam_id
@@ -208,6 +345,43 @@ class ExamPage(QWidget):
             if self.on_xp_changed: self.on_xp_changed()
         self.mode="results"
         return result
+
+    def _exam_submitted(self,response):
+        pending=self.pending_result
+        if not pending or not isinstance(response,dict) or "exam_points" not in response:
+            self._exam_failed("Сервер вернул неполный результат")
+            return
+        self.pending_result=None
+        definition=self.current_definition
+        details={row["question_id"]:row for row in response.get("details",[])}
+        items=[]
+        for question in self.session_widget.questions:
+            detail=details.get(question.id,{})
+            answer=next((row["answer"] for row in pending["answers"] if row["question_id"]==question.id),"")
+            items.append({"question_id":question.id,"subject":question.subject,"topic":question.topic,
+                          "prompt":question.prompt,"answer_type":question.answer_type,"answer":answer,
+                          "correct":bool(detail.get("is_correct")),"skipped":answer in ("",None,[]),
+                          "explanation":detail.get("explanation") or "","options":list(question.options),
+                          "source":"server_exam","visualization":question.visualization,
+                          "image":question.image,"materials":list(question.materials)})
+        correct=int(response["correct_answers"]);total=len(items);skipped=sum(row["skipped"] for row in items)
+        finished=pending["finished_at"]
+        result={"session_id":pending["session_id"],"mode":"exam","subject":self.subject,
+                "source":"website","correct":correct,"total":total,"skipped":skipped,
+                "incorrect":total-correct-skipped,"percent":round(float(response["score"])),
+                "grade":grade_for(correct,total,SCALE),"elapsed_seconds":pending["elapsed_seconds"],
+                "finished_at":finished,"items":items,"exam_definition_id":definition["id"],
+                "exam_version":definition["version"],"exam_title":definition.get("title"),
+                "score":response["exam_points"],"passed":response["passed"]}
+        rows=[{**row,"session_id":result["session_id"],"elapsed_seconds":result["elapsed_seconds"],
+               "exam_definition_id":result["exam_definition_id"],"exam_version":result["exam_version"],
+               "exam_title":result["exam_title"],"score":result["score"],"passed":result["passed"]}
+              for row in items]
+        exam_id=self.db.save_exam(self.subject,correct,total,result["grade"],rows,finished,queue_online=False)
+        result["exam_id"]=exam_id
+        result["retake_available_at"]=(datetime.fromisoformat(finished)+RETAKE_DELAY).isoformat(timespec="seconds")
+        self.mode="results"
+        self.session_widget.complete_server_result(result)
 
     def finish_exam(self):
         if self.session_widget: return self.session_widget.finish_session()
@@ -253,6 +427,9 @@ class ExamPage(QWidget):
             "incorrect":record["total"]-record["correct"]-skipped,
             "percent":round(record["correct"]*100/record["total"]) if record["total"] else 0,
             "grade":record["grade"],"elapsed_seconds":elapsed,"finished_at":record["finished_at"],"items":items}
+        if items and items[0].get("exam_definition_id"):
+            review.update({key:items[0].get(key) for key in
+                           ("exam_definition_id","exam_version","exam_title","score","passed")})
         page=AssessmentResultWidget(review,on_mistakes=lambda:self._open_mistakes(session_id) if self.on_mistakes and session_id else None,
             on_history=self.show_history,on_topics=self.on_topics)
         self.stack.addWidget(page); self.stack.setCurrentWidget(page)

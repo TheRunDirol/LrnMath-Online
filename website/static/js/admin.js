@@ -1,7 +1,14 @@
 const status = document.querySelector("#admin-status");
 const config = window.LRNMATH_CONFIG || {};
 let session;
+let authClient;
 const api = async (path, options = {}) => {
+  if(authClient){
+    const {data,error}=await authClient.auth.getSession();
+    if(error)throw error;
+    session=data.session;
+  }
+  if(!session?.access_token)throw new Error("Сессия завершилась. Войдите снова.");
   const response = await fetch("/api/v1" + path, { ...options, headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json", ...options.headers } });
   const data = response.status === 204 ? null : await response.json();
   if (!response.ok) throw new Error(data?.error || "Операция не выполнена");
@@ -74,7 +81,13 @@ async function loadPlatform() {
 async function loadOverview(){
   const d=await api("/admin/overview");
   for(const [selector,value] of [["#ov-users",d.users_total],["#ov-active",d.users_active],["#ov-onboarded",d.users_onboarded],["#ov-confirmed",d.users_confirmed],["#ov-learners",d.active_learners],["#ov-registrations",d.registrations_recent],["#ov-xp",d.total_xp],["#ov-exams",d.exam_count]])document.querySelector(selector).textContent=value===null||value===undefined?"Нет данных":Number(value).toLocaleString("ru-RU");
-  document.querySelector("#overview-note").textContent=d.email_verification_available?`Неподтверждённых аккаунтов: ${d.users_unconfirmed}.`:"Счётчики email доступны после настройки серверного Supabase Secret Key; секрет не передаётся в браузер.";
+  const extra=[["Дисциплины",d.subjects_count],["Вопросы",d.questions_count],["Активные вопросы",d.questions_published],["Архивированные вопросы",d.questions_archived],["Экзамены",d.exam_definitions_count],["Активные экзамены",d.exam_definitions_active],["Ответы на задания",d.practice_attempts],["Точность проверенных ответов",d.practice_accuracy===null?null:`${d.practice_accuracy}%`]];
+  let root=document.querySelector("#overview-extra");
+  if(!root){root=el("section");root.id="overview-extra";root.className="admin-overview";document.querySelector("#overview-note").before(root);}
+  root.replaceChildren(...extra.map(([label,value])=>{const card=el("article");card.className="metric";card.append(el("span",label),el("strong",value===null||value===undefined?"Нет данных":typeof value==="number"?value.toLocaleString("ru-RU"):value));return card;}));
+  const authNote=d.email_verification_available?`Неподтверждённых аккаунтов: ${d.users_unconfirmed}.`:
+    "Статус подтверждения Email недоступен: серверу нужен Supabase Secret Key. Число пользователей взято из профилей.";
+  document.querySelector("#overview-note").textContent=`${authNote} Обновлено: ${new Date(d.refreshed_at).toLocaleString("ru-RU")} (данные UTC).`;
 }
 const analyticsMetricIds={page_views:"#analytics-views",unique_visitors:"#analytics-visitors",active_users:"#analytics-active",registrations_today:"#analytics-reg-today",registrations_7d:"#analytics-reg-week",registrations_30d:"#analytics-reg-month",downloads:"#analytics-downloads",profiles_total:"#analytics-profiles"};
 function renderAnalyticsChart(rows){
@@ -96,7 +109,10 @@ async function loadSiteAnalytics(){
   try{
     const d=await api(`/admin/site-analytics?period=${encodeURIComponent(period)}`);
     for(const [key,selector] of Object.entries(analyticsMetricIds)){const node=document.querySelector(selector),value=d.metrics?.[key];node.textContent=value===null||value===undefined?"Нет данных":Number(value).toLocaleString("ru-RU");}
-    document.querySelector("#analytics-note").textContent=d.has_history?"Показаны события, реально записанные сайтом. IP-адреса не собираются.":"История событий ещё не накоплена или миграция аналитики не применена; существующие аккаунты показаны отдельно.";
+    let extra=document.querySelector("#analytics-extra");
+    if(!extra){extra=el("section");extra.id="analytics-extra";extra.className="admin-overview";document.querySelector("#analytics-chart").closest(".admin-analytics-grid").before(extra);}
+    extra.replaceChildren(...[["Входы",d.metrics?.logins],["Регистрации (события)",d.metrics?.registration_events],["Активность Desktop",d.metrics?.desktop_activity]].map(([label,value])=>{const card=el("article");card.className="metric";card.append(el("span",label),el("strong",value===null||value===undefined?"Нет данных":Number(value).toLocaleString("ru-RU")));return card;}));
+    document.querySelector("#analytics-note").textContent=(d.has_history?"Показаны события, реально записанные сайтом. IP-адреса не собираются.":"История событий ещё не накоплена или миграция аналитики не применена; существующие аккаунты показаны отдельно.")+" Активность Desktop нельзя отделить от других событий без признака источника."+` Обновлено: ${new Date(d.refreshed_at).toLocaleString("ru-RU")} (данные UTC).`;
     renderAnalyticsChart(d.days||[]);
     const renderRows=(selector,items,format,empty)=>{const root=document.querySelector(selector);root.replaceChildren(...(items?.length?items.map(x=>el("p",format(x))):[el("p",empty)]));};
     renderRows("#analytics-registrations",d.latest_registrations,x=>`${x.username||"Ученик"} · ${new Date(x.created_at).toLocaleString("ru-RU")}`,"Регистраций пока нет.");
@@ -118,7 +134,7 @@ async function loadUserDetail(id){
   const refresh=async()=>{const params=new URLSearchParams();if(type.value)params.set("type",type.value);if(after.value)params.set("after",new Date(after.value).toISOString());if(before.value)params.set("before",new Date(before.value).toISOString());const result=await api(`/admin/users/${encodeURIComponent(id)}/activity?${params}`);replace(events,result.items,x=>el("p",`${x.occurred_at} · ${x.type}`));};
   filters.append(type,after,before,button("Фильтровать историю",refresh));root.append(el("h4","Фильтр истории активности"),filters,events);await refresh();
 }
-async function start(){if(!config.authConfigured||!config.supabaseUrl||!config.supabasePublishableKey||!window.supabase)throw new Error("Панель управления временно недоступна.");const client=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey);const {data,error}=await client.auth.getSession();if(error)throw error;session=data.session;if(!session)throw new Error("Войдите в аккаунт с правами администратора.");const profile=await api("/me");if(profile.role!=="admin"){document.querySelector("main").replaceChildren(el("section","Доступ запрещён. Панель доступна только администраторам."));throw new Error("Недостаточно прав для просмотра панели.");}status.textContent="Администратор · права проверяются сервером при каждой операции.";await Promise.all([loadOverview(),loadUsers(),loadPlatform(),loadSiteAnalytics()]);}
+async function start(){if(!config.authConfigured||!config.supabaseUrl||!config.supabasePublishableKey||!window.supabase)throw new Error("Панель управления временно недоступна.");authClient=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey);const {data,error}=await authClient.auth.getSession();if(error)throw error;session=data.session;if(!session)throw new Error("Войдите в аккаунт с правами администратора.");const profile=await api("/me");if(profile.role!=="admin"){document.querySelector("main").replaceChildren(el("section","Доступ запрещён. Панель доступна только администраторам."));throw new Error("Недостаточно прав для просмотра панели.");}status.textContent="Администратор · права проверяются сервером при каждой операции.";await Promise.all([loadOverview(),loadUsers(),loadPlatform(),loadSiteAnalytics()]);}
 document.querySelector("#reload").onclick=()=>Promise.all([loadOverview(),loadUsers(),loadPlatform(),loadSiteAnalytics()]).catch(fail);document.querySelector("#search").oninput=()=>loadUsers().catch(fail);document.querySelector("#role-filter").onchange=()=>loadUsers().catch(fail);document.querySelector("#status-filter").onchange=()=>loadUsers().catch(fail);
 document.querySelector("#analytics-period").onchange=()=>loadSiteAnalytics().catch(fail);document.querySelector("#analytics-reload").onclick=()=>loadSiteAnalytics().catch(fail);
 for (const id of ["role-filter","status-filter","users-sort","search"]) document.getElementById(id).oninput = () => { usersPage = 1; loadUsers().catch(fail); };

@@ -35,6 +35,8 @@ class OnlineSyncWorker(QThread):
                 connection.row_factory = sqlite3.Row
                 connection.execute("PRAGMA foreign_keys=ON")
                 client.conn = client.database.conn = connection
+                from core.catalog import CatalogStore
+                client.catalog=CatalogStore(connection)
                 result = client.sync()
             finally:
                 connection.close()

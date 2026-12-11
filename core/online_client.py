@@ -10,11 +10,13 @@ import uuid
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 import logging
+import hashlib
 
 import keyring
 import requests
 from core.lesson_ids import stable_id
 from core.local_profile import local_profile_name
+from core.catalog import CatalogStore
 
 _logger=logging.getLogger("lrnmath.online")
 
@@ -75,6 +77,7 @@ class OnlineClient:
         self.install_id=install[0] if install else str(uuid.uuid4())
         self.conn.execute("INSERT OR REPLACE INTO online_sync_state(key,value) VALUES('install_id',?)",(self.install_id,))
         self.conn.commit()
+        self.catalog=CatalogStore(self.conn)
 
     def sign_up(self, email, password):
         return self._auth_request("signup", {"email": email, "password": password})
@@ -107,12 +110,18 @@ class OnlineClient:
             except requests.RequestException as error:
                 if self._cancel_requests.is_set():
                     raise OnlineRequestCancelled("Синхронизация остановлена при закрытии приложения.") from error
+                if path == "/desktop/catalog":
+                    _logger.warning("catalog_sync_http endpoint=/desktop/catalog status=none reason=network_error page=%s",
+                        (params or {}).get("page",1))
                 failure=OnlineNetworkError("Нет соединения с сервером LrnMath. Сессия сохранена; проверьте сеть и повторите попытку.")
                 failure.diagnostics=self._diagnostic("api_request",None,"network_error")
                 raise failure from error
             if self._cancel_requests.is_set():
                 response.close()
                 raise OnlineRequestCancelled("Синхронизация остановлена при закрытии приложения.")
+            if path == "/desktop/catalog":
+                _logger.info("catalog_sync_http endpoint=/desktop/catalog status=%s page=%s",
+                    response.status_code,(params or {}).get("page",1))
             if response.status_code == 401 and attempt == 0:
                 self._diagnostic("api_request",response.status_code,self._response_code(response))
                 old_token=token
@@ -224,6 +233,8 @@ class OnlineClient:
                 body=response.json(); message=body.get("msg") or body.get("message") or body.get("error_description")
                 code=body.get("error_code") or body.get("code") or body.get("error")
             except (ValueError,AttributeError):message=None
+            if route.startswith("token?grant_type=password") and code=="invalid_credentials":
+                message="Неверный email или пароль. Если вход на сайте работает, проверьте, что Desktop подключён к тому же проекту Supabase."
             failure=OnlineAPIError(message or "Supabase Auth отклонил запрос.",response.status_code,code)
             failure.diagnostics=self._diagnostic("supabase_"+route.split("?",1)[0],response.status_code,code,target=self.supabase_url)
             raise failure
@@ -396,7 +407,12 @@ class OnlineClient:
             return {"synced": 0, "pending": self.pending_count(), "status": "signed_out"}
         # Resolve the owner through the JWT-protected API for every sync cycle.
         # Rows with a NULL or different owner are never eligible for upload.
-        cloud_profile=self.get_profile(cache=False)
+        try:
+            cloud_profile=self.get_profile(cache=False)
+        except (OnlineAPIError,OnlineNetworkError) as error:
+            _logger.warning("catalog_sync_skipped reason=profile_unavailable status=%s code=%s",
+                getattr(error,"status_code",None),getattr(error,"code",None))
+            raise
         # get_profile may refresh the session after an initial near-expiry token.
         # Subsequent requests go through api_request and always read the current token.
         user_id=str(cloud_profile.get("id") or "")
@@ -406,8 +422,21 @@ class OnlineClient:
         if not local_owner or str(local_owner)!=user_id:
             raise OnlineSessionExpiredError("Локальный аккаунт не совпадает с текущей сессией. Синхронизация остановлена для защиты данных.")
         self.database.cache_online_profile(cloud_profile)
+        _logger.info("catalog_sync_start endpoint=/desktop/catalog")
+        catalog_result=None
+        try:
+            catalog_payload=self._fetch_catalog()
+            _logger.info("catalog_sync_received endpoint=/desktop/catalog questions=%s exams=%s",
+                len(catalog_payload["questions"]),len(catalog_payload["exams"]))
+            self._cache_catalog_media(catalog_payload)
+            catalog_result=self.catalog.apply(catalog_payload)
+        except (OnlineAPIError,OnlineNetworkError,ValueError,requests.RequestException) as error:
+            if isinstance(error,OnlineAPIError) and error.status_code==401:
+                raise
+            _logger.warning("catalog_sync_skipped endpoint=/desktop/catalog status=%s code=%s reason=%s",
+                getattr(error,"status_code",None),getattr(error,"code",None),type(error).__name__)
         if not self.link_consent_granted():
-            return {"synced":0,"pending":self.pending_count(),"status":"consent_required"}
+            return {"synced":0,"pending":self.pending_count(),"status":"consent_required","catalog":catalog_result}
         # Preserve local transaction order when several events share a timestamp.
         # In particular, a topic reset must arrive after that topic's queued work.
         rows = self.conn.execute("SELECT * FROM online_outbox WHERE synced_at IS NULL AND owner_user_id=? AND event_type<>'lesson_complete' ORDER BY rowid LIMIT 5",(user_id,)).fetchall()
@@ -469,12 +498,74 @@ class OnlineClient:
                 self.database.set_json_setting("online:achievement_catalog",awards)
         except (OnlineNetworkError, OnlineAPIError) as error:
             _logger.warning("achievement_catalog_refresh_failed status=%s code=%s",getattr(error,"status_code",None),getattr(error,"code",None))
-        # Curriculum remains bundled locally. Cloud publication/version deltas
-        # are intentionally not requested by the Desktop client.
         return {"sent": len(rows), "synced": len(accepted) if rows else 0, "pending": self.pending_count(),
-                "status": "online",
+                "status": "online", "catalog":catalog_result,
                 "more_activity": len(cloud.get("activities", [])) == 500,
                 "new_achievements": new_achievements, "cloud": cloud}
+
+    def _fetch_catalog(self):
+        """Fetch every page before replacing the offline snapshot."""
+        questions=[];exams=[];page=1;expected_pages=None;expected_total=None
+        while True:
+            payload=self.api_request("GET","/desktop/catalog",params={"page":page,"per_page":200})
+            if not isinstance(payload,dict) or not isinstance(payload.get("questions"),list) or not isinstance(payload.get("exams"),list):
+                raise ValueError("Сервер вернул неполный каталог Desktop")
+            if page==1:
+                exams=payload["exams"]
+                expected_pages=payload.get("pages",1)
+                expected_total=payload.get("total",len(payload["questions"]))
+                if (type(expected_pages) is not int or type(expected_total) is not int
+                        or expected_pages<1 or expected_total<0):
+                    raise ValueError("Сервер вернул некорректную пагинацию каталога")
+            if payload.get("page",page)!=page or payload.get("pages",expected_pages)!=expected_pages or payload.get("total",expected_total)!=expected_total:
+                raise ValueError("Каталог изменился во время синхронизации; повторите загрузку")
+            if page>1 and payload["exams"]:
+                raise ValueError("Сервер повторил список экзаменов в каталоге")
+            questions.extend(payload["questions"])
+            if page>=expected_pages:break
+            page+=1
+        if len(questions)!=expected_total:
+            raise ValueError("Сервер вернул неполный каталог Desktop")
+        return {"questions":questions,"exams":exams}
+
+    def _cache_catalog_media(self,payload):
+        """Cache only verified Supabase Storage images for offline assessments."""
+        if not isinstance(payload,dict):return
+        media_root=Path(self.database.path).parent/"catalog_media"
+        supabase_host=urlsplit(self.supabase_url).hostname
+        for row in payload.get("questions",[]):
+            source=row.get("image_url") if isinstance(row,dict) else None
+            if not source:continue
+            digest=hashlib.sha256(source.encode("utf-8")).hexdigest()
+            is_data=source.startswith("data:image/jpeg;base64,")
+            host=urlsplit(source).hostname if not is_data else None
+            if not is_data and (not source.startswith("https://") or host!=supabase_host):
+                row["image_error"]="unsupported_host";continue
+            suffix=".jpg" if is_data else Path(urlsplit(source).path).suffix.lower()
+            if suffix not in {".png",".jpg",".jpeg",".webp"}:suffix=".png"
+            media_root.mkdir(parents=True,exist_ok=True)
+            target=media_root/(digest+suffix)
+            if target.is_file():row["image_path"]=str(target);continue
+            try:
+                if is_data:
+                    blob=base64.b64decode(source.partition(",")[2],validate=True)
+                else:
+                    with requests.get(source,timeout=10,stream=True,allow_redirects=False) as response:
+                        response.raise_for_status()
+                        if 300<=response.status_code<400:raise ValueError("image_redirect")
+                        chunks=[];size=0
+                        for chunk in response.iter_content(65536):
+                            size+=len(chunk)
+                            if size>5*1024*1024:raise ValueError("image_size")
+                            chunks.append(chunk)
+                        blob=b"".join(chunks)
+                if not blob or len(blob)>5*1024*1024:raise ValueError("image_size")
+                temp=media_root/(digest+".tmp")
+                temp.write_bytes(blob);os.replace(temp,target)
+                row["image_path"]=str(target)
+            except (requests.RequestException,ValueError,OSError,binascii.Error) as error:
+                row["image_error"]=type(error).__name__
+                _logger.warning("catalog_image_unavailable reason=%s",type(error).__name__)
 
     def _apply_cloud_changes(self, cloud):
         cursor = int(cloud.get("next_cursor", 0))

@@ -66,8 +66,12 @@ def site_analytics():
         return jsonify(error="Период должен быть today, 7, 30 или all"), 400
     has_events = inspect(db.engine).has_table("site_events")
     metric = {"page_views": None, "unique_visitors": None, "active_users": None,
-              "downloads": None, "profiles_total": Profile.query.count()}
+              "downloads": None, "logins":None,"registration_events":None,
+              "desktop_activity":None,"profiles_total": Profile.query.count()}
     days, latest_downloads = [], []
+    activity_query = db.session.query(UserActivity.user_id).filter(
+        *((UserActivity.occurred_at >= cutoffs[period],) if period != "all" else ())).distinct()
+    active_ids={row[0] for row in activity_query}
     if has_events:
         query = SiteEvent.query
         if period != "all":
@@ -77,13 +81,11 @@ def site_analytics():
             SiteEvent.event_type == "page_view",
             *((SiteEvent.created_at >= cutoffs[period],) if period != "all" else ())).scalar() or 0
         metric["downloads"] = query.filter_by(event_type="download").count()
-        active_ids = set(x[0] for x in db.session.query(SiteEvent.user_id).filter(
+        metric["logins"] = query.filter_by(event_type="login").count()
+        metric["registration_events"] = query.filter_by(event_type="registration").count()
+        active_ids.update(x[0] for x in db.session.query(SiteEvent.user_id).filter(
             SiteEvent.user_id.isnot(None), SiteEvent.event_type == "login",
             *((SiteEvent.created_at >= cutoffs[period],) if period != "all" else ())).distinct())
-        activity_query = db.session.query(UserActivity.user_id).filter(
-            *((UserActivity.occurred_at >= cutoffs[period],) if period != "all" else ())).distinct()
-        active_ids.update(x[0] for x in activity_query)
-        metric["active_users"] = len(active_ids)
         chart_query = db.session.query(func.date(SiteEvent.created_at), SiteEvent.event_type,
                                        func.count(SiteEvent.id)).filter(
             *((SiteEvent.created_at >= cutoffs[period],) if period != "all" else ())).group_by(
@@ -104,6 +106,7 @@ def site_analytics():
     latest_registrations = [dict(username=row.username, created_at=row.created_at.isoformat() if row.created_at else None)
                             for row in Profile.query.order_by(Profile.created_at.desc()).limit(8)]
     metric.update(registrations_today=registrations_today, registrations_7d=registrations_7d,
-                  registrations_30d=registrations_30d)
+                  registrations_30d=registrations_30d,active_users=len(active_ids))
     return jsonify(has_history=bool(has_events), period=period, metrics=metric, days=days,
+                   refreshed_at=now.isoformat(),timezone="UTC",
                    latest_registrations=latest_registrations, latest_downloads=latest_downloads)

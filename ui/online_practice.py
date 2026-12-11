@@ -2,7 +2,7 @@
 import logging
 from uuid import uuid4
 
-from PySide6.QtCore import Qt, QThread, Signal, QUrl
+from PySide6.QtCore import Qt, QObject, QThread, Signal, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
                                QLineEdit, QCheckBox, QComboBox, QProgressBar)
@@ -10,6 +10,27 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushB
 from core.lesson_ids import stable_id
 
 log = logging.getLogger("lrnmath.questions")
+_active_requests = set()
+_reaper = None
+
+
+def active_practice_requests():
+    """Strongly held threads that the window must drain before quitting Qt."""
+    return tuple(_active_requests)
+
+
+class _RequestReaper(QObject):
+    def retire(self):
+        worker=self.sender()
+        if worker is None:return
+        _active_requests.discard(worker)
+        worker.deleteLater()
+
+
+def _request_reaper():
+    global _reaper
+    if _reaper is None:_reaper=_RequestReaper()
+    return _reaper
 
 
 class PracticeRequest(QThread):
@@ -22,6 +43,7 @@ class PracticeRequest(QThread):
         self.question, self.answer, self.request_id = question, answer, request_id
 
     def run(self):
+        if self.isInterruptionRequested():return
         try:
             if self.question is None:
                 result = self.client.api_request("GET", f"/topics/{self.topic_id}/questions")
@@ -29,8 +51,9 @@ class PracticeRequest(QThread):
                 result = self.client.api_request("POST", "/attempts",
                     {"question_id": self.question["id"], "answer": self.answer},
                     headers={"Idempotency-Key": self.request_id})
-            self.done.emit(result)
+            if not self.isInterruptionRequested():self.done.emit(result)
         except Exception as error:
+            if self.isInterruptionRequested():return
             log.warning("practice_api_failed topic_id=%s question_id=%s status=%s reason=%s",
                         self.topic_id, self.question.get("id") if self.question else None,
                         getattr(error, "status_code", None), type(error).__name__)
@@ -45,6 +68,9 @@ class OnlinePracticeWidget(QWidget):
         self.subject_id = stable_id(subject)
         self.questions, self.index, self.worker, self.pending_id, self.pending_answer = [], 0, None, None, None
         self.awaiting_grade = False
+        self._request_active = False
+        self._disposed = False
+        self._grade_complete = False
         layout = QVBoxLayout(self)
         self.status = QLabel("Получаем опубликованные вопросы…")
         self.status.setWordWrap(True); layout.addWidget(self.status)
@@ -63,26 +89,53 @@ class OnlinePracticeWidget(QWidget):
         self._set_busy(True); self._load()
 
     def _set_busy(self, busy):
-        self.submit.setEnabled(not busy and bool(self.questions))
+        self.submit.setEnabled(not busy and bool(self.questions) and not self._grade_complete)
         self.next.setEnabled(not busy and bool(self.questions) and not self.awaiting_grade)
         self.reload.setEnabled(not busy and not self.awaiting_grade)
         self.local.setEnabled(not busy)
         self.progress.setVisible(busy)
 
     def _request(self, question=None, answer=None):
+        if self._request_active or self._disposed:return False
+        self._request_active = True
         self._set_busy(True)
-        self.worker = PracticeRequest(self.client, self.topic_id, question, answer, self.pending_id, self)
-        self.worker.done.connect(self._loaded if question is None else self._graded)
-        self.worker.failed.connect(self._failed)
-        self.worker.finished.connect(self.worker.deleteLater)
-        self.worker.start()
+        worker = PracticeRequest(self.client, self.topic_id, question, answer, self.pending_id)
+        self.worker = worker
+        _active_requests.add(worker)
+        worker.done.connect(self._loaded if question is None else self._graded)
+        worker.failed.connect(self._failed)
+        worker.finished.connect(self._request_finished)
+        worker.finished.connect(_request_reaper().retire)
+        worker.destroyed.connect(self._worker_destroyed)
+        self.destroyed.connect(worker.requestInterruption)
+        try:worker.start()
+        except RuntimeError:
+            _active_requests.discard(worker)
+            self.worker=None;self._request_active=False
+            worker.deleteLater()
+            self._set_busy(False)
+            raise
+        return True
+
+    def _request_finished(self):
+        worker=self.sender()
+        if worker is not self.worker:return
+        self.worker=None
+        self._request_active=False
+        if not self._disposed:self._set_busy(False)
+
+    def _worker_destroyed(self,worker=None):
+        if worker is self.worker:
+            self.worker=None
+            self._request_active=False
 
     def _load(self):
-        if self.worker and self.worker.isRunning(): return
+        if self._request_active or self._disposed:return
         self.status.setText("Получаем опубликованные вопросы…")
         self._request()
 
     def _loaded(self, payload):
+        if self._disposed:return
         rows = payload.get("items", []) if isinstance(payload, dict) else []
         unique = {}
         for row in rows:
@@ -97,14 +150,16 @@ class OnlinePracticeWidget(QWidget):
             else: unique[row["id"]] = row
         self.questions = list(unique.values()); self.index = 0; self.pending_id = None; self.pending_answer = None
         self.awaiting_grade = False
+        self._grade_complete = False
         log.info("practice_api_result topic_id=%s subject_id=%s source=api returned=%s accepted=%s",
                  self.topic_id, self.subject_id, len(rows), len(self.questions))
         self.status.setText(f"Опубликовано вопросов: {len(self.questions)}" if self.questions else "Опубликованных вопросов пока нет.")
-        self._set_busy(False); self._show()
+        self._show()
 
     def _failed(self, message):
+        if self._disposed:return
         self.status.setText(f"Не удалось получить ответ API: {message}. Локальная практика доступна ниже.")
-        self._set_busy(False)
+        self.awaiting_grade=False
 
     def _clear_answers(self):
         while self.answers.count():
@@ -154,7 +209,7 @@ class OnlinePracticeWidget(QWidget):
         return values if kind == "fill_blank" else values[0]
 
     def _submit(self):
-        if not self.questions or (self.worker and self.worker.isRunning()): return
+        if not self.questions or self._request_active or self._disposed or self._grade_complete:return
         answer = self._answer()
         if answer in ("", [], {}) or (isinstance(answer, (dict, list)) and not all(answer.values())):
             self.feedback.setText("Введите ответ перед проверкой."); return
@@ -165,20 +220,28 @@ class OnlinePracticeWidget(QWidget):
         self._request(self.questions[self.index], self.pending_answer)
 
     def _graded(self, result):
+        if self._disposed:return
         self.awaiting_grade = False
+        self._grade_complete = True
         self.status.setText("Ответ проверен сервером.")
         self.feedback.setText(("Верно. " if result.get("is_correct") else "Неверно. ") + (result.get("explanation") or ""))
-        self._set_busy(False); self.submit.setEnabled(False)
 
     def _next(self):
-        if not self.questions: return
+        if not self.questions or self._request_active or self._disposed:return
         self.index = (self.index + 1) % len(self.questions)
         self.pending_id = None; self.pending_answer = None; self.awaiting_grade = False
+        self._grade_complete = False
         self._show(); self._set_busy(False)
 
     def _fallback(self):
+        if self._request_active:return
         widget = self.fallback()
         layout = self.parentWidget().layout()
         if layout:
             layout.replaceWidget(self, widget)
             self.hide(); self.deleteLater()
+
+    def closeEvent(self,event):
+        self._disposed=True
+        if self.worker is not None:self.worker.requestInterruption()
+        super().closeEvent(event)

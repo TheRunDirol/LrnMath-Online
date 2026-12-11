@@ -57,3 +57,23 @@ class DesktopAuthTests(unittest.TestCase):
 
 
 if __name__ == "__main__": unittest.main()
+
+
+def test_invalid_credentials_is_password_grant_not_saved_session(monkeypatch,caplog):
+    from core.online_client import OnlineClient, OnlineAPIError
+    class Response:
+        status_code=400
+        def json(self):return {"error_code":"invalid_credentials","msg":"Invalid login credentials"}
+    client=OnlineClient.__new__(OnlineClient)
+    client.supabase_url="https://example.supabase.co"
+    client.anon_key="sb_publishable_test"
+    client.api_base="https://example.test/api/v1"
+    monkeypatch.setattr("core.online_client.requests.post",lambda *a,**k:Response())
+    monkeypatch.setattr(client,"_save_session",lambda data:(_ for _ in ()).throw(AssertionError("must not save")))
+    with __import__("pytest").raises(OnlineAPIError) as raised:
+        client.sign_in("person@example.test","secret-password")
+    error=raised.value
+    assert (error.status_code,error.code)==(400,"invalid_credentials")
+    assert error.diagnostics["stage"]=="supabase_token"
+    assert "Неверный email или пароль" in str(error)
+    assert "secret-password" not in caplog.text

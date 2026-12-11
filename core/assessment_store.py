@@ -1,5 +1,6 @@
 """Persistent attempts and reviewable mistakes stored in existing SQLite settings."""
 
+import json
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -19,10 +20,26 @@ class AssessmentStore:
     def context_key(mode, subject, topic=None, source="standard"):
         parts=(AssessmentStore.SESSION_PREFIX, mode, stable_id(subject), stable_id(topic or "all"))
         # Keep the old key intact for standard attempts so active legacy sessions resume.
-        return ":".join((*parts, "ai")) if source == "ai" else ":".join(parts)
+        return ":".join((*parts, stable_id(source))) if source != "standard" else ":".join(parts)
 
     def load_session(self, mode, subject, topic=None, source="standard"):
         return self.db.get_json_setting(self.context_key(mode, subject, topic, source))
+
+    def active_website_exam(self, subject):
+        prefix=self.context_key("exam",subject)+":website_"
+        rows=self.db.conn.execute("SELECT key,value FROM settings WHERE key LIKE ?",(prefix+"%",))
+        active=[]
+        for key,encoded in rows:
+            try:session=json.loads(encoded)
+            except (TypeError,ValueError):continue
+            if not isinstance(session,dict):continue
+            source=session.get("source")
+            if (session.get("mode")=="exam" and session.get("subject")==subject
+                    and session.get("status")=="in_progress" and session.get("server_attempt_id")
+                    and isinstance(source,str) and source.startswith("website:")
+                    and key==self.context_key("exam",subject,source=source)):
+                active.append(session)
+        return max(active,key=lambda row:row.get("created_at") or "",default=None)
 
     def save_session(self, session):
         key = self.context_key(session["mode"], session["subject"], session.get("topic"), session.get("source", "standard"))
