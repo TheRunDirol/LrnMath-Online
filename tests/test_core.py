@@ -156,9 +156,9 @@ class GeminiStudyIntegrationTests(unittest.TestCase):
         calls=[]; errors=[]
         class OfflineGateway:
             def generate_json(self,*args,**kwargs):calls.append(1); raise OSError("offline test transport")
-        worker=GeminiGenerationWorker(self.SUBJECT,self.TOPIC,5,"easy","numeric",OfflineGateway)
-        worker.failed.connect(errors.append); worker.run()
-        self.assertEqual(len(calls),2); self.assertEqual(len(errors),1); self.assertIn("двух попыток",errors[0])
+        worker=GeminiGenerationWorker("offline-test",self.SUBJECT,self.TOPIC,5,"easy","numeric",OfflineGateway)
+        worker.failed.connect(lambda _request_id,message:errors.append(message)); worker.run()
+        self.assertEqual(len(calls),2); self.assertEqual(len(errors),1); self.assertIn("offline test transport",errors[0])
 
         key="synthetic-test-key"
         class BrokenInteraction:
@@ -428,6 +428,42 @@ class PersistenceTests(unittest.TestCase):
         self.db.record_attempt("Анализ","Производные","x^3","2x","3x²",False)
         stats=self.db.summary(); self.assertEqual(stats["attempts"],2); self.assertEqual(stats["correct"],1); self.assertEqual(stats["errors"],1)
         self.assertEqual(self.db.profile()["xp"],5)
+
+    def test_unique_question_progress_retries_skips_denominator_and_restart(self):
+        import tempfile
+        from database.db import Database
+        path=tempfile.mktemp(suffix=".sqlite3")
+        db=Database(path)
+        ids=["local-1","cloud-1","local-2"]
+        submit=lambda qid,answer,correct:db.record_attempt("A","T",qid,answer,"yes",correct,
+            question_id=qid,topic_question_ids=ids)
+        state_key="topic_question_progress:a:t"
+        submit(ids[0],"yes",True);self.assertEqual(sum(db.get_json_setting(state_key).values()),1)
+        submit(ids[0],"yes",True);self.assertEqual(sum(db.get_json_setting(state_key).values()),1)
+        submit(ids[0],"no",False);self.assertEqual(sum(db.get_json_setting(state_key).values()),0)
+        submit(ids[1],"no",False);self.assertEqual(sum(db.get_json_setting(state_key).values()),0)
+        submit(ids[1],"yes",True);self.assertEqual(sum(db.get_json_setting(state_key).values()),1)
+        submit(ids[2],"",False);self.assertEqual(sum(db.get_json_setting(state_key).values()),1)
+        db.conn.close();db=Database(path)
+        row=db.conn.execute("select correct,attempts from progress where subject='A'").fetchone()
+        self.assertEqual((row["correct"],row["attempts"]),(0,0))
+        self.assertEqual(db.get_json_setting("topic_question_total:"+__import__('core.lesson_ids',fromlist=['stable_id']).stable_id('A')+":"+__import__('core.lesson_ids',fromlist=['stable_id']).stable_id('T')),3)
+        gate=db.topic_completion_status("A","T")
+        self.assertEqual(gate["accuracy"],33)
+        self.assertTrue(gate["missing"])
+        db.conn.close()
+
+    def test_legacy_progress_is_preserved_without_fabricated_question_ids(self):
+        self.db.record_attempt("A","T","old prompt","answer","expected",True)
+        before=self.db.conn.execute("SELECT correct,attempts FROM progress WHERE subject='A'").fetchone()
+        self.db.record_attempt("A","T","new prompt","answer","expected",True,question_id="published-q",
+                               topic_question_ids=["published-q","local-q"])
+        row=self.db.conn.execute("SELECT correct,attempts FROM progress WHERE subject='A'").fetchone()
+        state=self.db.get_json_setting("topic_question_progress:a:t")
+        self.assertEqual(state,{"published-q":True})
+        self.assertEqual(row["correct"],before["correct"])
+        self.assertEqual(row["attempts"],before["attempts"])
+        self.assertEqual(self.db.get_json_setting("topic_question_total:a:t"),2)
     def test_topic_xp_is_awarded_only_once(self):
         first = self.db.complete_topic("Анализ","Пределы")
         second = self.db.complete_topic("Анализ","Пределы")

@@ -3,6 +3,7 @@
 import os
 import random
 import re
+import ssl
 import threading
 import time
 from datetime import datetime, timezone
@@ -164,6 +165,10 @@ def _safe_error(exc, api_key):
     text = str(exc).replace(api_key, "[ключ скрыт]") if api_key else str(exc)
     text = re.sub(r"gemini", "ИИ", text, flags=re.IGNORECASE)
     lowered=text.casefold()
+    if "proxy" in lowered and any(token in lowered for token in ("tunnel", "connect", "ssl", "error")):
+        return "Ошибка сетевого proxy при подключении к сервису ИИ. Проверьте системную proxy-конфигурацию и доступ к Google API."
+    if isinstance(exc, ssl.SSLError) or "wrong_version_number" in lowered or "ssl:" in lowered:
+        return "Ошибка TLS при подключении к сервису ИИ. Проверьте HTTPS, доступ к Google API и сетевой proxy."
     if any(token in lowered for token in ("service_unavailable", "503", "high demand", "temporarily unavailable")):
         return "ИИ временно перегружен (503). Сервис не принял запрос после нескольких попыток. Повторите отправку через несколько минут."
     if any(token in lowered for token in ("resource_exhausted", "quota", "429")):

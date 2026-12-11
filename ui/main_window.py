@@ -83,7 +83,7 @@ def clear_layout(layout):
 class MainWindow(QMainWindow):
     logoutRequested = Signal()
     def __init__(self, db:Database, online_client=None):
-        super().__init__(); self.db=db; self.online_client=online_client or OnlineClient(db); self.catalog=CatalogStore(db.conn); self.online_sync_worker=None; self.current=None; self.lesson_loader=LessonLoader(ROOT); self.preferences=load_preferences(db); self.sound_manager=SoundManager(db); self.sound_manager.install(QApplication.instance()); self.setWindowTitle("LrnMath — высшая математика"); self.resize(1440,900); self.setMinimumSize(760,560)
+        super().__init__(); self.db=db; self.online_client=online_client or OnlineClient(db); self.catalog=CatalogStore(db.conn); self.online_sync_worker=None; self.current=None; self.lesson_loader=LessonLoader(ROOT); self.preferences=load_preferences(db); self.sound_manager=SoundManager(db); self.sound_manager.install(QApplication.instance()); self.setWindowTitle("LrnMath — высшая математика"); self.setWindowIcon(QIcon(str(ROOT/"assets/lrnmath.svg"))); self.resize(1440,900); self.setMinimumSize(760,560)
         self.online_sync_timer=QTimer(self);self.online_sync_timer.setInterval(45000);self.online_sync_timer.timeout.connect(self._request_online_sync)
         self._last_online_sync_request=0.0
         self._shutdown_prepared=False; self._shutdown_deadline=0.0
@@ -92,7 +92,7 @@ class MainWindow(QMainWindow):
             self.online_sync_timer.start();QTimer.singleShot(1000,self._request_online_sync)
         root=QWidget(); root.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding); self.setCentralWidget(root); shell=QVBoxLayout(root); shell.setContentsMargins(0,0,0,0); shell.setSpacing(0)
         top=QWidget(); top.setObjectName("TopBar"); top.setFixedHeight(52); top_l=QHBoxLayout(top); top_l.setContentsMargins(14,0,14,0); top_l.setSpacing(11)
-        mark=QLabel("M"); mark.setObjectName("BrandMark"); mark.setFixedSize(31,31); mark.setAlignment(Qt.AlignmentFlag.AlignCenter); mark.setStyleSheet("color:#fff;background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #05b9fa,stop:1 #1779ff);border-radius:10px;font-size:20px;font-weight:800;"); top_l.addWidget(mark)
+        mark=QLabel(); mark.setObjectName("BrandMark"); mark.setFixedSize(31,31); mark.setAlignment(Qt.AlignmentFlag.AlignCenter); mark.setPixmap(QIcon(str(ROOT/"assets/lrnmath.svg")).pixmap(31,31)); top_l.addWidget(mark)
         brand=QLabel("LrnMath"); brand.setStyleSheet("font-weight:800;font-size:21px;letter-spacing:-0.8px"); brand.setMinimumWidth(0); top_l.addWidget(brand); top_l.addSpacing(20)
         self.topic_search=QLineEdit(); self.topic_search.setObjectName("TopSearch"); self.topic_search.setPlaceholderText("Поиск по темам…     Ctrl+K"); self.topic_search.addAction(icon("search",17),QLineEdit.ActionPosition.LeadingPosition); self.topic_search.setMaximumWidth(390); self.topic_search.setMinimumWidth(170); top_l.addWidget(self.topic_search,1)
         self.ai_toggle=QPushButton("ИИ",top); self.ai_toggle.setObjectName("AiRestore"); self.ai_toggle.setIcon(icon("brain",18,"#00dce9")); self.ai_toggle.setToolTip("Развернуть ИИ-помощника"); self.ai_toggle.setFixedSize(54,34); self.ai_toggle.clicked.connect(self.toggle_ai_panel); self.ai_toggle.hide(); top_l.addWidget(self.ai_toggle)
@@ -563,13 +563,16 @@ class MainWindow(QMainWindow):
             if controls:
                 self.topic_completion_controls[(subject,topic)]=(controls[0],controls[1],controls[2],bool(pool))
                 self._refresh_topic_gate(subject,topic)
+            self.db.set_json_setting(f"topic_question_total:{stable_id(subject)}:{stable_id(topic)}",len({q.id for q in pool}))
             state=next((item for item in lazy_tabs.values() if item["label"]=="Практика" and item["loaded"]),None)
             if not state:continue
             old=state["layout"].itemAt(0).widget() if state["layout"].count() else None
             session=old if isinstance(old,AssessmentSessionWidget) else getattr(old,"practice_session",None)
             if session:
                 session.source_questions=pool
-                if session.session.get("status")=="in_progress":continue
+                # Keep the existing attempt/result widget alive. Replacing a completed
+                # widget constructs AssessmentSessionWidget and starts a fresh attempt.
+                continue
             if old:
                 state["layout"].removeWidget(old);old.hide();old.deleteLater()
             state["layout"].addWidget(self.practice_workspace(subject,topic))
@@ -1290,7 +1293,8 @@ class MainWindow(QMainWindow):
             expected_vals=_expected_value(question)
             expected_label="Правильные варианты ("+str(len(expected_vals))+"): " if question.answer_type=="multi_choice" and len(expected_vals)>1 else "Правильный ответ: "
             expected_display=expected_label+_answer_display(question,expected_vals)
-            self.db.record_attempt(subject,topic,question.prompt,answer_display,expected_display,ok,question_id=question.id)
+            self.db.record_attempt(subject,topic,question.prompt,answer_display,expected_display,ok,question_id=question.id,
+                                   topic_question_ids=[q.id for q in pool])
             feedback.setText(("✓ Верно. " if ok else f"✗ {expected_display}. ")+question.explanation)
             feedback.setStyleSheet("color:#65dfb1" if ok else "color:#ff9b88")
             check.setEnabled(False); hint.setEnabled(False)
@@ -1377,7 +1381,7 @@ class MainWindow(QMainWindow):
                 task=state['question']; answer=selected.text()
                 try:correct=equivalent(answer,task[3])
                 except Exception:correct=answer.strip().casefold()==task[3].strip().casefold()
-                self.db.record_attempt(subject,topic,task[2],answer,task[3],correct); state['answered']+=1; state['score']+=int(correct); result.setText(("✓  Верно по локальной проверке. " if correct else f"✗  Правильный ответ: {task[3]}. ")+task[4]); result.setStyleSheet("color:#48da9b" if correct else "color:#ff9b88"); action.setText("Следующий вопрос  →")
+                self.db.record_attempt(subject,topic,task[2],answer,task[3],correct,question_id=f"legacy-{stable_id(subject)}-{stable_id(topic)}-{state['index']}",topic_question_ids=[f"legacy-{stable_id(subject)}-{stable_id(topic)}-{i}" for i in range(len(pool))]); state['answered']+=1; state['score']+=int(correct); result.setText(("✓  Верно по локальной проверке. " if correct else f"✗  Правильный ответ: {task[3]}. ")+task[4]); result.setStyleSheet("color:#48da9b" if correct else "color:#ff9b88"); action.setText("Следующий вопрос  →")
                 for option in option_widgets:option.setEnabled(False)
                 self.learning_changed()
             else:state['index']+=1; load()
@@ -1428,11 +1432,14 @@ class MainWindow(QMainWindow):
                                              practice_available=practice_available)
         progress=self.db.conn.execute("SELECT completed,correct,attempts,completed_at FROM progress WHERE subject=? AND topic=?",(subject,topic)).fetchone()
         if progress:
-            progress=dict(progress);percent=round(progress["correct"]*100/progress["attempts"]) if progress["attempts"] else 0
+            progress=dict(progress)
+            denominator=self.db.get_json_setting(f"topic_question_total:{stable_id(subject)}:{stable_id(topic)}",progress["attempts"])
+            current_correct=gate["correct"]
+            percent=round(current_correct*100/denominator) if denominator else (round(progress["correct"]*100/progress["attempts"]) if progress["attempts"] else 0)
             date_text=f" · завершена {str(progress['completed_at'])[:10]}" if progress.get("completed_at") else ""
             widgets=self.topic_progress_widgets.get((subject,topic))
             if widgets:
-                widgets[0].setText(f"{progress['correct']} правильных ответов из {progress['attempts']}  ·  {'Тема завершена'+date_text if progress['completed'] else 'В процессе'}")
+                widgets[0].setText(f"{current_correct} из {denominator} уникальных заданий освоено  ·  {'Тема завершена'+date_text if progress['completed'] else 'В процессе'}")
                 widgets[1].setText(f"{percent}%")
                 widgets[2].setText(topic+("  ✓" if progress["completed"] else ""))
         button.setEnabled(not gate["completed"])

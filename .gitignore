@@ -21,7 +21,10 @@ env/
 # Build files
 build/
 dist/
+build-test/
+dist-test/
 *.spec
+!LrnMath.spec
 
 # Logs and temporary files
 *.log

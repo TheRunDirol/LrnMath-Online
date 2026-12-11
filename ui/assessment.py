@@ -236,6 +236,7 @@ class AssessmentSessionWidget(QWidget):
         self.sound_manager=sound_manager
         self.server_graded=server_graded
         self._submitting=False
+        self._finishing=False
         self.shuffle=shuffle
         self.duration_seconds=max(0,int(duration_minutes or 0))*60
         self.question_count = question_count or len(questions)
@@ -296,6 +297,11 @@ class AssessmentSessionWidget(QWidget):
         if self._closed: return
         if self.session.get("status")=="in_progress": self._save_session()
         self.timer.stop(); self.autosave_timer.stop(); self._closed=True
+
+    def _stop_attempt_timers(self):
+        """Stop all callbacks owned by this attempt before showing its result."""
+        self.timer.stop()
+        self.autosave_timer.stop()
 
     def closeEvent(self,event):
         self.shutdown()
@@ -516,8 +522,9 @@ class AssessmentSessionWidget(QWidget):
 
     def finish_session(self):
         if self.session.get("status")!="in_progress": return self.result
-        if self._submitting:return None
-        self._save_current_answer(); self.timer.stop(); self.autosave_timer.stop(); self._closed=True
+        if self._submitting or self._finishing:return None
+        self._finishing=True
+        self._save_current_answer(); self._stop_attempt_timers(); self._closed=True
         if self.server_graded:
             self._closed=False
             self._submitting=True
@@ -565,7 +572,8 @@ class AssessmentSessionWidget(QWidget):
                 question=next(question for question in self.questions if question.id==item["question_id"])
                 self.db.record_attempt(self.subject,question.topic,question.prompt,
                 _answer_display(question,item["answer"]),_answer_display(question,_expected_value(question)),bool(item["correct"]),
-                question_id=question.id, submitted_answer=_submitted_practice_answer(question,item["answer"]))
+                question_id=question.id, submitted_answer=_submitted_practice_answer(question,item["answer"]),
+                topic_question_ids=[q.id for q in self.source_questions])
             if self.on_xp_changed: self.on_xp_changed()
             record=result
         elif self.on_complete:
@@ -574,15 +582,16 @@ class AssessmentSessionWidget(QWidget):
         else:
             record=result; self.store.save_result(result)
         self.result=result; self.display_result(record)
+        self._finishing=False
         return result
 
     def server_submission_failed(self,message):
-        self._submitting=False
+        self._submitting=False; self._finishing=False
         self.finish_button.setEnabled(True)
         self.answer_status.setText(message)
 
     def complete_server_result(self,result):
-        self._submitting=False;self._closed=True
+        self._submitting=False;self._finishing=False;self._stop_attempt_timers();self._closed=True
         self.session["status"]="completed"
         self.store.clear_session(self.mode,self.subject,self.topic,self.source)
         self.store.save_result(result)
@@ -599,6 +608,8 @@ class AssessmentSessionWidget(QWidget):
         self.pages.addWidget(result_page); self.pages.setCurrentWidget(result_page)
 
     def start_new_session(self):
+        # This is deliberately reachable only from the explicit result action.
+        if self.session.get("status")!="completed" or self.result is None:return
         self.timer.stop(); self.store.clear_session(self.mode,self.subject,self.topic,self.source)
         for index in reversed(range(self.pages.count())):
             widget=self.pages.widget(index)
@@ -614,6 +625,7 @@ class AssessmentSessionWidget(QWidget):
             "status":"in_progress","question_count":len(self.questions),"questions":[q.as_dict() for q in self.questions],
             "answers":{},"current_index":0,"elapsed_seconds":0,"created_at":now}
         self.store.save_session(self.session); self.timer.start(); self.render_question(); self.pages.setCurrentWidget(self.attempt_page)
+        self._finishing=False
 
     def show_history(self):
         history=AssessmentHistoryWidget(self.store.history(mode=self.mode,subject=self.subject,topic=self.topic),self.display_result,on_back=lambda:self.pages.setCurrentWidget(self.attempt_page))
@@ -689,7 +701,8 @@ class TheorySelfCheckWidget(QWidget):
         if self.db:
             self.db.record_attempt(self.subject,self.topic,self.question.prompt,
                 _answer_display(self.question,answer),_answer_display(self.question,_expected_value(self.question)),correct,
-                question_id=self.question.id, submitted_answer=_submitted_practice_answer(self.question,answer))
+                question_id=self.question.id, submitted_answer=_submitted_practice_answer(self.question,answer),
+                topic_question_ids=[q.id for q in self.items])
         explanation=self.question.explanation
         self._set_feedback(("✓ Верно. " if correct else f"✗ Ожидаемый ответ: {_answer_display(self.question,_expected_value(self.question))}. ")+explanation)
         self.feedback.setStyleSheet("color:#65dfb1" if correct else "color:#ff9b88"); self.feedback.show()

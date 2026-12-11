@@ -626,8 +626,19 @@ class OnlineClient:
                     self.conn.execute("INSERT INTO attempts(subject,topic,prompt,answer,expected,correct) VALUES(?,?,?,?,?,?)",
                         (payload["subject"], payload["topic"], payload["prompt"], answer, payload.get("expected", ""), int(bool(payload.get("is_correct")))))
                     self.conn.execute("INSERT OR IGNORE INTO progress(subject,topic) VALUES(?,?)",(payload["subject"],payload["topic"]))
-                    self.conn.execute("UPDATE progress SET attempts=attempts+1,correct=correct+? WHERE subject=? AND topic=?",
-                        (int(bool(payload.get("is_correct"))),payload["subject"],payload["topic"]))
+                    qid=payload.get("question_id")
+                    if isinstance(qid,str) and qid:
+                        state_key=f"topic_question_progress:{stable_id(payload['subject'])}:{stable_id(payload['topic'])}"
+                        saved=self.database.get_json_setting(state_key,{}) or {}
+                        saved[qid]=bool(payload.get("is_correct"))
+                        self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)",
+                            (state_key,json.dumps(saved,ensure_ascii=False)))
+                        mastered=sum(value is True for value in saved.values())
+                        self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)",
+                            (f"topic_question_attempts:{stable_id(payload['subject'])}:{stable_id(payload['topic'])}",json.dumps(len(saved))))
+                    else:
+                        self.conn.execute("UPDATE progress SET attempts=attempts+1,correct=correct+? WHERE subject=? AND topic=?",
+                            (int(bool(payload.get("is_correct"))),payload["subject"],payload["topic"]))
                 elif kind == "topic_reset":
                     subject=subjects.get(stable_id(payload.get("subject_id","")),payload.get("subject_id","")) if payload.get("subject_id") else ""
                     topic=topics.get(stable_id(payload.get("topic_id","")),payload.get("topic_id","")) if payload.get("topic_id") else ""

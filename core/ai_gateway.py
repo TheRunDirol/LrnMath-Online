@@ -205,11 +205,17 @@ class OpenAICompatibleGateway:
             body["max_tokens"] = int(max_tokens)
         if json_mode:
             body["response_format"] = {"type": "json_object"}
-        target = urlsplit(self.endpoint)
-        if target.scheme not in {"http", "https"} or not target.hostname:
+        try:
+            target = urlsplit(self.endpoint)
+            port = target.port
+        except ValueError as exc:
+            raise RuntimeError("Некорректный API URL: проверьте адрес и порт.") from exc
+        if (target.scheme not in {"http", "https"} or not target.hostname or
+                target.username is not None or target.password is not None or
+                any(char.isspace() for char in self.endpoint)):
             raise RuntimeError("Некорректный API URL")
         connection_type = _CancelableHTTPSConnection if target.scheme == "https" else _CancelableHTTPConnection
-        connection = connection_type(target.hostname,target.port,timeout=self.timeout,cancel_event=self._cancel_event)
+        connection = connection_type(target.hostname,port,timeout=self.timeout,cancel_event=self._cancel_event)
         request_path = target.path or "/"
         if target.query:
             request_path += "?" + target.query
@@ -219,7 +225,7 @@ class OpenAICompatibleGateway:
             if self._cancel_event and self._cancel_event.is_set():
                 raise AIRequestCancelled("Запрос ИИ отменён.")
             if attempt:
-                connection = connection_type(target.hostname,target.port,timeout=self.timeout,cancel_event=self._cancel_event)
+                connection = connection_type(target.hostname,port,timeout=self.timeout,cancel_event=self._cancel_event)
             with self._connection_lock:
                 self._active_connection = connection
             if self._cancel_event and self._cancel_event.is_set():
@@ -251,6 +257,8 @@ class OpenAICompatibleGateway:
             except (http.client.HTTPException, TimeoutError, OSError) as exc:
                 if self._cancel_event and self._cancel_event.is_set():
                     raise AIRequestCancelled("Запрос ИИ отменён.") from exc
+                if isinstance(exc, ssl.SSLError):
+                    raise
                 last_error = exc
                 if attempt == 2:
                     raise
@@ -485,11 +493,20 @@ def _safe_compatible_error(exc, api_key):
     text = str(exc).replace(api_key, "[ключ скрыт]") if api_key else str(exc)
     lowered = text.casefold()
     status = _http_status(exc)
+    if "proxy" in lowered and any(token in lowered for token in ("tunnel", "connect", "ssl", "error")):
+        return "Ошибка сетевого proxy при соединении с API. Этот HTTP-клиент использует прямое соединение и не читает proxy-переменные среды."
     if status in (401, 403): return "API отклонил ключ или запретил доступ. Проверьте провайдера и API-ключ в настройках ИИ."
     if status == 402: return "Провайдер сообщил о проблеме с оплатой или балансом аккаунта API."
     if status == 404: return "API не нашёл адрес или модель. Проверьте API URL и точный ID модели."
     if status == 429: return "Провайдер ограничил частоту запросов или исчерпан лимит. Повторите позже или проверьте квоту."
     if status in (500, 502, 503, 504): return f"Сервис ИИ временно недоступен ({status}). Попробуйте повторить запрос позже."
+    if isinstance(exc, (ssl.SSLError,)) or "wrong_version_number" in lowered or "ssl:" in lowered:
+        return "Ошибка TLS при подключении к API. Проверьте схему HTTPS/HTTP, порт и адрес сервиса; сетевой proxy этого клиента не используется."
+    if isinstance(exc, socket.gaierror): return "Не удалось найти сервер API по адресу. Проверьте hostname и подключение к интернету."
+    if isinstance(exc, (http.client.InvalidURL, http.client.RemoteDisconnected)):
+        return "Некорректный API URL или сервер закрыл соединение до ответа. Проверьте endpoint и порт."
+    if isinstance(exc, (ConnectionError, OSError)):
+        return "Не удалось установить сетевое соединение с API. Проверьте интернет, hostname и порт."
     if "timed out" in lowered or "timeout" in lowered: return "Время ожидания API истекло. Проверьте соединение или увеличьте тайм-аут."
     if isinstance(exc, json.JSONDecodeError): return "Модель вернула ответ, который не удалось разобрать как JSON. Повторите запрос или выберите другую модель."
     return f"{type(exc).__name__}: {text[:500]}"

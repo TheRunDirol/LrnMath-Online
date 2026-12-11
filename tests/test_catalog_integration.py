@@ -322,6 +322,27 @@ def test_missing_image_does_not_drop_catalog_question(monkeypatch,tmp_path):
     assert CatalogStore(sqlite3.connect(":memory:")).apply(payload)["questions"]==1
 
 
+def test_cloud_attempt_replay_is_idempotent_and_updates_question_state():
+    from types import SimpleNamespace
+    from database.db import Database
+    from core.online_client import OnlineClient
+    db=Database(":memory:")
+    client=OnlineClient.__new__(OnlineClient);client.conn=db.conn;client.database=db
+    activity={"id":"event-1","type":"attempt","payload":{"verification":"server_checked",
+        "subject":SUBJECT["name"],"topic":TOPIC,"prompt":"cloud","answer":"ok",
+        "question_id":"published-question","is_correct":True}}
+    OnlineClient._apply_cloud_changes(client,{"next_cursor":1,"activities":[activity]})
+    OnlineClient._apply_cloud_changes(client,{"next_cursor":1,"activities":[activity]})
+    key=f"topic_question_progress:{stable_id(SUBJECT['name'])}:{stable_id(TOPIC)}"
+    assert db.get_json_setting(key)=={"published-question":True}
+    assert db.conn.execute("SELECT COUNT(*) FROM attempts").fetchone()[0]==1
+    activity={**activity,"id":"event-2","payload":{**activity["payload"],"is_correct":False}}
+    OnlineClient._apply_cloud_changes(client,{"next_cursor":2,"activities":[activity]})
+    assert db.get_json_setting(key)=={"published-question":False}
+    assert db.conn.execute("SELECT COUNT(*) FROM attempts").fetchone()[0]==2
+    db.conn.close()
+
+
 def test_question_image_conversion_preserves_aspect_ratio():
     from io import BytesIO
     from PIL import Image
@@ -477,7 +498,12 @@ def test_navigation_rebuilds_after_catalog_update_without_changing_active_attemp
     assert len(widget.questions)==len(widget.nav_buttons)==1
     assert widget.session["session_id"]==original
     assert widget.answers=={"local":"ok"}
-    widget.start_new_session();app.processEvents()
+    widget.finish_session();app.processEvents()
+    from PySide6.QtWidgets import QPushButton
+    result_page=widget.pages.currentWidget()
+    repeat=next(button for button in result_page.findChildren(QPushButton)
+                if button.text().endswith("Повторить тест"))
+    repeat.click();app.processEvents()
     assert {item.id for item in widget.questions}=={"local","cloud"}
     assert len(widget.nav_buttons)==2 and widget.progress_bar.maximum()==2
     assert widget.navigation_scroll.width()>=166

@@ -247,10 +247,22 @@ class Database:
             self._evaluate_local_achievements()
         return self.profile()["xp"]
 
-    def record_attempt(self, subject, topic, prompt, answer, expected, correct, question_id=None, *, submitted_answer=None):
+    def record_attempt(self, subject, topic, prompt, answer, expected, correct, question_id=None, *, submitted_answer=None, topic_question_ids=None):
         cursor=self.conn.execute("INSERT INTO attempts(subject,topic,prompt,answer,expected,correct) VALUES(?,?,?,?,?,?)", (subject,topic,prompt,answer,expected,int(correct)))
         self.conn.execute("INSERT OR IGNORE INTO progress(subject,topic) VALUES(?,?)", (subject,topic))
-        self.conn.execute("UPDATE progress SET attempts=attempts+1, correct=correct+? WHERE subject=? AND topic=?", (int(correct),subject,topic))
+        attempts=int(self.conn.execute("SELECT attempts FROM progress WHERE subject=? AND topic=?",(subject,topic)).fetchone()[0])
+        if question_id:
+            key=f"topic_question_progress:{stable_id(subject)}:{stable_id(topic)}"
+            state=self.get_json_setting(key,{}) or {}
+            if answer not in (None,"",[]):
+                state[str(question_id)]=bool(correct)
+            self.set_json_setting(key,state)
+            denominator=len(set(topic_question_ids)) if topic_question_ids else len(state)
+            if topic_question_ids:
+                self.set_json_setting(f"topic_question_total:{stable_id(subject)}:{stable_id(topic)}",denominator)
+            self.set_json_setting(f"topic_question_attempts:{stable_id(subject)}:{stable_id(topic)}",len(state))
+        else:
+            self.conn.execute("UPDATE progress SET attempts=attempts+1, correct=correct+? WHERE subject=? AND topic=?", (int(correct),subject,topic))
         # Linked accounts receive practice XP only after server verification.
         local_xp = 5 if correct and not self.get_json_setting("online:active_user_id") else 0
         if local_xp:
@@ -274,13 +286,21 @@ class Database:
         attempts=int(row["attempts"]) if row else 0
         correct=int(row["correct"]) if row else 0
         completed=bool(row["completed"]) if row else False
-        accuracy=round(correct/attempts*100) if attempts else None
+        denominator=self.get_json_setting(f"topic_question_total:{stable_id(subject)}:{stable_id(topic)}")
+        state=self.get_json_setting(f"topic_question_progress:{stable_id(subject)}:{stable_id(topic)}")
+        id_based=state is not None
+        if id_based:
+            correct=sum(value is True for value in state.values())
+            attempts=int(self.get_json_setting(f"topic_question_attempts:{stable_id(subject)}:{stable_id(topic)}",len(state)))
+        accuracy=round(correct/denominator*100) if denominator else (round(correct/attempts*100) if attempts else None)
         missing=[]
-        if attempts == 0:
+        if attempts == 0 and correct == 0:
             missing.append("Сначала пройдите практику: пока нет проверенных ответов.")
-        elif correct < 0 or correct > attempts:
+        elif correct < 0 or denominator is not None and correct > denominator or denominator is None and correct > attempts:
             missing.append("Не удалось проверить сохранённую статистику темы. Сначала синхронизируйте данные или повторите практику.")
-        elif correct * 100 < attempts * 70:
+        elif denominator and correct * 100 < denominator * 70:
+            missing.append(f"Для завершения темы нужно освоить не менее 70% уникальных заданий. Текущий результат: {accuracy}%.")
+        elif not denominator and attempts and correct * 100 < attempts * 70:
             missing.append(f"Для завершения темы нужно не менее 70% правильных ответов. Текущий результат: {accuracy}%.")
         return {"completed":completed,"attempts":attempts,"correct":correct,
                 "accuracy":accuracy,"missing":missing,

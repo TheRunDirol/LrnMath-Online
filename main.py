@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 from PySide6.QtWidgets import QApplication,QDialog,QVBoxLayout,QLabel,QLineEdit,QComboBox,QPushButton,QGridLayout,QHBoxLayout,QRadioButton,QButtonGroup,QFrame,QSizePolicy,QMessageBox
 from PySide6.QtCore import QStandardPaths,Qt,QTimer
-from PySide6.QtGui import QPalette,QDesktopServices
+from PySide6.QtGui import QPalette,QDesktopServices,QIcon
 from PySide6.QtCore import QUrl
 from database.db import Database
 from ui.main_window import MainWindow,SUBJECTS
@@ -47,6 +47,7 @@ class Welcome(QDialog):
 def main():
     load_runtime_environment()
     app=QApplication(sys.argv); app.setApplicationName("LrnMath"); app.setOrganizationName("LrnMath")
+    app.setWindowIcon(QIcon(str(Path(__file__).resolve().parent/"assets/lrnmath.svg")))
     # The first-run dialog must use the same palette as the post-logout dialog.
     app.setStyleSheet(build_stylesheet("dark",100,13))
     db=Database()
