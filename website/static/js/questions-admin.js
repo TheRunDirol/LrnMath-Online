@@ -176,9 +176,9 @@ boot(async (api, catalog, subjects) => {
     const seed={latex:{type,latex:""},python:{type,code:""},table:{type,rows:[["",""]]},points:{type,points:[{x:0,y:0}]},graph:{type,expression:"x^2",x_min:-5,x_max:5,points:graphPoints("x^2",-5,5)}};
     contentBlocks.push(seed[type]); drawContentBlocks();
   };
-  function setImage(url) {
+  function setImage(url, previewUrl = url) {
     imageUrl=url||null; const preview=$("question-image-preview"); preview.hidden=!imageUrl;
-    if(imageUrl) preview.src=imageUrl; else preview.removeAttribute("src");
+    if(imageUrl && previewUrl) preview.src=previewUrl; else preview.removeAttribute("src");
     feedback("question-image-status",imageUrl?"Изображение добавлено":"Изображение не выбрано");
   }
   $("remove-question-image").onclick=()=>setImage(null);
@@ -189,7 +189,7 @@ boot(async (api, catalog, subjects) => {
     const data=new FormData(); data.append("image",file);
     feedback("question-image-status","Загружаем и проверяем изображение…");
     const response=await api("/admin/questions/image",{method:"POST",formData:data});
-    setImage(response.image_url); $("question-image-file").value="";
+    setImage(response.image_url, response.image_preview_url); $("question-image-file").value="";
   },"question-image-status");
   function field(parent, label, props) {
     const node = Object.assign(element("input"), props);
@@ -260,7 +260,7 @@ boot(async (api, catalog, subjects) => {
     fields.points.value = item?.points ?? 1;
     fields.is_active.checked = item?.is_active ?? false;
     contentBlocks = structuredClone(item?.formulas || []);
-    setImage(item?.image_url || null);
+    setImage(item?.image_url || null, item?.image_preview_url || null);
     $("question-image-file").value = "";
     drawContentBlocks();
     fields.question_text.oninput = null;

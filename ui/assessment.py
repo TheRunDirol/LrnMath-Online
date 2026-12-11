@@ -347,20 +347,17 @@ class AssessmentSessionWidget(QWidget):
         self.question_scroll=question_scroll
 
         nav_frame, nav_layout = _card("Навигация по заданиям")
-        nav_frame.setMinimumSize(0,0)
+        nav_frame.setMinimumWidth(166)
         nav_frame.setMaximumWidth(220)
         nav_frame.setSizePolicy(QSizePolicy.Policy.Maximum,QSizePolicy.Policy.Maximum)
         nav_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.nav_grid = QGridLayout(); self.nav_grid.setSpacing(5); nav_layout.addLayout(self.nav_grid)
         self.nav_buttons=[]
-        self.navigation_columns=3 if len(self.questions)<=15 else 5
-        for i in range(len(self.questions)):
-            button=QPushButton(str(i+1)); button.setFixedSize(42,34); button.clicked.connect(lambda _=False,index=i:self.go_to(index))
-            self.nav_grid.addWidget(button,i//self.navigation_columns,i%self.navigation_columns); self.nav_buttons.append(button)
+        self._rebuild_navigation()
         legend=QLabel("Бирюзовый — текущий\nЗелёный — отвечено\nСерый — нет ответа")
         legend.setWordWrap(True); legend.setObjectName("Muted"); nav_layout.addWidget(legend)
         nav_scroll=QScrollArea();nav_scroll.setWidgetResizable(True)
-        nav_scroll.setFrameShape(QFrame.Shape.NoFrame);nav_scroll.setMaximumWidth(225)
+        nav_scroll.setFrameShape(QFrame.Shape.NoFrame);nav_scroll.setMinimumWidth(166);nav_scroll.setMaximumWidth(225)
         nav_scroll.setWidget(nav_frame);split.addWidget(nav_scroll)
         self.navigation_scroll=nav_scroll
         split.setStretchFactor(0,9); split.setStretchFactor(1,1); split.setSizes([950,200])
@@ -373,6 +370,19 @@ class AssessmentSessionWidget(QWidget):
         outer.addLayout(footer)
         page.setMinimumSize(0,0); page.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Expanding)
         self.attempt_page=page; self.pages.addWidget(page); self.pages.setCurrentWidget(page)
+
+    def _rebuild_navigation(self):
+        while self.nav_grid.count():
+            item=self.nav_grid.takeAt(0)
+            if item.widget():item.widget().deleteLater()
+        self.nav_buttons=[]
+        self.navigation_columns=3 if len(self.questions)<=15 else 5
+        for index in range(len(self.questions)):
+            button=QPushButton(str(index+1));button.setFixedSize(42,34)
+            button.clicked.connect(lambda _=False,i=index:self.go_to(i))
+            self.nav_grid.addWidget(button,index//self.navigation_columns,index%self.navigation_columns)
+            self.nav_buttons.append(button)
+        self.progress_bar.setRange(0,max(1,len(self.questions)))
 
     def resizeEvent(self,event):
         self.splitter.setOrientation(Qt.Orientation.Vertical if event.size().width()<620 else Qt.Orientation.Horizontal)
@@ -593,7 +603,11 @@ class AssessmentSessionWidget(QWidget):
         for index in reversed(range(self.pages.count())):
             widget=self.pages.widget(index)
             if widget is not self.attempt_page: self.pages.removeWidget(widget); widget.deleteLater()
-        self.answers={}; self.questions=_randomized_questions(self.source_questions[:]); self.index=0
+        from core.questions import select_practice_questions
+        source=select_practice_questions(self.source_questions) if self.mode=="practice" and self.source=="standard" else self.source_questions[:]
+        self.answers={}; self.questions=_randomized_questions(source); self.index=0
+        self.question_count=len(self.questions)
+        self._rebuild_navigation()
         self._elapsed_base=0; self._started_monotonic=time.monotonic(); self._last_persist=0; self._paused=False; self._closed=False
         now=datetime.now(timezone.utc).isoformat(timespec="seconds")
         self.session={"session_id":str(uuid4()),"mode":self.mode,"subject":self.subject,"topic":self.topic,"source":self.source,

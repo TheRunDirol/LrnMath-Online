@@ -534,19 +534,22 @@ class OnlineClient:
         media_root=Path(self.database.path).parent/"catalog_media"
         supabase_host=urlsplit(self.supabase_url).hostname
         for row in payload.get("questions",[]):
-            source=row.get("image_url") if isinstance(row,dict) else None
-            if not source:continue
-            digest=hashlib.sha256(source.encode("utf-8")).hexdigest()
-            is_data=source.startswith("data:image/jpeg;base64,")
-            host=urlsplit(source).hostname if not is_data else None
-            if not is_data and (not source.startswith("https://") or host!=supabase_host):
-                row["image_error"]="unsupported_host";continue
-            suffix=".jpg" if is_data else Path(urlsplit(source).path).suffix.lower()
+            if not isinstance(row,dict):continue
+            canonical=row.get("image_url")
+            source=row.pop("image_download_url",canonical)
+            if not canonical:continue
+            digest=hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+            is_data=canonical.startswith("data:image/jpeg;base64,")
+            suffix=".jpg" if is_data else Path(urlsplit(canonical).path).suffix.lower()
             if suffix not in {".png",".jpg",".jpeg",".webp"}:suffix=".png"
-            media_root.mkdir(parents=True,exist_ok=True)
             target=media_root/(digest+suffix)
             if target.is_file():row["image_path"]=str(target);continue
+            if not source:continue
+            host=urlsplit(source).hostname if not is_data else None
+            if not is_data and (not source.startswith("https://") or host!=supabase_host):
+                _logger.warning("catalog_image_unavailable reason=unsupported_host");continue
             try:
+                media_root.mkdir(parents=True,exist_ok=True)
                 if is_data:
                     blob=base64.b64decode(source.partition(",")[2],validate=True)
                 else:
@@ -564,7 +567,6 @@ class OnlineClient:
                 temp.write_bytes(blob);os.replace(temp,target)
                 row["image_path"]=str(target)
             except (requests.RequestException,ValueError,OSError,binascii.Error) as error:
-                row["image_error"]=type(error).__name__
                 _logger.warning("catalog_image_unavailable reason=%s",type(error).__name__)
 
     def _apply_cloud_changes(self, cloud):

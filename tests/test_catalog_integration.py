@@ -307,6 +307,189 @@ def test_supabase_image_is_cached_for_offline_use(monkeypatch,tmp_path):
     assert Path(payload["questions"][0]["image_path"]).read_bytes()==b"image-data"
 
 
+def test_missing_image_does_not_drop_catalog_question(monkeypatch,tmp_path):
+    from types import SimpleNamespace
+    import requests
+    from core.online_client import OnlineClient
+    client=SimpleNamespace(database=SimpleNamespace(path=str(tmp_path/"account.sqlite")),
+                           supabase_url="https://example.supabase.co")
+    monkeypatch.setattr("core.online_client.requests.get",
+                        lambda *args,**kwargs:(_ for _ in ()).throw(requests.HTTPError("missing")))
+    row=question(qid="missing-image")
+    row["image_url"]="https://example.supabase.co/storage/v1/object/public/questions/missing.png"
+    payload={"questions":[row],"exams":[]}
+    OnlineClient._cache_catalog_media(client,payload)
+    assert CatalogStore(sqlite3.connect(":memory:")).apply(payload)["questions"]==1
+
+
+def test_question_image_conversion_preserves_aspect_ratio():
+    from io import BytesIO
+    from PIL import Image
+    from server.app.question_storage import _jpeg
+    source=BytesIO();Image.new("RGB",(600,300)).save(source,format="PNG")
+    with Image.open(BytesIO(_jpeg(source.getvalue()))) as image:
+        assert image.size==(600,300)
+
+
+def test_private_question_image_is_signed_without_persisting_token(monkeypatch,tmp_path):
+    from io import BytesIO
+    from types import SimpleNamespace
+    from server.app import create_app
+    from server.app.question_storage import question_image_download_url
+    from core.online_client import OnlineClient
+    app=create_app({"TESTING":True,"SQLALCHEMY_DATABASE_URI":"sqlite://",
+                    "SUPABASE_URL":"https://example.supabase.co",
+                    "SUPABASE_QUESTION_BUCKET":"questions",
+                    "SUPABASE_QUESTION_BUCKET_PUBLIC":False,
+                    "SUPABASE_SECRET_KEY":"server-secret"})
+    canonical="https://example.supabase.co/storage/v1/object/public/questions/one.png"
+    def signed(request,timeout):
+        assert request.full_url=="https://example.supabase.co/storage/v1/object/sign/questions/one.png"
+        assert request.headers["Apikey"]=="server-secret"
+        return BytesIO(b'{"signedURL":"/storage/v1/object/sign/questions/one.png?token=private-token"}')
+    monkeypatch.setattr("server.app.question_storage.urlopen",signed)
+    with app.app_context():
+        download=question_image_download_url(canonical)
+        assert "token=private-token" in download
+        assert question_image_download_url("https://other.invalid/image.png")=="https://other.invalid/image.png"
+        app.config["SUPABASE_QUESTION_BUCKET"]=""
+        assert question_image_download_url(canonical)==canonical
+    class Response:
+        status_code=200
+        def __enter__(self):return self
+        def __exit__(self,*args):return False
+        def raise_for_status(self):pass
+        def iter_content(self,size):yield b"image-data"
+    downloads=[]
+    monkeypatch.setattr("core.online_client.requests.get",lambda url,**kwargs:(downloads.append(url),Response())[1])
+    client=SimpleNamespace(database=SimpleNamespace(path=str(tmp_path/"account.sqlite")),
+                           supabase_url="https://example.supabase.co")
+    payload={"questions":[{"id":"image-one","image_url":canonical,"image_download_url":download}]}
+    OnlineClient._cache_catalog_media(client,payload)
+    assert downloads==[download]
+    assert "image_download_url" not in payload["questions"][0]
+    assert "private-token" not in json.dumps(payload)
+    assert Path(payload["questions"][0]["image_path"]).read_bytes()==b"image-data"
+    cached={"questions":[{"id":"image-one","image_url":canonical,"image_download_url":None}]}
+    OnlineClient._cache_catalog_media(client,cached)
+    assert cached["questions"][0]["image_path"]==payload["questions"][0]["image_path"]
+    missing={"questions":[{"id":"image-two","image_url":canonical.replace("one", "two"),"image_download_url":None}]}
+    OnlineClient._cache_catalog_media(client,missing)
+    assert "image_path" not in missing["questions"][0]
+    store=CatalogStore(sqlite3.connect(":memory:"))
+    first=question(qid="image-one");first.update(image_url=canonical,image_path=payload["questions"][0]["image_path"])
+    assert store.apply({"questions":[first],"exams":[]})["created"]==1
+    rotated={"questions":[dict(first,image_download_url=download.replace("private-token","rotated-token"))]}
+    OnlineClient._cache_catalog_media(client,rotated)
+    assert store.apply({"questions":rotated["questions"],"exams":[]})["updated"]==0
+
+
+def test_signed_question_image_rejects_foreign_host_and_substituted_path(monkeypatch,caplog):
+    from io import BytesIO
+    from server.app import create_app
+    from server.app.question_storage import question_image_download_url
+    monkeypatch.delenv("SUPABASE_QUESTION_BUCKET_PUBLIC",raising=False)
+    app=create_app({"TESTING":True,"SQLALCHEMY_DATABASE_URI":"sqlite://",
+                    "SUPABASE_URL":"https://example.supabase.co",
+                    "SUPABASE_QUESTION_BUCKET":"questions",
+                    "SUPABASE_SECRET_KEY":"sb_secret_test_value"})
+    assert app.config["SUPABASE_QUESTION_BUCKET_PUBLIC"] is False
+    canonical="https://example.supabase.co/storage/v1/object/public/questions/one.png"
+    signed={"url":""}
+    def response(request,timeout):
+        assert request.headers["Apikey"]=="sb_secret_test_value"
+        assert "Authorization" not in request.headers
+        return BytesIO(json.dumps({"signedURL":signed["url"]}).encode())
+    monkeypatch.setattr("server.app.question_storage.urlopen",response)
+    bad_urls=(
+        "https://external.invalid/storage/v1/object/sign/questions/one.png?token=private-token",
+        "http://example.supabase.co/storage/v1/object/sign/questions/one.png?token=private-token",
+        "/storage/v1/object/sign/other/one.png?token=private-token",
+        "/storage/v1/object/sign/questions/two.png?token=private-token",
+        "/storage/v1/object/sign/questions/../one.png?token=private-token",
+    )
+    with app.app_context(), caplog.at_level("WARNING"):
+        for url in bad_urls:
+            signed["url"]=url
+            assert question_image_download_url(canonical) is None
+        signed["url"]="https://example.supabase.co/storage/v1/object/sign/questions/one.png?token=valid-token"
+        assert question_image_download_url(canonical)==signed["url"]
+    assert "sb_secret_test_value" not in caplog.text
+    assert "private-token" not in caplog.text
+
+
+def test_legacy_storage_key_adds_bearer_header():
+    from server.app.question_storage import _storage_headers
+    key="eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.signature"
+    assert _storage_headers(key,"application/json")=={
+        "apikey":key,"Authorization":"Bearer "+key,"Content-Type":"application/json"}
+    modern=_storage_headers("sb_secret_test_value","application/json")
+    assert "Authorization" not in modern
+
+
+def test_mixed_practice_selection_counts_deduplication_and_archive(monkeypatch):
+    from core.questions import Question, select_practice_questions
+    local=[Question(id=f"local-{n}",subject=SUBJECT["name"],topic=TOPIC,prompt=f"Local {n}",
+                    answer_type="short_text",expected_answer="ok",explanation="") for n in range(10)]
+    monkeypatch.setattr("core.catalog.bundled_questions_for_topic",
+                        lambda subject,topic:local if (subject,topic)==(SUBJECT["name"],TOPIC) else [])
+    store=CatalogStore(sqlite3.connect(":memory:"))
+    cloud=[question(qid=f"cloud-{n}") for n in range(10)]
+    assert store.apply({"questions":cloud,"exams":[]})["created"]==10
+    bank=store.questions_for_topic(SUBJECT["name"],TOPIC)
+    assert len(bank)==20
+    for _ in range(8):
+        selected=select_practice_questions(bank)
+        assert len(selected)==len({item.id for item in selected})==15
+        assert {item.source for item in selected}=={"local","cloud"}
+    assert len({tuple(sorted(item.id for item in select_practice_questions(bank))) for _ in range(8)})>1
+    collision=question(qid="local-0")
+    result=store.apply({"questions":cloud[:4]+[collision],"exams":[]})
+    assert result["archived"]==6 and result["skipped"]=={"local_id_collision":1}
+    assert len(store.questions_for_topic(SUBJECT["name"],TOPIC))==14
+    monkeypatch.setattr("core.catalog.bundled_questions_for_topic",
+                        lambda subject,topic:local[:5] if (subject,topic)==(SUBJECT["name"],TOPIC) else [])
+    bank=store.questions_for_topic(SUBJECT["name"],TOPIC)
+    assert len(select_practice_questions(bank))==9
+    exam=Question(id="exam-only",subject=SUBJECT["name"],topic=TOPIC,prompt="Exam",
+                  answer_type="short_text",expected_answer="ok",explanation="",source="server_exam")
+    assert len(select_practice_questions(bank+[exam,bank[0]]))==9
+
+
+def test_navigation_rebuilds_after_catalog_update_without_changing_active_attempt(monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM","offscreen")
+    from PySide6.QtWidgets import QApplication
+    from core.questions import Question
+    from database.db import Database
+    from ui.assessment import AssessmentSessionWidget
+    app=QApplication.instance() or QApplication([])
+    db=Database(":memory:")
+    local=Question(id="local",subject=SUBJECT["name"],topic=TOPIC,prompt="Local",
+                   answer_type="short_text",expected_answer="ok",explanation="")
+    cloud=Question(id="cloud",subject=SUBJECT["name"],topic=TOPIC,prompt="Cloud",
+                   answer_type="short_text",expected_answer="ok",explanation="",source="cloud")
+    widget=AssessmentSessionWidget(db,[local],mode="practice",subject=SUBJECT["name"],topic=TOPIC)
+    widget.resize(760,560);widget.show();app.processEvents()
+    original=widget.session["session_id"]
+    widget.answer_field.input_control.setText("ok")
+    assert widget.answers=={"local":"ok"}
+    widget.source_questions=[local,cloud]
+    assert len(widget.questions)==len(widget.nav_buttons)==1
+    assert widget.session["session_id"]==original
+    assert widget.answers=={"local":"ok"}
+    widget.start_new_session();app.processEvents()
+    assert {item.id for item in widget.questions}=={"local","cloud"}
+    assert len(widget.nav_buttons)==2 and widget.progress_bar.maximum()==2
+    assert widget.navigation_scroll.width()>=166
+    for button in widget.nav_buttons:
+        assert button.isVisible() and button.mapTo(widget.navigation_scroll.viewport(),button.rect().topLeft()).x()>=0
+    widget.go_to(1);assert widget.current_label.text()=="Вопрос 2 из 2"
+    assert widget.nav_buttons[1].styleSheet()!=widget.nav_buttons[0].styleSheet()
+    widget.answers[widget.questions[1].id]="ok";widget._update_navigation()
+    assert widget.nav_buttons[1].styleSheet()!=widget.nav_buttons[0].styleSheet()
+    widget.shutdown();widget.close();db.conn.close()
+
+
 def test_admin_publish_desktop_practice_archive_and_offline(monkeypatch,tmp_path):
     """Exercise the admin API, protected snapshot and the ordinary practice view."""
     from types import SimpleNamespace

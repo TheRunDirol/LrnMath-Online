@@ -31,6 +31,7 @@ from .models import (Profile, Note, UserProgress, UserSetting, XpEvent,
                      AuditLog, ContentRevision, SyncEvent, QuestionAnswerKey)
 from .models import UserActivity, HistoricalAttempt, HistoricalImport, MistakeRecord, UserPet, UserLessonProgress, ExamDefinition, ExamQuestion
 from .avatar_storage import AvatarStorageError, avatar_bucket, process_image, storage_path, storage_request
+from .question_storage import question_image_download_url
 
 api = Blueprint("api_v1", __name__, url_prefix="/api/v1")
 _USERNAME_RE=re.compile(r"^[A-Za-z0-9_.-]{3,32}$")
@@ -763,7 +764,7 @@ def public_question(question):
     return dict(id=question.id, topic_id=question.topic_id, question_text=question.question_text,
                 match_prompts=sorted(key.answer) if key and isinstance(key.answer, dict) else [],
                 question_type=question.question_type, difficulty=question.difficulty, points=question.points,
-                hint=question.hint, image_url=question.image_url, formulas=question.formulas,
+                hint=question.hint, image_url=question_image_download_url(question.image_url), formulas=question.formulas,
                 options=[dict(id=option.id, text=option.option_text) for option in options], match_choices=right)
 
 @api.post("/catalog/changes")
@@ -806,6 +807,8 @@ def catalog_changes():
                 more=True
                 continue
             size+=len(encoded)
+            if model is Question:
+                record["image"]=question_image_download_url(item.image_url)
             changes[key]=dict(version=version,record=record)
     return jsonify(changes=changes,removed=sorted(set(known)-live),more=more)
 

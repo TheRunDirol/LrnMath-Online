@@ -7,6 +7,7 @@ from .models import (ExamDefinition, ExamQuestion, Question, QuestionAnswerKey,
                      QuestionOption, Subject, Topic)
 from .routes import api, require_user
 from .exam_admin import exam_public_version
+from .question_storage import question_image_download_url
 
 
 @api.get("/desktop/catalog")
@@ -43,7 +44,8 @@ def desktop_catalog():
     questions=[dict(id=q.id,subject_id=s.id,subject=s.name,topic_id=t.id,topic=t.name,
         prompt=q.question_text,answer_type=q.question_type,answer_key=key.answer,
         validator=key.validator,explanation=q.explanation,difficulty=q.difficulty,
-        hint=q.hint,image_url=q.image_url,formulas=q.formulas or [],
+        hint=q.hint,image_url=q.image_url,
+        image_download_url=question_image_download_url(q.image_url),formulas=q.formulas or [],
         options=options.get(q.id,[]),points=q.points)
         for q,t,s,key in rows]
     exams=[]

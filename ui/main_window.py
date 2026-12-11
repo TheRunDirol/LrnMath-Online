@@ -4,7 +4,7 @@ import os
 import random
 import time
 from pathlib import Path
-from PySide6.QtCore import Qt, QTimer, QPropertyAnimation, QEasingCurve, QSize, QAbstractAnimation, Signal, QThread
+from PySide6.QtCore import Qt, QTimer, QEvent, QPropertyAnimation, QEasingCurve, QSize, QAbstractAnimation, Signal, QThread
 from PySide6.QtGui import QColor, QPalette, QTextCursor, QPixmap, QIcon
 from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QFrame,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,
     QTreeWidget,QTreeWidgetItem,QStackedWidget,QTabWidget,QLineEdit,QTextEdit,QComboBox,QMessageBox,
@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QFrame,QVBoxLayo
     QRadioButton,QCheckBox,QButtonGroup,QGraphicsDropShadowEffect,QGraphicsOpacityEffect,QSpacerItem,QSlider,QToolButton,QSplitter,QCompleter,QDialog)
 from database.db import Database
 from ui.fibonacci_game import FibonacciGame
-from core.questions import TASKS, check_question_answer, mixed_practice_questions, questions_for_topic
+from core.questions import TASKS, check_question_answer, mixed_practice_questions, questions_for_topic, select_practice_questions
 from core.xp import level_progress
 from core.lesson_loader import LessonLoader
 from ui.exam_page import ExamPage
@@ -84,7 +84,8 @@ class MainWindow(QMainWindow):
     logoutRequested = Signal()
     def __init__(self, db:Database, online_client=None):
         super().__init__(); self.db=db; self.online_client=online_client or OnlineClient(db); self.catalog=CatalogStore(db.conn); self.online_sync_worker=None; self.current=None; self.lesson_loader=LessonLoader(ROOT); self.preferences=load_preferences(db); self.sound_manager=SoundManager(db); self.sound_manager.install(QApplication.instance()); self.setWindowTitle("LrnMath — высшая математика"); self.resize(1440,900); self.setMinimumSize(760,560)
-        self.online_sync_timer=QTimer(self);self.online_sync_timer.setInterval(180000);self.online_sync_timer.timeout.connect(self._request_online_sync)
+        self.online_sync_timer=QTimer(self);self.online_sync_timer.setInterval(45000);self.online_sync_timer.timeout.connect(self._request_online_sync)
+        self._last_online_sync_request=0.0
         self._shutdown_prepared=False; self._shutdown_deadline=0.0
         self._shutdown_timer=QTimer(self); self._shutdown_timer.setInterval(100); self._shutdown_timer.timeout.connect(self._poll_shutdown)
         if self.online_client.has_session() and not getattr(self.online_client,"offline_mode",False):
@@ -496,10 +497,12 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.settings_workspace); layout.addStretch(1); return page
 
     def _request_online_sync(self):
+        if getattr(self.online_client,"offline_mode",False):return
         if not self.online_client.has_session():
             self.online_sync_timer.stop();return
         self.online_sync_timer.start()
         if self.online_sync_worker is not None and self.online_sync_worker.isRunning():return
+        self._last_online_sync_request=time.monotonic()
         self.online_sync_worker=OnlineSyncWorker(self.online_client,self)
         self.online_sync_worker.finishedSync.connect(self._online_sync_finished)
         self.online_sync_worker.failedSync.connect(self._online_sync_failed)
@@ -513,14 +516,18 @@ class MainWindow(QMainWindow):
 
     def _online_sync_finished(self,result):
         if result.get("catalog") is not None:self._refresh_catalog_views()
+        online=result.get("status") in {"online","consent_required"}
+        self.db.set_json_setting("online:connection_state","online" if online else "offline")
+        self.db.set_json_setting("online:catalog_state","current" if result.get("catalog") is not None else "unavailable")
+        if online:
+            stamp=__import__("datetime").datetime.now().astimezone().strftime("%d.%m.%Y %H:%M")
+            self.db.set_json_setting("online:last_sync_at",stamp)
+            if result.get("catalog") is not None:
+                self.db.set_json_setting("online:last_catalog_sync_at",stamp)
         if hasattr(self,"profile_account_panel"):
             self.profile_account_panel.refresh()
             if result.get("status")=="consent_required":
                 self.profile_account_panel.sync_status.setText("Подтвердите связывание локальных данных в профиле, чтобы включить синхронизацию.")
-            else:
-                stamp=__import__("datetime").datetime.now().astimezone().strftime("%d.%m.%Y %H:%M")
-                self.db.set_json_setting("online:last_sync_at",stamp)
-                self.profile_account_panel.sync_status.setText("Данные сохранены на устройстве" if result.get("status") != "online" or result.get("pending") else "Данные синхронизированы")
         if result.get("status") == "online" and self.preferences != load_preferences(self.db):
             self.apply_ui_preferences()
             if hasattr(self, "settings_workspace"):
@@ -569,9 +576,17 @@ class MainWindow(QMainWindow):
         for exam in self.exam_pages.values():exam.refresh_gate()
 
     def _online_sync_failed(self,message):
+        self.db.set_json_setting("online:connection_state","offline")
+        self.db.set_json_setting("online:catalog_state","unavailable")
         self.statusBar().showMessage("Нет подключения — локальные уроки и прогресс доступны офлайн.",6500)
         if hasattr(self,"profile_account_panel"):
             self.profile_account_panel._failed(message)
+
+    def event(self,event):
+        if event.type()==QEvent.Type.WindowActivate and getattr(self,"online_sync_timer",None):
+            if time.monotonic()-self._last_online_sync_request>=10:
+                QTimer.singleShot(0,self._request_online_sync)
+        return super().event(event)
 
     def expert_page(self):
         page,layout=self.page_shell("")
@@ -1314,18 +1329,8 @@ class MainWindow(QMainWindow):
         if not pool:
             return self._assessment_message(f"Для темы «{topic}» пока нет банка заданий.")
 
-        count=min(15,len(pool))
-        if len(pool)>count:
-            cloud=[question for question in pool if question.source=="cloud"]
-            local=[question for question in pool if question.source!="cloud"]
-            questions=[]
-            if cloud:questions.append(random.choice(cloud))
-            if local and len(questions)<count:questions.append(random.choice(local))
-            selected={question.id for question in questions}
-            questions.extend(random.sample([question for question in pool if question.id not in selected],
-                                           count-len(questions)))
-            random.shuffle(questions)
-        else:questions=list(pool)
+        questions=select_practice_questions(pool)
+        count=len(questions)
         session=AssessmentSessionWidget(
             self.db,questions,mode="practice",subject=subject,topic=topic,
             question_count=count,
@@ -1333,6 +1338,7 @@ class MainWindow(QMainWindow):
             on_topics=lambda:self.show_subject(subject),
             on_xp_changed=self.learning_changed,sound_manager=self.sound_manager,
         )
+        session.source_questions=pool
         if count<15:
             note=QLabel(f"В банке темы {count} заданий. Используются все доступные вопросы; для теста из 15 заданий нужно дополнить банк на {15-count}.")
             note.setWordWrap(True); note.setObjectName("Muted")

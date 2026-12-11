@@ -66,6 +66,7 @@ def create_app(test_config=None):
                       SUPABASE_ANON_KEY=publishable_key,
                       SUPABASE_SECRET_KEY=os.getenv("SUPABASE_SECRET_KEY", "").strip(),
                       SUPABASE_QUESTION_BUCKET=os.getenv("SUPABASE_QUESTION_BUCKET", "").strip(),
+                      SUPABASE_QUESTION_BUCKET_PUBLIC=os.getenv("SUPABASE_QUESTION_BUCKET_PUBLIC", "false").strip().lower() in {"1", "true", "yes"},
                       SUPABASE_JWT_ISSUER=issuer,
                       SUPABASE_JWKS_URL=jwks_url,
                       RESEND_API_KEY=os.getenv("RESEND_API_KEY", "").strip(),

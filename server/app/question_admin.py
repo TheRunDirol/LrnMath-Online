@@ -14,7 +14,7 @@ from core.lesson_ids import stable_id
 from .extensions import db
 from .models import AuditLog, Question, QuestionAnswerKey, QuestionOption, Subject, Topic
 from .routes import api, parse_numeric_answer, require_admin
-from .question_storage import QuestionStorageError, upload_question_image
+from .question_storage import QuestionStorageError, upload_question_image, question_image_download_url
 from .extensions import limiter
 from .graph_expression import evaluate as evaluate_graph
 
@@ -246,7 +246,7 @@ def upload_question_illustration():
         return jsonify(error=str(error), field="image"), 400
     except QuestionStorageError as error:
         return jsonify(error=str(error)), 503
-    return jsonify(image_url=image_url), 201
+    return jsonify(image_url=image_url, image_preview_url=question_image_download_url(image_url)), 201
 
 
 def audit(action, question_id):
@@ -322,7 +322,9 @@ def list_questions():
     size = max(1, min(100, request.args.get("per_page", 25, type=int)))
     pages = max(1, (total + size - 1) // size)
     page = max(1, min(pages, request.args.get("page", 1, type=int)))
-    return jsonify(items=[snapshot(row) for row in query.offset((page - 1) * size).limit(size)],
+    items=[snapshot(row) for row in query.offset((page - 1) * size).limit(size)]
+    for item in items:item["image_preview_url"]=question_image_download_url(item["image_url"])
+    return jsonify(items=items,
                    page=page, pages=pages, total=total, per_page=size)
 
 

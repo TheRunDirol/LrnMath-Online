@@ -24,7 +24,13 @@ class AccountPanel(QFrame):
         signed=self.client.has_session()
         self.email.setText(f"Email: {profile.get('email') or 'не подключён'} · никнейм: {profile.get('username') or self.db.profile()['name']}")
         last=self.db.get_json_setting("online:last_sync_at","")
-        self.sync_status.setText("Изменения сохранены на устройстве · синхронизация при подключении" if self.client.pending_count() else (f"Данные синхронизированы · {last}" if last else "Данные сохранены на устройстве"))
+        connection=self.db.get_json_setting("online:connection_state","")
+        catalog=self.db.get_json_setting("online:catalog_state","")
+        state="Нет соединения" if connection=="offline" else ("Подключено" if connection=="online" else "Соединение не проверено")
+        pending=self.client.pending_count()
+        self.sync_status.setText(f"{state} · последняя синхронизация: {last or 'ещё не выполнялась'}" +
+                                 (f" · ожидают отправки: {pending}" if pending else "") +
+                                 (" · каталог временно недоступен" if catalog=="unavailable" and connection=="online" else ""))
 
         linked=self.client.link_consent_granted()
         self.logout.setEnabled(signed)

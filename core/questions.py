@@ -135,6 +135,25 @@ def questions_for_topic(subject, topic, tasks=None):
     return [_legacy_question(task, index) for index, task in enumerate(tasks_for_topic(subject, topic, source), 1)]
 
 
+def select_practice_questions(bank, limit=15):
+    """Choose a fresh unique practice set from bundled and published questions."""
+    unique={}
+    for question in bank:
+        if question.source != "server_exam" and question.id not in unique:
+            unique[question.id]=question
+    pool=list(unique.values())
+    if len(pool)<=limit:return pool
+    cloud=[question for question in pool if question.source=="cloud"]
+    local=[question for question in pool if question.source!="cloud"]
+    chosen=[]
+    if cloud:chosen.append(random.choice(cloud))
+    if local and len(chosen)<limit:chosen.append(random.choice(local))
+    seen={question.id for question in chosen}
+    chosen.extend(random.sample([question for question in pool if question.id not in seen],limit-len(chosen)))
+    random.shuffle(chosen)
+    return chosen
+
+
 def mixed_practice_questions(questions):
     """Turn a small share of numeric items into locally checked multi-select questions."""
     result=list(questions)
