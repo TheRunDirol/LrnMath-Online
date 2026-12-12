@@ -1,0 +1,138 @@
+{
+  "id": "chislovye_i_funktsionalnye_ryady.stepennye_ryady",
+  "subject_id": "chislovye_i_funktsionalnye_ryady",
+  "topic_id": "stepennye_ryady",
+  "title": "Степенные ряды",
+  "learning_objectives": [
+    "Объяснять определение и обозначения темы «Степенные ряды».",
+    "Решать задачи и проверять условия сходимости."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Признак Даламбера.",
+    "Числовые ряды."
+  ],
+  "definition": "Степенной ряд имеет вид Σaₙ(x−x₀)ⁿ. Число R≥0 называется радиусом сходимости: ряд абсолютно сходится при |x−x₀|<R и расходится при |x−x₀|>R.",
+  "explanation": "Найдите R, часто через признак Даламбера для общего члена. На граничных точках |x−x₀|=R нужно проверять ряд отдельно: оба конца могут вести себя по-разному.",
+  "notations": [
+    {
+      "symbol": "x₀",
+      "meaning": "центр ряда"
+    },
+    {
+      "symbol": "R",
+      "meaning": "радиус сходимости"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "stepennye_ryady_formula_1",
+      "latex": "|x-x_0|<R",
+      "plain_text": "|x−x₀|<R — внутренняя область сходимости",
+      "description": "Основное соотношение",
+      "variables": [
+        {
+          "symbol": "x₀",
+          "meaning": "центр ряда"
+        },
+        {
+          "symbol": "R",
+          "meaning": "радиус сходимости"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "stepennye_ryady_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Запишите общий член ряда или коэффициент разложения.",
+        "Используйте соотношение |x−x₀|<R — внутренняя область сходимости.",
+        "Проверьте условие сходимости и область допустимых значений перед выводом."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "stepennye_ryady_example_1",
+      "problem": "Найдите R для Σₙ₌₀∞(x/2)ⁿ.",
+      "solution_steps": [
+        "Это геометрический ряд с q=x/2.",
+        "Условие |x/2|<1 равносильно |x|<2."
+      ],
+      "answer": "2"
+    },
+    {
+      "id": "stepennye_ryady_example_2",
+      "problem": "Найдите R для Σₙ₌₁∞xⁿ/n.",
+      "solution_steps": [
+        "По отношению соседних модулей предел равен |x|.",
+        "Внутри |x|<1 ряд сходится, поэтому R=1."
+      ],
+      "answer": "1"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Выбор области, где разложение функции в степенной ряд допустимо."
+  ],
+  "common_mistakes": [
+    {
+      "id": "stepennye_ryady_mistake_1",
+      "text": "Автоматически включать границы интервала сходимости."
+    },
+    {
+      "id": "stepennye_ryady_mistake_2",
+      "text": "Путать радиус R с длиной всего интервала 2R."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "stepennye_ryady_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите R для Σₙ₌₀∞(x/2)ⁿ.",
+      "expected_answer": "2",
+      "hint": "Геометрический ряд требует |x/2|<1."
+    },
+    {
+      "id": "stepennye_ryady_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите R для Σₙ₌₁∞n(x/3)ⁿ.",
+      "expected_answer": "3",
+      "hint": "Отношение соседних членов стремится к |x|/3."
+    },
+    {
+      "id": "stepennye_ryady_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите R для Σₙ₌₁∞xⁿ/n.",
+      "expected_answer": "1",
+      "hint": "По признаку отношения внутренняя сходимость при |x|<1."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "stepennye_ryady_check_1",
+      "question": "Найдите R для Σₙ₌₀∞(x/2)ⁿ.",
+      "answer": "2",
+      "explanation": "Геометрический ряд требует |x/2|<1."
+    },
+    {
+      "id": "stepennye_ryady_check_2",
+      "question": "Найдите R для Σₙ₌₁∞n(x/3)ⁿ.",
+      "answer": "3",
+      "explanation": "Отношение соседних членов стремится к |x|/3."
+    },
+    {
+      "id": "stepennye_ryady_check_3",
+      "question": "Найдите R для Σₙ₌₁∞xⁿ/n.",
+      "answer": "1",
+      "explanation": "По признаку отношения внутренняя сходимость при |x|<1."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Степенной ряд сходится внутри радиуса R вокруг центра. Границы проверяются отдельно.",
+  "status": "complete",
+  "beginner_guide": "Сначала найдите радиус сходимости R по коэффициентам. Внутри интервала ряд сходится абсолютно, снаружи расходится, а обе граничные точки исследуются отдельно."
+}

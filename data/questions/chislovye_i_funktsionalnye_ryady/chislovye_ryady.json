@@ -1,0 +1,37 @@
+{
+  "subject": "Числовые и функциональные ряды",
+  "topic": "Числовые ряды",
+  "version": 1,
+  "questions": [
+    {
+      "id": "chislovye_ryady_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите сумму первых трёх членов 1+1/2+1/4.",
+      "expected_answer": "7/4",
+      "hint": "1+1/2+1/4=7/4.",
+      "explanation": "1+1/2+1/4=7/4.",
+      "options": []
+    },
+    {
+      "id": "chislovye_ryady_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите сумму бесконечного ряда 1+1/2+1/4+…",
+      "expected_answer": "2",
+      "hint": "Геометрическая сумма 1/(1−1/2)=2.",
+      "explanation": "Геометрическая сумма 1/(1−1/2)=2.",
+      "options": []
+    },
+    {
+      "id": "chislovye_ryady_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите сумму ряда 1/3+1/9+1/27+…",
+      "expected_answer": "1/2",
+      "hint": "Первый член 1/3, q=1/3: (1/3)/(2/3)=1/2.",
+      "explanation": "Первый член 1/3, q=1/3: (1/3)/(2/3)=1/2.",
+      "options": []
+    }
+  ]
+}

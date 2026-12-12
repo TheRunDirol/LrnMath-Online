@@ -1,0 +1,147 @@
+{
+  "id": "differentsialnye_uravneniya.osnovnye_ponyatiya_odu",
+  "subject_id": "differentsialnye_uravneniya",
+  "topic_id": "osnovnye_ponyatiya_odu",
+  "title": "Основные понятия ОДУ",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Основные понятия ОДУ».",
+    "Решать задачи с начальными условиями и проверять найденное решение."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Производные.",
+    "Неопределённые интегралы."
+  ],
+  "definition": "Обыкновенное дифференциальное уравнение (ОДУ) связывает неизвестную функцию одной переменной с её производными. Порядок ОДУ — наибольший порядок производной, входящей в уравнение.",
+  "explanation": "Решение ОДУ — функция, которая после подстановки удовлетворяет уравнению на рассматриваемом интервале. Общее решение обычно содержит произвольные постоянные, а начальные условия выбирают конкретное решение.",
+  "notations": [
+    {
+      "symbol": "x",
+      "meaning": "независимая переменная"
+    },
+    {
+      "symbol": "y(x)",
+      "meaning": "неизвестная функция"
+    },
+    {
+      "symbol": "y′",
+      "meaning": "первая производная"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "osnovnye_ponyatiya_odu_formula_1",
+      "latex": "y'=f(x,y)",
+      "plain_text": "y′=f(x,y)",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "x",
+          "meaning": "независимая переменная"
+        },
+        {
+          "symbol": "y(x)",
+          "meaning": "неизвестная функция"
+        },
+        {
+          "symbol": "y′",
+          "meaning": "первая производная"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "osnovnye_ponyatiya_odu_derivation_1",
+      "title": "Проверка решения",
+      "steps": [
+        "Выберите метод по виду уравнения и найдите общее решение.",
+        "Сопоставьте результат с соотношением y′=f(x,y).",
+        "Подставьте начальные условия и проверьте исходное уравнение дифференцированием."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "osnovnye_ponyatiya_odu_example_1",
+      "problem": "Определите порядок уравнения y″+3y′=0.",
+      "solution_steps": [
+        "Наибольшая производная — y″.",
+        "Её порядок равен двум."
+      ],
+      "answer": "2"
+    },
+    {
+      "id": "osnovnye_ponyatiya_odu_example_2",
+      "problem": "Для y′=2x и y(0)=1 найдите y(2).",
+      "solution_steps": [
+        "Интегрируем: y=x²+C.",
+        "Из y(0)=1 получаем C=1.",
+        "y(2)=4+1."
+      ],
+      "answer": "5"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Моделирование изменения величины во времени по закону скорости."
+  ],
+  "common_mistakes": [
+    {
+      "id": "osnovnye_ponyatiya_odu_mistake_1",
+      "text": "Принимать степень y за порядок уравнения."
+    },
+    {
+      "id": "osnovnye_ponyatiya_odu_mistake_2",
+      "text": "Забывать начальные условия при выборе частного решения."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "osnovnye_ponyatiya_odu_practice_1",
+      "difficulty": "easy",
+      "prompt": "Каков порядок уравнения y′+y=0?",
+      "expected_answer": "1",
+      "hint": "Наибольшая производная — первая."
+    },
+    {
+      "id": "osnovnye_ponyatiya_odu_practice_2",
+      "difficulty": "medium",
+      "prompt": "Каков порядок уравнения y‴+y=0?",
+      "expected_answer": "3",
+      "hint": "Наибольшая производная имеет третий порядок."
+    },
+    {
+      "id": "osnovnye_ponyatiya_odu_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для y′=2x и y(0)=1 найдите y(2).",
+      "expected_answer": "5",
+      "hint": "y=x²+1, поэтому y(2)=5."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "osnovnye_ponyatiya_odu_check_1",
+      "question": "Каков порядок уравнения y′+y=0?",
+      "answer": "1",
+      "explanation": "Наибольшая производная — первая."
+    },
+    {
+      "id": "osnovnye_ponyatiya_odu_check_2",
+      "question": "Каков порядок уравнения y‴+y=0?",
+      "answer": "3",
+      "explanation": "Наибольшая производная имеет третий порядок."
+    },
+    {
+      "id": "osnovnye_ponyatiya_odu_check_3",
+      "question": "Для y′=2x и y(0)=1 найдите y(2).",
+      "answer": "5",
+      "explanation": "y=x²+1, поэтому y(2)=5."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Порядок ОДУ задаётся самой высокой производной. Решение проверяют подстановкой, а начальные условия определяют постоянные.",
+  "status": "complete",
+  "beginner_guide": "Решение ОДУ — функция, удовлетворяющая уравнению на интервале. Начальные условия выбирают конкретную функцию из семейства общего решения."
+}

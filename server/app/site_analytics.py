@@ -6,7 +6,8 @@ from sqlalchemy import func, inspect
 from sqlalchemy.exc import SQLAlchemyError
 
 from .extensions import db, limiter
-from .models import Profile, SiteEvent, UserActivity
+from .models import (ExamResult, Profile, Question, SiteEvent, Subject, Topic, UserActivity,
+                     UserAnswer)
 from .routes import api, require_admin, require_user
 
 
@@ -54,6 +55,79 @@ def record_auth_event():
     return response
 
 
+@api.post("/me/learning-time")
+@require_user
+@limiter.limit("180 per hour")
+def record_learning_time():
+    body=request.get_json(silent=True)
+    if not isinstance(body,dict):return jsonify(error="Ожидался JSON-объект"),400
+    try:event_key=str(UUID(body.get("event_key","")))
+    except (ValueError,TypeError,AttributeError):return jsonify(error="event_key должен быть UUID"),400
+    seconds=body.get("seconds")
+    if isinstance(seconds,bool) or not isinstance(seconds,int) or not 1<=seconds<=30:
+        return jsonify(error="Временной сегмент должен составлять от 1 до 30 секунд"),400
+    try:
+        occurred_at=datetime.fromisoformat(str(body.get("occurred_at","")).replace("Z","+00:00"))
+        if occurred_at.tzinfo is None:return jsonify(error="Временной сегмент должен содержать часовой пояс"),400
+        occurred_at=occurred_at.astimezone(timezone.utc)
+    except (TypeError,ValueError):return jsonify(error="Некорректное время сегмента"),400
+    now=datetime.now(timezone.utc)
+    if occurred_at>now+timedelta(minutes=5) or occurred_at<now-timedelta(days=180):
+        return jsonify(error="Время сегмента выходит за допустимый период"),400
+    key="web-time:"+event_key
+    if UserActivity.query.filter_by(user_id=g.user_id,event_key=key).first():
+        return jsonify(accepted=True,duplicate=True)
+    hour_start=occurred_at.replace(minute=0,second=0,microsecond=0);hour_end=hour_start+timedelta(hours=1)
+    recent=UserActivity.query.filter_by(user_id=g.user_id,event_type="learning_time").filter(
+        UserActivity.occurred_at>=hour_start,UserActivity.occurred_at<hour_end).all()
+    used=sum(int((row.payload or {}).get("seconds",0)) for row in recent)
+    if used+seconds>3600:return jsonify(error="Достигнут предел учитываемого времени за час"),429
+    db.session.add(UserActivity(user_id=g.user_id,event_key=key,event_type="learning_time",
+        payload={"seconds":seconds,"source":"website"},occurred_at=occurred_at))
+    try:db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        # Concurrent retries can race on the unique constraint. Treat the committed row as success.
+        if UserActivity.query.filter_by(user_id=g.user_id,event_key=key).first():return jsonify(accepted=True,duplicate=True)
+        current_app.logger.warning("Website learning time unavailable")
+        return jsonify(error="Не удалось сохранить учебное время",code="learning_time_unavailable"),503
+    return jsonify(accepted=True,duplicate=False)
+
+
+@api.get("/me/learning-time")
+@require_user
+@limiter.limit("60 per minute")
+def my_learning_time():
+    now=datetime.now(timezone.utc);today=datetime.combine(now.date(),time.min,tzinfo=timezone.utc)
+    week=now-timedelta(days=7);month=now-timedelta(days=30)
+    rows=UserActivity.query.filter_by(user_id=g.user_id,event_type="learning_time").all()
+    totals={"today":0,"week":0,"month":0,"all":0}
+    for row in rows:
+        try:seconds=max(0,min(30,int((row.payload or {}).get("seconds",0))))
+        except (TypeError,ValueError):continue
+        totals["all"]+=seconds
+        if row.occurred_at>=today:totals["today"]+=seconds
+        if row.occurred_at>=week:totals["week"]+=seconds
+        if row.occurred_at>=month:totals["month"]+=seconds
+    return jsonify(seconds=totals,has_data=bool(rows),updated_at=now.isoformat(),timezone="UTC")
+
+
+@api.get("/me/ai-analytics")
+@require_user
+@limiter.limit("60 per minute")
+def my_ai_analytics():
+    query=UserActivity.query.filter_by(user_id=g.user_id,event_type="ai_diagnostic")
+    total=query.count()
+    summary_rows=query.with_entities(UserActivity.payload).all()
+    rows=query.order_by(UserActivity.occurred_at.desc()).limit(200).all()
+    records=[dict(occurred_at=row.occurred_at.isoformat(),**(row.payload or {})) for row in rows]
+    durations=[int((row[0] or {}).get("duration_ms",0)) for row in summary_rows if isinstance((row[0] or {}).get("duration_ms"),int)]
+    return jsonify(total=total,successes=sum((row[0] or {}).get("status")=="success" for row in summary_rows),
+        failures=sum((row[0] or {}).get("status")=="failed" for row in summary_rows),
+        average_duration_ms=round(sum(durations)/len(durations)) if durations else None,
+        items=records,has_data=bool(total),note="Показываются только диагностики, синхронизированные в аккаунт Desktop.")
+
+
 @api.get("/admin/site-analytics")
 @require_admin
 @limiter.limit("60 per minute")
@@ -69,7 +143,9 @@ def site_analytics():
               "downloads": None, "logins":None,"registration_events":None,
               "desktop_activity":None,"profiles_total": Profile.query.count()}
     days, latest_downloads = [], []
+    learning_types=("attempt","exam","progress","lesson_complete","learning_time")
     activity_query = db.session.query(UserActivity.user_id).filter(
+        UserActivity.event_type.in_(learning_types),
         *((UserActivity.occurred_at >= cutoffs[period],) if period != "all" else ())).distinct()
     active_ids={row[0] for row in activity_query}
     if has_events:
@@ -105,8 +181,51 @@ def site_analytics():
     registrations_30d = Profile.query.filter(Profile.created_at >= now - timedelta(days=30)).count()
     latest_registrations = [dict(username=row.username, created_at=row.created_at.isoformat() if row.created_at else None)
                             for row in Profile.query.order_by(Profile.created_at.desc()).limit(8)]
+    start_filter=() if period=="all" else (UserActivity.occurred_at>=cutoffs[period],)
+    learning_rows=UserActivity.query.filter(UserActivity.event_type=="learning_time",*start_filter).all()
+    learning_seconds=0
+    seconds_by_user={}
+    for row in learning_rows:
+        try:seconds=max(0,min(30,int((row.payload or {}).get("seconds",0))))
+        except (TypeError,ValueError):continue
+        learning_seconds+=seconds;seconds_by_user[row.user_id]=seconds_by_user.get(row.user_id,0)+seconds
+    answer_query=(UserAnswer.query.join(Question,UserAnswer.question_id==Question.id)
+        .join(Topic,Question.topic_id==Topic.id).join(Subject,Topic.subject_id==Subject.id)
+        .filter(Question.is_active.is_(True),Topic.is_active.is_(True),Subject.is_active.is_(True)))
+    if period!="all":answer_query=answer_query.filter(UserAnswer.created_at>=cutoffs[period])
+    learning_answers=answer_query.count()
+    correct_answers=answer_query.filter(UserAnswer.is_correct.is_(True)).count()
+    exam_query=ExamResult.query
+    if period!="all":exam_query=exam_query.filter(ExamResult.completed_at>=cutoffs[period])
+    exam_rows=exam_query.all()
+    popular_query=(db.session.query(Topic.name,db.func.count(UserAnswer.id).label("attempts"))
+        .join(Question,Question.topic_id==Topic.id).join(UserAnswer,UserAnswer.question_id==Question.id)
+        .join(Subject,Subject.id==Topic.subject_id)
+        .filter(Topic.is_active.is_(True),Subject.is_active.is_(True),Question.is_active.is_(True)))
+    if period!="all":popular_query=popular_query.filter(UserAnswer.created_at>=cutoffs[period])
+    popular=[dict(topic=name,attempts=int(count)) for name,count in popular_query.group_by(Topic.id,Topic.name).order_by(db.func.count(UserAnswer.id).desc()).limit(8).all()]
     metric.update(registrations_today=registrations_today, registrations_7d=registrations_7d,
-                  registrations_30d=registrations_30d,active_users=len(active_ids))
-    return jsonify(has_history=bool(has_events), period=period, metrics=metric, days=days,
+                  registrations_30d=registrations_30d,active_users=len(active_ids),
+                  learning_answers=learning_answers,correct_answers=correct_answers,incorrect_answers=learning_answers-correct_answers,
+                  completed_exams=len(exam_rows),average_exam_score=round(sum(float(x.score or 0) for x in exam_rows)/len(exam_rows),1) if exam_rows else None,
+                  learning_seconds=learning_seconds if learning_rows else None,
+                  average_learning_seconds=round(learning_seconds/len(seconds_by_user)) if seconds_by_user else None)
+    for row in Profile.query.filter(*((Profile.created_at>=cutoffs[period],) if period!="all" else ())).with_entities(db.func.date(Profile.created_at),db.func.count(Profile.id)).group_by(db.func.date(Profile.created_at)).all():
+        key=row[0].isoformat() if hasattr(row[0],"isoformat") else str(row[0])
+        point=next((item for item in days if item["date"]==key),None)
+        if point is None:point={"date":key,"page_views":0,"registrations":0,"downloads":0};days.append(point)
+        point["registrations"]=int(row[1])
+    activity_chart=db.session.query(db.func.date(UserActivity.occurred_at),db.func.count(UserActivity.id)).filter(
+        UserActivity.event_type.in_(("attempt","exam","lesson_complete")),
+        *((UserActivity.occurred_at>=cutoffs[period],) if period!="all" else ())).group_by(db.func.date(UserActivity.occurred_at)).all()
+    by_date={row["date"]:row for row in days}
+    for date_value,count in activity_chart:
+        key=date_value.isoformat() if hasattr(date_value,"isoformat") else str(date_value)
+        point=by_date.setdefault(key,{"date":key,"page_views":0,"registrations":0,"downloads":0});point["learning_events"]=int(count)
+    for row in learning_rows:
+        key=row.occurred_at.date().isoformat();point=by_date.setdefault(key,{"date":key,"page_views":0,"registrations":0,"downloads":0})
+        point["learning_seconds"]=point.get("learning_seconds",0)+int((row.payload or {}).get("seconds",0))
+    days=sorted(by_date.values())[-365:]
+    return jsonify(has_history=bool(has_events), period=period, metrics=metric, days=days,popular_topics=popular,
                    refreshed_at=now.isoformat(),timezone="UTC",
                    latest_registrations=latest_registrations, latest_downloads=latest_downloads)

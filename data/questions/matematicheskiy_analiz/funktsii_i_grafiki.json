@@ -1,0 +1,37 @@
+{
+  "subject": "Математический анализ",
+  "topic": "Функции и графики",
+  "version": 1,
+  "questions": [
+    {
+      "id": "funktsii_i_grafiki_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите f(3), если f(x)=x².",
+      "expected_answer": "9",
+      "hint": "3²=9.",
+      "explanation": "3²=9.",
+      "options": []
+    },
+    {
+      "id": "funktsii_i_grafiki_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите f(−2), если f(x)=2x²−3.",
+      "expected_answer": "5",
+      "hint": "2·4−3=5.",
+      "explanation": "2·4−3=5.",
+      "options": []
+    },
+    {
+      "id": "funktsii_i_grafiki_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Сколько нулей у функции f(x)=x²−9?",
+      "expected_answer": "2",
+      "hint": "Корни x=−3 и x=3.",
+      "explanation": "Корни x=−3 и x=3.",
+      "options": []
+    }
+  ]
+}

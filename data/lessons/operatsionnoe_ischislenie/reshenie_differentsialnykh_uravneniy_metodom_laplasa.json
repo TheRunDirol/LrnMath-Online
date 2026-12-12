@@ -1,0 +1,140 @@
+{
+  "id": "operatsionnoe_ischislenie.reshenie_differentsialnykh_uravneniy_metodom_laplasa",
+  "subject_id": "operatsionnoe_ischislenie",
+  "topic_id": "reshenie_differentsialnykh_uravneniy_metodom_laplasa",
+  "title": "Решение дифференциальных уравнений методом Лапласа",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Решение дифференциальных уравнений методом Лапласа».",
+    "Решать задачи темы с проверкой области сходимости и начальных условий."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Линейные ОДУ первого порядка.",
+    "Обратное преобразование Лапласа."
+  ],
+  "definition": "Метод Лапласа преобразует линейное ОДУ с начальными условиями в алгебраическое уравнение для Y(s)=L{y(t)}. Затем Y(s) упрощают и применяют обратное преобразование.",
+  "explanation": "Преобразуйте каждую производную с учётом начальных значений. Решите алгебраическое уравнение относительно Y(s), разложите его на табличные части и вернитесь к y(t). Завершите проверкой исходного ОДУ и начальных условий.",
+  "notations": [
+    {
+      "symbol": "Y(s)",
+      "meaning": "изображение решения"
+    },
+    {
+      "symbol": "y(0)",
+      "meaning": "начальное значение"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "reshenie_differentsialnykh_uravneniy_metodom_laplasa_formula_1",
+      "latex": "\\mathcal{L}\\{y'\\}=sY(s)-y(0)",
+      "plain_text": "L{y′}=sY(s)−y(0)",
+      "description": "Основное соотношение",
+      "variables": [
+        {
+          "symbol": "Y(s)",
+          "meaning": "изображение решения"
+        },
+        {
+          "symbol": "y(0)",
+          "meaning": "начальное значение"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "reshenie_differentsialnykh_uravneniy_metodom_laplasa_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Выберите исходную функцию или уравнение и запишите известные начальные данные.",
+        "Используйте соотношение L{y′}=sY(s)−y(0).",
+        "Найдите изображение или оригинал и проверьте результат обратным действием."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "reshenie_differentsialnykh_uravneniy_metodom_laplasa_example_1",
+      "problem": "Для y′+y=0, y(0)=1 найдите y(ln2).",
+      "solution_steps": [
+        "Преобразуем: sY−1+Y=0, поэтому Y=1/(s+1).",
+        "Обратно: y=e⁻ᵗ.",
+        "При t=ln2 получаем 1/2."
+      ],
+      "answer": "1/2"
+    },
+    {
+      "id": "reshenie_differentsialnykh_uravneniy_metodom_laplasa_example_2",
+      "problem": "Для y′+y=1, y(0)=0 найдите y(ln2).",
+      "solution_steps": [
+        "Преобразуем: (s+1)Y=1/s, поэтому Y=1/[s(s+1)].",
+        "Разлагаем Y=1/s−1/(s+1), значит y=1−e⁻ᵗ.",
+        "При ln2 результат 1/2."
+      ],
+      "answer": "1/2"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Решение линейной модели с заданным начальным состоянием."
+  ],
+  "common_mistakes": [
+    {
+      "id": "reshenie_differentsialnykh_uravneniy_metodom_laplasa_mistake_1",
+      "text": "Забывать начальное значение в L{y′}."
+    },
+    {
+      "id": "reshenie_differentsialnykh_uravneniy_metodom_laplasa_mistake_2",
+      "text": "Останавливаться на Y(s), не выполняя обратное преобразование."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "reshenie_differentsialnykh_uravneniy_metodom_laplasa_practice_1",
+      "difficulty": "easy",
+      "prompt": "Для y′+y=0, y(0)=1 найдите y(0).",
+      "expected_answer": "1",
+      "hint": "Начальное условие задаёт значение 1."
+    },
+    {
+      "id": "reshenie_differentsialnykh_uravneniy_metodom_laplasa_practice_2",
+      "difficulty": "medium",
+      "prompt": "Для y′+y=0, y(0)=1 найдите y(ln2).",
+      "expected_answer": "1/2",
+      "hint": "Y=1/(s+1), y=e⁻ᵗ."
+    },
+    {
+      "id": "reshenie_differentsialnykh_uravneniy_metodom_laplasa_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для y′+y=1, y(0)=0 найдите y(ln2).",
+      "expected_answer": "1/2",
+      "hint": "Y=1/[s(s+1)], y=1−e⁻ᵗ."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "reshenie_differentsialnykh_uravneniy_metodom_laplasa_check_1",
+      "question": "Для y′+y=0, y(0)=1 найдите y(0).",
+      "answer": "1",
+      "explanation": "Начальное условие задаёт значение 1."
+    },
+    {
+      "id": "reshenie_differentsialnykh_uravneniy_metodom_laplasa_check_2",
+      "question": "Для y′+y=0, y(0)=1 найдите y(ln2).",
+      "answer": "1/2",
+      "explanation": "Y=1/(s+1), y=e⁻ᵗ."
+    },
+    {
+      "id": "reshenie_differentsialnykh_uravneniy_metodom_laplasa_check_3",
+      "question": "Для y′+y=1, y(0)=0 найдите y(ln2).",
+      "answer": "1/2",
+      "explanation": "Y=1/[s(s+1)], y=1−e⁻ᵗ."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Метод Лапласа заменяет дифференцирование алгеброй в переменной s. Начальные условия входят в преобразование производных.",
+  "status": "complete",
+  "beginner_guide": "Переведите производные в выражения с Y(s), подставляя начальные данные сразу. Решите полученное уравнение, разложите результат на табличные образы и выполните обратное преобразование."
+}

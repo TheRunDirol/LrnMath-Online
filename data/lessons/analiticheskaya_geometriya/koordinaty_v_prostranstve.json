@@ -1,0 +1,140 @@
+{
+  "id": "analiticheskaya_geometriya.koordinaty_v_prostranstve",
+  "subject_id": "analiticheskaya_geometriya",
+  "topic_id": "koordinaty_v_prostranstve",
+  "title": "Координаты в пространстве",
+  "learning_objectives": [
+    "Объяснять определение темы «Координаты в пространстве» и смысл её обозначений.",
+    "Решать базовые и составные задачи темы «Координаты в пространстве»."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Координаты на плоскости.",
+    "Теорема Пифагора."
+  ],
+  "definition": "Точка в пространстве задаётся тройкой (x,y,z). Расстояние между A(x₁,y₁,z₁) и B(x₂,y₂,z₂) вычисляется по трём разностям координат.",
+  "explanation": "Третья координата показывает высоту относительно плоскости Oxy. Сначала найдите горизонтальное расстояние по x и y, затем примените теорему Пифагора ещё раз с вертикальной разностью z.",
+  "notations": [
+    {
+      "symbol": "d",
+      "meaning": "расстояние"
+    },
+    {
+      "symbol": "x,y,z",
+      "meaning": "координаты точки"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "koordinaty_v_prostranstve_formula_1",
+      "latex": "d=\\sqrt{(x_2-x_1)^2+(y_2-y_1)^2+(z_2-z_1)^2}",
+      "plain_text": "d=√((Δx)²+(Δy)²+(Δz)²)",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "d",
+          "meaning": "расстояние"
+        },
+        {
+          "symbol": "x,y,z",
+          "meaning": "координаты точки"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "koordinaty_v_prostranstve_derivation_1",
+      "title": "Как применять формулу",
+      "steps": [
+        "Определите геометрические объекты и выпишите их координаты или коэффициенты.",
+        "Используйте соотношение d=√((Δx)²+(Δy)²+(Δz)²).",
+        "Подставьте данные, выполните вычисления и проверьте результат по смыслу задачи."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "koordinaty_v_prostranstve_example_1",
+      "problem": "Найдите расстояние от (0,0,0) до (1,2,2).",
+      "solution_steps": [
+        "Разности координат равны 1, 2 и 2.",
+        "Сумма квадратов 1+4+4=9; √9=3."
+      ],
+      "answer": "3"
+    },
+    {
+      "id": "koordinaty_v_prostranstve_example_2",
+      "problem": "Найдите середину отрезка от (0,2,4) до (2,4,8).",
+      "solution_steps": [
+        "Усредните каждую пару координат.",
+        "Получаем x=1, y=3, z=6."
+      ],
+      "answer": "(1,3,6)"
+    }
+  ],
+  "visual_interpretation": {
+    "description": "Три взаимно перпендикулярные оси x, y и z задают положение точки в пространстве."
+  },
+  "practical_applications": [
+    "Расчёт расстояния между точками трёхмерной модели."
+  ],
+  "common_mistakes": [
+    {
+      "id": "koordinaty_v_prostranstve_mistake_1",
+      "text": "Пропускать разность координат z."
+    },
+    {
+      "id": "koordinaty_v_prostranstve_mistake_2",
+      "text": "Путать координаты точки с координатами вектора разности."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "koordinaty_v_prostranstve_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите расстояние от (0,0,0) до (1,2,2).",
+      "expected_answer": "3",
+      "hint": "√(1+4+4)=3."
+    },
+    {
+      "id": "koordinaty_v_prostranstve_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите расстояние между (1,1,1) и (3,4,7).",
+      "expected_answer": "7",
+      "hint": "Разности 2,3,6; √(4+9+36)=7."
+    },
+    {
+      "id": "koordinaty_v_prostranstve_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите расстояние между (−1,2,−3) и (2,6,9).",
+      "expected_answer": "13",
+      "hint": "Разности 3,4,12; √(9+16+144)=13."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "koordinaty_v_prostranstve_check_1",
+      "question": "Найдите расстояние от (0,0,0) до (1,2,2).",
+      "answer": "3",
+      "explanation": "√(1+4+4)=3."
+    },
+    {
+      "id": "koordinaty_v_prostranstve_check_2",
+      "question": "Найдите расстояние между (1,1,1) и (3,4,7).",
+      "answer": "7",
+      "explanation": "Разности 2,3,6; √(4+9+36)=7."
+    },
+    {
+      "id": "koordinaty_v_prostranstve_check_3",
+      "question": "Найдите расстояние между (−1,2,−3) и (2,6,9).",
+      "answer": "13",
+      "explanation": "Разности 3,4,12; √(9+16+144)=13."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Пространственная формула расстояния расширяет плоскую ещё одним квадратом разности координат.",
+  "status": "complete",
+  "beginner_guide": "Три координаты задают смещения вдоль взаимно перпендикулярных осей. Горизонтальную проекцию найдите по x и y, а затем объедините её с разностью высот по теореме Пифагора."
+}

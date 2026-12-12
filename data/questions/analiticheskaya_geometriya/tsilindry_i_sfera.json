@@ -1,0 +1,37 @@
+{
+  "subject": "Аналитическая геометрия",
+  "topic": "Цилиндры и сфера",
+  "version": 1,
+  "questions": [
+    {
+      "id": "tsilindry_i_sfera_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите радиус сферы x²+y²+z²=9.",
+      "expected_answer": "3",
+      "hint": "R²=9, положительный радиус R=3.",
+      "explanation": "R²=9, положительный радиус R=3.",
+      "options": []
+    },
+    {
+      "id": "tsilindry_i_sfera_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите радиус цилиндра x²+y²=49.",
+      "expected_answer": "7",
+      "hint": "Поперечное сечение — окружность радиуса √49=7.",
+      "explanation": "Поперечное сечение — окружность радиуса √49=7.",
+      "options": []
+    },
+    {
+      "id": "tsilindry_i_sfera_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите радиус сферы (x−2)²+(y+1)²+(z−3)²=64.",
+      "expected_answer": "8",
+      "hint": "R²=64, поэтому R=8.",
+      "explanation": "R²=64, поэтому R=8.",
+      "options": []
+    }
+  ]
+}

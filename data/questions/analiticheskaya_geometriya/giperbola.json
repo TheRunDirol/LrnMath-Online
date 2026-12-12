@@ -1,0 +1,37 @@
+{
+  "subject": "Аналитическая геометрия",
+  "topic": "Гипербола",
+  "version": 1,
+  "questions": [
+    {
+      "id": "giperbola_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите a для гиперболы x²/4−y²/9=1.",
+      "expected_answer": "2",
+      "hint": "a²=4, значит a=2.",
+      "explanation": "a²=4, значит a=2.",
+      "options": []
+    },
+    {
+      "id": "giperbola_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите c для гиперболы x²/9−y²/16=1.",
+      "expected_answer": "5",
+      "hint": "c²=9+16=25.",
+      "explanation": "c²=9+16=25.",
+      "options": []
+    },
+    {
+      "id": "giperbola_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Для гиперболы x²/25−y²/144=1 найдите расстояние между фокусами.",
+      "expected_answer": "26",
+      "hint": "c²=25+144=169, c=13; расстояние 2c=26.",
+      "explanation": "c²=25+144=169, c=13; расстояние 2c=26.",
+      "options": []
+    }
+  ]
+}

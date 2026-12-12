@@ -1,0 +1,141 @@
+{
+  "id": "analiticheskaya_geometriya.pryamye_na_ploskosti",
+  "subject_id": "analiticheskaya_geometriya",
+  "topic_id": "pryamye_na_ploskosti",
+  "title": "Прямые на плоскости",
+  "learning_objectives": [
+    "Объяснять определение темы «Прямые на плоскости» и смысл её обозначений.",
+    "Решать базовые и составные задачи темы «Прямые на плоскости»."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Координаты на плоскости.",
+    "Линейные уравнения."
+  ],
+  "definition": "Невертикальная прямая записывается как y=kx+b, где k — наклон, b — пересечение с осью y. Вертикальная прямая имеет вид x=c и не описывается формой y=kx+b.",
+  "explanation": "Чтобы построить прямую, достаточно двух различных точек. По двум точкам с разными x наклон k равен изменению y, делённому на изменение x. Если x одинаковы, прямая вертикальна.",
+  "notations": [
+    {
+      "symbol": "k",
+      "meaning": "угловой коэффициент"
+    },
+    {
+      "symbol": "(x₁,y₁),(x₂,y₂)",
+      "meaning": "две точки прямой"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "pryamye_na_ploskosti_formula_1",
+      "latex": "k=\\frac{y_2-y_1}{x_2-x_1}",
+      "plain_text": "k=(y₂−y₁)/(x₂−x₁), x₁≠x₂",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "k",
+          "meaning": "угловой коэффициент"
+        },
+        {
+          "symbol": "(x₁,y₁),(x₂,y₂)",
+          "meaning": "две точки прямой"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "pryamye_na_ploskosti_derivation_1",
+      "title": "Как применять формулу",
+      "steps": [
+        "Определите геометрические объекты и выпишите их координаты или коэффициенты.",
+        "Используйте соотношение k=(y₂−y₁)/(x₂−x₁), x₁≠x₂.",
+        "Подставьте данные, выполните вычисления и проверьте результат по смыслу задачи."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "pryamye_na_ploskosti_example_1",
+      "problem": "Найдите прямую через (0,1) и (2,5).",
+      "solution_steps": [
+        "Наклон k=(5−1)/(2−0)=2.",
+        "При x=0 имеем b=1.",
+        "Подставляем в y=kx+b."
+      ],
+      "answer": "y=2x+1"
+    },
+    {
+      "id": "pryamye_na_ploskosti_example_2",
+      "problem": "Найдите наклон прямой через (1,3) и (4,9).",
+      "solution_steps": [
+        "Изменение y равно 6, изменение x равно 3.",
+        "k=6/3=2."
+      ],
+      "answer": "2"
+    }
+  ],
+  "visual_interpretation": {
+    "description": "На графике наклон k показывает отношение вертикального изменения к горизонтальному."
+  },
+  "practical_applications": [
+    "Построение линейного тренда по двум измерениям."
+  ],
+  "common_mistakes": [
+    {
+      "id": "pryamye_na_ploskosti_mistake_1",
+      "text": "Делить Δx на Δy вместо Δy на Δx."
+    },
+    {
+      "id": "pryamye_na_ploskosti_mistake_2",
+      "text": "Использовать формулу наклона при x₁=x₂, когда прямая вертикальна."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "pryamye_na_ploskosti_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите наклон прямой y=3x+2.",
+      "expected_answer": "3",
+      "hint": "Коэффициент при x равен наклону."
+    },
+    {
+      "id": "pryamye_na_ploskosti_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите наклон прямой через (1,2) и (3,6).",
+      "expected_answer": "2",
+      "hint": "(6−2)/(3−1)=2."
+    },
+    {
+      "id": "pryamye_na_ploskosti_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите значение b для прямой y=2x+b, проходящей через (3,1).",
+      "expected_answer": "-5",
+      "hint": "1=2·3+b, значит b=−5."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "pryamye_na_ploskosti_check_1",
+      "question": "Найдите наклон прямой y=3x+2.",
+      "answer": "3",
+      "explanation": "Коэффициент при x равен наклону."
+    },
+    {
+      "id": "pryamye_na_ploskosti_check_2",
+      "question": "Найдите наклон прямой через (1,2) и (3,6).",
+      "answer": "2",
+      "explanation": "(6−2)/(3−1)=2."
+    },
+    {
+      "id": "pryamye_na_ploskosti_check_3",
+      "question": "Найдите значение b для прямой y=2x+b, проходящей через (3,1).",
+      "answer": "-5",
+      "explanation": "1=2·3+b, значит b=−5."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Прямая определяется двумя точками. У невертикальной прямой наклон равен Δy/Δx, а вертикальная задаётся уравнением x=c.",
+  "status": "complete",
+  "beginner_guide": "У прямой наклон равен изменению y, делённому на изменение x. Вертикальную прямую записывают отдельно, потому что деление на нулевое изменение x невозможно."
+}

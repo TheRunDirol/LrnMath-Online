@@ -1,0 +1,37 @@
+{
+  "subject": "Математический анализ",
+  "topic": "Пределы функций",
+  "version": 1,
+  "questions": [
+    {
+      "id": "predely_funktsiy_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите lim при x→2 для x²+1.",
+      "expected_answer": "5",
+      "hint": "Многочлен непрерывен: 2²+1=5.",
+      "explanation": "Многочлен непрерывен: 2²+1=5.",
+      "options": []
+    },
+    {
+      "id": "predely_funktsiy_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите lim при x→3 для (x²−9)/(x−3).",
+      "expected_answer": "6",
+      "hint": "Разложите числитель: (x−3)(x+3); предел x+3 равен 6.",
+      "explanation": "Разложите числитель: (x−3)(x+3); предел x+3 равен 6.",
+      "options": []
+    },
+    {
+      "id": "predely_funktsiy_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите lim при x→0 для (sqrt(1+x)−1)/x.",
+      "expected_answer": "1/2",
+      "hint": "Умножьте на сопряжённое выражение: дробь равна 1/(sqrt(1+x)+1), предел равен 1/2.",
+      "explanation": "Умножьте на сопряжённое выражение: дробь равна 1/(sqrt(1+x)+1), предел равен 1/2.",
+      "options": []
+    }
+  ]
+}

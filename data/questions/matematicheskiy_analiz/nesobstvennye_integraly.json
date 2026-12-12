@@ -1,0 +1,37 @@
+{
+  "subject": "Математический анализ",
+  "topic": "Несобственные интегралы",
+  "version": 1,
+  "questions": [
+    {
+      "id": "nesobstvennye_integraly_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Вычислите ∫₁∞1/x² dx.",
+      "expected_answer": "1",
+      "hint": "[−1/x]₁ᴿ=1−1/R→1.",
+      "explanation": "[−1/x]₁ᴿ=1−1/R→1.",
+      "options": []
+    },
+    {
+      "id": "nesobstvennye_integraly_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Вычислите ∫₁∞1/x³ dx.",
+      "expected_answer": "1/2",
+      "hint": "[−1/(2x²)]₁ᴿ→1/2.",
+      "explanation": "[−1/(2x²)]₁ᴿ→1/2.",
+      "options": []
+    },
+    {
+      "id": "nesobstvennye_integraly_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Вычислите ∫₀∞exp(−2x) dx.",
+      "expected_answer": "1/2",
+      "hint": "Первообразная −exp(−2x)/2; на бесконечности экспонента стремится к нулю.",
+      "explanation": "Первообразная −exp(−2x)/2; на бесконечности экспонента стремится к нулю.",
+      "options": []
+    }
+  ]
+}

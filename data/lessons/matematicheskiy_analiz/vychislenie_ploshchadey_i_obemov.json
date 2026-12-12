@@ -1,0 +1,140 @@
+{
+  "id": "matematicheskiy_analiz.vychislenie_ploshchadey_i_obemov",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "vychislenie_ploshchadey_i_obemov",
+  "title": "Вычисление площадей и объёмов",
+  "learning_objectives": [
+    "Объяснять определение и обозначения темы «Вычисление площадей и объёмов».",
+    "Решать задачи темы с проверкой условий применимости формул."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Определённые интегралы.",
+    "Функции и графики."
+  ],
+  "definition": "Площадь между верхним графиком y=f(x) и нижним y=g(x) на [a,b] равна ∫ₐᵇ(f−g)dx, если f≥g. При вращении неотрицательной функции f вокруг оси x объём тела равен π∫ₐᵇf(x)²dx.",
+  "explanation": "Сначала найдите точки пересечения графиков и определите, какой расположен выше на каждом интервале. Для объёма методом дисков площадь поперечного сечения равна πr², где радиус r=f(x).",
+  "notations": [
+    {
+      "symbol": "S",
+      "meaning": "площадь"
+    },
+    {
+      "symbol": "f,g",
+      "meaning": "верхняя и нижняя функции"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "vychislenie_ploshchadey_i_obemov_formula_1",
+      "latex": "S=\\int_a^b(f(x)-g(x))\\,dx",
+      "plain_text": "S=∫ₐᵇ(f−g)dx при f≥g",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "S",
+          "meaning": "площадь"
+        },
+        {
+          "symbol": "f,g",
+          "meaning": "верхняя и нижняя функции"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "vychislenie_ploshchadey_i_obemov_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите исходные данные, область и условия задачи.",
+        "Запишите используемое соотношение: S=∫ₐᵇ(f−g)dx при f≥g.",
+        "Вычислите результат и проверьте его подстановкой, производной или геометрическим смыслом."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "vychislenie_ploshchadey_i_obemov_example_1",
+      "problem": "Найдите площадь под y=x на [0,1].",
+      "solution_steps": [
+        "Функция неотрицательна.",
+        "S=∫₀¹x dx=[x²/2]₀¹."
+      ],
+      "answer": "1/2"
+    },
+    {
+      "id": "vychislenie_ploshchadey_i_obemov_example_2",
+      "problem": "Найдите объём вращения y=x на [0,1] вокруг оси x.",
+      "solution_steps": [
+        "Радиус диска r=x, площадь πx².",
+        "V=π∫₀¹x²dx=π/3."
+      ],
+      "answer": "pi/3"
+    }
+  ],
+  "visual_interpretation": {
+    "description": "Вертикальная полоска имеет высоту f−g; диск вращения имеет площадь πr²."
+  },
+  "practical_applications": [
+    "Расчёт площади плоской области и объёма детали вращения."
+  ],
+  "common_mistakes": [
+    {
+      "id": "vychislenie_ploshchadey_i_obemov_mistake_1",
+      "text": "Вычитать верхнюю функцию из нижней и получать отрицательную площадь."
+    },
+    {
+      "id": "vychislenie_ploshchadey_i_obemov_mistake_2",
+      "text": "Вычислять объём вращения без квадрата радиуса."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "vychislenie_ploshchadey_i_obemov_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите площадь под y=x на [0,1].",
+      "expected_answer": "1/2",
+      "hint": "∫₀¹x dx=1/2."
+    },
+    {
+      "id": "vychislenie_ploshchadey_i_obemov_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите площадь между y=x и y=x² на [0,1].",
+      "expected_answer": "1/6",
+      "hint": "На этом интервале x≥x²; ∫₀¹(x−x²)dx=1/2−1/3=1/6."
+    },
+    {
+      "id": "vychislenie_ploshchadey_i_obemov_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите объём вращения y=x на [0,1] вокруг оси x.",
+      "expected_answer": "pi/3",
+      "hint": "V=π∫₀¹x²dx=π/3."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "vychislenie_ploshchadey_i_obemov_check_1",
+      "question": "Найдите площадь под y=x на [0,1].",
+      "answer": "1/2",
+      "explanation": "∫₀¹x dx=1/2."
+    },
+    {
+      "id": "vychislenie_ploshchadey_i_obemov_check_2",
+      "question": "Найдите площадь между y=x и y=x² на [0,1].",
+      "answer": "1/6",
+      "explanation": "На этом интервале x≥x²; ∫₀¹(x−x²)dx=1/2−1/3=1/6."
+    },
+    {
+      "id": "vychislenie_ploshchadey_i_obemov_check_3",
+      "question": "Найдите объём вращения y=x на [0,1] вокруг оси x.",
+      "answer": "pi/3",
+      "explanation": "V=π∫₀¹x²dx=π/3."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Площадь получают интегралом разности верхней и нижней функций. При вращении площадь сечения содержит квадрат радиуса.",
+  "status": "complete",
+  "beginner_guide": "Для площади между графиками вычитайте нижнюю функцию из верхней на каждом интервале. Для объёма сначала проверьте радиус вращения и форму поперечного сечения."
+}

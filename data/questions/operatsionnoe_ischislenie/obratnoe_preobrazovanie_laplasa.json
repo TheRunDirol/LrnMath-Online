@@ -1,0 +1,37 @@
+{
+  "subject": "Операционное исчисление",
+  "topic": "Обратное преобразование Лапласа",
+  "version": 1,
+  "questions": [
+    {
+      "id": "obratnoe_preobrazovanie_laplasa_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Для F(s)=1/(s+2) найдите f(0).",
+      "expected_answer": "1",
+      "hint": "f(t)=e⁻²ᵗ, поэтому f(0)=1.",
+      "explanation": "f(t)=e⁻²ᵗ, поэтому f(0)=1.",
+      "options": []
+    },
+    {
+      "id": "obratnoe_preobrazovanie_laplasa_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Для F(s)=1/(s+2) найдите f(ln 2).",
+      "expected_answer": "1/4",
+      "hint": "e^(−2ln2)=1/4.",
+      "explanation": "e^(−2ln2)=1/4.",
+      "options": []
+    },
+    {
+      "id": "obratnoe_preobrazovanie_laplasa_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Для F(s)=2/(s+1) найдите f(ln 2).",
+      "expected_answer": "1",
+      "hint": "2e^(−ln2)=1.",
+      "explanation": "2e^(−ln2)=1.",
+      "options": []
+    }
+  ]
+}

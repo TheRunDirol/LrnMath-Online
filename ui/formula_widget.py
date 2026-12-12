@@ -14,7 +14,7 @@ from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 
-_MATRIX_ENV = re.compile(r"\\begin\{(pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|matrix|smallmatrix|array|cases|aligned|gathered)\}(?:\{([^{}]*)\})?(.*?)\\end\{\1\}", re.S)
+_MATRIX_ENV = re.compile(r"\\begin\{(pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|matrix|smallmatrix|array|cases|aligned|aligned\*|gathered|gather|gather\*|align|align\*|equation|equation\*|multline)\}(?:\{([^{}]*)\})?(.*?)\\end\{\1\}", re.S)
 _MATRIX_DELIMITERS = {
     "pmatrix": ("(", ")"), "bmatrix": ("[", "]"), "Bmatrix": ("{", "}"),
     "vmatrix": ("|", "|"), "Vmatrix": ("‖", "‖"), "cases": ("{", ""),
@@ -24,6 +24,10 @@ _MATRIX_DELIMITERS = {
 def normalize_math(latex):
     """Map common LaTeX aliases and text fragments to MathText equivalents."""
     value = str(latex or "").strip()
+    # Recover a few common single-escaped Python/JSON sequences from generated text.
+    value=(value.replace("\x08egin",r"\begin").replace("\right",r"\right")
+           .replace("\frac",r"\frac").replace("\text",r"\text"))
+    value=re.sub(r"\\(begin|end)(pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|matrix|smallmatrix|array|cases|aligned|gathered|gather|align|equation|multline)\b",r"\\\1{\2}",value)
     value=re.sub(r"\\\\(?=(?:begin|end|implies|impliedby|iff|frac|dfrac|tfrac|sqrt|int|iiint|oint|sum|prod|lim|partial|nabla|mathbb|mathcal|mathfrak|mathrm|mathbf|operatorname|text|mid|le|ge|neq|alpha|beta|gamma|lambda|pi|theta|left|right|overline|underline|widehat|widetilde|overset|underset|stackrel|forall|exists|in)\b)",r"\\",value)
     for source, target in ((r"\implies",r"\Longrightarrow"),(r"\impliedby",r"\Longleftarrow"),
                            (r"\iff",r"\Longleftrightarrow"),(r"\dfrac",r"\frac"),(r"\tfrac",r"\frac"),
@@ -77,7 +81,7 @@ def formula_data_uri(latex, display=False, theme="dark"):
     """Render one ordinary formula into a local PNG for inline rich text."""
     latex=normalize_math(latex)
     if _MATRIX_ENV.search(latex):return None
-    image = _render_formula(latex, 14 if display else 12, "#182c43" if theme == "light" else "#f3f2fa")
+    image = _render_formula(latex, 17 if display else 14, "#182c43" if theme == "light" else "#f3f2fa")
     return "data:image/png;base64," + base64.b64encode(image).decode("ascii") if image else None
 
 
@@ -94,7 +98,7 @@ class FormulaWidget(QWidget):
             return
         layout = QVBoxLayout(self)
         layout.setContentsMargins(2, 2, 2, 2)
-        self._latex, self._plain, self._font_size = latex, plain_text or latex, 12 if compact else 15
+        self._latex, self._plain, self._font_size = latex, plain_text or latex, 14 if compact else 16
         self._formula_label = QLabel()
         self._formula_label.setTextFormat(Qt.TextFormat.PlainText)
         self._formula_label.setWordWrap(True)

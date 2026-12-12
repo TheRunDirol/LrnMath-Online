@@ -1,0 +1,37 @@
+{
+  "subject": "Дифференциальные уравнения",
+  "topic": "Уравнения первого порядка",
+  "version": 1,
+  "questions": [
+    {
+      "id": "uravneniya_pervogo_poryadka_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Для y′=2x найдите y′(3).",
+      "expected_answer": "6",
+      "hint": "Подставьте x=3 в правую часть.",
+      "explanation": "Подставьте x=3 в правую часть.",
+      "options": []
+    },
+    {
+      "id": "uravneniya_pervogo_poryadka_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Для y′=2x, y(0)=1 найдите y(2).",
+      "expected_answer": "5",
+      "hint": "y=x²+1.",
+      "explanation": "y=x²+1.",
+      "options": []
+    },
+    {
+      "id": "uravneniya_pervogo_poryadka_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Для y′=3x², y(1)=2 найдите y(2).",
+      "expected_answer": "9",
+      "hint": "y=x³+C; C=1; y(2)=9.",
+      "explanation": "y=x³+C; C=1; y(2)=9.",
+      "options": []
+    }
+  ]
+}

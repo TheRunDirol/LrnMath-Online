@@ -1,0 +1,147 @@
+{
+  "id": "matematicheskiy_analiz.metody_integrirovaniya",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "metody_integrirovaniya",
+  "title": "Методы интегрирования",
+  "learning_objectives": [
+    "Объяснять определение и обозначения темы «Методы интегрирования».",
+    "Решать задачи темы с проверкой условий применимости формул."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Определённые интегралы.",
+    "Правила дифференцирования."
+  ],
+  "definition": "Замена переменной преобразует интеграл по правилу ∫f(g(x))g′(x)dx=∫f(u)du при u=g(x). Интегрирование по частям следует из производной произведения: ∫u dv=uv−∫v du.",
+  "explanation": "При замене ищите внутреннюю функцию, производная которой почти присутствует рядом. Для интеграла по частям выбирайте u так, чтобы его производная была проще, а dv — легко интегрировалась. В определённом интеграле при замене меняйте и пределы.",
+  "notations": [
+    {
+      "symbol": "u",
+      "meaning": "выбранная функция"
+    },
+    {
+      "symbol": "dv",
+      "meaning": "интегрируемая часть"
+    },
+    {
+      "symbol": "v",
+      "meaning": "первообразная dv"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "metody_integrirovaniya_formula_1",
+      "latex": "\\int u\\,dv=uv-\\int v\\,du",
+      "plain_text": "∫u dv=uv−∫v du",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "u",
+          "meaning": "выбранная функция"
+        },
+        {
+          "symbol": "dv",
+          "meaning": "интегрируемая часть"
+        },
+        {
+          "symbol": "v",
+          "meaning": "первообразная dv"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "metody_integrirovaniya_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите исходные данные, область и условия задачи.",
+        "Запишите используемое соотношение: ∫u dv=uv−∫v du.",
+        "Вычислите результат и проверьте его подстановкой, производной или геометрическим смыслом."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "metody_integrirovaniya_example_1",
+      "problem": "Вычислите ∫₀¹ 2x/(1+x²) dx.",
+      "solution_steps": [
+        "Подстановка u=1+x², du=2x dx.",
+        "Пределы u: от 1 до 2.",
+        "Интеграл ∫₁² du/u=ln 2."
+      ],
+      "answer": "ln 2"
+    },
+    {
+      "id": "metody_integrirovaniya_example_2",
+      "problem": "Вычислите ∫₀¹ x eˣ dx.",
+      "solution_steps": [
+        "Берём u=x, dv=eˣdx; du=dx, v=eˣ.",
+        "По частям: [xeˣ]₀¹−∫₀¹eˣdx=e−(e−1)."
+      ],
+      "answer": "1"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Вычисление накопленной величины для составных и произведённых функций."
+  ],
+  "common_mistakes": [
+    {
+      "id": "metody_integrirovaniya_mistake_1",
+      "text": "При замене переменной забывать множитель g′(x)."
+    },
+    {
+      "id": "metody_integrirovaniya_mistake_2",
+      "text": "Не менять пределы определённого интеграла при подстановке."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "metody_integrirovaniya_practice_1",
+      "difficulty": "easy",
+      "prompt": "Вычислите ∫₀¹2x dx.",
+      "expected_answer": "1",
+      "hint": "Первообразная x²; значение на границах 1."
+    },
+    {
+      "id": "metody_integrirovaniya_practice_2",
+      "difficulty": "medium",
+      "prompt": "Вычислите ∫₀¹ 2x/(1+x²) dx.",
+      "expected_answer": "log(2)",
+      "hint": "Подстановка u=1+x² даёт ∫₁²du/u=ln 2."
+    },
+    {
+      "id": "metody_integrirovaniya_practice_3",
+      "difficulty": "hard",
+      "prompt": "Вычислите ∫₀¹ x eˣ dx.",
+      "expected_answer": "1",
+      "hint": "По частям: [xeˣ−eˣ]₀¹=0−(−1)=1."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "metody_integrirovaniya_check_1",
+      "question": "Вычислите ∫₀¹2x dx.",
+      "answer": "1",
+      "explanation": "Первообразная x²; значение на границах 1."
+    },
+    {
+      "id": "metody_integrirovaniya_check_2",
+      "question": "Вычислите ∫₀¹ 2x/(1+x²) dx.",
+      "answer": "log(2)",
+      "explanation": "Подстановка u=1+x² даёт ∫₁²du/u=ln 2."
+    },
+    {
+      "id": "metody_integrirovaniya_check_3",
+      "question": "Вычислите ∫₀¹ x eˣ dx.",
+      "answer": "1",
+      "explanation": "По частям: [xeˣ−eˣ]₀¹=0−(−1)=1."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Выбирайте замену для композиции с производной внутренней функции, а интегрирование по частям — для произведения, которое упрощается после дифференцирования одной части.",
+  "status": "complete",
+  "beginner_guide": "Для замены найдите внутреннюю функцию вместе с её производной; для интегрирования по частям выбирайте u, производная которого проще. После вычисления продифференцируйте ответ."
+}

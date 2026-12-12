@@ -2,6 +2,7 @@
 
 import json
 import re
+from core.date_format import format_ru_datetime
 from datetime import datetime
 
 import numpy as np
@@ -364,7 +365,7 @@ class MathLabWidget(QWidget):
     def _refresh_history(self):
         self.history.clear()
         for record in self._read_history()[:8]:
-            solution=record.get("solution",{}); stamp=record.get("created_at","")
+            solution=record.get("solution",{}); stamp=format_ru_datetime(record.get("created_at"))
             item=QListWidgetItem(f"{stamp[:16].replace('T',' ')}  ·  {solution.get('operation','')}\n{solution.get('original','')} = {solution.get('result','')}")
             item.setData(Qt.ItemDataRole.UserRole,record); item.setToolTip(solution.get("original","")); self.history.addItem(item)
 

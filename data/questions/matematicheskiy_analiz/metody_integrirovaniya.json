@@ -1,0 +1,37 @@
+{
+  "subject": "Математический анализ",
+  "topic": "Методы интегрирования",
+  "version": 1,
+  "questions": [
+    {
+      "id": "metody_integrirovaniya_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Вычислите ∫₀¹2x dx.",
+      "expected_answer": "1",
+      "hint": "Первообразная x²; значение на границах 1.",
+      "explanation": "Первообразная x²; значение на границах 1.",
+      "options": []
+    },
+    {
+      "id": "metody_integrirovaniya_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Вычислите ∫₀¹ 2x/(1+x²) dx.",
+      "expected_answer": "log(2)",
+      "hint": "Подстановка u=1+x² даёт ∫₁²du/u=ln 2.",
+      "explanation": "Подстановка u=1+x² даёт ∫₁²du/u=ln 2.",
+      "options": []
+    },
+    {
+      "id": "metody_integrirovaniya_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Вычислите ∫₀¹ x eˣ dx.",
+      "expected_answer": "1",
+      "hint": "По частям: [xeˣ−eˣ]₀¹=0−(−1)=1.",
+      "explanation": "По частям: [xeˣ−eˣ]₀¹=0−(−1)=1.",
+      "options": []
+    }
+  ]
+}

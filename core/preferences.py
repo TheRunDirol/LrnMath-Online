@@ -6,7 +6,7 @@ DEFAULT_PREFERENCES = {
     "theme": "dark",
     "notifications_enabled": False,
     "scale": 100,
-    "text_size": 12,
+    "text_size": 13,
     "transition_animations": False,
     "reward_animations": False,
     "ai_panel_open": True,

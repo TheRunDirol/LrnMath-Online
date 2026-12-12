@@ -24,11 +24,24 @@
 .block-toolbar button { padding: 6px 10px; }
 .content-grid + .panel, #learn-content { margin-top: 18px; }
 .lesson-content { margin: 18px 0; overflow-wrap: anywhere; }
+.lesson-content > .content-block { margin: 12px 0; }
+.lesson-content > .content-block > h3, .lesson-content > .content-block > h4,
+.lesson-content > .content-block > p { margin: 0; }
+.lesson-content details { max-width: 100%; }
 .lesson-content img, .lesson-content svg { display: block; max-width: 100%; height: auto; }
 .lesson-content img { max-height: 480px; object-fit: contain; }
 .lesson-content pre, .lesson-content p { white-space: pre-wrap; }
 .lesson-content pre { padding: 12px; background: #07192c; border-radius: 10px; }
 .lesson-content .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; padding-bottom: 3px; }
+.lesson-content .math-display { max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 5px 0; }
+.lesson-content .rich-content { min-width: 0; overflow-wrap: anywhere; }
+.lesson-content .rich-content > p { margin: 0 0 9px; line-height: 1.6; }
+.lesson-content .rich-content > p:last-child { margin-bottom: 0; }
+.lesson-content .rich-content ul, .lesson-content .rich-content ol { padding-left: 24px; margin: 4px 0 10px; }
+.lesson-content .rich-content blockquote { margin: 6px 0; padding: 6px 12px; border-left: 3px solid var(--cyan); color: var(--muted); }
+.lesson-content .rich-content code { white-space: pre-wrap; overflow-wrap: anywhere; padding: 2px 5px; background: #07192c; border-radius: 4px; }
+.lesson-content .rich-content pre code { padding: 0; background: transparent; }
+.lesson-content .rich-content .table-scroll { margin: 6px 0 10px; }
 .lesson-content figure { margin: 14px 0; }
 .lesson-content figcaption { color: var(--muted); }
 .lesson-content a { color: var(--cyan); }

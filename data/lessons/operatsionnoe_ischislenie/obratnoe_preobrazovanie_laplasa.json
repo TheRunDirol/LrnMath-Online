@@ -1,0 +1,139 @@
+{
+  "id": "operatsionnoe_ischislenie.obratnoe_preobrazovanie_laplasa",
+  "subject_id": "operatsionnoe_ischislenie",
+  "topic_id": "obratnoe_preobrazovanie_laplasa",
+  "title": "Обратное преобразование Лапласа",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Обратное преобразование Лапласа».",
+    "Решать задачи темы с проверкой области сходимости и начальных условий."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Преобразование Лапласа.",
+    "Основные свойства преобразования."
+  ],
+  "definition": "Обратное преобразование Лапласа восстанавливает исходную функцию f(t) по её изображению F(s) в классе функций, где преобразование однозначно. Табличная пара L{e^{−at}}=1/(s+a) помогает распознавать простые изображения.",
+  "explanation": "Сначала приведите F(s) к сумме стандартных табличных выражений, при необходимости разложив рациональную дробь на простые. Затем обращайте каждое слагаемое отдельно по линейности и проверяйте результат прямым преобразованием.",
+  "notations": [
+    {
+      "symbol": "a",
+      "meaning": "постоянный параметр"
+    },
+    {
+      "symbol": "t",
+      "meaning": "исходная переменная"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "obratnoe_preobrazovanie_laplasa_formula_1",
+      "latex": "\\mathcal{L}^{-1}\\left\\{\\frac{1}{s+a}\\right\\}=e^{-at}",
+      "plain_text": "L⁻¹{1/(s+a)}=e⁻ᵃᵗ",
+      "description": "Основное соотношение",
+      "variables": [
+        {
+          "symbol": "a",
+          "meaning": "постоянный параметр"
+        },
+        {
+          "symbol": "t",
+          "meaning": "исходная переменная"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "obratnoe_preobrazovanie_laplasa_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Выберите исходную функцию или уравнение и запишите известные начальные данные.",
+        "Используйте соотношение L⁻¹{1/(s+a)}=e⁻ᵃᵗ.",
+        "Найдите изображение или оригинал и проверьте результат обратным действием."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "obratnoe_preobrazovanie_laplasa_example_1",
+      "problem": "Для F(s)=1/(s+2) найдите f(0).",
+      "solution_steps": [
+        "По таблице f(t)=e⁻²ᵗ.",
+        "При t=0 экспонента равна 1."
+      ],
+      "answer": "1"
+    },
+    {
+      "id": "obratnoe_preobrazovanie_laplasa_example_2",
+      "problem": "Для F(s)=2/(s+1) найдите f(ln2).",
+      "solution_steps": [
+        "По линейности f(t)=2e⁻ᵗ.",
+        "При t=ln2 имеем e⁻ˡⁿ²=1/2.",
+        "Результат 2·1/2."
+      ],
+      "answer": "1"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Возврат решения ОДУ из области s к функции времени."
+  ],
+  "common_mistakes": [
+    {
+      "id": "obratnoe_preobrazovanie_laplasa_mistake_1",
+      "text": "Считать L⁻¹{1/(s+a)} равным e^{at} вместо e^{−at}."
+    },
+    {
+      "id": "obratnoe_preobrazovanie_laplasa_mistake_2",
+      "text": "Забывать числовой множитель при применении линейности."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "obratnoe_preobrazovanie_laplasa_practice_1",
+      "difficulty": "easy",
+      "prompt": "Для F(s)=1/(s+2) найдите f(0).",
+      "expected_answer": "1",
+      "hint": "f(t)=e⁻²ᵗ, поэтому f(0)=1."
+    },
+    {
+      "id": "obratnoe_preobrazovanie_laplasa_practice_2",
+      "difficulty": "medium",
+      "prompt": "Для F(s)=1/(s+2) найдите f(ln 2).",
+      "expected_answer": "1/4",
+      "hint": "e^(−2ln2)=1/4."
+    },
+    {
+      "id": "obratnoe_preobrazovanie_laplasa_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для F(s)=2/(s+1) найдите f(ln 2).",
+      "expected_answer": "1",
+      "hint": "2e^(−ln2)=1."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "obratnoe_preobrazovanie_laplasa_check_1",
+      "question": "Для F(s)=1/(s+2) найдите f(0).",
+      "answer": "1",
+      "explanation": "f(t)=e⁻²ᵗ, поэтому f(0)=1."
+    },
+    {
+      "id": "obratnoe_preobrazovanie_laplasa_check_2",
+      "question": "Для F(s)=1/(s+2) найдите f(ln 2).",
+      "answer": "1/4",
+      "explanation": "e^(−2ln2)=1/4."
+    },
+    {
+      "id": "obratnoe_preobrazovanie_laplasa_check_3",
+      "question": "Для F(s)=2/(s+1) найдите f(ln 2).",
+      "answer": "1",
+      "explanation": "2e^(−ln2)=1."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Обратное преобразование восстанавливает функцию по табличным парам и линейности. Полученный ответ проверяйте прямым преобразованием.",
+  "status": "complete",
+  "beginner_guide": "Разложите F(s) на простые выражения, узнаваемые по таблице образов. Сдвиг по s соответствует экспоненциальному множителю по времени; проверьте начальные значения подстановкой."
+}

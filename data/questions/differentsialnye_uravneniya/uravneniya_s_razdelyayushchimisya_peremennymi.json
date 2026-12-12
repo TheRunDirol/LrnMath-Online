@@ -1,0 +1,37 @@
+{
+  "subject": "Дифференциальные уравнения",
+  "topic": "Уравнения с разделяющимися переменными",
+  "version": 1,
+  "questions": [
+    {
+      "id": "uravneniya_s_razdelyayushchimisya_peremennymi_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Для y′=y, y(0)=1 найдите y(0).",
+      "expected_answer": "1",
+      "hint": "Значение дано начальным условием.",
+      "explanation": "Значение дано начальным условием.",
+      "options": []
+    },
+    {
+      "id": "uravneniya_s_razdelyayushchimisya_peremennymi_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Для y′=y, y(0)=2 найдите y(ln 2).",
+      "expected_answer": "4",
+      "hint": "y=2eˣ, значит y(ln2)=4.",
+      "explanation": "y=2eˣ, значит y(ln2)=4.",
+      "options": []
+    },
+    {
+      "id": "uravneniya_s_razdelyayushchimisya_peremennymi_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Для y′=2xy, y(0)=1 найдите y(1).",
+      "expected_answer": "E",
+      "hint": "После разделения y=e^(x²), поэтому y(1)=e.",
+      "explanation": "После разделения y=e^(x²), поэтому y(1)=e.",
+      "options": []
+    }
+  ]
+}

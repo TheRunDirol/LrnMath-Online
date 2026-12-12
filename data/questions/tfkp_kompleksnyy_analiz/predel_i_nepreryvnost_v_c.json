@@ -1,0 +1,37 @@
+{
+  "subject": "ТФКП (Комплексный анализ)",
+  "topic": "Предел и непрерывность в C",
+  "version": 1,
+  "questions": [
+    {
+      "id": "predel_i_nepreryvnost_v_c_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите предел z+1 при z→1.",
+      "expected_answer": "2",
+      "hint": "Комплексный многочлен непрерывен, подставляем 1.",
+      "explanation": "Комплексный многочлен непрерывен, подставляем 1.",
+      "options": []
+    },
+    {
+      "id": "predel_i_nepreryvnost_v_c_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите предел (z²−1)/(z−1) при z→1.",
+      "expected_answer": "2",
+      "hint": "Сокращаем z−1 и получаем z+1→2.",
+      "explanation": "Сокращаем z−1 и получаем z+1→2.",
+      "options": []
+    },
+    {
+      "id": "predel_i_nepreryvnost_v_c_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите предел (z³−1)/(z−1) при z→1.",
+      "expected_answer": "3",
+      "hint": "z³−1=(z−1)(z²+z+1), после сокращения подставляем 1.",
+      "explanation": "z³−1=(z−1)(z²+z+1), после сокращения подставляем 1.",
+      "options": []
+    }
+  ]
+}

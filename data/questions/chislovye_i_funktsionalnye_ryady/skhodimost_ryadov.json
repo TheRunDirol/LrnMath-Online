@@ -1,0 +1,37 @@
+{
+  "subject": "Числовые и функциональные ряды",
+  "topic": "Сходимость рядов",
+  "version": 1,
+  "questions": [
+    {
+      "id": "skhodimost_ryadov_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Каков наименьший целый p>1, при котором Σ1/nᵖ сходится?",
+      "expected_answer": "2",
+      "hint": "p-ряд сходится при p>1.",
+      "explanation": "p-ряд сходится при p>1.",
+      "options": []
+    },
+    {
+      "id": "skhodimost_ryadov_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите сумму геометрического ряда Σₙ₌₀∞(1/4)ⁿ.",
+      "expected_answer": "4/3",
+      "hint": "1/(1−1/4)=4/3.",
+      "explanation": "1/(1−1/4)=4/3.",
+      "options": []
+    },
+    {
+      "id": "skhodimost_ryadov_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите сумму ряда Σₙ₌₁∞(1/2)ⁿ.",
+      "expected_answer": "1",
+      "hint": "(1/2)/(1−1/2)=1.",
+      "explanation": "(1/2)/(1−1/2)=1.",
+      "options": []
+    }
+  ]
+}

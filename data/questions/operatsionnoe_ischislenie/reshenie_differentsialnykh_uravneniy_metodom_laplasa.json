@@ -1,0 +1,37 @@
+{
+  "subject": "Операционное исчисление",
+  "topic": "Решение дифференциальных уравнений методом Лапласа",
+  "version": 1,
+  "questions": [
+    {
+      "id": "reshenie_differentsialnykh_uravneniy_metodom_laplasa_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Для y′+y=0, y(0)=1 найдите y(0).",
+      "expected_answer": "1",
+      "hint": "Начальное условие задаёт значение 1.",
+      "explanation": "Начальное условие задаёт значение 1.",
+      "options": []
+    },
+    {
+      "id": "reshenie_differentsialnykh_uravneniy_metodom_laplasa_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Для y′+y=0, y(0)=1 найдите y(ln2).",
+      "expected_answer": "1/2",
+      "hint": "Y=1/(s+1), y=e⁻ᵗ.",
+      "explanation": "Y=1/(s+1), y=e⁻ᵗ.",
+      "options": []
+    },
+    {
+      "id": "reshenie_differentsialnykh_uravneniy_metodom_laplasa_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Для y′+y=1, y(0)=0 найдите y(ln2).",
+      "expected_answer": "1/2",
+      "hint": "Y=1/[s(s+1)], y=1−e⁻ᵗ.",
+      "explanation": "Y=1/[s(s+1)], y=1−e⁻ᵗ.",
+      "options": []
+    }
+  ]
+}

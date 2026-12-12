@@ -1,0 +1,140 @@
+{
+  "id": "matematicheskiy_analiz.nesobstvennye_integraly",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "nesobstvennye_integraly",
+  "title": "Несобственные интегралы",
+  "learning_objectives": [
+    "Объяснять определение и обозначения темы «Несобственные интегралы».",
+    "Решать задачи темы с проверкой условий применимости формул."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Определённые интегралы.",
+    "Пределы функций."
+  ],
+  "definition": "Несобственный интеграл появляется при бесконечном пределе интегрирования или неограниченной функции. Например, ∫₁^∞f(x)dx определяется как lim при R→∞ для ∫₁ᴿf(x)dx, если предел конечен.",
+  "explanation": "Сначала замените бесконечную границу конечной переменной R, вычислите обычный интеграл и только затем перейдите к пределу. Для ∫₁^∞x⁻ᵖdx сходимость имеет место при p>1.",
+  "notations": [
+    {
+      "symbol": "p",
+      "meaning": "показатель степени, p>1"
+    },
+    {
+      "symbol": "R",
+      "meaning": "конечная верхняя граница до перехода к пределу"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "nesobstvennye_integraly_formula_1",
+      "latex": "\\int_1^{\\infty}x^{-p}\\,dx=\\frac{1}{p-1}",
+      "plain_text": "∫₁∞x⁻ᵖdx=1/(p−1), p>1",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "p",
+          "meaning": "показатель степени, p>1"
+        },
+        {
+          "symbol": "R",
+          "meaning": "конечная верхняя граница до перехода к пределу"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "nesobstvennye_integraly_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите исходные данные, область и условия задачи.",
+        "Запишите используемое соотношение: ∫₁∞x⁻ᵖdx=1/(p−1), p>1.",
+        "Вычислите результат и проверьте его подстановкой, производной или геометрическим смыслом."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "nesobstvennye_integraly_example_1",
+      "problem": "Вычислите ∫₁∞1/x² dx.",
+      "solution_steps": [
+        "Первообразная −1/x.",
+        "На [1,R] значение 1−1/R.",
+        "При R→∞ получаем 1."
+      ],
+      "answer": "1"
+    },
+    {
+      "id": "nesobstvennye_integraly_example_2",
+      "problem": "Вычислите ∫₁∞1/x³ dx.",
+      "solution_steps": [
+        "Первообразная −1/(2x²).",
+        "На [1,R] значение 1/2−1/(2R²).",
+        "Предел равен 1/2."
+      ],
+      "answer": "1/2"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Накопление эффекта, затухающего на бесконечном времени."
+  ],
+  "common_mistakes": [
+    {
+      "id": "nesobstvennye_integraly_mistake_1",
+      "text": "Подставлять ∞ в первообразную как обычное число."
+    },
+    {
+      "id": "nesobstvennye_integraly_mistake_2",
+      "text": "Признавать интеграл сходящимся до вычисления предела."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "nesobstvennye_integraly_practice_1",
+      "difficulty": "easy",
+      "prompt": "Вычислите ∫₁∞1/x² dx.",
+      "expected_answer": "1",
+      "hint": "[−1/x]₁ᴿ=1−1/R→1."
+    },
+    {
+      "id": "nesobstvennye_integraly_practice_2",
+      "difficulty": "medium",
+      "prompt": "Вычислите ∫₁∞1/x³ dx.",
+      "expected_answer": "1/2",
+      "hint": "[−1/(2x²)]₁ᴿ→1/2."
+    },
+    {
+      "id": "nesobstvennye_integraly_practice_3",
+      "difficulty": "hard",
+      "prompt": "Вычислите ∫₀∞exp(−2x) dx.",
+      "expected_answer": "1/2",
+      "hint": "Первообразная −exp(−2x)/2; на бесконечности экспонента стремится к нулю."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "nesobstvennye_integraly_check_1",
+      "question": "Вычислите ∫₁∞1/x² dx.",
+      "answer": "1",
+      "explanation": "[−1/x]₁ᴿ=1−1/R→1."
+    },
+    {
+      "id": "nesobstvennye_integraly_check_2",
+      "question": "Вычислите ∫₁∞1/x³ dx.",
+      "answer": "1/2",
+      "explanation": "[−1/(2x²)]₁ᴿ→1/2."
+    },
+    {
+      "id": "nesobstvennye_integraly_check_3",
+      "question": "Вычислите ∫₀∞exp(−2x) dx.",
+      "answer": "1/2",
+      "explanation": "Первообразная −exp(−2x)/2; на бесконечности экспонента стремится к нулю."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Несобственный интеграл — предел обычных интегралов. Он сходится только при конечном пределе.",
+  "status": "complete",
+  "beginner_guide": "Бесконечную границу или точку разрыва замените пределом обычного интеграла. Сначала вычислите первообразную на конечных границах и только затем переходите к пределу."
+}

@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 from core.ai_cancellation import AIRequestCancelled
+from core.ai_response import EmptyModelResponse, extract_response_text, ensure_not_truncated, parse_json_response
 from core.ai_diagnostics import error_category, record_ai_operation
 from core.gemini_gateway import DEFAULT_MODEL, GeminiGateway
 
@@ -72,6 +73,8 @@ class _CancelableHTTPConnection(http.client.HTTPConnection):
 
 
 class _CancelableHTTPSConnection(_CancelableHTTPConnection):
+    default_port = 443
+
     def __init__(self, host, port=None, *, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, cancel_event=None):
         super().__init__(host,port,timeout=timeout,cancel_event=cancel_event)
         self._context=ssl.create_default_context()
@@ -244,11 +247,15 @@ class OpenAICompatibleGateway:
                         raise last_error
                     raise _RetryableHTTPResponse(str(last_error))
                 payload = json.loads(response_text)
-                content = payload["choices"][0]["message"].get("content")
-                if isinstance(content, list):
-                    content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
-                if not isinstance(content, str) or not content.strip():
-                    raise RuntimeError("API вернул пустой ответ. Проверьте выбранную модель и её доступ.")
+                ensure_not_truncated(payload)
+                choices=payload.get("choices")
+                message=choices[0].get("message",{}) if isinstance(choices,list) and choices and isinstance(choices[0],dict) else {}
+                refusal=message.get("refusal") if isinstance(message,dict) else None
+                if refusal:
+                    raise RuntimeError("Модель отказалась сформировать этот ответ. Измените формулировку запроса.")
+                content=extract_response_text(payload)
+                if not content.strip():
+                    raise EmptyModelResponse("Модель завершила запрос без текста ответа.")
                 if self._cancel_event and self._cancel_event.is_set():
                     raise AIRequestCancelled("Запрос ИИ отменён.")
                 return content.strip()
@@ -314,9 +321,9 @@ class OpenAICompatibleGateway:
             if self._cancel_event and self._cancel_event.is_set():
                 raise AIRequestCancelled("Запрос ИИ отменён.")
             if on_stage: on_stage("PARSING")
-            payload = json.loads(text)
+            payload = parse_json_response(text)
             if not isinstance(payload, dict):
-                raise ValueError("Модель должна вернуть JSON-объект.")
+                raise ValueError("Ответ должен быть JSON-объектом, но получена другая структура.")
             generated = len(payload.get("questions", [])) if isinstance(payload.get("questions"), list) else 0
             self._log(operation, started, started_at, "success", generated=generated)
             return payload
@@ -490,6 +497,8 @@ def _http_status(exc):
 
 
 def _safe_compatible_error(exc, api_key):
+    if isinstance(exc, (EmptyModelResponse,)) or type(exc).__name__ in {"TruncatedModelResponse", "InvalidModelJSON"}:
+        return str(exc)
     text = str(exc).replace(api_key, "[ключ скрыт]") if api_key else str(exc)
     lowered = text.casefold()
     status = _http_status(exc)

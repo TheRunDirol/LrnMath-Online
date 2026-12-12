@@ -1,0 +1,37 @@
+{
+  "subject": "Числовые и функциональные ряды",
+  "topic": "Степенные ряды",
+  "version": 1,
+  "questions": [
+    {
+      "id": "stepennye_ryady_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите R для Σₙ₌₀∞(x/2)ⁿ.",
+      "expected_answer": "2",
+      "hint": "Геометрический ряд требует |x/2|<1.",
+      "explanation": "Геометрический ряд требует |x/2|<1.",
+      "options": []
+    },
+    {
+      "id": "stepennye_ryady_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите R для Σₙ₌₁∞n(x/3)ⁿ.",
+      "expected_answer": "3",
+      "hint": "Отношение соседних членов стремится к |x|/3.",
+      "explanation": "Отношение соседних членов стремится к |x|/3.",
+      "options": []
+    },
+    {
+      "id": "stepennye_ryady_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите R для Σₙ₌₁∞xⁿ/n.",
+      "expected_answer": "1",
+      "hint": "По признаку отношения внутренняя сходимость при |x|<1.",
+      "explanation": "По признаку отношения внутренняя сходимость при |x|<1.",
+      "options": []
+    }
+  ]
+}

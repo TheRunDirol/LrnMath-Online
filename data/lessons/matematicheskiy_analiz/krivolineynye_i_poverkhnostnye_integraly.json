@@ -1,0 +1,140 @@
+{
+  "id": "matematicheskiy_analiz.krivolineynye_i_poverkhnostnye_integraly",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "krivolineynye_i_poverkhnostnye_integraly",
+  "title": "Криволинейные и поверхностные интегралы",
+  "learning_objectives": [
+    "Объяснять определение и обозначения темы «Криволинейные и поверхностные интегралы».",
+    "Решать задачи темы с проверкой условий применимости формул."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Кратные интегралы.",
+    "Векторы и скалярное произведение."
+  ],
+  "definition": "Криволинейный интеграл первого рода ∫꜀f ds суммирует скалярную величину вдоль длины кривой C; при f=1 он равен длине кривой. Поверхностный интеграл первого рода ∬ₛf dS суммирует по площади поверхности S.",
+  "explanation": "Выберите параметризацию кривой или поверхности и учтите масштаб элемента длины ds или площади dS. Для работы векторного поля используется другой криволинейный интеграл ∫꜀F·dr, зависящий от направления обхода.",
+  "notations": [
+    {
+      "symbol": "C",
+      "meaning": "кривая"
+    },
+    {
+      "symbol": "ds",
+      "meaning": "малый элемент её длины"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "krivolineynye_i_poverkhnostnye_integraly_formula_1",
+      "latex": "\\int_C 1\\,ds=\\operatorname{Length}(C)",
+      "plain_text": "∫꜀1 ds=длина кривой C",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "C",
+          "meaning": "кривая"
+        },
+        {
+          "symbol": "ds",
+          "meaning": "малый элемент её длины"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "krivolineynye_i_poverkhnostnye_integraly_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите исходные данные, область и условия задачи.",
+        "Запишите используемое соотношение: ∫꜀1 ds=длина кривой C.",
+        "Вычислите результат и проверьте его подстановкой, производной или геометрическим смыслом."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "krivolineynye_i_poverkhnostnye_integraly_example_1",
+      "problem": "Вычислите ∫꜀1 ds по отрезку длины 5.",
+      "solution_steps": [
+        "Интеграл единицы по длине равен полной длине кривой.",
+        "Длина заданного отрезка 5."
+      ],
+      "answer": "5"
+    },
+    {
+      "id": "krivolineynye_i_poverkhnostnye_integraly_example_2",
+      "problem": "Поле F=(x,0) действует вдоль оси x от 0 до 2. Найдите ∫꜀F·dr.",
+      "solution_steps": [
+        "Параметризуем путь r=(x,0), dr=(dx,0).",
+        "F·dr=x dx; ∫₀²x dx=2."
+      ],
+      "answer": "2"
+    }
+  ],
+  "visual_interpretation": {
+    "description": "Кривая разбивается на малые отрезки ds, поверхность — на малые площадки dS."
+  },
+  "practical_applications": [
+    "Расчёт массы проволоки или работы поля вдоль траектории."
+  ],
+  "common_mistakes": [
+    {
+      "id": "krivolineynye_i_poverkhnostnye_integraly_mistake_1",
+      "text": "Путать элемент длины ds с координатным приращением dx на произвольной кривой."
+    },
+    {
+      "id": "krivolineynye_i_poverkhnostnye_integraly_mistake_2",
+      "text": "Игнорировать направление обхода в интеграле F·dr."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "krivolineynye_i_poverkhnostnye_integraly_practice_1",
+      "difficulty": "easy",
+      "prompt": "Вычислите ∫꜀1 ds по отрезку длины 3.",
+      "expected_answer": "3",
+      "hint": "Интеграл единицы равен длине отрезка."
+    },
+    {
+      "id": "krivolineynye_i_poverkhnostnye_integraly_practice_2",
+      "difficulty": "medium",
+      "prompt": "Вычислите ∬ₛ1 dS по единичному квадрату в плоскости xy.",
+      "expected_answer": "1",
+      "hint": "Площадь единичного квадрата равна 1."
+    },
+    {
+      "id": "krivolineynye_i_poverkhnostnye_integraly_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для F=(x,0) и пути по оси x от 0 до 2 найдите ∫꜀F·dr.",
+      "expected_answer": "2",
+      "hint": "Интеграл сводится к ∫₀²x dx=2."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "krivolineynye_i_poverkhnostnye_integraly_check_1",
+      "question": "Вычислите ∫꜀1 ds по отрезку длины 3.",
+      "answer": "3",
+      "explanation": "Интеграл единицы равен длине отрезка."
+    },
+    {
+      "id": "krivolineynye_i_poverkhnostnye_integraly_check_2",
+      "question": "Вычислите ∬ₛ1 dS по единичному квадрату в плоскости xy.",
+      "answer": "1",
+      "explanation": "Площадь единичного квадрата равна 1."
+    },
+    {
+      "id": "krivolineynye_i_poverkhnostnye_integraly_check_3",
+      "question": "Для F=(x,0) и пути по оси x от 0 до 2 найдите ∫꜀F·dr.",
+      "answer": "2",
+      "explanation": "Интеграл сводится к ∫₀²x dx=2."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Интеграл по кривой учитывает её длину или направление движения; интеграл по поверхности — площадь её малых элементов.",
+  "status": "complete",
+  "beginner_guide": "Параметризация описывает кривую или поверхность координатами от одного или нескольких параметров. Не забудьте множитель длины дуги ds или площади dS."
+}

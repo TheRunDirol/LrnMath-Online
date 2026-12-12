@@ -1,0 +1,140 @@
+{
+  "id": "matematicheskiy_analiz.differentsial",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "differentsial",
+  "title": "Дифференциал",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Дифференциал».",
+    "Решать задачи темы с проверкой условий применимости формул."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Производные.",
+    "Пределы функций."
+  ],
+  "definition": "Для дифференцируемой функции y=f(x) дифференциал dy=f′(x)dx — линейная часть изменения функции при малом приращении dx. При малом dx: Δy≈dy.",
+  "explanation": "Дифференциал даёт приближение, а не точное значение конечного изменения. Сначала найдите производную в выбранной точке, затем умножьте на малое приращение аргумента. Чем меньше приращение, тем обычно точнее линейное приближение.",
+  "notations": [
+    {
+      "symbol": "dx",
+      "meaning": "малое приращение аргумента"
+    },
+    {
+      "symbol": "dy",
+      "meaning": "линейное приближение изменения y"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "differentsial_formula_1",
+      "latex": "dy=f'(x)\\,dx",
+      "plain_text": "dy=f′(x)dx",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "dx",
+          "meaning": "малое приращение аргумента"
+        },
+        {
+          "symbol": "dy",
+          "meaning": "линейное приближение изменения y"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "differentsial_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите, какие данные и условия заданы в задаче.",
+        "Выберите соответствующее соотношение: dy=f′(x)dx.",
+        "Выполните вычисление и проверьте результат подстановкой или обратным действием."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "differentsial_example_1",
+      "problem": "Для y=x² при x=3 и dx=0.1 найдите dy.",
+      "solution_steps": [
+        "Производная f′(x)=2x, в точке 3 она равна 6.",
+        "dy=6·0.1."
+      ],
+      "answer": "0.6"
+    },
+    {
+      "id": "differentsial_example_2",
+      "problem": "Для y=3x+1 и dx=2 найдите dy.",
+      "solution_steps": [
+        "Производная постоянна и равна 3.",
+        "dy=3·2=6."
+      ],
+      "answer": "6"
+    }
+  ],
+  "visual_interpretation": {
+    "description": "Касательная к графику даёт линейное приближение изменения функции."
+  },
+  "practical_applications": [
+    "Быстрая оценка погрешности вычисленного значения."
+  ],
+  "common_mistakes": [
+    {
+      "id": "differentsial_mistake_1",
+      "text": "Принимать dy за точное Δy при конечном dx."
+    },
+    {
+      "id": "differentsial_mistake_2",
+      "text": "Вычислять f′(x) не в заданной точке."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "differentsial_practice_1",
+      "difficulty": "easy",
+      "prompt": "Для y=x² при x=2 и dx=1 найдите dy.",
+      "expected_answer": "4",
+      "hint": "f′(2)=4, поэтому dy=4·1."
+    },
+    {
+      "id": "differentsial_practice_2",
+      "difficulty": "medium",
+      "prompt": "Для y=x² при x=3 и dx=1/10 найдите dy.",
+      "expected_answer": "3/5",
+      "hint": "f′(3)=6; 6/10=3/5."
+    },
+    {
+      "id": "differentsial_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для y=x³ при x=2 и dx=1/4 найдите dy.",
+      "expected_answer": "3",
+      "hint": "f′(2)=12; 12·1/4=3."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "differentsial_check_1",
+      "question": "Для y=x² при x=2 и dx=1 найдите dy.",
+      "answer": "4",
+      "explanation": "f′(2)=4, поэтому dy=4·1."
+    },
+    {
+      "id": "differentsial_check_2",
+      "question": "Для y=x² при x=3 и dx=1/10 найдите dy.",
+      "answer": "3/5",
+      "explanation": "f′(3)=6; 6/10=3/5."
+    },
+    {
+      "id": "differentsial_check_3",
+      "question": "Для y=x³ при x=2 и dx=1/4 найдите dy.",
+      "answer": "3",
+      "explanation": "f′(2)=12; 12·1/4=3."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Дифференциал — первая линейная оценка изменения функции: dy=f′(x)dx. Его точность зависит от малости dx.",
+  "status": "complete",
+  "beginner_guide": "Линеаризация заменяет малое изменение функции касательной плоскостью. Дифференциал точен для линейной части, а ошибка обычно становится меньше быстрее, чем само приращение."
+}

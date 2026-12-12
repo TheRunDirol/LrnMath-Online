@@ -1,0 +1,37 @@
+{
+  "subject": "Математический анализ",
+  "topic": "Непрерывность функций",
+  "version": 1,
+  "questions": [
+    {
+      "id": "nepreryvnost_funktsiy_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите lim при x→3 для x+2.",
+      "expected_answer": "5",
+      "hint": "Линейная функция непрерывна: 3+2=5.",
+      "explanation": "Линейная функция непрерывна: 3+2=5.",
+      "options": []
+    },
+    {
+      "id": "nepreryvnost_funktsiy_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "При x≠1 функция f(x)=(x²−1)/(x−1). Найдите предел при x→1.",
+      "expected_answer": "2",
+      "hint": "Сокращаем x−1 и получаем x+1→2.",
+      "explanation": "Сокращаем x−1 и получаем x+1→2.",
+      "options": []
+    },
+    {
+      "id": "nepreryvnost_funktsiy_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Для x≠2 задано f(x)=(x²−4)/(x−2), а f(2)=c. Найдите c для непрерывности.",
+      "expected_answer": "4",
+      "hint": "Предел после сокращения равен 2+2=4; значение должно совпасть.",
+      "explanation": "Предел после сокращения равен 2+2=4; значение должно совпасть.",
+      "options": []
+    }
+  ]
+}

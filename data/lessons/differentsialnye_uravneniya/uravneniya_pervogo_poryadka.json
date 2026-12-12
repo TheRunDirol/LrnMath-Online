@@ -1,0 +1,140 @@
+{
+  "id": "differentsialnye_uravneniya.uravneniya_pervogo_poryadka",
+  "subject_id": "differentsialnye_uravneniya",
+  "topic_id": "uravneniya_pervogo_poryadka",
+  "title": "Уравнения первого порядка",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Уравнения первого порядка».",
+    "Решать задачи с начальными условиями и проверять найденное решение."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Основные понятия ОДУ.",
+    "Первообразные."
+  ],
+  "definition": "ОДУ первого порядка содержит y′, но не более высокие производные. Уравнение y′=g(x) решают интегрированием: y=∫g(x)dx+C.",
+  "explanation": "Сначала распознайте тип уравнения. Если правая часть зависит только от x, интегрируйте напрямую. После получения общего решения примените начальное условие и проверьте результат дифференцированием.",
+  "notations": [
+    {
+      "symbol": "g(x)",
+      "meaning": "заданная скорость изменения"
+    },
+    {
+      "symbol": "C",
+      "meaning": "постоянная интегрирования"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "uravneniya_pervogo_poryadka_formula_1",
+      "latex": "y(x)=\\int g(x)\\,dx+C",
+      "plain_text": "y=∫g(x)dx+C",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "g(x)",
+          "meaning": "заданная скорость изменения"
+        },
+        {
+          "symbol": "C",
+          "meaning": "постоянная интегрирования"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "uravneniya_pervogo_poryadka_derivation_1",
+      "title": "Проверка решения",
+      "steps": [
+        "Выберите метод по виду уравнения и найдите общее решение.",
+        "Сопоставьте результат с соотношением y=∫g(x)dx+C.",
+        "Подставьте начальные условия и проверьте исходное уравнение дифференцированием."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "uravneniya_pervogo_poryadka_example_1",
+      "problem": "Для y′=2x, y(0)=1 найдите y(2).",
+      "solution_steps": [
+        "Интегрируем: y=x²+C.",
+        "C=1 из начального условия.",
+        "y(2)=5."
+      ],
+      "answer": "5"
+    },
+    {
+      "id": "uravneniya_pervogo_poryadka_example_2",
+      "problem": "Для y′=3, y(1)=4 найдите y(3).",
+      "solution_steps": [
+        "Общее решение y=3x+C.",
+        "Из 4=3+C получаем C=1.",
+        "y(3)=10."
+      ],
+      "answer": "10"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Восстановление пути по известной скорости."
+  ],
+  "common_mistakes": [
+    {
+      "id": "uravneniya_pervogo_poryadka_mistake_1",
+      "text": "Опускать постоянную C до применения начального условия."
+    },
+    {
+      "id": "uravneniya_pervogo_poryadka_mistake_2",
+      "text": "Подставлять начальное условие в исходное уравнение вместо общего решения."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "uravneniya_pervogo_poryadka_practice_1",
+      "difficulty": "easy",
+      "prompt": "Для y′=2x найдите y′(3).",
+      "expected_answer": "6",
+      "hint": "Подставьте x=3 в правую часть."
+    },
+    {
+      "id": "uravneniya_pervogo_poryadka_practice_2",
+      "difficulty": "medium",
+      "prompt": "Для y′=2x, y(0)=1 найдите y(2).",
+      "expected_answer": "5",
+      "hint": "y=x²+1."
+    },
+    {
+      "id": "uravneniya_pervogo_poryadka_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для y′=3x², y(1)=2 найдите y(2).",
+      "expected_answer": "9",
+      "hint": "y=x³+C; C=1; y(2)=9."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "uravneniya_pervogo_poryadka_check_1",
+      "question": "Для y′=2x найдите y′(3).",
+      "answer": "6",
+      "explanation": "Подставьте x=3 в правую часть."
+    },
+    {
+      "id": "uravneniya_pervogo_poryadka_check_2",
+      "question": "Для y′=2x, y(0)=1 найдите y(2).",
+      "answer": "5",
+      "explanation": "y=x²+1."
+    },
+    {
+      "id": "uravneniya_pervogo_poryadka_check_3",
+      "question": "Для y′=3x², y(1)=2 найдите y(2).",
+      "answer": "9",
+      "explanation": "y=x³+C; C=1; y(2)=9."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Простейшее ОДУ первого порядка решают интегрированием правой части и определением C по начальному условию.",
+  "status": "complete",
+  "beginner_guide": "Распознайте уравнение по зависимости правой части и возможности разделить переменные. Константу определяйте только после получения общего решения и учёта начального условия."
+}

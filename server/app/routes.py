@@ -309,9 +309,61 @@ def username_availability():
 @api.get("/me/progress")
 @require_user
 def progress():
-    rows = UserProgress.query.filter_by(user_id=g.user_id).all()
-    return jsonify(items=[{"subject_id":x.subject_id,"topic_id":x.topic_id,
-        "progress":x.progress,"completed":x.completed} for x in rows])
+    saved={(x.subject_id,x.topic_id):x for x in UserProgress.query.filter_by(user_id=g.user_id).all()}
+    states=latest_answer_states()
+    counts={}; last_activity={}
+    for answer, question in states:
+        total, correct=counts.get(question.topic_id,(0,0))
+        counts[question.topic_id]=(total+1,correct+int(answer.is_correct))
+        current=last_activity.get(question.topic_id)
+        if current is None or answer.created_at>current:last_activity[question.topic_id]=answer.created_at
+    rows=(db.session.query(Topic,Subject).join(Subject,Topic.subject_id==Subject.id)
+          .filter(Topic.is_active.is_(True),Subject.is_active.is_(True))
+          .order_by(Subject.position,Topic.position).all())
+    items=[]
+    for topic,subject in rows:
+        answered,correct=counts.get(topic.id,(0,0))
+        available=published_questions().filter(Question.topic_id==topic.id).count()
+        row=saved.get((subject.id,topic.id))
+        if row and (topic.id not in last_activity or row.updated_at>last_activity[topic.id]):last_activity[topic.id]=row.updated_at
+        percent=round(100*correct/available,2) if available else (100 if row and row.completed else 0)
+        items.append(dict(subject_id=subject.id,topic_id=topic.id,subject=subject.name,topic=topic.name,
+                          progress=min(100,percent),completed=bool(row and row.completed),
+                          status="completed" if row and row.completed else "in_progress" if answered else "not_started",
+                          last_activity=last_activity[topic.id].isoformat() if topic.id in last_activity else None,
+                          answered=answered,correct=correct,incorrect=answered-correct,total=available))
+    return jsonify(items=items)
+
+
+@api.post("/me/topics/<topic_id>/complete")
+@require_user
+@limiter.limit("20 per minute")
+def complete_topic_from_website(topic_id):
+    topic=Topic.query.filter_by(id=topic_id,is_active=True).first()
+    if topic is None or not Subject.query.filter_by(id=topic.subject_id,is_active=True).first():
+        return jsonify(error="Тема недоступна"),404
+    Profile.query.filter_by(id=g.user_id).with_for_update().one()
+    total=published_questions().filter(Question.topic_id==topic.id).count()
+    latest=[answer for answer,question in latest_answer_states() if question.topic_id==topic.id]
+    answered=len(latest);correct=sum(int(answer.is_correct) for answer in latest)
+    row=UserProgress.query.filter_by(user_id=g.user_id,subject_id=topic.subject_id,topic_id=topic.id).first()
+    if row and row.completed:
+        return jsonify(completed=True,already_completed=True,progress=row.progress,answered=answered,total=total,correct=correct)
+    percent=(100*correct/total) if total else 0
+    if not total or not answered or correct*100<total*70:
+        return jsonify(error="Для завершения темы нужно освоить не менее 70% активных уникальных заданий.",
+            completed=False,progress=round(percent,2),answered=answered,total=total,correct=correct,incorrect=answered-correct),409
+    now=datetime.now(timezone.utc)
+    if row is None:row=UserProgress(user_id=g.user_id,subject_id=topic.subject_id,topic_id=topic.id)
+    row.progress=100;row.completed=True;row.updated_at=now;db.session.add(row)
+    reward_key=f"topic-complete:{topic.subject_id}:{topic.id}"[:128]
+    if not XpEvent.query.filter_by(user_id=g.user_id,idempotency_key=reward_key).first():
+        db.session.add(XpEvent(user_id=g.user_id,amount=20,reason="topic_complete",idempotency_key=reward_key))
+    db.session.add(UserActivity(user_id=g.user_id,event_key=str(uuid4()),event_type="progress",payload={
+        "subject_id":topic.subject_id,"topic_id":topic.id,"subject":Subject.query.get(topic.subject_id).name,"topic":topic.name,
+        "progress":100,"completed":True,"attempts":answered,"correct":correct,"verified":"server_checked"}))
+    learning_awards();db.session.commit()
+    return jsonify(completed=True,already_completed=False,progress=100,answered=answered,total=total,correct=correct,xp_awarded=20)
 
 @api.get("/me/lessons")
 @require_user
@@ -370,7 +422,7 @@ def create_note():
 @api.get("/me/history")
 @require_user
 def my_history():
-    rows=UserActivity.query.filter_by(user_id=g.user_id).order_by(UserActivity.occurred_at.desc()).limit(500).all()
+    rows=UserActivity.query.filter_by(user_id=g.user_id).filter(UserActivity.event_type.notin_(("learning_time","ai_diagnostic"))).order_by(UserActivity.occurred_at.desc()).limit(500).all()
     return jsonify(items=[dict(id=x.event_key,type=x.event_type,payload=x.payload,occurred_at=x.occurred_at.isoformat()) for x in rows])
 
 @api.get("/me/exams")
@@ -390,24 +442,38 @@ def my_activity_days():
     return jsonify(items=[dict(date=str(date), count=count) for date,count in counts])
 
 
+def latest_answer_states():
+    """One current answer per question; inactive questions never affect learning progress."""
+    latest=(db.session.query(UserAnswer.question_id,db.func.max(UserAnswer.id).label("latest_id"))
+            .filter(UserAnswer.user_id==g.user_id).group_by(UserAnswer.question_id).subquery())
+    return (db.session.query(UserAnswer,Question).join(latest,UserAnswer.id==latest.c.latest_id)
+            .join(Question,UserAnswer.question_id==Question.id)
+            .join(Topic,Question.topic_id==Topic.id).join(Subject,Topic.subject_id==Subject.id)
+            .filter(Question.is_active.is_(True),Topic.is_active.is_(True),Subject.is_active.is_(True)).all())
+
+
 def learning_awards():
     """Evaluate milestones from persisted learning records within the caller transaction."""
     from sqlalchemy.dialects.postgresql import insert as pg_insert
     from sqlalchemy.dialects.sqlite import insert as sqlite_insert
     insert = sqlite_insert if db.engine.dialect.name == "sqlite" else pg_insert
-    answer_count=UserAnswer.query.filter_by(user_id=g.user_id).count()
-    correct_count=UserAnswer.query.filter_by(user_id=g.user_id,is_correct=True).count()
-    completed=UserProgress.query.filter_by(user_id=g.user_id,completed=True).count()
+    current_answers=latest_answer_states()
+    answer_count=len(current_answers)
+    correct_count=sum(answer.is_correct for answer,_ in current_answers)
+    completed=(db.session.query(db.func.count(UserProgress.id)).join(Topic,UserProgress.topic_id==Topic.id)
+        .join(Subject,Topic.subject_id==Subject.id).filter(UserProgress.user_id==g.user_id,UserProgress.completed.is_(True),
+            Topic.is_active.is_(True),Subject.is_active.is_(True)).scalar() or 0)
     xp_total=int(db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount),0)).filter_by(user_id=g.user_id).scalar() or 0)
     exams=ExamResult.query.filter_by(user_id=g.user_id).all()
     passed=sum(float(row.score or 0)>=60 for row in exams if not row.is_historical)
-    last_ten=[bool(row.is_correct) for row in UserAnswer.query.filter_by(user_id=g.user_id).order_by(UserAnswer.id.desc()).limit(10).all()]
+    last_ten=[bool(answer.is_correct) for answer,_ in sorted(current_answers,key=lambda pair:pair[0].id,reverse=True)[:10]]
     perfect_ten=len(last_ten) if last_ten and all(last_ten) else 0
     topic_accuracy=0
-    topic_rows=(db.session.query(Question.topic_id,db.func.count(UserAnswer.id),db.func.sum(db.case((UserAnswer.is_correct.is_(True),1),else_=0)))
-        .join(UserAnswer,UserAnswer.question_id==Question.id).filter(UserAnswer.user_id==g.user_id)
-        .group_by(Question.topic_id).having(db.func.count(UserAnswer.id)>=5).all())
-    if topic_rows:topic_accuracy=max(int(100*int(row[2] or 0)/row[1]) for row in topic_rows)
+    topic_counts={}
+    for answer,question in current_answers:
+        total,correct=topic_counts.get(question.topic_id,(0,0))
+        topic_counts[question.topic_id]=(total+1,correct+int(answer.is_correct))
+    if topic_counts:topic_accuracy=max((int(100*correct/total) for total,correct in topic_counts.values() if total>=5),default=0)
     activity_dates={str(value) for (value,) in db.session.query(db.func.date(UserActivity.occurred_at)).filter(
         UserActivity.user_id==g.user_id,UserActivity.event_type.in_(("attempt","exam","progress"))).distinct().all()}
     streak=0;day=date.today()
@@ -685,14 +751,20 @@ def update_settings():
 
 def account_stats():
     xp = db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount), 0)).filter_by(user_id=g.user_id).scalar()
-    completed = UserProgress.query.filter_by(user_id=g.user_id, completed=True).count()
+    completed = (db.session.query(db.func.count(UserProgress.id)).join(Topic,UserProgress.topic_id==Topic.id)
+        .join(Subject,Topic.subject_id==Subject.id).filter(UserProgress.user_id==g.user_id,UserProgress.completed.is_(True),
+            Topic.is_active.is_(True),Subject.is_active.is_(True)).scalar() or 0)
     completed_lessons=UserLessonProgress.query.filter_by(user_id=g.user_id).count()
-    answers = UserAnswer.query.filter_by(user_id=g.user_id)
-    total, correct = answers.count(), answers.filter_by(is_correct=True).count()
+    answer_states=latest_answer_states()
+    total,correct=len(answer_states),sum(int(answer.is_correct) for answer,_ in answer_states)
+    answer_attempts=UserAnswer.query.filter_by(user_id=g.user_id).count()
+    exam_rows=ExamResult.query.filter_by(user_id=g.user_id).all()
+    average_exam=round(sum(float(row.score or 0) for row in exam_rows)/len(exam_rows),1) if exam_rows else None
+    achievement_count=UserAchievement.query.filter_by(user_id=g.user_id).count()
     return dict(xp=int(xp), level=int(xp)//100+1, completed_topics=completed,
-                   verified_answers=total, verified_correct=correct,
-                   answered=total+HistoricalAttempt.query.filter_by(user_id=g.user_id).count(), accuracy=round(correct*100/total, 1) if total else None,
-                   exams=ExamResult.query.filter_by(user_id=g.user_id).count(),completed_lessons=completed_lessons)
+                   verified_answers=total, verified_correct=correct,verified_incorrect=total-correct,
+                   answered=answer_attempts+HistoricalAttempt.query.filter_by(user_id=g.user_id).count(), accuracy=round(correct*100/total, 1) if total else None,
+                   exams=len(exam_rows),average_exam_score=average_exam,achievements=achievement_count,completed_lessons=completed_lessons)
 
 
 @api.get("/me/stats")
@@ -705,13 +777,15 @@ def stats():
 @require_user
 def subject_stats():
     progress = dict(db.session.query(UserProgress.subject_id, db.func.count(UserProgress.id))
-                    .filter_by(user_id=g.user_id, completed=True).group_by(UserProgress.subject_id).all())
-    verified = {subject: (total, correct) for subject, total, correct in (
-        db.session.query(Topic.subject_id, db.func.count(UserAnswer.id),
-                         db.func.sum(db.case((UserAnswer.is_correct.is_(True), 1), else_=0)))
-        .select_from(UserAnswer).join(Question, UserAnswer.question_id == Question.id)
-        .join(Topic, Question.topic_id == Topic.id).filter(UserAnswer.user_id == g.user_id)
-        .group_by(Topic.subject_id))}
+                    .join(Topic,UserProgress.topic_id==Topic.id).join(Subject,Topic.subject_id==Subject.id)
+                    .filter(UserProgress.user_id==g.user_id,UserProgress.completed.is_(True),Topic.is_active.is_(True),Subject.is_active.is_(True))
+                    .group_by(UserProgress.subject_id).all())
+    topic_subject=dict(db.session.query(Topic.id,Topic.subject_id).all())
+    verified={}
+    for answer,question in latest_answer_states():
+        subject=topic_subject[question.topic_id]
+        total,correct=verified.get(subject,(0,0))
+        verified[subject]=(total+1,correct+int(answer.is_correct))
     items = []
     for subject in Subject.query.filter_by(is_active=True).order_by(Subject.position):
         total, correct = verified.get(subject.id, (0, 0))
@@ -1480,11 +1554,8 @@ def sync_push():
                     UserLessonProgress.user_id==g.user_id,
                     UserLessonProgress.lesson_id.in_(eligible_lessons)).first())
                 available_questions=published_questions().filter(Question.topic_id==topic.id).count()
-                checked=(db.session.query(db.func.count(UserAnswer.id),
-                                          db.func.coalesce(db.func.sum(cast(UserAnswer.is_correct,Integer)),0))
-                         .join(Question,UserAnswer.question_id==Question.id)
-                         .filter(UserAnswer.user_id==g.user_id,Question.topic_id==topic.id).one())
-                checked_total,checked_correct=int(checked[0]),int(checked[1])
+                checked=[answer for answer,question in latest_answer_states() if question.topic_id==topic.id]
+                checked_total,checked_correct=len(checked),sum(answer.is_correct for answer in checked)
                 practice_ready=not available_questions or (checked_total>=5 and
                     checked_correct/checked_total>=.70)
                 completion_approved=bool(topic.is_active and subject.is_active and theory_ready and practice_ready)
@@ -1668,6 +1739,25 @@ def sync_push():
                     db.session.add(row)
                 payload={"lesson_id":lesson.id,"completed":True,"is_historical":False,"completed_at":row.completed_at.isoformat()}
             db.session.add(UserActivity(user_id=g.user_id,event_key=event["id"],event_type=kind,payload=payload))
+        elif kind=="ai_diagnostic":
+            operation=payload.get("operation");model=payload.get("model");status=payload.get("status")
+            if not isinstance(operation,str) or not isinstance(model,str) or not isinstance(status,str) or status not in {"success","failed"}:continue
+            import re as _re
+            safe={"operation":_re.sub(r"[^A-Za-z0-9_.:/ -]","",operation)[:80],
+                  "model":_re.sub(r"[^A-Za-z0-9_.:/ -]","",model)[:120],"status":status}
+            if not safe["operation"] or not safe["model"]:continue
+            try:safe["duration_ms"]=max(0,min(600000,int(payload.get("duration_ms",0))))
+            except (TypeError,ValueError):safe["duration_ms"]=0
+            for key,limit in (("retries",100),("generated",10000),("rejected",10000)):
+                try:safe[key]=max(0,min(limit,int(payload.get(key,0))))
+                except (TypeError,ValueError):safe[key]=0
+            api_status=payload.get("api_status")
+            if isinstance(api_status,int) and not isinstance(api_status,bool) and 100<=api_status<=599:safe["api_status"]=api_status
+            error_type=payload.get("error_type")
+            if isinstance(error_type,str) and _re.fullmatch(r"[a-z0-9_]{1,80}",error_type):safe["error_type"]=error_type
+            if isinstance(payload.get("timestamp"),str):safe["timestamp"]=payload["timestamp"][:40]
+            payload=safe
+            db.session.add(UserActivity(user_id=g.user_id,event_key=event["id"],event_type=kind,payload=payload))
         elif kind in {"xp","achievement","lesson_complete","activity"}:
             # Client-supplied XP and achievement grants are informational only.
             safe_payload={k:v for k,v in payload.items() if k not in {"amount","xp","xp_awarded","achievement_id"}}
@@ -1686,6 +1776,9 @@ def sync_push():
 @api.get("/sync/pull")
 @require_user
 def sync_pull():
+    # Reconcile Website answers before sending awards back to Desktop.
+    learning_awards()
+    db.session.commit()
     rows = (db.session.query(UserProgress, Subject.name, Topic.name).select_from(UserProgress)
             .join(Subject, UserProgress.subject_id == Subject.id)
             .join(Topic, UserProgress.topic_id == Topic.id)

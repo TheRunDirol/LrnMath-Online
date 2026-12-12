@@ -1,0 +1,140 @@
+{
+  "id": "analiticheskaya_geometriya.ploskosti_i_pryamye_v_prostranstve",
+  "subject_id": "analiticheskaya_geometriya",
+  "topic_id": "ploskosti_i_pryamye_v_prostranstve",
+  "title": "Плоскости и прямые в пространстве",
+  "learning_objectives": [
+    "Объяснять определение темы «Плоскости и прямые в пространстве» и смысл её обозначений.",
+    "Решать базовые и составные задачи темы «Плоскости и прямые в пространстве»."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Координаты в пространстве.",
+    "Скалярное произведение векторов."
+  ],
+  "definition": "Плоскость задаётся уравнением Ax+By+Cz+D=0, где (A,B,C) — ненулевой нормальный вектор. Прямая через точку P в направлении v записывается как r=P+tv.",
+  "explanation": "Нормальный вектор перпендикулярен каждому направлению внутри плоскости. Для проверки принадлежности точки подставьте её координаты в уравнение. Для прямой параметр t показывает смещение вдоль направляющего вектора.",
+  "notations": [
+    {
+      "symbol": "(A,B,C)",
+      "meaning": "нормальный вектор плоскости"
+    },
+    {
+      "symbol": "D",
+      "meaning": "свободный член"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "ploskosti_i_pryamye_v_prostranstve_formula_1",
+      "latex": "Ax+By+Cz+D=0",
+      "plain_text": "Ax+By+Cz+D=0",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "(A,B,C)",
+          "meaning": "нормальный вектор плоскости"
+        },
+        {
+          "symbol": "D",
+          "meaning": "свободный член"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "ploskosti_i_pryamye_v_prostranstve_derivation_1",
+      "title": "Как применять формулу",
+      "steps": [
+        "Определите геометрические объекты и выпишите их координаты или коэффициенты.",
+        "Используйте соотношение Ax+By+Cz+D=0.",
+        "Подставьте данные, выполните вычисления и проверьте результат по смыслу задачи."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "ploskosti_i_pryamye_v_prostranstve_example_1",
+      "problem": "Лежит ли (1,2,3) в плоскости x+y+z−6=0?",
+      "solution_steps": [
+        "Подставляем координаты: 1+2+3−6=0.",
+        "Равенство выполняется."
+      ],
+      "answer": "Да"
+    },
+    {
+      "id": "ploskosti_i_pryamye_v_prostranstve_example_2",
+      "problem": "Найдите нормальный вектор плоскости 2x−3y+z+5=0.",
+      "solution_steps": [
+        "Коэффициенты при x,y,z образуют нормаль.",
+        "Считываем (2,−3,1)."
+      ],
+      "answer": "(2,−3,1)"
+    }
+  ],
+  "visual_interpretation": {
+    "description": "Нормальный вектор изображается перпендикулярно плоскости, направляющий вектор — вдоль прямой."
+  },
+  "practical_applications": [
+    "Проверка пересечения трёхмерной траектории с плоскостью."
+  ],
+  "common_mistakes": [
+    {
+      "id": "ploskosti_i_pryamye_v_prostranstve_mistake_1",
+      "text": "Считать (A,B,C) направлением внутри плоскости, а не нормалью."
+    },
+    {
+      "id": "ploskosti_i_pryamye_v_prostranstve_mistake_2",
+      "text": "Проверять точку без учёта свободного члена D."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "ploskosti_i_pryamye_v_prostranstve_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите коэффициент C в плоскости 2x+3y−4z+1=0.",
+      "expected_answer": "-4",
+      "hint": "C — коэффициент при z."
+    },
+    {
+      "id": "ploskosti_i_pryamye_v_prostranstve_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите значение x на плоскости x+y+z=6 при y=2 и z=3.",
+      "expected_answer": "1",
+      "hint": "x=6−2−3=1."
+    },
+    {
+      "id": "ploskosti_i_pryamye_v_prostranstve_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите D для плоскости 2x−y+3z+D=0, проходящей через (1,4,2).",
+      "expected_answer": "-4",
+      "hint": "2−4+6+D=0, значит D=−4."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "ploskosti_i_pryamye_v_prostranstve_check_1",
+      "question": "Найдите коэффициент C в плоскости 2x+3y−4z+1=0.",
+      "answer": "-4",
+      "explanation": "C — коэффициент при z."
+    },
+    {
+      "id": "ploskosti_i_pryamye_v_prostranstve_check_2",
+      "question": "Найдите значение x на плоскости x+y+z=6 при y=2 и z=3.",
+      "answer": "1",
+      "explanation": "x=6−2−3=1."
+    },
+    {
+      "id": "ploskosti_i_pryamye_v_prostranstve_check_3",
+      "question": "Найдите D для плоскости 2x−y+3z+D=0, проходящей через (1,4,2).",
+      "answer": "-4",
+      "explanation": "2−4+6+D=0, значит D=−4."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Коэффициенты при x,y,z задают нормаль плоскости. Принадлежность точки проверяют подстановкой, а прямую описывают точкой и направлением.",
+  "status": "complete",
+  "beginner_guide": "Для плоскости сначала найдите нормальный вектор — он перпендикулярен плоскости. Подстановка координат точки проверяет принадлежность, а скалярное произведение направлений проверяет параллельность или перпендикулярность."
+}

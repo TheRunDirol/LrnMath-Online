@@ -1,0 +1,37 @@
+{
+  "subject": "Математический анализ",
+  "topic": "Правило Лопиталя",
+  "version": 1,
+  "questions": [
+    {
+      "id": "pravilo_lopitalya_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите lim при x→0 для sin x/x.",
+      "expected_answer": "1",
+      "hint": "Неопределённость 0/0; после дифференцирования cos x/1→1.",
+      "explanation": "Неопределённость 0/0; после дифференцирования cos x/1→1.",
+      "options": []
+    },
+    {
+      "id": "pravilo_lopitalya_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите lim при x→0 для (eˣ−1)/x.",
+      "expected_answer": "1",
+      "hint": "После Лопиталя eˣ/1→1.",
+      "explanation": "После Лопиталя eˣ/1→1.",
+      "options": []
+    },
+    {
+      "id": "pravilo_lopitalya_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите lim при x→0 для (1−cos x)/x².",
+      "expected_answer": "1/2",
+      "hint": "Дважды примените правило: sin x/(2x)→cos x/2→1/2.",
+      "explanation": "Дважды примените правило: sin x/(2x)→cos x/2→1/2.",
+      "options": []
+    }
+  ]
+}

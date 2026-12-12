@@ -1,0 +1,37 @@
+{
+  "subject": "Аналитическая геометрия",
+  "topic": "Парабола",
+  "version": 1,
+  "questions": [
+    {
+      "id": "parabola_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Для параболы y²=4x найдите p.",
+      "expected_answer": "1",
+      "hint": "4p=4.",
+      "explanation": "4p=4.",
+      "options": []
+    },
+    {
+      "id": "parabola_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Для y²=12x найдите x при y=6.",
+      "expected_answer": "3",
+      "hint": "36=12x, поэтому x=3.",
+      "explanation": "36=12x, поэтому x=3.",
+      "options": []
+    },
+    {
+      "id": "parabola_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Для y²=20x найдите расстояние между фокусом и директрисой.",
+      "expected_answer": "10",
+      "hint": "p=5; фокус x=5, директриса x=−5, расстояние 10.",
+      "explanation": "p=5; фокус x=5, директриса x=−5, расстояние 10.",
+      "options": []
+    }
+  ]
+}

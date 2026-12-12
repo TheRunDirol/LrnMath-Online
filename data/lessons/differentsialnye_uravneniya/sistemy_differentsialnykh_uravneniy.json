@@ -1,0 +1,138 @@
+{
+  "id": "differentsialnye_uravneniya.sistemy_differentsialnykh_uravneniy",
+  "subject_id": "differentsialnye_uravneniya",
+  "topic_id": "sistemy_differentsialnykh_uravneniy",
+  "title": "Системы дифференциальных уравнений",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Системы дифференциальных уравнений».",
+    "Решать задачи с начальными условиями и проверять найденное решение."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Уравнения первого порядка.",
+    "Матрицы и векторы."
+  ],
+  "definition": "Система ОДУ задаёт несколько неизвестных функций и их производных одновременно. Например, x′=x и y′=−y описывают две независимые компоненты состояния.",
+  "explanation": "Проверяйте каждое уравнение системы и каждое начальное условие. Если уравнения не связаны, их можно решить по отдельности. В связанных линейных системах удобно применять матрицы и собственные значения.",
+  "notations": [
+    {
+      "symbol": "u",
+      "meaning": "вектор неизвестных функций"
+    },
+    {
+      "symbol": "A",
+      "meaning": "матрица коэффициентов"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "sistemy_differentsialnykh_uravneniy_formula_1",
+      "latex": "\\mathbf{u}'=A\\mathbf{u}",
+      "plain_text": "u′=Au",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "u",
+          "meaning": "вектор неизвестных функций"
+        },
+        {
+          "symbol": "A",
+          "meaning": "матрица коэффициентов"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "sistemy_differentsialnykh_uravneniy_derivation_1",
+      "title": "Проверка решения",
+      "steps": [
+        "Выберите метод по виду уравнения и найдите общее решение.",
+        "Сопоставьте результат с соотношением u′=Au.",
+        "Подставьте начальные условия и проверьте исходное уравнение дифференцированием."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "sistemy_differentsialnykh_uravneniy_example_1",
+      "problem": "Для x′=x, x(0)=1 найдите x(ln 2).",
+      "solution_steps": [
+        "Решение x=eᵗ.",
+        "При t=ln2 получаем 2."
+      ],
+      "answer": "2"
+    },
+    {
+      "id": "sistemy_differentsialnykh_uravneniy_example_2",
+      "problem": "Для системы x′=x, y′=−y, x(0)=1,y(0)=2 найдите x(0)y(0).",
+      "solution_steps": [
+        "Начальные условия дают x(0)=1 и y(0)=2.",
+        "Произведение 1·2=2."
+      ],
+      "answer": "2"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Совместное моделирование нескольких меняющихся величин."
+  ],
+  "common_mistakes": [
+    {
+      "id": "sistemy_differentsialnykh_uravneniy_mistake_1",
+      "text": "Решать одно уравнение и забывать проверить остальные компоненты."
+    },
+    {
+      "id": "sistemy_differentsialnykh_uravneniy_mistake_2",
+      "text": "Считать компоненты независимыми, когда правые части содержат другие неизвестные."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "sistemy_differentsialnykh_uravneniy_practice_1",
+      "difficulty": "easy",
+      "prompt": "В системе x′=x, y′=−y при x(0)=1 найдите x′(0).",
+      "expected_answer": "1",
+      "hint": "x′(0)=x(0)=1."
+    },
+    {
+      "id": "sistemy_differentsialnykh_uravneniy_practice_2",
+      "difficulty": "medium",
+      "prompt": "При y′=−y и y(0)=2 найдите y′(0).",
+      "expected_answer": "-2",
+      "hint": "Подставляем начальное значение в правую часть."
+    },
+    {
+      "id": "sistemy_differentsialnykh_uravneniy_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для x′=x, y′=−y, x(0)=1,y(0)=2 найдите x(t)y(t) при t=1.",
+      "expected_answer": "2",
+      "hint": "x=eᵗ, y=2e⁻ᵗ, произведение равно 2 при любом t."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "sistemy_differentsialnykh_uravneniy_check_1",
+      "question": "В системе x′=x, y′=−y при x(0)=1 найдите x′(0).",
+      "answer": "1",
+      "explanation": "x′(0)=x(0)=1."
+    },
+    {
+      "id": "sistemy_differentsialnykh_uravneniy_check_2",
+      "question": "При y′=−y и y(0)=2 найдите y′(0).",
+      "answer": "-2",
+      "explanation": "Подставляем начальное значение в правую часть."
+    },
+    {
+      "id": "sistemy_differentsialnykh_uravneniy_check_3",
+      "question": "Для x′=x, y′=−y, x(0)=1,y(0)=2 найдите x(t)y(t) при t=1.",
+      "answer": "2",
+      "explanation": "x=eᵗ, y=2e⁻ᵗ, произведение равно 2 при любом t."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Система ОДУ описывает совместную динамику нескольких величин. Для несвязанных компонент решайте по отдельности, для связанных учитывайте их взаимодействие.",
+  "status": "complete",
+  "beginner_guide": "Система описывает несколько меняющихся величин одновременно. Запишите неизвестные как вектор, а затем следите, какие уравнения связывают компоненты и какие значения задаются в начальный момент."
+}

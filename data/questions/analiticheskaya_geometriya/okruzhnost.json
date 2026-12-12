@@ -1,0 +1,37 @@
+{
+  "subject": "Аналитическая геометрия",
+  "topic": "Окружность",
+  "version": 1,
+  "questions": [
+    {
+      "id": "okruzhnost_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите радиус окружности x²+y²=16.",
+      "expected_answer": "4",
+      "hint": "R²=16, положительный радиус R=4.",
+      "explanation": "R²=16, положительный радиус R=4.",
+      "options": []
+    },
+    {
+      "id": "okruzhnost_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите x-координату центра окружности (x−3)²+(y+2)²=25.",
+      "expected_answer": "3",
+      "hint": "В скобке x−a, поэтому a=3.",
+      "explanation": "В скобке x−a, поэтому a=3.",
+      "options": []
+    },
+    {
+      "id": "okruzhnost_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите радиус окружности x²+y²−4x+6y−12=0.",
+      "expected_answer": "5",
+      "hint": "Дополняем до квадратов: (x−2)²+(y+3)²=25, значит R=5.",
+      "explanation": "Дополняем до квадратов: (x−2)²+(y+3)²=25, значит R=5.",
+      "options": []
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "id": "tfkp_kompleksnyy_analiz.differentsirovanie_i_usloviya_koshi_rimana",
+  "subject_id": "tfkp_kompleksnyy_analiz",
+  "topic_id": "differentsirovanie_i_usloviya_koshi_rimana",
+  "title": "Дифференцирование и условия Коши — Римана",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Дифференцирование и условия Коши — Римана».",
+    "Решать базовые и составные задачи темы."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Частные производные.",
+    "Функции комплексного переменного."
+  ],
+  "definition": "Комплексная производная f′(z₀) — предел (f(z₀+h)−f(z₀))/h при h→0 по всем комплексным направлениям. Для f=u(x,y)+iv(x,y) необходимые условия в точке: uₓ=vᵧ и uᵧ=−vₓ.",
+  "explanation": "Чтобы проверить комплексную дифференцируемость, вычислите частные производные u и v и сравните их. При непрерывных частных производных в окрестности условия Коши — Римана достаточны для голоморфности. Для f(z)=z² они выполняются; для f(z)=сопряжённое z — нет.",
+  "notations": [
+    {
+      "symbol": "u,v",
+      "meaning": "действительная и мнимая части"
+    },
+    {
+      "symbol": "uₓ,vᵧ",
+      "meaning": "частные производные"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "differentsirovanie_i_usloviya_koshi_rimana_formula_1",
+      "latex": "u_x=v_y,\\qquad u_y=-v_x",
+      "plain_text": "uₓ=vᵧ, uᵧ=−vₓ",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "u,v",
+          "meaning": "действительная и мнимая части"
+        },
+        {
+          "symbol": "uₓ,vᵧ",
+          "meaning": "частные производные"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "differentsirovanie_i_usloviya_koshi_rimana_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите комплексную функцию, область и особые точки.",
+        "Запишите используемое соотношение: uₓ=vᵧ, uᵧ=−vₓ.",
+        "Выполните вычисления, учитывая комплексные направления, путь или положение полюсов."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "differentsirovanie_i_usloviya_koshi_rimana_example_1",
+      "problem": "Для f(z)=z² и z=1+2i найдите uₓ.",
+      "solution_steps": [
+        "z²=(x²−y²)+i(2xy), значит u=x²−y².",
+        "uₓ=2x; при x=1 получаем 2."
+      ],
+      "answer": "2"
+    },
+    {
+      "id": "differentsirovanie_i_usloviya_koshi_rimana_example_2",
+      "problem": "Для f(z)=z² в точке (1,2) найдите vᵧ.",
+      "solution_steps": [
+        "v=2xy.",
+        "vᵧ=2x=2, это совпадает с uₓ."
+      ],
+      "answer": "2"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Проверка, допускает ли комплексное отображение аналитические методы."
+  ],
+  "common_mistakes": [
+    {
+      "id": "differentsirovanie_i_usloviya_koshi_rimana_mistake_1",
+      "text": "Проверять производную только по вещественному приращению h."
+    },
+    {
+      "id": "differentsirovanie_i_usloviya_koshi_rimana_mistake_2",
+      "text": "Применять условия Коши — Римана без проверки регулярности частных производных для вывода о голоморфности."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "differentsirovanie_i_usloviya_koshi_rimana_practice_1",
+      "difficulty": "easy",
+      "prompt": "Для f(z)=z² в точке z=1+i найдите uₓ.",
+      "expected_answer": "2",
+      "hint": "u=x²−y², uₓ=2x=2."
+    },
+    {
+      "id": "differentsirovanie_i_usloviya_koshi_rimana_practice_2",
+      "difficulty": "medium",
+      "prompt": "Для f(z)=z² в точке z=2+i найдите vᵧ.",
+      "expected_answer": "4",
+      "hint": "v=2xy, vᵧ=2x=4."
+    },
+    {
+      "id": "differentsirovanie_i_usloviya_koshi_rimana_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для f(z)=z² в точке z=1+2i найдите uᵧ.",
+      "expected_answer": "-4",
+      "hint": "u=x²−y², uᵧ=−2y=−4."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "differentsirovanie_i_usloviya_koshi_rimana_check_1",
+      "question": "Для f(z)=z² в точке z=1+i найдите uₓ.",
+      "answer": "2",
+      "explanation": "u=x²−y², uₓ=2x=2."
+    },
+    {
+      "id": "differentsirovanie_i_usloviya_koshi_rimana_check_2",
+      "question": "Для f(z)=z² в точке z=2+i найдите vᵧ.",
+      "answer": "4",
+      "explanation": "v=2xy, vᵧ=2x=4."
+    },
+    {
+      "id": "differentsirovanie_i_usloviya_koshi_rimana_check_3",
+      "question": "Для f(z)=z² в точке z=1+2i найдите uᵧ.",
+      "answer": "-4",
+      "explanation": "u=x²−y², uᵧ=−2y=−4."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Комплексная производная требует одного предела для всех направлений. Условия Коши — Римана связывают частные производные действительной и мнимой частей.",
+  "status": "complete",
+  "beginner_guide": "Запишите f=u+iv и вычислите четыре частные производные. Уравнения Коши–Римана связывают производные частей, но для вывода о комплексной дифференцируемости нужны условия гладкости."
+}

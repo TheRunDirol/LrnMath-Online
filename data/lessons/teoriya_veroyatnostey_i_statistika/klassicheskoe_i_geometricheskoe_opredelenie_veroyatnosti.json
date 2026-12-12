@@ -3,11 +3,27 @@
   "subject_id": "teoriya_veroyatnostey_i_statistika",
   "topic_id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti",
   "title": "Классическое и геометрическое определение вероятности",
-  "learning_objectives": [],
+  "learning_objectives": [
+    "Вычислять классическую вероятность при равновозможных исходах.",
+    "Находить геометрическую вероятность как отношение длин или площадей."
+  ],
   "prerequisites": [],
-  "definition": "",
-  "explanation": "Если все исходы равновозможны, вероятность события равна отношению числа благоприятных исходов к общему числу исходов. Значение находится между 0 и 1.",
-  "notations": [],
+  "definition": "При конечном наборе равновозможных исходов P(A)=m/n, где m — число благоприятных исходов, n — число всех исходов. Если точка равномерно выбирается в области Ω, геометрическая вероятность P(A)=мера(A)/мера(Ω).",
+  "explanation": "Сначала убедитесь, что исходы действительно равновозможны. Для кубика удобно считать грани; для случайной точки — длины, площади или объёмы. Вероятность всегда лежит от 0 до 1, а благоприятная область должна быть частью всей области.",
+  "notations": [
+    {
+      "symbol": "A",
+      "meaning": "событие"
+    },
+    {
+      "symbol": "Ω",
+      "meaning": "множество всех возможных исходов"
+    },
+    {
+      "symbol": "P(A)",
+      "meaning": "вероятность события A"
+    }
+  ],
   "formulas": [
     {
       "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_primary_formula",
@@ -15,28 +31,128 @@
       "plain_text": "P(A)=|A|/|Ω|",
       "description": "Классическая вероятность",
       "variables": []
+    },
+    {
+      "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_extra_formula",
+      "latex": "P(A)=\\frac{m}{n}",
+      "plain_text": "Классическая вероятность при равновозможных исходах.",
+      "description": "Классическая вероятность при равновозможных исходах.",
+      "variables": [
+        {
+          "symbol": "m",
+          "meaning": "число благоприятных исходов"
+        },
+        {
+          "symbol": "n",
+          "meaning": "число всех исходов"
+        }
+      ]
     }
   ],
-  "derivations": [],
+  "derivations": [
+    {
+      "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_derivation_1",
+      "title": "Почему вероятность чётного числа равна 1/2",
+      "steps": [
+        "У честного кубика 6 равновозможных граней.",
+        "Благоприятные исходы — 2, 4 и 6, то есть 3 грани.",
+        "Делим 3 на 6 и получаем 1/2."
+      ]
+    }
+  ],
   "examples": [
     {
-      "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_legacy_example",
-      "problem": "При честном кубике P(чётное)=3/6=1/2.",
-      "solution_steps": [],
-      "answer": ""
+      "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_example_1",
+      "problem": "Честный кубик: найдите вероятность чётного числа.",
+      "solution_steps": [
+        "Всего 6 равновозможных исходов.",
+        "Чётных исходов 3: 2, 4, 6.",
+        "Делим 3 на 6."
+      ],
+      "answer": "1/2"
+    },
+    {
+      "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_example_2",
+      "problem": "Точку равномерно выбирают на отрезке [0,10]. Найдите вероятность попасть в [2,5].",
+      "solution_steps": [
+        "Длина всего отрезка равна 10.",
+        "Длина благоприятного отрезка равна 5−2=3.",
+        "Отношение длин равно 3/10."
+      ],
+      "answer": "3/10"
     }
   ],
   "visual_interpretation": null,
-  "common_mistakes": [],
-  "practice_tasks": [],
-  "self_check": [],
+  "common_mistakes": [
+    {
+      "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_mistake_1",
+      "text": "Использовать m/n, когда исходы не равновозможны."
+    },
+    {
+      "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_mistake_2",
+      "text": "При геометрической вероятности делить координаты вместо длин или площадей."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_practice_1",
+      "difficulty": "easy",
+      "prompt": "У честного кубика вероятность чётного числа?",
+      "expected_answer": "1/2",
+      "hint": "Благоприятны 2, 4, 6: 3 исхода из 6."
+    },
+    {
+      "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_practice_2",
+      "difficulty": "medium",
+      "prompt": "Точку равномерно выбирают на [0,10]. Вероятность попасть в [2,5]?",
+      "expected_answer": "3/10",
+      "hint": "Длина благоприятного отрезка 3, полная длина 10."
+    },
+    {
+      "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_practice_3",
+      "difficulty": "hard",
+      "prompt": "Точку равномерно выбирают в квадрате со стороной 4. Вероятность попасть в центральный квадрат со стороной 2?",
+      "expected_answer": "1/4",
+      "hint": "Площади равны 4 и 16; отношение 4/16=1/4."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_check_1",
+      "question": "У честного кубика вероятность чётного числа?",
+      "answer": "1/2",
+      "explanation": "Благоприятны 2, 4, 6: 3 исхода из 6."
+    },
+    {
+      "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_check_2",
+      "question": "Точку равномерно выбирают на [0,10]. Вероятность попасть в [2,5]?",
+      "answer": "3/10",
+      "explanation": "Длина благоприятного отрезка 3, полная длина 10."
+    },
+    {
+      "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_check_3",
+      "question": "Точку равномерно выбирают в квадрате со стороной 4. Вероятность попасть в центральный квадрат со стороной 2?",
+      "answer": "1/4",
+      "explanation": "Площади равны 4 и 16; отношение 4/16=1/4."
+    }
+  ],
   "review_topics": [],
-  "estimated_minutes": 0,
-  "status": "partial",
+  "estimated_minutes": 30,
+  "status": "complete",
   "legacy_source": {
     "title": "Классическая вероятность",
     "explanation": "Если все исходы равновозможны, вероятность события равна отношению числа благоприятных исходов к общему числу исходов. Значение находится между 0 и 1.",
     "formula": "P(A)=|A|/|Ω|",
     "example": "При честном кубике P(чётное)=3/6=1/2."
-  }
+  },
+  "prerequisite_knowledge": [
+    "Дроби и отношения величин.",
+    "Подсчёт исходов; длина отрезка и площадь фигуры."
+  ],
+  "practical_applications": [
+    "Расчёт вероятности события при броске честного кубика.",
+    "Оценка вероятности попадания равномерно выбранной точки в заданную область."
+  ],
+  "summary": "Вероятность равна доле благоприятных равновозможных исходов или доле благоприятной геометрической области. Перед расчётом проверьте равномерность выбора.",
+  "beginner_guide": "Классическая формула работает только при равновозможных исходах. В геометрической модели делите длину, площадь или объём благоприятной области на размер всей области."
 }

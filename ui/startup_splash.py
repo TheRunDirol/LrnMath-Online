@@ -78,7 +78,8 @@ class StartupSplash(QDialog):
         raise value
 
     def finish(self, window):
-        self.stage("Загружаем ваши занятия...")
+        selected_pet=window.db.profile().get("pet","Луми") if hasattr(window,"db") else "Луми"
+        self.stage("Загружаем ваши занятия...",selected_pet)
         if self._entry:self._entry.stop()
         window._startup_transition = self
         window.setWindowOpacity(0.0); window.show()

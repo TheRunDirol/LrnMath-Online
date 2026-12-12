@@ -1,0 +1,37 @@
+{
+  "subject": "Математический анализ",
+  "topic": "Неопределённые интегралы",
+  "version": 1,
+  "questions": [
+    {
+      "id": "neopredelennye_integraly_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Укажите первообразную для 2x без постоянной C.",
+      "expected_answer": "x^2",
+      "hint": "Производная x² равна 2x.",
+      "explanation": "Производная x² равна 2x.",
+      "options": []
+    },
+    {
+      "id": "neopredelennye_integraly_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Укажите первообразную для 3x²+2 без постоянной C.",
+      "expected_answer": "x^3+2*x",
+      "hint": "Интегрируем слагаемые отдельно: x³+2x.",
+      "explanation": "Интегрируем слагаемые отдельно: x³+2x.",
+      "options": []
+    },
+    {
+      "id": "neopredelennye_integraly_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Укажите первообразную для 2x³−4x без постоянной C.",
+      "expected_answer": "x^4/2-2*x^2",
+      "hint": "Интеграл 2x³ равен x⁴/2, а интеграл −4x равен −2x².",
+      "explanation": "Интеграл 2x³ равен x⁴/2, а интеграл −4x равен −2x².",
+      "options": []
+    }
+  ]
+}

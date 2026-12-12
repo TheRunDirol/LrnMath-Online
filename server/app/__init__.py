@@ -10,7 +10,7 @@ load_runtime_environment()
 from .extensions import db, migrate, limiter
 from . import models
 from .routes import api, require_admin
-from . import cms, question_admin, exam_admin, site_analytics, desktop_catalog
+from . import cms, question_admin, exam_admin, site_analytics, desktop_catalog, flashcard_admin
 
 WEBSITE_DIR=Path(__file__).resolve().parents[2]/"website"
 
@@ -106,10 +106,11 @@ def create_app(test_config=None):
         from .question_admin import local_catalog
         return jsonify(items=[{"id":tid,"subject_id":sid,"name":name,"subject":subject}
                              for tid,(sid,subject,name,_,_) in local_catalog().items()])
-    assessment_pages = {"questions": "questions-admin.html", "exams": "exams-admin.html"}
+    assessment_pages = {"questions": "questions-admin.html", "exams": "exams-admin.html", "flashcards": "flashcards-admin.html"}
 
     @app.get("/admin/questions", defaults={"kind": "questions"})
     @app.get("/admin/exams", defaults={"kind": "exams"})
+    @app.get("/admin/flashcards", defaults={"kind": "flashcards"})
     @limiter.exempt
     def assessment_editor(kind):
         template = (WEBSITE_DIR / assessment_pages[kind]).read_text(encoding="utf-8")
@@ -228,7 +229,7 @@ def create_app(test_config=None):
     @app.after_request
     def record_page_view(response):
         tracked_pages={"/","/login","/register","/dashboard","/confirm-email","/forgot-password",
-                       "/reset-password","/admin","/admin/questions","/admin/exams"}
+                       "/reset-password","/admin","/admin/questions","/admin/exams","/admin/flashcards"}
         if request.method != "GET" or request.path not in tracked_pages or response.status_code >= 400:
             return response
         from uuid import UUID, uuid4

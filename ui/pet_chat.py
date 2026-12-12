@@ -53,7 +53,8 @@ class PetChatDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Чат с ИИ")
         self.setObjectName("AiChat")
-        self.setMinimumSize(0, 0)
+        self.setMinimumSize(520, 420)
+        self.resize(760, 680)
         self.pet_name = pet_name
         self._conversation_started = False
         self.topic = topic
@@ -162,7 +163,7 @@ class PetChatDialog(QDialog):
         bubble = QFrame()
         bubble.setObjectName("ChatUser" if role == "user" else "ChatAssistant")
         bubble.setMinimumWidth(0); bubble.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Preferred)
-        bubble.setMaximumWidth(max(160,self.scroll.viewport().width()-18))
+        bubble.setMaximumWidth(min(max(160,self.scroll.viewport().width()-18),1100))
         shadow=QGraphicsDropShadowEffect(bubble); shadow.setBlurRadius(14); shadow.setOffset(0,2)
         shadow.setColor(QColor(0,0,0,38)); bubble.setGraphicsEffect(shadow)
         layout = QVBoxLayout(bubble)
@@ -172,6 +173,7 @@ class PetChatDialog(QDialog):
         label.setStyleSheet("font-size:10px;font-weight:800;color:#00d8e7")
         body = MathTextWidget(text,bubble,max_width=max(150,self.scroll.viewport().width()-44))
         body.setMinimumWidth(0); body.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Preferred)
+        body.setMaximumWidth(max(220,self.scroll.viewport().width()-24))
         layout.addWidget(label)
         layout.addWidget(body)
         self.messages.insertWidget(self.messages.count() - 1, bubble)
@@ -241,7 +243,7 @@ class PetChatDialog(QDialog):
         for index in range(self.messages.count()-1):
             bubble=self.messages.itemAt(index).widget()
             if not bubble:continue
-            bubble.setMaximumWidth(width)
+            bubble.setMaximumWidth(min(width,1100))
             body=bubble.findChild(MathTextWidget)
             if body:body.setMaximumWidth(max(130,width-24))
         if was_at_bottom:QTimer.singleShot(0,self._scroll_to_bottom)

@@ -1,0 +1,37 @@
+{
+  "subject": "Аналитическая геометрия",
+  "topic": "Поверхности второго порядка",
+  "version": 1,
+  "questions": [
+    {
+      "id": "poverkhnosti_vtorogo_poryadka_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите полуось по z для эллипсоида x²/4+y²/9+z²/25=1.",
+      "expected_answer": "5",
+      "hint": "c²=25, значит c=5.",
+      "explanation": "c²=25, значит c=5.",
+      "options": []
+    },
+    {
+      "id": "poverkhnosti_vtorogo_poryadka_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите полуось по y для эллипсоида x²/16+y²/36+z²/49=1.",
+      "expected_answer": "6",
+      "hint": "b²=36, значит b=6.",
+      "explanation": "b²=36, значит b=6.",
+      "options": []
+    },
+    {
+      "id": "poverkhnosti_vtorogo_poryadka_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите x>0 на эллипсоиде x²/9+y²/16+z²/25=1 при y=z=0.",
+      "expected_answer": "3",
+      "hint": "x²/9=1, поэтому x=±3; с условием x>0 получаем 3.",
+      "explanation": "x²/9=1, поэтому x=±3; с условием x>0 получаем 3.",
+      "options": []
+    }
+  ]
+}

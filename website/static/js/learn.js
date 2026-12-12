@@ -1,6 +1,6 @@
-import {authenticatedApi, byId as $, element, renderLesson, renderQuestion} from "./content-ui.js";
+import {authenticatedApi, byId as $, element, renderLesson, renderQuestion, renderMarkdown} from "./content-ui.js";
 
-let api, items = [], selection = 0, userId, pendingExam, refreshId = 0;
+let api, items = [], selection = 0, userId, pendingExam, refreshId = 0, topicProgress=[];
 const status = $("learn-status");
 const result = error => { status.textContent = error?.message || ""; };
 const segment = value => encodeURIComponent(value);
@@ -15,14 +15,17 @@ async function loadTopics() {
   const payload = await api(`/subjects/${segment(id)}/topics`);
   if ($("learn-subject").value !== id || pendingExam) return;
   $("learn-topic").replaceChildren(...payload.items.map(topic => new Option(topic.name, topic.id)));
+  const requestedTopic=new URL(location.href).searchParams.get("topic");
+  if(requestedTopic&&payload.items.some(topic=>topic.id===requestedTopic))$("learn-topic").value=requestedTopic;
   selection = 0;
   await loadMaterials();
 }
 async function loadMaterials(background = false) {
   const id = $("learn-topic").value, requestId = ++refreshId;
   if (!id) { items = []; showItem(); return; }
-  const [topic, questions] = await Promise.all([api(`/topics/${segment(id)}`),api(`/topics/${segment(id)}/questions`)]);
+  const [topic, questions, progress] = await Promise.all([api(`/topics/${segment(id)}`),api(`/topics/${segment(id)}/questions`),api("/me/progress")]);
   if (requestId !== refreshId || pendingExam) return;
+  topicProgress=progress.items||[];
   const updated = [...topic.lessons.map(lesson => ({...lesson, kind:"lesson"})),
                    ...questions.items.map(question => ({...question, kind:"question"}))];
   if (background && JSON.stringify(items) === JSON.stringify(updated)) return;
@@ -40,9 +43,13 @@ function showItem() {
   const item = items[selection];
   $("learn-item").disabled = !item;
   if (!item) { root.append(element("p", "В этой теме пока нет опубликованных материалов.")); return; }
+  const currentTopic=topicProgress.find(value=>String(value.topic_id)===String(item.topic_id));
+  const summary=currentTopic?element("section"):null;
+  if(summary){summary.className="content-block topic-progress-detail";summary.append(element("strong",`Прогресс темы: ${Math.round(Number(currentTopic.progress)||0)}%`),element("p",`${currentTopic.answered||0} из ${currentTopic.total||0} уникальных заданий · верно ${currentTopic.correct||0} · неверно ${currentTopic.incorrect||0} · ${currentTopic.completed?"тема завершена":currentTopic.answered?"тема изучается":"не начата"}`));if(!currentTopic.completed){const complete=element("button","Завершить тему при результате от 70%");const note=element("small");complete.onclick=async()=>{complete.disabled=true;try{await api(`/me/topics/${segment(currentTopic.topic_id)}/complete`,{method:"POST"});await loadMaterials();}catch(error){note.textContent=error.message;complete.disabled=false;}};summary.append(complete,note);}}
   if (item.kind === "lesson") {
     renderLesson(root, item.content);
     root.prepend(element("h2", item.title));
+    if(summary)root.insertBefore(summary,root.children[1]||null);
     const complete = element("button", "Отметить урок изученным");
     complete.onclick = async () => {
       complete.disabled = true;
@@ -54,6 +61,7 @@ function showItem() {
     root.append(complete);
     return;
   }
+  if(summary)root.append(summary);
   const read = renderQuestion(root, item);
   const submit = element("button", "Проверить ответ"), message = element("p");
   message.setAttribute("role","status");
@@ -70,7 +78,8 @@ function showItem() {
     try {
       const reply = await api("/attempts", {method:"POST", key:pending.key, body:{question_id:item.id, answer:pending.answer}});
       localStorage.removeItem(attemptKey);
-      message.textContent = `${reply.is_correct ? "Верно" : "Ответ неверный"} · ${reply.xp_awarded} XP. ${reply.explanation || ""}`;
+      message.replaceChildren(element("strong",`${reply.is_correct ? "Верно" : "Ответ неверный"} · ${reply.xp_awarded} XP.`));
+      if(reply.explanation){const explanation=element("div");explanation.className="rich-content";renderMarkdown(explanation,reply.explanation);message.append(explanation);}
     } catch (error) { submit.disabled = false; message.textContent = error.message; }
   };
   root.append(submit, message);
@@ -143,6 +152,8 @@ async function init() {
   userId = profile.id;
   const subjects = (await api("/subjects")).items;
   $("learn-subject").replaceChildren(...subjects.map(value => new Option(value.name,value.id)));
+  const requested=new URL(location.href).searchParams.get("subject");
+  if(requested&&subjects.some(value=>value.id===requested))$("learn-subject").value=requested;
   $("learn-controls").hidden = false;
   $("learn-content").hidden = false;
   result();

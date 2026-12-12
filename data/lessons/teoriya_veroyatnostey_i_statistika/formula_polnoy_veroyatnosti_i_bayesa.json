@@ -1,0 +1,138 @@
+{
+  "id": "teoriya_veroyatnostey_i_statistika.formula_polnoy_veroyatnosti_i_bayesa",
+  "subject_id": "teoriya_veroyatnostey_i_statistika",
+  "topic_id": "formula_polnoy_veroyatnosti_i_bayesa",
+  "title": "Формула полной вероятности и Байеса",
+  "learning_objectives": [
+    "Объяснять основные понятия темы «Формула полной вероятности и Байеса».",
+    "Решать задачи темы, записывая исходные данные и проверяя ограничения формулы."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Условная вероятность.",
+    "Теоремы сложения и умножения."
+  ],
+  "definition": "Если гипотезы H₁,…,Hₙ несовместны и исчерпывают все случаи, P(A)=ΣP(Hᵢ)P(A|Hᵢ). Формула Байеса пересчитывает вероятность гипотезы после события A: P(Hᵢ|A)=P(Hᵢ)P(A|Hᵢ)/P(A).",
+  "explanation": "Разбейте все возможные ситуации на непересекающиеся гипотезы. Вероятность события — сумма его вероятностей внутри каждой гипотезы с весом этой гипотезы. После наблюдения A доля вклада конкретной гипотезы в общую вероятность A и есть новая вероятность гипотезы.",
+  "notations": [
+    {
+      "symbol": "Hᵢ",
+      "meaning": "гипотеза"
+    },
+    {
+      "symbol": "A",
+      "meaning": "наблюдаемое событие"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "formula_polnoy_veroyatnosti_i_bayesa_formula_1",
+      "latex": "P(H_i\\mid A)=\\frac{P(H_i)P(A\\mid H_i)}{P(A)}",
+      "plain_text": "P(Hᵢ|A)=P(Hᵢ)P(A|Hᵢ)/P(A)",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "Hᵢ",
+          "meaning": "гипотеза"
+        },
+        {
+          "symbol": "A",
+          "meaning": "наблюдаемое событие"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "formula_polnoy_veroyatnosti_i_bayesa_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите случайную величину, событие или оцениваемый параметр.",
+        "Выпишите исходные данные и формулу P(Hᵢ|A)=P(Hᵢ)P(A|Hᵢ)/P(A).",
+        "Подставьте значения и проверьте ограничения: вероятности лежат от 0 до 1, а знаменатели ненулевые."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "formula_polnoy_veroyatnosti_i_bayesa_example_1",
+      "problem": "P(H₁)=1/2, P(A|H₁)=1/4, P(A|H₂)=3/4. Найдите P(A).",
+      "solution_steps": [
+        "P(H₂)=1/2.",
+        "По полной вероятности P(A)=1/2·1/4+1/2·3/4=1/2."
+      ],
+      "answer": "1/2"
+    },
+    {
+      "id": "formula_polnoy_veroyatnosti_i_bayesa_example_2",
+      "problem": "Для тех же данных найдите P(H₁|A).",
+      "solution_steps": [
+        "Вклад H₁ равен 1/2·1/4=1/8.",
+        "Делим на P(A)=1/2: (1/8)/(1/2)=1/4."
+      ],
+      "answer": "1/4"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Обновление вероятности причины после получения диагностического результата."
+  ],
+  "common_mistakes": [
+    {
+      "id": "formula_polnoy_veroyatnosti_i_bayesa_mistake_1",
+      "text": "Забывать нормировать результат Байеса на полную вероятность P(A)."
+    },
+    {
+      "id": "formula_polnoy_veroyatnosti_i_bayesa_mistake_2",
+      "text": "Использовать гипотезы, которые пересекаются или не покрывают все исходы."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "formula_polnoy_veroyatnosti_i_bayesa_practice_1",
+      "difficulty": "easy",
+      "prompt": "P(H₁)=P(H₂)=1/2, P(A|H₁)=1/4, P(A|H₂)=3/4. Найдите P(A).",
+      "expected_answer": "1/2",
+      "hint": "1/2·1/4+1/2·3/4=1/2."
+    },
+    {
+      "id": "formula_polnoy_veroyatnosti_i_bayesa_practice_2",
+      "difficulty": "medium",
+      "prompt": "Для тех же данных найдите P(H₁|A).",
+      "expected_answer": "1/4",
+      "hint": "(1/2·1/4)/(1/2)=1/4."
+    },
+    {
+      "id": "formula_polnoy_veroyatnosti_i_bayesa_practice_3",
+      "difficulty": "hard",
+      "prompt": "P(H₁)=3/4, P(A|H₁)=1/3, P(A|H₂)=1. Найдите P(H₁|A).",
+      "expected_answer": "1/2",
+      "hint": "P(A)=3/4·1/3+1/4·1=1/2; вклад H₁=1/4, итог 1/2."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "formula_polnoy_veroyatnosti_i_bayesa_check_1",
+      "question": "P(H₁)=P(H₂)=1/2, P(A|H₁)=1/4, P(A|H₂)=3/4. Найдите P(A).",
+      "answer": "1/2",
+      "explanation": "1/2·1/4+1/2·3/4=1/2."
+    },
+    {
+      "id": "formula_polnoy_veroyatnosti_i_bayesa_check_2",
+      "question": "Для тех же данных найдите P(H₁|A).",
+      "answer": "1/4",
+      "explanation": "(1/2·1/4)/(1/2)=1/4."
+    },
+    {
+      "id": "formula_polnoy_veroyatnosti_i_bayesa_check_3",
+      "question": "P(H₁)=3/4, P(A|H₁)=1/3, P(A|H₂)=1. Найдите P(H₁|A).",
+      "answer": "1/2",
+      "explanation": "P(A)=3/4·1/3+1/4·1=1/2; вклад H₁=1/4, итог 1/2."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Сначала найдите полную вероятность наблюдения, затем разделите вклад нужной гипотезы на эту величину.",
+  "status": "complete",
+  "beginner_guide": "Разбейте исходы на несовместные исчерпывающие гипотезы. Полная вероятность суммирует условные шансы события, а формула Байеса обращает условие после наблюдения события."
+}

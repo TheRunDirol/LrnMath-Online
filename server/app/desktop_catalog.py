@@ -4,7 +4,7 @@ from sqlalchemy.orm import load_only
 
 from .extensions import db, limiter
 from .models import (ExamDefinition, ExamQuestion, Question, QuestionAnswerKey,
-                     QuestionOption, Subject, Topic)
+                     QuestionOption, Subject, Topic, MemoryCard)
 from .routes import api, require_user
 from .exam_admin import exam_public_version
 from .question_storage import question_image_download_url
@@ -59,5 +59,28 @@ def desktop_catalog():
                 version=exam_public_version(exam,ids)))
     current_app.logger.info("desktop_catalog_page page=%s pages=%s total=%s returned=%s",page,pages,total,len(questions))
     response=make_response(jsonify(questions=questions,exams=exams,page=page,pages=pages,total=total))
+    response.headers["Cache-Control"]="private, no-store"
+    return response
+
+
+@api.get("/desktop/flashcards")
+@require_user
+@limiter.limit("20 per minute")
+def desktop_flashcards():
+    page=request.args.get("page",1,type=int);per_page=request.args.get("per_page",100,type=int)
+    if page is None or page<1 or per_page is None or not 1<=per_page<=200:
+        return jsonify(error="Некорректная страница каталога карточек"),400
+    query=(db.session.query(MemoryCard,Topic,Subject)
+        .join(Topic,MemoryCard.topic_id==Topic.id).join(Subject,Topic.subject_id==Subject.id)
+        .filter(MemoryCard.is_published.is_(True),MemoryCard.is_archived.is_(False),Topic.is_active.is_(True),Subject.is_active.is_(True)))
+    total=query.count();pages=max(1,(total+per_page-1)//per_page)
+    if page>pages:return jsonify(error="Страница каталога карточек не существует"),400
+    rows=query.order_by(MemoryCard.id).offset((page-1)*per_page).limit(per_page).all()
+    items=[dict(id=card.id,subject_id=subject.id,subject=subject.name,topic_id=topic.id,topic=topic.name,
+        front=card.front,back=card.back,description=card.description,image_url=card.image_url,
+        image_download_url=question_image_download_url(card.image_url),formulas=card.formulas or [],
+        version=card.version,updated_at=card.updated_at.isoformat() if card.updated_at else None)
+        for card,topic,subject in rows]
+    response=make_response(jsonify(items=items,page=page,pages=pages,total=total))
     response.headers["Cache-Control"]="private, no-store"
     return response

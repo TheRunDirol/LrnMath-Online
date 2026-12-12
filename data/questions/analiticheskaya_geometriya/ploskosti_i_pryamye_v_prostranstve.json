@@ -1,0 +1,37 @@
+{
+  "subject": "Аналитическая геометрия",
+  "topic": "Плоскости и прямые в пространстве",
+  "version": 1,
+  "questions": [
+    {
+      "id": "ploskosti_i_pryamye_v_prostranstve_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите коэффициент C в плоскости 2x+3y−4z+1=0.",
+      "expected_answer": "-4",
+      "hint": "C — коэффициент при z.",
+      "explanation": "C — коэффициент при z.",
+      "options": []
+    },
+    {
+      "id": "ploskosti_i_pryamye_v_prostranstve_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите значение x на плоскости x+y+z=6 при y=2 и z=3.",
+      "expected_answer": "1",
+      "hint": "x=6−2−3=1.",
+      "explanation": "x=6−2−3=1.",
+      "options": []
+    },
+    {
+      "id": "ploskosti_i_pryamye_v_prostranstve_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите D для плоскости 2x−y+3z+D=0, проходящей через (1,4,2).",
+      "expected_answer": "-4",
+      "hint": "2−4+6+D=0, значит D=−4.",
+      "explanation": "2−4+6+D=0, значит D=−4.",
+      "options": []
+    }
+  ]
+}

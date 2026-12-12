@@ -1,0 +1,37 @@
+{
+  "subject": "Дифференциальные уравнения",
+  "topic": "Основные понятия ОДУ",
+  "version": 1,
+  "questions": [
+    {
+      "id": "osnovnye_ponyatiya_odu_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Каков порядок уравнения y′+y=0?",
+      "expected_answer": "1",
+      "hint": "Наибольшая производная — первая.",
+      "explanation": "Наибольшая производная — первая.",
+      "options": []
+    },
+    {
+      "id": "osnovnye_ponyatiya_odu_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Каков порядок уравнения y‴+y=0?",
+      "expected_answer": "3",
+      "hint": "Наибольшая производная имеет третий порядок.",
+      "explanation": "Наибольшая производная имеет третий порядок.",
+      "options": []
+    },
+    {
+      "id": "osnovnye_ponyatiya_odu_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Для y′=2x и y(0)=1 найдите y(2).",
+      "expected_answer": "5",
+      "hint": "y=x²+1, поэтому y(2)=5.",
+      "explanation": "y=x²+1, поэтому y(2)=5.",
+      "options": []
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "subject": "Математический анализ",
+  "topic": "Пределы последовательностей",
+  "version": 1,
+  "questions": [
+    {
+      "id": "predely_posledovatelnostey_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите предел 1/n при n→∞.",
+      "expected_answer": "0",
+      "hint": "Знаменатель растёт без границ.",
+      "explanation": "Знаменатель растёт без границ.",
+      "options": []
+    },
+    {
+      "id": "predely_posledovatelnostey_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите предел (n+3)/n при n→∞.",
+      "expected_answer": "1",
+      "hint": "1+3/n→1.",
+      "explanation": "1+3/n→1.",
+      "options": []
+    },
+    {
+      "id": "predely_posledovatelnostey_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите предел (2n²+n)/(n²+1) при n→∞.",
+      "expected_answer": "2",
+      "hint": "Делим на n²: (2+1/n)/(1+1/n²)→2.",
+      "explanation": "Делим на n²: (2+1/n)/(1+1/n²)→2.",
+      "options": []
+    }
+  ]
+}

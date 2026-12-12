@@ -1,0 +1,37 @@
+{
+  "subject": "Математический анализ",
+  "topic": "Дифференциал",
+  "version": 1,
+  "questions": [
+    {
+      "id": "differentsial_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Для y=x² при x=2 и dx=1 найдите dy.",
+      "expected_answer": "4",
+      "hint": "f′(2)=4, поэтому dy=4·1.",
+      "explanation": "f′(2)=4, поэтому dy=4·1.",
+      "options": []
+    },
+    {
+      "id": "differentsial_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Для y=x² при x=3 и dx=1/10 найдите dy.",
+      "expected_answer": "3/5",
+      "hint": "f′(3)=6; 6/10=3/5.",
+      "explanation": "f′(3)=6; 6/10=3/5.",
+      "options": []
+    },
+    {
+      "id": "differentsial_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Для y=x³ при x=2 и dx=1/4 найдите dy.",
+      "expected_answer": "3",
+      "hint": "f′(2)=12; 12·1/4=3.",
+      "explanation": "f′(2)=12; 12·1/4=3.",
+      "options": []
+    }
+  ]
+}

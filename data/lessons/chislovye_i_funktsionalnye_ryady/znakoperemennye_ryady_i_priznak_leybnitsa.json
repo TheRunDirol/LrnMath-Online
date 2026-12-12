@@ -1,0 +1,146 @@
+{
+  "id": "chislovye_i_funktsionalnye_ryady.znakoperemennye_ryady_i_priznak_leybnitsa",
+  "subject_id": "chislovye_i_funktsionalnye_ryady",
+  "topic_id": "znakoperemennye_ryady_i_priznak_leybnitsa",
+  "title": "Знакопеременные ряды и признак Лейбница",
+  "learning_objectives": [
+    "Объяснять определение и обозначения темы «Знакопеременные ряды и признак Лейбница».",
+    "Решать задачи и проверять условия сходимости."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Числовые ряды.",
+    "Монотонные последовательности."
+  ],
+  "definition": "Знакопеременный ряд Σ(−1)ⁿbₙ сходится по признаку Лейбница, если bₙ≥0, bₙ убывает начиная с некоторого номера и bₙ→0. Остаток после N членов по модулю не превышает bₙ₊₁.",
+  "explanation": "Члены с разными знаками частично компенсируют друг друга. Проверяйте оба условия: убывание модулей и стремление к нулю. Сходимость по Лейбницу не обязательно абсолютная; знакочередующийся гармонический ряд — типичный пример.",
+  "notations": [
+    {
+      "symbol": "S",
+      "meaning": "сумма ряда"
+    },
+    {
+      "symbol": "Sₙ",
+      "meaning": "частичная сумма"
+    },
+    {
+      "symbol": "bₙ₊₁",
+      "meaning": "модуль первого отброшенного члена"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "znakoperemennye_ryady_i_priznak_leybnitsa_formula_1",
+      "latex": "|S-S_N|\\leq b_{N+1}",
+      "plain_text": "|S−Sₙ|≤bₙ₊₁",
+      "description": "Основное соотношение",
+      "variables": [
+        {
+          "symbol": "S",
+          "meaning": "сумма ряда"
+        },
+        {
+          "symbol": "Sₙ",
+          "meaning": "частичная сумма"
+        },
+        {
+          "symbol": "bₙ₊₁",
+          "meaning": "модуль первого отброшенного члена"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "znakoperemennye_ryady_i_priznak_leybnitsa_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Запишите общий член ряда или коэффициент разложения.",
+        "Используйте соотношение |S−Sₙ|≤bₙ₊₁.",
+        "Проверьте условие сходимости и область допустимых значений перед выводом."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "znakoperemennye_ryady_i_priznak_leybnitsa_example_1",
+      "problem": "Найдите первые три члена суммы 1−1/2+1/3−…",
+      "solution_steps": [
+        "Берём 1−1/2+1/3.",
+        "Общий знаменатель 6: 6/6−3/6+2/6."
+      ],
+      "answer": "5/6"
+    },
+    {
+      "id": "znakoperemennye_ryady_i_priznak_leybnitsa_example_2",
+      "problem": "Оцените ошибку после двух членов 1−1/2+1/3−…",
+      "solution_steps": [
+        "Модули 1/n убывают и стремятся к нулю.",
+        "Ошибка не больше следующего члена 1/3."
+      ],
+      "answer": "1/3"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Оценка точности приближённого суммирования чередующегося ряда."
+  ],
+  "common_mistakes": [
+    {
+      "id": "znakoperemennye_ryady_i_priznak_leybnitsa_mistake_1",
+      "text": "Проверять только чередование знаков, не проверяя убывание и предел модулей."
+    },
+    {
+      "id": "znakoperemennye_ryady_i_priznak_leybnitsa_mistake_2",
+      "text": "Считать оценку остатка точным значением ошибки."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "znakoperemennye_ryady_i_priznak_leybnitsa_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите сумму первых двух членов 1−1/2+1/3−…",
+      "expected_answer": "1/2",
+      "hint": "1−1/2=1/2."
+    },
+    {
+      "id": "znakoperemennye_ryady_i_priznak_leybnitsa_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите сумму первых трёх членов 1−1/2+1/3−…",
+      "expected_answer": "5/6",
+      "hint": "1−1/2+1/3=5/6."
+    },
+    {
+      "id": "znakoperemennye_ryady_i_priznak_leybnitsa_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите сумму первых четырёх членов 1−1/2+1/3−1/4+…",
+      "expected_answer": "7/12",
+      "hint": "Общий знаменатель 12: 12−6+4−3=7."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "znakoperemennye_ryady_i_priznak_leybnitsa_check_1",
+      "question": "Найдите сумму первых двух членов 1−1/2+1/3−…",
+      "answer": "1/2",
+      "explanation": "1−1/2=1/2."
+    },
+    {
+      "id": "znakoperemennye_ryady_i_priznak_leybnitsa_check_2",
+      "question": "Найдите сумму первых трёх членов 1−1/2+1/3−…",
+      "answer": "5/6",
+      "explanation": "1−1/2+1/3=5/6."
+    },
+    {
+      "id": "znakoperemennye_ryady_i_priznak_leybnitsa_check_3",
+      "question": "Найдите сумму первых четырёх членов 1−1/2+1/3−1/4+…",
+      "answer": "7/12",
+      "explanation": "Общий знаменатель 12: 12−6+4−3=7."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Признак Лейбница требует убывания модулей к нулю; ошибка усечения ограничена первым отброшенным членом.",
+  "status": "complete",
+  "beginner_guide": "Для чередующегося ряда отделите знак от модуля члена. Признак Лейбница требует убывания модулей к нулю; ошибка после N членов не превосходит модуль следующего."
+}

@@ -1,0 +1,37 @@
+{
+  "subject": "Линейная и высшая алгебра",
+  "topic": "Ранг матрицы",
+  "version": 1,
+  "questions": [
+    {
+      "id": "rang_matritsy_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите ранг матрицы [[1,2],[2,4]].",
+      "expected_answer": "1",
+      "hint": "Вторая строка равна удвоенной первой, поэтому независима только одна строка.",
+      "explanation": "Вторая строка равна удвоенной первой, поэтому независима только одна строка.",
+      "options": []
+    },
+    {
+      "id": "rang_matritsy_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите ранг матрицы [[1,0],[0,1]].",
+      "expected_answer": "2",
+      "hint": "Обе строки линейно независимы.",
+      "explanation": "Обе строки линейно независимы.",
+      "options": []
+    },
+    {
+      "id": "rang_matritsy_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите ранг диагональной матрицы [[1,0,0],[0,0,0],[0,0,2]].",
+      "expected_answer": "2",
+      "hint": "Две ненулевые независимые строки.",
+      "explanation": "Две ненулевые независимые строки.",
+      "options": []
+    }
+  ]
+}

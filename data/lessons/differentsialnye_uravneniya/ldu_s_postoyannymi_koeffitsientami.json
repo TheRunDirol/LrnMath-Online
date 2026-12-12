@@ -1,0 +1,140 @@
+{
+  "id": "differentsialnye_uravneniya.ldu_s_postoyannymi_koeffitsientami",
+  "subject_id": "differentsialnye_uravneniya",
+  "topic_id": "ldu_s_postoyannymi_koeffitsientami",
+  "title": "ЛДУ с постоянными коэффициентами",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «ЛДУ с постоянными коэффициентами».",
+    "Решать задачи с начальными условиями и проверять найденное решение."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Уравнения высших порядков.",
+    "Квадратные уравнения."
+  ],
+  "definition": "Линейное дифференциальное уравнение с постоянными коэффициентами, например y″+ay′+by=0, решают через характеристическое уравнение r²+ar+b=0. Для двух различных действительных корней r₁,r₂ общее решение y=C₁e^{r₁x}+C₂e^{r₂x}.",
+  "explanation": "Подстановка y=e^{rx} превращает производные в множители r и даёт алгебраическое уравнение. Тип корней определяет вид решения; для кратных и комплексных корней нужны другие стандартные формы.",
+  "notations": [
+    {
+      "symbol": "a,b",
+      "meaning": "постоянные коэффициенты"
+    },
+    {
+      "symbol": "r",
+      "meaning": "корень характеристического уравнения"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "ldu_s_postoyannymi_koeffitsientami_formula_1",
+      "latex": "r^2+ar+b=0",
+      "plain_text": "r²+ar+b=0",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "a,b",
+          "meaning": "постоянные коэффициенты"
+        },
+        {
+          "symbol": "r",
+          "meaning": "корень характеристического уравнения"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "ldu_s_postoyannymi_koeffitsientami_derivation_1",
+      "title": "Проверка решения",
+      "steps": [
+        "Выберите метод по виду уравнения и найдите общее решение.",
+        "Сопоставьте результат с соотношением r²+ar+b=0.",
+        "Подставьте начальные условия и проверьте исходное уравнение дифференцированием."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "ldu_s_postoyannymi_koeffitsientami_example_1",
+      "problem": "Найдите больший корень характеристического уравнения для y″−3y′+2y=0.",
+      "solution_steps": [
+        "Получаем r²−3r+2=0.",
+        "Разлагаем (r−1)(r−2)=0.",
+        "Корни 1 и 2."
+      ],
+      "answer": "2"
+    },
+    {
+      "id": "ldu_s_postoyannymi_koeffitsientami_example_2",
+      "problem": "Для y″−3y′+2y=0, y(0)=0, y′(0)=1 найдите y(ln 2).",
+      "solution_steps": [
+        "y=C₁eˣ+C₂e²ˣ; из y(0)=0 имеем C₂=−C₁.",
+        "Из y′(0)=1 следует C₁+2C₂=1, значит C₁=−1,C₂=1.",
+        "При ln2 получаем −2+4."
+      ],
+      "answer": "2"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Модель линейных колебаний и затухания."
+  ],
+  "common_mistakes": [
+    {
+      "id": "ldu_s_postoyannymi_koeffitsientami_mistake_1",
+      "text": "Подставлять коэффициенты в характеристическое уравнение с неверным знаком."
+    },
+    {
+      "id": "ldu_s_postoyannymi_koeffitsientami_mistake_2",
+      "text": "Применять форму для двух разных действительных корней к кратным или комплексным корням."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "ldu_s_postoyannymi_koeffitsientami_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите больший корень r²−3r+2=0.",
+      "expected_answer": "2",
+      "hint": "(r−1)(r−2)=0."
+    },
+    {
+      "id": "ldu_s_postoyannymi_koeffitsientami_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите положительный корень характеристического уравнения для y″−y=0.",
+      "expected_answer": "1",
+      "hint": "r²−1=0, корни ±1."
+    },
+    {
+      "id": "ldu_s_postoyannymi_koeffitsientami_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для y″−3y′+2y=0, y(0)=0, y′(0)=1 найдите y(ln 2).",
+      "expected_answer": "2",
+      "hint": "y=e²ˣ−eˣ; при ln2 получаем 4−2=2."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "ldu_s_postoyannymi_koeffitsientami_check_1",
+      "question": "Найдите больший корень r²−3r+2=0.",
+      "answer": "2",
+      "explanation": "(r−1)(r−2)=0."
+    },
+    {
+      "id": "ldu_s_postoyannymi_koeffitsientami_check_2",
+      "question": "Найдите положительный корень характеристического уравнения для y″−y=0.",
+      "answer": "1",
+      "explanation": "r²−1=0, корни ±1."
+    },
+    {
+      "id": "ldu_s_postoyannymi_koeffitsientami_check_3",
+      "question": "Для y″−3y′+2y=0, y(0)=0, y′(0)=1 найдите y(ln 2).",
+      "answer": "2",
+      "explanation": "y=e²ˣ−eˣ; при ln2 получаем 4−2=2."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Для однородного ЛДУ постоянных коэффициентов характеристическое уравнение определяет базовые решения. Вид корней нужно учитывать.",
+  "status": "complete",
+  "beginner_guide": "Подстановка экспоненты превращает линейное уравнение в характеристический многочлен. Действительные, кратные и комплексные корни дают разные формы решения, которые затем проверяют подстановкой."
+}

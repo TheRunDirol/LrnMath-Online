@@ -1,0 +1,140 @@
+{
+  "id": "matematicheskiy_analiz.funktsii_i_grafiki",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "funktsii_i_grafiki",
+  "title": "Функции и графики",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Функции и графики».",
+    "Решать задачи темы с проверкой условий применимости формул."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Координаты на плоскости.",
+    "Подстановка в выражение."
+  ],
+  "definition": "Функция f каждому x из области определения сопоставляет ровно одно значение y=f(x). График — множество точек (x,f(x)). Нули функции — значения x, для которых f(x)=0.",
+  "explanation": "Перед вычислением значения проверьте, входит ли аргумент в область определения. Для построения графика удобно найти пересечения с осями и несколько характерных точек. График y=f(x)+c сдвигается вверх на c при c>0.",
+  "notations": [
+    {
+      "symbol": "x",
+      "meaning": "аргумент"
+    },
+    {
+      "symbol": "f(x)",
+      "meaning": "значение функции"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "funktsii_i_grafiki_formula_1",
+      "latex": "y=f(x)",
+      "plain_text": "y=f(x)",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "x",
+          "meaning": "аргумент"
+        },
+        {
+          "symbol": "f(x)",
+          "meaning": "значение функции"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "funktsii_i_grafiki_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите, какие данные и условия заданы в задаче.",
+        "Выберите соответствующее соотношение: y=f(x).",
+        "Выполните вычисление и проверьте результат подстановкой или обратным действием."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "funktsii_i_grafiki_example_1",
+      "problem": "Для f(x)=x²−1 найдите f(3).",
+      "solution_steps": [
+        "Подставляем x=3.",
+        "3²−1=8."
+      ],
+      "answer": "8"
+    },
+    {
+      "id": "funktsii_i_grafiki_example_2",
+      "problem": "Найдите число нулей функции x²−4.",
+      "solution_steps": [
+        "Решаем x²−4=0.",
+        "x²=4, корни −2 и 2."
+      ],
+      "answer": "2"
+    }
+  ],
+  "visual_interpretation": {
+    "description": "Точки графика имеют координаты (x,f(x)); нули — пересечения с горизонтальной осью."
+  },
+  "practical_applications": [
+    "Построение зависимости результата от входного параметра."
+  ],
+  "common_mistakes": [
+    {
+      "id": "funktsii_i_grafiki_mistake_1",
+      "text": "Подставлять число не во все вхождения x."
+    },
+    {
+      "id": "funktsii_i_grafiki_mistake_2",
+      "text": "Путать корень уравнения f(x)=0 со значением f(0)."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "funktsii_i_grafiki_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите f(3), если f(x)=x².",
+      "expected_answer": "9",
+      "hint": "3²=9."
+    },
+    {
+      "id": "funktsii_i_grafiki_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите f(−2), если f(x)=2x²−3.",
+      "expected_answer": "5",
+      "hint": "2·4−3=5."
+    },
+    {
+      "id": "funktsii_i_grafiki_practice_3",
+      "difficulty": "hard",
+      "prompt": "Сколько нулей у функции f(x)=x²−9?",
+      "expected_answer": "2",
+      "hint": "Корни x=−3 и x=3."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "funktsii_i_grafiki_check_1",
+      "question": "Найдите f(3), если f(x)=x².",
+      "answer": "9",
+      "explanation": "3²=9."
+    },
+    {
+      "id": "funktsii_i_grafiki_check_2",
+      "question": "Найдите f(−2), если f(x)=2x²−3.",
+      "answer": "5",
+      "explanation": "2·4−3=5."
+    },
+    {
+      "id": "funktsii_i_grafiki_check_3",
+      "question": "Сколько нулей у функции f(x)=x²−9?",
+      "answer": "2",
+      "explanation": "Корни x=−3 и x=3."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Функция связывает каждый допустимый аргумент с одним значением. График состоит из точек (x,f(x)), а нули лежат на оси x.",
+  "status": "complete",
+  "beginner_guide": "Область определения ограничивает допустимые x. Чтобы понять график, сначала отметьте нули, знаки, симметрию и поведение на границах области."
+}

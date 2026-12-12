@@ -3,11 +3,23 @@
   "subject_id": "matematicheskiy_analiz",
   "topic_id": "predely_funktsiy",
   "title": "Пределы функций",
-  "learning_objectives": [],
+  "learning_objectives": [
+    "Понимать, что предел описывает поведение около точки, даже если функция в точке не определена.",
+    "Находить пределы подстановкой и сокращением после разложения на множители."
+  ],
   "prerequisites": [],
-  "definition": "",
-  "explanation": "Число L — предел f(x) при x→a, если значения f(x) можно сделать сколь угодно близкими к L, выбирая x достаточно близким к a. Предел зависит от поведения около точки, а не обязательно от значения в ней.",
-  "notations": [],
+  "definition": "Число L называется пределом функции f(x) при x→a, если для любого ε>0 найдётся δ>0 такое, что 0<|x−a|<δ влечёт |f(x)−L|<ε.",
+  "explanation": "Сначала подставьте a. Если выражение определено и функция непрерывна, полученное значение и есть предел. Неопределённость 0/0 означает, что нужно преобразовать выражение; она не означает, что предел равен нулю.",
+  "notations": [
+    {
+      "symbol": "a",
+      "meaning": "точка, к которой стремится аргумент"
+    },
+    {
+      "symbol": "L",
+      "meaning": "значение предела"
+    }
+  ],
   "formulas": [
     {
       "id": "predely_funktsiy_primary_formula",
@@ -15,28 +27,123 @@
       "plain_text": "lim(x→a) f(x)=L",
       "description": "Предел функции",
       "variables": []
+    },
+    {
+      "id": "predely_funktsiy_extra_formula",
+      "latex": "\\lim_{x\\to a}\\frac{x^2-a^2}{x-a}=2a",
+      "plain_text": "После сокращения x−a предел равен 2a.",
+      "description": "После сокращения x−a предел равен 2a.",
+      "variables": [
+        {
+          "symbol": "a",
+          "meaning": "точка приближения"
+        }
+      ]
     }
   ],
-  "derivations": [],
+  "derivations": [
+    {
+      "id": "predely_funktsiy_derivation_1",
+      "title": "Предел отношения разности квадратов",
+      "steps": [
+        "Для x≠a разложим x²−a²=(x−a)(x+a).",
+        "Сократим общий множитель x−a.",
+        "При x→a выражение x+a стремится к 2a."
+      ]
+    }
+  ],
   "examples": [
     {
-      "id": "predely_funktsiy_legacy_example",
-      "problem": "lim(x→2)(x²−4)/(x−2)=lim(x→2)(x+2)=4.",
-      "solution_steps": [],
-      "answer": ""
+      "id": "predely_funktsiy_example_1",
+      "problem": "Найдите lim при x→2 для (x²−4)/(x−2).",
+      "solution_steps": [
+        "Прямая подстановка даёт 0/0, значит сначала упростим дробь.",
+        "x²−4=(x−2)(x+2).",
+        "При x≠2 дробь равна x+2; при x→2 получаем 4."
+      ],
+      "answer": "4"
+    },
+    {
+      "id": "predely_funktsiy_example_2",
+      "problem": "Найдите lim при x→3 для (x²+1).",
+      "solution_steps": [
+        "Многочлен непрерывен при x=3.",
+        "Подставим: 3²+1=10."
+      ],
+      "answer": "10"
     }
   ],
   "visual_interpretation": null,
-  "common_mistakes": [],
-  "practice_tasks": [],
-  "self_check": [],
+  "common_mistakes": [
+    {
+      "id": "predely_funktsiy_mistake_1",
+      "text": "Принимать неопределённость 0/0 за ответ 0."
+    },
+    {
+      "id": "predely_funktsiy_mistake_2",
+      "text": "Сокращать x−a, не указав, что преобразование выполняется для x≠a."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "predely_funktsiy_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите lim при x→2 для x²+1.",
+      "expected_answer": "5",
+      "hint": "Многочлен непрерывен: 2²+1=5."
+    },
+    {
+      "id": "predely_funktsiy_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите lim при x→3 для (x²−9)/(x−3).",
+      "expected_answer": "6",
+      "hint": "Разложите числитель: (x−3)(x+3); предел x+3 равен 6."
+    },
+    {
+      "id": "predely_funktsiy_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите lim при x→0 для (sqrt(1+x)−1)/x.",
+      "expected_answer": "1/2",
+      "hint": "Умножьте на сопряжённое выражение: дробь равна 1/(sqrt(1+x)+1), предел равен 1/2."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "predely_funktsiy_check_1",
+      "question": "Найдите lim при x→2 для x²+1.",
+      "answer": "5",
+      "explanation": "Многочлен непрерывен: 2²+1=5."
+    },
+    {
+      "id": "predely_funktsiy_check_2",
+      "question": "Найдите lim при x→3 для (x²−9)/(x−3).",
+      "answer": "6",
+      "explanation": "Разложите числитель: (x−3)(x+3); предел x+3 равен 6."
+    },
+    {
+      "id": "predely_funktsiy_check_3",
+      "question": "Найдите lim при x→0 для (sqrt(1+x)−1)/x.",
+      "answer": "1/2",
+      "explanation": "Умножьте на сопряжённое выражение: дробь равна 1/(sqrt(1+x)+1), предел равен 1/2."
+    }
+  ],
   "review_topics": [],
-  "estimated_minutes": 0,
-  "status": "partial",
+  "estimated_minutes": 30,
+  "status": "complete",
   "legacy_source": {
     "title": "Предел функции",
     "explanation": "Число L — предел f(x) при x→a, если значения f(x) можно сделать сколь угодно близкими к L, выбирая x достаточно близким к a. Предел зависит от поведения около точки, а не обязательно от значения в ней.",
     "formula": "lim(x→a) f(x)=L",
     "example": "lim(x→2)(x²−4)/(x−2)=lim(x→2)(x+2)=4."
-  }
+  },
+  "prerequisite_knowledge": [
+    "Понятие функции и значения функции.",
+    "Разложение разности квадратов."
+  ],
+  "practical_applications": [
+    "Проверка непрерывности моделей при приближении параметра к выбранному значению.",
+    "Поиск предельного значения после устранения устранимого разрыва."
+  ],
+  "summary": "Предел зависит от значений функции вблизи точки. При непрерывности работает подстановка; при 0/0 сначала упростите выражение.",
+  "beginner_guide": "Предел зависит от значений рядом с точкой, а не обязательно в самой точке. При неопределённости упростите выражение или используйте подходящий предел, затем проверьте обе стороны."
 }

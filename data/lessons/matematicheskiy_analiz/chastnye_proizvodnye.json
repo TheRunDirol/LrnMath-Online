@@ -1,0 +1,138 @@
+{
+  "id": "matematicheskiy_analiz.chastnye_proizvodnye",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "chastnye_proizvodnye",
+  "title": "Частные производные",
+  "learning_objectives": [
+    "Объяснять определение и обозначения темы «Частные производные».",
+    "Решать задачи темы с проверкой условий применимости формул."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Производные.",
+    "Функции нескольких переменных."
+  ],
+  "definition": "Частная производная функции f(x,y) по x находится при фиксированном y: ∂f/∂x=limₕ→₀(f(x+h,y)−f(x,y))/h. По y аналогично фиксируют x.",
+  "explanation": "При вычислении ∂f/∂x считайте y постоянным числом. Для ∂f/∂y постоянным становится x. Частные производные описывают скорость изменения поверхности вдоль координатных направлений.",
+  "notations": [
+    {
+      "symbol": "x,y",
+      "meaning": "независимые переменные"
+    },
+    {
+      "symbol": "∂f/∂x",
+      "meaning": "частная производная по x"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "chastnye_proizvodnye_formula_1",
+      "latex": "\\frac{\\partial f}{\\partial x}(x,y)=\\lim_{h\\to0}\\frac{f(x+h,y)-f(x,y)}{h}",
+      "plain_text": "∂f/∂x — производная по x при фиксированном y",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "x,y",
+          "meaning": "независимые переменные"
+        },
+        {
+          "symbol": "∂f/∂x",
+          "meaning": "частная производная по x"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "chastnye_proizvodnye_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите исходные данные, область и условия задачи.",
+        "Запишите используемое соотношение: ∂f/∂x — производная по x при фиксированном y.",
+        "Вычислите результат и проверьте его подстановкой, производной или геометрическим смыслом."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "chastnye_proizvodnye_example_1",
+      "problem": "Для f=x²y+3y найдите ∂f/∂x в (2,3).",
+      "solution_steps": [
+        "При фиксированном y: ∂f/∂x=2xy.",
+        "Подставляем x=2, y=3: 2·2·3."
+      ],
+      "answer": "12"
+    },
+    {
+      "id": "chastnye_proizvodnye_example_2",
+      "problem": "Для той же f найдите ∂f/∂y в (2,3).",
+      "solution_steps": [
+        "При фиксированном x: ∂f/∂y=x²+3.",
+        "При x=2 получаем 4+3."
+      ],
+      "answer": "7"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Оценка влияния одного параметра при неизменных остальных."
+  ],
+  "common_mistakes": [
+    {
+      "id": "chastnye_proizvodnye_mistake_1",
+      "text": "Дифференцировать обе переменные одновременно при поиске частной производной."
+    },
+    {
+      "id": "chastnye_proizvodnye_mistake_2",
+      "text": "Подставлять координаты точки до дифференцирования и тем самым терять зависимость."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "chastnye_proizvodnye_practice_1",
+      "difficulty": "easy",
+      "prompt": "Для f(x,y)=x²+y найдите ∂f/∂x в точке (2,3).",
+      "expected_answer": "4",
+      "hint": "∂f/∂x=2x, при x=2 получаем 4."
+    },
+    {
+      "id": "chastnye_proizvodnye_practice_2",
+      "difficulty": "medium",
+      "prompt": "Для f=x²y+3y найдите ∂f/∂y в (2,3).",
+      "expected_answer": "7",
+      "hint": "∂f/∂y=x²+3=7."
+    },
+    {
+      "id": "chastnye_proizvodnye_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для f=x²y³ найдите ∂²f/(∂y∂x) в (1,2).",
+      "expected_answer": "24",
+      "hint": "Сначала ∂x=2xy³, затем ∂y=6xy²; при (1,2) получаем 24."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "chastnye_proizvodnye_check_1",
+      "question": "Для f(x,y)=x²+y найдите ∂f/∂x в точке (2,3).",
+      "answer": "4",
+      "explanation": "∂f/∂x=2x, при x=2 получаем 4."
+    },
+    {
+      "id": "chastnye_proizvodnye_check_2",
+      "question": "Для f=x²y+3y найдите ∂f/∂y в (2,3).",
+      "answer": "7",
+      "explanation": "∂f/∂y=x²+3=7."
+    },
+    {
+      "id": "chastnye_proizvodnye_check_3",
+      "question": "Для f=x²y³ найдите ∂²f/(∂y∂x) в (1,2).",
+      "answer": "24",
+      "explanation": "Сначала ∂x=2xy³, затем ∂y=6xy²; при (1,2) получаем 24."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Частная производная измеряет изменение по одной переменной при фиксированных остальных.",
+  "status": "complete",
+  "beginner_guide": "При производной по одной переменной остальные временно считайте константами. Градиент собирает частные производные и показывает направление наибольшего роста."
+}

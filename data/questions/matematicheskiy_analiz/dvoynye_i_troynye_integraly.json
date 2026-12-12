@@ -1,0 +1,37 @@
+{
+  "subject": "Математический анализ",
+  "topic": "Двойные и тройные интегралы",
+  "version": 1,
+  "questions": [
+    {
+      "id": "dvoynye_i_troynye_integraly_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Вычислите ∬1 dA по единичному квадрату.",
+      "expected_answer": "1",
+      "hint": "Площадь единичного квадрата равна 1.",
+      "explanation": "Площадь единичного квадрата равна 1.",
+      "options": []
+    },
+    {
+      "id": "dvoynye_i_troynye_integraly_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Вычислите ∬(x+y)dA по единичному квадрату.",
+      "expected_answer": "1",
+      "hint": "Интегралы от x и y равны по 1/2.",
+      "explanation": "Интегралы от x и y равны по 1/2.",
+      "options": []
+    },
+    {
+      "id": "dvoynye_i_troynye_integraly_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Вычислите ∭z dV по единичному кубу.",
+      "expected_answer": "1/2",
+      "hint": "Интегралы по x,y равны 1, по z — 1/2.",
+      "explanation": "Интегралы по x,y равны 1, по z — 1/2.",
+      "options": []
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "subject": "Линейная и высшая алгебра",
+  "topic": "Комплексные числа",
+  "version": 1,
+  "questions": [
+    {
+      "id": "kompleksnye_chisla_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите модуль комплексного числа 3+4i.",
+      "expected_answer": "5",
+      "hint": "√(3²+4²)=5.",
+      "explanation": "√(3²+4²)=5.",
+      "options": []
+    },
+    {
+      "id": "kompleksnye_chisla_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите действительную часть (1+i)².",
+      "expected_answer": "0",
+      "hint": "(1+i)²=2i.",
+      "explanation": "(1+i)²=2i.",
+      "options": []
+    },
+    {
+      "id": "kompleksnye_chisla_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите модуль (1+i)³.",
+      "expected_answer": "2*sqrt(2)",
+      "hint": "Модуль произведения равен |1+i|³=(√2)³=2√2.",
+      "explanation": "Модуль произведения равен |1+i|³=(√2)³=2√2.",
+      "options": []
+    }
+  ]
+}

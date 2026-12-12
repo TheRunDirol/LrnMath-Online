@@ -1,0 +1,37 @@
+{
+  "subject": "Теория вероятностей и статистика",
+  "topic": "Нормальное распределение",
+  "version": 1,
+  "questions": [
+    {
+      "id": "normalnoe_raspredelenie_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Для μ=10, σ=2, x=14 найдите z.",
+      "expected_answer": "2",
+      "hint": "(14−10)/2=2.",
+      "explanation": "(14−10)/2=2.",
+      "options": []
+    },
+    {
+      "id": "normalnoe_raspredelenie_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Для μ=100, σ=10, x=85 найдите z.",
+      "expected_answer": "-3/2",
+      "hint": "(85−100)/10=−1.5.",
+      "explanation": "(85−100)/10=−1.5.",
+      "options": []
+    },
+    {
+      "id": "normalnoe_raspredelenie_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Для μ=50, σ=4 и z=−3/2 найдите x.",
+      "expected_answer": "44",
+      "hint": "x=μ+zσ=50−6=44.",
+      "explanation": "x=μ+zσ=50−6=44.",
+      "options": []
+    }
+  ]
+}

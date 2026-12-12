@@ -1,0 +1,37 @@
+{
+  "subject": "Линейная и высшая алгебра",
+  "topic": "Линейные пространства",
+  "version": 1,
+  "questions": [
+    {
+      "id": "lineynye_prostranstva_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Какова размерность ℝ³ как вещественного линейного пространства?",
+      "expected_answer": "3",
+      "hint": "Стандартный базис состоит из трёх векторов.",
+      "explanation": "Стандартный базис состоит из трёх векторов.",
+      "options": []
+    },
+    {
+      "id": "lineynye_prostranstva_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Какова размерность оболочки векторов (1,0) и (0,1)?",
+      "expected_answer": "2",
+      "hint": "Векторы линейно независимы и порождают всю плоскость.",
+      "explanation": "Векторы линейно независимы и порождают всю плоскость.",
+      "options": []
+    },
+    {
+      "id": "lineynye_prostranstva_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Какова размерность оболочки векторов (1,2),(2,4),(0,1)?",
+      "expected_answer": "2",
+      "hint": "Второй вектор кратен первому, а третий от него независим.",
+      "explanation": "Второй вектор кратен первому, а третий от него независим.",
+      "options": []
+    }
+  ]
+}

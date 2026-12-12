@@ -1,0 +1,140 @@
+{
+  "id": "differentsialnye_uravneniya.uravneniya_s_razdelyayushchimisya_peremennymi",
+  "subject_id": "differentsialnye_uravneniya",
+  "topic_id": "uravneniya_s_razdelyayushchimisya_peremennymi",
+  "title": "Уравнения с разделяющимися переменными",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Уравнения с разделяющимися переменными».",
+    "Решать задачи с начальными условиями и проверять найденное решение."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Уравнения первого порядка.",
+    "Логарифм и экспонента."
+  ],
+  "definition": "Уравнение y′=g(x)h(y) называется уравнением с разделяющимися переменными. На участках, где h(y)≠0, его переписывают как dy/h(y)=g(x)dx и интегрируют обе стороны.",
+  "explanation": "Перед делением на h(y) проверьте постоянные решения, для которых h(y)=0; деление могло бы их потерять. После интегрирования найдите C по начальному условию и проверьте область определения.",
+  "notations": [
+    {
+      "symbol": "g(x)",
+      "meaning": "фактор, зависящий от x"
+    },
+    {
+      "symbol": "h(y)",
+      "meaning": "фактор, зависящий от y"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "uravneniya_s_razdelyayushchimisya_peremennymi_formula_1",
+      "latex": "\\frac{dy}{h(y)}=g(x)\\,dx",
+      "plain_text": "dy/h(y)=g(x)dx при h(y)≠0",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "g(x)",
+          "meaning": "фактор, зависящий от x"
+        },
+        {
+          "symbol": "h(y)",
+          "meaning": "фактор, зависящий от y"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "uravneniya_s_razdelyayushchimisya_peremennymi_derivation_1",
+      "title": "Проверка решения",
+      "steps": [
+        "Выберите метод по виду уравнения и найдите общее решение.",
+        "Сопоставьте результат с соотношением dy/h(y)=g(x)dx при h(y)≠0.",
+        "Подставьте начальные условия и проверьте исходное уравнение дифференцированием."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "uravneniya_s_razdelyayushchimisya_peremennymi_example_1",
+      "problem": "Решите y′=y при y(0)=2: найдите y(ln 2).",
+      "solution_steps": [
+        "При y≠0 делим на y: dy/y=dx.",
+        "ln|y|=x+C, поэтому y=2eˣ.",
+        "При x=ln2 получаем 4."
+      ],
+      "answer": "4"
+    },
+    {
+      "id": "uravneniya_s_razdelyayushchimisya_peremennymi_example_2",
+      "problem": "Для y′=2xy, y(0)=1 найдите y(1).",
+      "solution_steps": [
+        "dy/y=2x dx.",
+        "ln|y|=x²+C; начальное условие даёт C=0.",
+        "y(1)=e."
+      ],
+      "answer": "E"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Модели роста, у которых скорость пропорциональна текущему состоянию."
+  ],
+  "common_mistakes": [
+    {
+      "id": "uravneniya_s_razdelyayushchimisya_peremennymi_mistake_1",
+      "text": "Делить на h(y), не проверив решения h(y)=0."
+    },
+    {
+      "id": "uravneniya_s_razdelyayushchimisya_peremennymi_mistake_2",
+      "text": "Терять модуль при интегрировании dy/y=ln|y|+C."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "uravneniya_s_razdelyayushchimisya_peremennymi_practice_1",
+      "difficulty": "easy",
+      "prompt": "Для y′=y, y(0)=1 найдите y(0).",
+      "expected_answer": "1",
+      "hint": "Значение дано начальным условием."
+    },
+    {
+      "id": "uravneniya_s_razdelyayushchimisya_peremennymi_practice_2",
+      "difficulty": "medium",
+      "prompt": "Для y′=y, y(0)=2 найдите y(ln 2).",
+      "expected_answer": "4",
+      "hint": "y=2eˣ, значит y(ln2)=4."
+    },
+    {
+      "id": "uravneniya_s_razdelyayushchimisya_peremennymi_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для y′=2xy, y(0)=1 найдите y(1).",
+      "expected_answer": "E",
+      "hint": "После разделения y=e^(x²), поэтому y(1)=e."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "uravneniya_s_razdelyayushchimisya_peremennymi_check_1",
+      "question": "Для y′=y, y(0)=1 найдите y(0).",
+      "answer": "1",
+      "explanation": "Значение дано начальным условием."
+    },
+    {
+      "id": "uravneniya_s_razdelyayushchimisya_peremennymi_check_2",
+      "question": "Для y′=y, y(0)=2 найдите y(ln 2).",
+      "answer": "4",
+      "explanation": "y=2eˣ, значит y(ln2)=4."
+    },
+    {
+      "id": "uravneniya_s_razdelyayushchimisya_peremennymi_check_3",
+      "question": "Для y′=2xy, y(0)=1 найдите y(1).",
+      "answer": "E",
+      "explanation": "После разделения y=e^(x²), поэтому y(1)=e."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Разделите переменные, проинтегрируйте и найдите постоянную. Отдельно проверьте решения, которые могли быть потеряны при делении.",
+  "status": "complete",
+  "beginner_guide": "Перенесите все выражения с y к dy, а выражения с x к dx. Перед делением проверьте нули множителя при dy: соответствующие постоянные решения можно потерять."
+}

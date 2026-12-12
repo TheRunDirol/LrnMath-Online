@@ -1,0 +1,37 @@
+{
+  "subject": "Математический анализ",
+  "topic": "Вычисление площадей и объёмов",
+  "version": 1,
+  "questions": [
+    {
+      "id": "vychislenie_ploshchadey_i_obemov_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите площадь под y=x на [0,1].",
+      "expected_answer": "1/2",
+      "hint": "∫₀¹x dx=1/2.",
+      "explanation": "∫₀¹x dx=1/2.",
+      "options": []
+    },
+    {
+      "id": "vychislenie_ploshchadey_i_obemov_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите площадь между y=x и y=x² на [0,1].",
+      "expected_answer": "1/6",
+      "hint": "На этом интервале x≥x²; ∫₀¹(x−x²)dx=1/2−1/3=1/6.",
+      "explanation": "На этом интервале x≥x²; ∫₀¹(x−x²)dx=1/2−1/3=1/6.",
+      "options": []
+    },
+    {
+      "id": "vychislenie_ploshchadey_i_obemov_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите объём вращения y=x на [0,1] вокруг оси x.",
+      "expected_answer": "pi/3",
+      "hint": "V=π∫₀¹x²dx=π/3.",
+      "explanation": "V=π∫₀¹x²dx=π/3.",
+      "options": []
+    }
+  ]
+}

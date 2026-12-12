@@ -56,7 +56,7 @@ async function loadUsers() {
       await api(`/admin/users/${encodeURIComponent(user.id)}`,{method:"PATCH",body:JSON.stringify(body)});
       await Promise.all([loadUsers(),loadOverview()]);
     }),button("Профиль", () => loadUserDetail(user.id),"button-ghost"));
-    for (const content of [name, user.email || "—", user.created_at ? new Date(user.created_at).toLocaleDateString("ru-RU") : "—", role,state]){
+    for (const content of [name, user.email || "—", user.created_at ? LrnDates.formatDateTime(user.created_at) : "—", role,state]){
       const cell=el("td"); if (typeof content === "string") cell.textContent = content; else cell.append(content); row.append(cell);
     }
     row.append(actions); rows.append(row);
@@ -73,7 +73,7 @@ async function loadPlatform() {
     const root = document.querySelector(id);
     root.replaceChildren(...(rows.length ? rows.map(row => el("p",format(row))) : [el("p","Нет данных")]));
   };
-  list("#admin-exams",data.exams,row => `${new Date(row.completed_at).toLocaleString("ru-RU")} · ${row.profile} · ${row.verified ? row.score + "%" : "Требуется проверка"}`);
+  list("#admin-exams",data.exams,row => `${LrnDates.formatDateTime(row.completed_at)} · ${row.profile} · ${row.verified ? row.score + "%" : "Требуется проверка"}`);
   list("#admin-awards",data.achievements,row => `${row.name} · получено: ${row.count}`);
   list("#admin-pets",data.pets,row => `${row.name} · выбрали: ${row.count}`);
   list("#admin-platform",[data.settings],row => `Email Auth: ${row.email_auth ? "настроен" : "не настроен"} · общее хранилище лимитов: ${row.shared_rate_limits ? "Redis" : "не настроено"}`);
@@ -87,19 +87,19 @@ async function loadOverview(){
   root.replaceChildren(...extra.map(([label,value])=>{const card=el("article");card.className="metric";card.append(el("span",label),el("strong",value===null||value===undefined?"Нет данных":typeof value==="number"?value.toLocaleString("ru-RU"):value));return card;}));
   const authNote=d.email_verification_available?`Неподтверждённых аккаунтов: ${d.users_unconfirmed}.`:
     "Статус подтверждения Email недоступен: серверу нужен Supabase Secret Key. Число пользователей взято из профилей.";
-  document.querySelector("#overview-note").textContent=`${authNote} Обновлено: ${new Date(d.refreshed_at).toLocaleString("ru-RU")} (данные UTC).`;
+  document.querySelector("#overview-note").textContent=`${authNote} Обновлено: ${LrnDates.formatDateTime(d.refreshed_at)}`;
 }
 const analyticsMetricIds={page_views:"#analytics-views",unique_visitors:"#analytics-visitors",active_users:"#analytics-active",registrations_today:"#analytics-reg-today",registrations_7d:"#analytics-reg-week",registrations_30d:"#analytics-reg-month",downloads:"#analytics-downloads",profiles_total:"#analytics-profiles"};
 function renderAnalyticsChart(rows){
   const root=document.querySelector("#analytics-chart");root.replaceChildren();
   if(!rows?.length){root.append(el("p","История аналитики пока не накоплена."));return;}
-  for(const [field,title,color] of [["page_views","Просмотры страниц","#12d8f4"],["registrations","Регистрации","#8b7bff"],["downloads","Загрузки установщика","#42e5ad"]]){
+  for(const [field,title,color] of [["page_views","Просмотры страниц","#12d8f4"],["registrations","Регистрации","#8b7bff"],["downloads","Загрузки установщика","#42e5ad"],["learning_events","Учебные события","#ffbd59"],["learning_seconds","Время обучения, секунды","#42e5ad"]]){
     const figure=el("figure"),caption=el("figcaption",title),svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox",`0 0 ${Math.max(500,rows.length*44)} 220`);svg.setAttribute("role","img");svg.setAttribute("aria-label",title+" по дням");
     const max=Math.max(1,...rows.map(x=>Number(x[field])||0));
     for(let i=0;i<rows.length;i++){
       const x=16+i*44,value=Number(rows[i][field])||0,height=value?Math.max(2,150*value/max):0;
       const bar=document.createElementNS(svg.namespaceURI,"rect");bar.setAttribute("x",x);bar.setAttribute("y",170-height);bar.setAttribute("width",22);bar.setAttribute("height",height);bar.setAttribute("rx",5);bar.setAttribute("fill",color);bar.setAttribute("opacity",".82");svg.append(bar);
-      if(i%Math.max(1,Math.ceil(rows.length/12))===0||i===rows.length-1){const label=document.createElementNS(svg.namespaceURI,"text");label.setAttribute("x",x+11);label.setAttribute("y",195);label.setAttribute("text-anchor","middle");label.textContent=String(rows[i].date||"").slice(5);svg.append(label);}
+      if(i%Math.max(1,Math.ceil(rows.length/12))===0||i===rows.length-1){const label=document.createElementNS(svg.namespaceURI,"text");label.setAttribute("x",x+11);label.setAttribute("y",195);label.setAttribute("text-anchor","middle");label.textContent=LrnDates.formatPeriod(String(rows[i].date||""));svg.append(label);}
     }
     figure.append(caption,svg);root.append(figure);
   }
@@ -111,27 +111,30 @@ async function loadSiteAnalytics(){
     for(const [key,selector] of Object.entries(analyticsMetricIds)){const node=document.querySelector(selector),value=d.metrics?.[key];node.textContent=value===null||value===undefined?"Нет данных":Number(value).toLocaleString("ru-RU");}
     let extra=document.querySelector("#analytics-extra");
     if(!extra){extra=el("section");extra.id="analytics-extra";extra.className="admin-overview";document.querySelector("#analytics-chart").closest(".admin-analytics-grid").before(extra);}
-    extra.replaceChildren(...[["Входы",d.metrics?.logins],["Регистрации (события)",d.metrics?.registration_events],["Активность Desktop",d.metrics?.desktop_activity]].map(([label,value])=>{const card=el("article");card.className="metric";card.append(el("span",label),el("strong",value===null||value===undefined?"Нет данных":Number(value).toLocaleString("ru-RU")));return card;}));
-    document.querySelector("#analytics-note").textContent=(d.has_history?"Показаны события, реально записанные сайтом. IP-адреса не собираются.":"История событий ещё не накоплена или миграция аналитики не применена; существующие аккаунты показаны отдельно.")+" Активность Desktop нельзя отделить от других событий без признака источника."+` Обновлено: ${new Date(d.refreshed_at).toLocaleString("ru-RU")} (данные UTC).`;
+    const formatDuration=seconds=>{const mins=Math.floor((Number(seconds)||0)/60),hours=Math.floor(mins/60);return hours?`${hours} ч ${mins%60} мин`:`${mins} мин`;};
+    extra.replaceChildren(...[["Входы",d.metrics?.logins],["Проверенные ответы",d.metrics?.learning_answers],["Верно",d.metrics?.correct_answers],["Неверно",d.metrics?.incorrect_answers],["Завершённые экзамены",d.metrics?.completed_exams],["Средний результат экзамена",d.metrics?.average_exam_score==null?null:`${d.metrics.average_exam_score}%`],["Время обучения",d.metrics?.learning_seconds==null?null:formatDuration(d.metrics.learning_seconds)],["Среднее время на активного ученика",d.metrics?.average_learning_seconds==null?null:formatDuration(d.metrics.average_learning_seconds)]].map(([label,value])=>{const card=el("article");card.className="metric";card.append(el("span",label),el("strong",value===null||value===undefined?"Нет данных":typeof value==="number"?value.toLocaleString("ru-RU"):value));return card;}));
+    let popular=document.querySelector("#analytics-popular");if(!popular){popular=el("section");popular.id="analytics-popular";popular.className="analytics-list";document.querySelector("#analytics-chart").after(popular);}
+    popular.replaceChildren(el("h3","Популярные темы по числу ответов"),...(d.popular_topics?.length?d.popular_topics.map(item=>el("p",`${item.topic} · ${item.attempts} ответов`)):[el("p","За выбранный период нет данных по активным вопросам.")]));
+    document.querySelector("#analytics-note").textContent=(d.has_history?"Показаны реальные события сайта и учебные записи аккаунтов.":"История просмотров ещё не накоплена; учебные метрики рассчитываются по сохранённым ответам и активности.")+` Время учитывается только при активной вкладке Website. Обновлено: ${LrnDates.formatDateTime(d.refreshed_at)}`;
     renderAnalyticsChart(d.days||[]);
     const renderRows=(selector,items,format,empty)=>{const root=document.querySelector(selector);root.replaceChildren(...(items?.length?items.map(x=>el("p",format(x))):[el("p",empty)]));};
-    renderRows("#analytics-registrations",d.latest_registrations,x=>`${x.username||"Ученик"} · ${new Date(x.created_at).toLocaleString("ru-RU")}`,"Регистраций пока нет.");
-    renderRows("#analytics-download-list",d.latest_downloads,x=>new Date(x.created_at).toLocaleString("ru-RU"),"Загрузок установщика пока нет.");
+    renderRows("#analytics-registrations",d.latest_registrations,x=>`${x.username||"Ученик"} · ${LrnDates.formatDateTime(x.created_at)}`,"Регистраций пока нет.");
+    renderRows("#analytics-download-list",d.latest_downloads,x=>LrnDates.formatDateTime(x.created_at),"Загрузок установщика пока нет.");
   }catch(error){document.querySelector("#analytics-note").textContent=error.message||"Не удалось загрузить аналитику.";for(const selector of Object.values(analyticsMetricIds))document.querySelector(selector).textContent="Нет данных";document.querySelector("#analytics-chart").replaceChildren();throw error;}
 }
 async function loadUserDetail(id){
   const d=await api(`/admin/users/${encodeURIComponent(id)}`),root=document.querySelector("#user-detail");root.hidden=false;root.replaceChildren();
-  root.append(el("h3",`Профиль: ${d.profile.username||d.profile.email}`),el("p",`${d.profile.email} · роль: ${d.profile.role} · ${d.profile.is_active?"активен":"заблокирован"} · регистрация ${d.profile.created_at||"не указана"}`),el("p",`${d.profile.email_verification_available?(d.profile.email_confirmed_at?"Email подтверждён":"Email не подтверждён"):"Статус подтверждения Email недоступен"} · onboarding ${d.profile.onboarding_completed?"завершён":"не завершён"}`),el("p",`Последняя активность: ${d.last_activity||"нет данных"}`),el("p",`Синхронизация: последнее принятое событие ${d.sync_status.last_server_event||"отсутствует"} · облачных событий ${d.sync_status.accepted_event_count}`),el("p",`Опыт: ${d.xp} XP · уровень ${d.level} · питомец: ${d.pet.name} (${d.pet.type})`),el("h4","Прогресс по дисциплинам и темам"));
+  root.append(el("h3",`Профиль: ${d.profile.username||d.profile.email}`),el("p",`${d.profile.email} · роль: ${d.profile.role} · ${d.profile.is_active?"активен":"заблокирован"} · регистрация ${LrnDates.formatDateTime(d.profile.created_at,"не указана")}`),el("p",`${d.profile.email_verification_available?(d.profile.email_confirmed_at?"Email подтверждён":"Email не подтверждён"):"Статус подтверждения Email недоступен"} · onboarding ${d.profile.onboarding_completed?"завершён":"не завершён"}`),el("p",`Последняя активность: ${LrnDates.formatDateTime(d.last_activity,"нет данных")}`),el("p",`Синхронизация: последнее принятое событие ${LrnDates.formatDateTime(d.sync_status.last_server_event,"отсутствует")} · облачных событий ${d.sync_status.accepted_event_count}`),el("p",`Опыт: ${d.xp} XP · уровень ${d.level} · питомец: ${d.pet.name} (${d.pet.type})`),el("h4","Прогресс по дисциплинам и темам"));
   for(const p of d.progress)root.append(el("p",`${p.subject_id} / ${p.topic_id}: ${p.progress}%${p.completed?" · завершено":""}`));
-  root.append(el("h4","Завершённые уроки"));for(const x of d.completed_lessons)root.append(el("p",`${x.lesson_id} · ${x.completed_at}${x.is_historical?" · перенесено":""}`));
-  root.append(el("h4","Экзамены"));for(const x of d.exams)root.append(el("p",`${x.completed_at}: ${x.correct_answers}/${x.total_questions}, результат ${x.score}`));
-  root.append(el("h4","История попыток"));for(const x of d.attempts)root.append(el("p",`${x.created_at}: ${x.subject} / ${x.topic} · ${x.prompt} · ответ: ${x.answer}${x.verified?"":" · не проверено сервером"}`));
-  root.append(el("h4","Подтверждённые ответы"));for(const x of d.answers)root.append(el("p",`${x.created_at}: вопрос ${x.question_id} · ответ ${JSON.stringify(x.answer)} · ${x.is_correct?"верно":"ошибка"}`));
+  root.append(el("h4","Завершённые уроки"));for(const x of d.completed_lessons)root.append(el("p",`${x.lesson_id} · ${LrnDates.formatDateTime(x.completed_at)}${x.is_historical?" · перенесено":""}`));
+  root.append(el("h4","Экзамены"));for(const x of d.exams)root.append(el("p",`${LrnDates.formatDateTime(x.completed_at)}: ${x.correct_answers}/${x.total_questions}, результат ${x.score}`));
+  root.append(el("h4","История попыток"));for(const x of d.attempts)root.append(el("p",`${LrnDates.formatDateTime(x.created_at)}: ${x.subject} / ${x.topic} · ${x.prompt} · ответ: ${x.answer}${x.verified?"":" · не проверено сервером"}`));
+  root.append(el("h4","Подтверждённые ответы"));for(const x of d.answers)root.append(el("p",`${LrnDates.formatDateTime(x.created_at)}: вопрос ${x.question_id} · ответ ${JSON.stringify(x.answer)} · ${x.is_correct?"верно":"ошибка"}`));
   root.append(el("h4","Работа над ошибками"));for(const x of d.mistakes)root.append(el("p",`${x.subject} / ${x.topic}: ${x.prompt} · ${x.status==="resolved"?"разобрано":x.status==="later"?"отложено":"требует повторения"} · пропусков: ${x.times_missed||1}`));
-  root.append(el("h4","Достижения"));for(const x of d.achievements)root.append(el("p",`${x.id} · получено ${x.earned_at}`));
+  root.append(el("h4","Достижения"));for(const x of d.achievements)root.append(el("p",`${x.id} · получено ${LrnDates.formatDate(x.earned_at)}`));
   root.append(el("h4","Заметки"));for(const x of d.notes)root.append(el("p",`${x.title}: ${x.content}`));
   const filters=document.createElement("div");filters.className="inline-form";const type=document.createElement("select");for(const value of ["","profile","settings","progress","lesson_complete","attempt","exam","note","mistake","topic_reset","xp","achievement"]){const o=el("option",value||"Все события");o.value=value;type.append(o);}const after=document.createElement("input");after.type="datetime-local";const before=document.createElement("input");before.type="datetime-local";const events=el("div");
-  const refresh=async()=>{const params=new URLSearchParams();if(type.value)params.set("type",type.value);if(after.value)params.set("after",new Date(after.value).toISOString());if(before.value)params.set("before",new Date(before.value).toISOString());const result=await api(`/admin/users/${encodeURIComponent(id)}/activity?${params}`);replace(events,result.items,x=>el("p",`${x.occurred_at} · ${x.type}`));};
+  const refresh=async()=>{const params=new URLSearchParams();if(type.value)params.set("type",type.value);if(after.value)params.set("after",new Date(after.value).toISOString());if(before.value)params.set("before",new Date(before.value).toISOString());const result=await api(`/admin/users/${encodeURIComponent(id)}/activity?${params}`);replace(events,result.items,x=>el("p",`${LrnDates.formatDateTime(x.occurred_at)} · ${x.type}`));};
   filters.append(type,after,before,button("Фильтровать историю",refresh));root.append(el("h4","Фильтр истории активности"),filters,events);await refresh();
 }
 async function start(){if(!config.authConfigured||!config.supabaseUrl||!config.supabasePublishableKey||!window.supabase)throw new Error("Панель управления временно недоступна.");authClient=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey);const {data,error}=await authClient.auth.getSession();if(error)throw error;session=data.session;if(!session)throw new Error("Войдите в аккаунт с правами администратора.");const profile=await api("/me");if(profile.role!=="admin"){document.querySelector("main").replaceChildren(el("section","Доступ запрещён. Панель доступна только администраторам."));throw new Error("Недостаточно прав для просмотра панели.");}status.textContent="Администратор · права проверяются сервером при каждой операции.";await Promise.all([loadOverview(),loadUsers(),loadPlatform(),loadSiteAnalytics()]);}

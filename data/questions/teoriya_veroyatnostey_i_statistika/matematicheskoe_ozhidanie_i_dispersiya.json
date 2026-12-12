@@ -1,0 +1,37 @@
+{
+  "subject": "Теория вероятностей и статистика",
+  "topic": "Математическое ожидание и дисперсия",
+  "version": 1,
+  "questions": [
+    {
+      "id": "matematicheskoe_ozhidanie_i_dispersiya_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "X=1 с вероятностью 1/2 и 0 с вероятностью 1/2. Найдите E[X].",
+      "expected_answer": "1/2",
+      "hint": "1·1/2+0·1/2=1/2.",
+      "explanation": "1·1/2+0·1/2=1/2.",
+      "options": []
+    },
+    {
+      "id": "matematicheskoe_ozhidanie_i_dispersiya_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Для той же величины найдите Var(X).",
+      "expected_answer": "1/4",
+      "hint": "E[X²]=1/2; вычитаем (1/2)².",
+      "explanation": "E[X²]=1/2; вычитаем (1/2)².",
+      "options": []
+    },
+    {
+      "id": "matematicheskoe_ozhidanie_i_dispersiya_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Бернуллиевская X имеет P(X=1)=1/4. Найдите Var(X).",
+      "expected_answer": "3/16",
+      "hint": "Для Бернулли Var(X)=p(1−p)=1/4·3/4=3/16.",
+      "explanation": "Для Бернулли Var(X)=p(1−p)=1/4·3/4=3/16.",
+      "options": []
+    }
+  ]
+}

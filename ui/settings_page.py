@@ -1,6 +1,7 @@
 """Application appearance, sound, and honest local-account settings."""
 import os
 from datetime import datetime, timezone
+from core.date_format import format_ru_datetime
 from pathlib import Path
 
 from PySide6.QtCore import QSignalBlocker, Qt, Signal, QThread
@@ -67,7 +68,6 @@ class AIConnectionCheckWorker(QThread, AICancellableWorker):
 
 class SettingsPage(QWidget):
     preferencesChanged = Signal(dict)
-
     SOUND_LABELS = {
         "click":"Нажатие кнопки", "correct":"Правильный ответ", "incorrect":"Неправильный ответ",
         "test_complete":"Завершение теста", "xp":"Получение XP", "level_up":"Повышение уровня",
@@ -164,7 +164,7 @@ class SettingsPage(QWidget):
         if not ENV_PATH.exists():self.ai_check_status.setText("Файла .env пока нет. Он будет создан при сохранении конфигурации.")
         last=self.db.get_json_setting("ai_connection_last_check",{}) or self.db.get_json_setting("gemini_connection_last_check",{}) or {}
         if last.get("message") and last.get("provider",provider)==provider:
-            self.ai_check_status.setText(last["message"]+ (f" · {last['time']}" if last.get("time") else ""))
+            self.ai_check_status.setText(last["message"]+ (f" · {format_ru_datetime(last['time'])}" if last.get("time") else ""))
 
     def _load_provider_fields(self,provider):
         if provider not in PROVIDERS:return
@@ -235,9 +235,9 @@ class SettingsPage(QWidget):
         self.ai_worker.failed.connect(self._ai_check_failed); self.ai_worker.finished.connect(self._ai_check_finished); self.ai_worker.start()
 
     def _store_ai_check(self,message):
-        now=datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M %Z")
+        now=datetime.now(timezone.utc).isoformat(timespec="seconds")
         self.db.set_json_setting("ai_connection_last_check",{"message":message,"time":now,"provider":self.provider_input.currentData()})
-        self.ai_check_status.setText(message+" · "+now)
+        self.ai_check_status.setText(message+" · "+format_ru_datetime(now))
 
     def _ai_check_succeeded(self):self._store_ai_check("Подключено. Ответ модели получен.")
 

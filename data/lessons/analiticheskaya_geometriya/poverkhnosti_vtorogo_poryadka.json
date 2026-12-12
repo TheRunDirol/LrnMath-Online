@@ -1,0 +1,140 @@
+{
+  "id": "analiticheskaya_geometriya.poverkhnosti_vtorogo_poryadka",
+  "subject_id": "analiticheskaya_geometriya",
+  "topic_id": "poverkhnosti_vtorogo_poryadka",
+  "title": "Поверхности второго порядка",
+  "learning_objectives": [
+    "Распознавать и объяснять геометрический смысл темы «Поверхности второго порядка».",
+    "Решать задачи подстановкой в основное уравнение и проверять результат."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Эллипс.",
+    "Координаты в пространстве."
+  ],
+  "definition": "Поверхность второго порядка задаётся уравнением, содержащим координаты x,y,z не выше второй степени. Эллипсоид x²/a²+y²/b²+z²/c²=1 — замкнутый пример такой поверхности при a,b,c>0.",
+  "explanation": "Определяйте тип поверхности по знакам квадратных членов и константе. У эллипсоида все квадраты имеют знак плюс и поверхность ограничена. У однополостного гиперболоида один квадрат входит со знаком минус; у конуса правая часть равна нулю.",
+  "notations": [
+    {
+      "symbol": "a,b,c",
+      "meaning": "положительные полуоси эллипсоида"
+    },
+    {
+      "symbol": "x,y,z",
+      "meaning": "координаты точки"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "poverkhnosti_vtorogo_poryadka_formula_1",
+      "latex": "\\frac{x^2}{a^2}+\\frac{y^2}{b^2}+\\frac{z^2}{c^2}=1",
+      "plain_text": "x²/a²+y²/b²+z²/c²=1",
+      "description": "Основное уравнение",
+      "variables": [
+        {
+          "symbol": "a,b,c",
+          "meaning": "положительные полуоси эллипсоида"
+        },
+        {
+          "symbol": "x,y,z",
+          "meaning": "координаты точки"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "poverkhnosti_vtorogo_poryadka_derivation_1",
+      "title": "Порядок работы с уравнением",
+      "steps": [
+        "Запишите стандартную форму и определите, какие коэффициенты отвечают искомым параметрам.",
+        "Сопоставьте условие с уравнением x²/a²+y²/b²+z²/c²=1.",
+        "Вычислите положительные геометрические параметры и проверьте подстановкой."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "poverkhnosti_vtorogo_poryadka_example_1",
+      "problem": "Найдите полуось по x для x²/4+y²/9+z²/16=1.",
+      "solution_steps": [
+        "Знаменатель при x² равен a²=4.",
+        "Положительная полуось a=2."
+      ],
+      "answer": "2"
+    },
+    {
+      "id": "poverkhnosti_vtorogo_poryadka_example_2",
+      "problem": "Лежит ли (2,0,0) на x²/4+y²/9+z²/16=1?",
+      "solution_steps": [
+        "Подставляем координаты: 2²/4+0+0=1.",
+        "Равенство выполняется."
+      ],
+      "answer": "Да"
+    }
+  ],
+  "visual_interpretation": {
+    "description": "Сечения эллипсоида координатными плоскостями являются эллипсами с соответствующими полуосями."
+  },
+  "practical_applications": [
+    "Приближение формы планеты эллипсоидом в геометрических моделях."
+  ],
+  "common_mistakes": [
+    {
+      "id": "poverkhnosti_vtorogo_poryadka_mistake_1",
+      "text": "Принимать знаменатели a²,b²,c² за сами полуоси."
+    },
+    {
+      "id": "poverkhnosti_vtorogo_poryadka_mistake_2",
+      "text": "Классифицировать поверхность только по названию, не проверяя знаки квадратных членов."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "poverkhnosti_vtorogo_poryadka_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите полуось по z для эллипсоида x²/4+y²/9+z²/25=1.",
+      "expected_answer": "5",
+      "hint": "c²=25, значит c=5."
+    },
+    {
+      "id": "poverkhnosti_vtorogo_poryadka_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите полуось по y для эллипсоида x²/16+y²/36+z²/49=1.",
+      "expected_answer": "6",
+      "hint": "b²=36, значит b=6."
+    },
+    {
+      "id": "poverkhnosti_vtorogo_poryadka_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите x>0 на эллипсоиде x²/9+y²/16+z²/25=1 при y=z=0.",
+      "expected_answer": "3",
+      "hint": "x²/9=1, поэтому x=±3; с условием x>0 получаем 3."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "poverkhnosti_vtorogo_poryadka_check_1",
+      "question": "Найдите полуось по z для эллипсоида x²/4+y²/9+z²/25=1.",
+      "answer": "5",
+      "explanation": "c²=25, значит c=5."
+    },
+    {
+      "id": "poverkhnosti_vtorogo_poryadka_check_2",
+      "question": "Найдите полуось по y для эллипсоида x²/16+y²/36+z²/49=1.",
+      "answer": "6",
+      "explanation": "b²=36, значит b=6."
+    },
+    {
+      "id": "poverkhnosti_vtorogo_poryadka_check_3",
+      "question": "Найдите x>0 на эллипсоиде x²/9+y²/16+z²/25=1 при y=z=0.",
+      "answer": "3",
+      "explanation": "x²/9=1, поэтому x=±3; с условием x>0 получаем 3."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Знаки и коэффициенты квадратных членов определяют форму поверхности второго порядка. У эллипсоида три положительных квадрата и конечные полуоси.",
+  "status": "complete",
+  "beginner_guide": "Сравните знаки квадратных членов и проверьте, какие координаты входят в уравнение. Отсутствие одной координаты часто означает цилиндрическое продолжение вдоль соответствующей оси."
+}

@@ -54,7 +54,7 @@ def storage_request(method, path, data=None):
     if not base or not key:
         raise AvatarStorageError("Серверное хранилище фотографий пока не настроено")
     endpoint = f"{base}/storage/v1/object/{'authenticated/' if method == 'GET' else ''}{avatar_bucket()}/{quote(path, safe='/')}"
-    headers = {"apikey": key}
+    headers = {"apikey": key, "Authorization": f"Bearer {key}"}
     if data is not None:
         headers["Content-Type"] = "image/jpeg"
     request = Request(endpoint, data=data, headers=headers, method=method)

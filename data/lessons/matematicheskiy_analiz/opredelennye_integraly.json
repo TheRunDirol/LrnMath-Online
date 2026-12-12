@@ -1,0 +1,140 @@
+{
+  "id": "matematicheskiy_analiz.opredelennye_integraly",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "opredelennye_integraly",
+  "title": "Определённые интегралы",
+  "learning_objectives": [
+    "Объяснять определение и обозначения темы «Определённые интегралы».",
+    "Решать задачи темы с проверкой условий применимости формул."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Неопределённые интегралы.",
+    "Пределы функций."
+  ],
+  "definition": "Определённый интеграл ∫ₐᵇ f(x)dx — предел сумм f(xᵢ)Δxᵢ при измельчении разбиения, если этот предел существует. Для непрерывной f он вычисляется по первообразной F: ∫ₐᵇ f(x)dx=F(b)−F(a).",
+  "explanation": "Интеграл учитывает знак функции: область ниже оси x даёт отрицательный вклад. Сначала найдите первообразную, затем подставьте верхний предел и вычтите значение при нижнем. Перестановка пределов меняет знак.",
+  "notations": [
+    {
+      "symbol": "F",
+      "meaning": "первообразная f"
+    },
+    {
+      "symbol": "a,b",
+      "meaning": "пределы интегрирования"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "opredelennye_integraly_formula_1",
+      "latex": "\\int_a^b f(x)\\,dx=F(b)-F(a)",
+      "plain_text": "∫ₐᵇf(x)dx=F(b)−F(a)",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "F",
+          "meaning": "первообразная f"
+        },
+        {
+          "symbol": "a,b",
+          "meaning": "пределы интегрирования"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "opredelennye_integraly_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите исходные данные, область и условия задачи.",
+        "Запишите используемое соотношение: ∫ₐᵇf(x)dx=F(b)−F(a).",
+        "Вычислите результат и проверьте его подстановкой, производной или геометрическим смыслом."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "opredelennye_integraly_example_1",
+      "problem": "Вычислите ∫₀¹2x dx.",
+      "solution_steps": [
+        "Первообразная x².",
+        "Подставляем границы: 1²−0²."
+      ],
+      "answer": "1"
+    },
+    {
+      "id": "opredelennye_integraly_example_2",
+      "problem": "Вычислите ∫₁³2x dx.",
+      "solution_steps": [
+        "Первообразная x².",
+        "3²−1²=9−1."
+      ],
+      "answer": "8"
+    }
+  ],
+  "visual_interpretation": {
+    "description": "Знаковая площадь между графиком и осью x от a до b."
+  },
+  "practical_applications": [
+    "Накопление величины по известной скорости её изменения."
+  ],
+  "common_mistakes": [
+    {
+      "id": "opredelennye_integraly_mistake_1",
+      "text": "Вычислять F(a)−F(b) вместо F(b)−F(a)."
+    },
+    {
+      "id": "opredelennye_integraly_mistake_2",
+      "text": "Считать определённый интеграл всегда положительной геометрической площадью."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "opredelennye_integraly_practice_1",
+      "difficulty": "easy",
+      "prompt": "Вычислите ∫₀¹2x dx.",
+      "expected_answer": "1",
+      "hint": "[x²]₀¹=1."
+    },
+    {
+      "id": "opredelennye_integraly_practice_2",
+      "difficulty": "medium",
+      "prompt": "Вычислите ∫₁³2x dx.",
+      "expected_answer": "8",
+      "hint": "[x²]₁³=9−1=8."
+    },
+    {
+      "id": "opredelennye_integraly_practice_3",
+      "difficulty": "hard",
+      "prompt": "Вычислите ∫₀²(3x²−2x)dx.",
+      "expected_answer": "4",
+      "hint": "Первообразная x³−x²; при 2 получаем 8−4=4."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "opredelennye_integraly_check_1",
+      "question": "Вычислите ∫₀¹2x dx.",
+      "answer": "1",
+      "explanation": "[x²]₀¹=1."
+    },
+    {
+      "id": "opredelennye_integraly_check_2",
+      "question": "Вычислите ∫₁³2x dx.",
+      "answer": "8",
+      "explanation": "[x²]₁³=9−1=8."
+    },
+    {
+      "id": "opredelennye_integraly_check_3",
+      "question": "Вычислите ∫₀²(3x²−2x)dx.",
+      "answer": "4",
+      "explanation": "Первообразная x³−x²; при 2 получаем 8−4=4."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Определённый интеграл находят по разности значений первообразной на границах. Он учитывает знак функции.",
+  "status": "complete",
+  "beginner_guide": "Определённый интеграл — знаковая площадь с накоплением по отрезку. По формуле Ньютона–Лейбница сначала найдите первообразную, затем вычислите разность на концах."
+}

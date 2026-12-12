@@ -1,0 +1,140 @@
+{
+  "id": "matematicheskiy_analiz.pravilo_lopitalya",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "pravilo_lopitalya",
+  "title": "Правило Лопиталя",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Правило Лопиталя».",
+    "Решать задачи темы с проверкой условий применимости формул."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Пределы функций.",
+    "Правила дифференцирования."
+  ],
+  "definition": "Если отношение f(x)/g(x) при x→a имеет неопределённость 0/0 или ∞/∞ и выполнены условия применимости, предел отношения может равняться пределу f′(x)/g′(x), если последний существует.",
+  "explanation": "Сначала проверьте вид неопределённости. Дифференцируйте числитель и знаменатель отдельно, а не саму дробь по правилу производной частного. Если новая дробь всё ещё имеет подходящую неопределённость, правило можно применить снова при выполнении условий.",
+  "notations": [
+    {
+      "symbol": "f,g",
+      "meaning": "дифференцируемые функции"
+    },
+    {
+      "symbol": "a",
+      "meaning": "точка предела"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "pravilo_lopitalya_formula_1",
+      "latex": "\\lim_{x\\to a}\\frac{f(x)}{g(x)}=\\lim_{x\\to a}\\frac{f'(x)}{g'(x)}",
+      "plain_text": "lim f/g = lim f′/g′ при условиях Лопиталя",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "f,g",
+          "meaning": "дифференцируемые функции"
+        },
+        {
+          "symbol": "a",
+          "meaning": "точка предела"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "pravilo_lopitalya_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите, какие данные и условия заданы в задаче.",
+        "Выберите соответствующее соотношение: lim f/g = lim f′/g′ при условиях Лопиталя.",
+        "Выполните вычисление и проверьте результат подстановкой или обратным действием."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "pravilo_lopitalya_example_1",
+      "problem": "Найдите lim при x→0 для sin x / x.",
+      "solution_steps": [
+        "Подстановка даёт 0/0.",
+        "Производные: cos x и 1.",
+        "Предел cos 0/1 равен 1."
+      ],
+      "answer": "1"
+    },
+    {
+      "id": "pravilo_lopitalya_example_2",
+      "problem": "Найдите lim при x→0 для (eˣ−1)/x.",
+      "solution_steps": [
+        "Подстановка даёт 0/0.",
+        "Производные числителя и знаменателя: eˣ и 1.",
+        "При x=0 получаем 1."
+      ],
+      "answer": "1"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Вычисление предельных отношений скоростей изменения."
+  ],
+  "common_mistakes": [
+    {
+      "id": "pravilo_lopitalya_mistake_1",
+      "text": "Применять правило к определённому отношению без неопределённости 0/0 или ∞/∞."
+    },
+    {
+      "id": "pravilo_lopitalya_mistake_2",
+      "text": "Дифференцировать f/g как единое выражение вместо отдельного дифференцирования f и g."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "pravilo_lopitalya_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите lim при x→0 для sin x/x.",
+      "expected_answer": "1",
+      "hint": "Неопределённость 0/0; после дифференцирования cos x/1→1."
+    },
+    {
+      "id": "pravilo_lopitalya_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите lim при x→0 для (eˣ−1)/x.",
+      "expected_answer": "1",
+      "hint": "После Лопиталя eˣ/1→1."
+    },
+    {
+      "id": "pravilo_lopitalya_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите lim при x→0 для (1−cos x)/x².",
+      "expected_answer": "1/2",
+      "hint": "Дважды примените правило: sin x/(2x)→cos x/2→1/2."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "pravilo_lopitalya_check_1",
+      "question": "Найдите lim при x→0 для sin x/x.",
+      "answer": "1",
+      "explanation": "Неопределённость 0/0; после дифференцирования cos x/1→1."
+    },
+    {
+      "id": "pravilo_lopitalya_check_2",
+      "question": "Найдите lim при x→0 для (eˣ−1)/x.",
+      "answer": "1",
+      "explanation": "После Лопиталя eˣ/1→1."
+    },
+    {
+      "id": "pravilo_lopitalya_check_3",
+      "question": "Найдите lim при x→0 для (1−cos x)/x².",
+      "answer": "1/2",
+      "explanation": "Дважды примените правило: sin x/(2x)→cos x/2→1/2."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Правило Лопиталя помогает с 0/0 и ∞/∞ при выполнении его условий. Сначала проверьте вид неопределённости.",
+  "status": "complete",
+  "beginner_guide": "Правило Лопиталя применяют лишь после проверки неопределённости 0/0 или ∞/∞ и условий теоремы. Дифференцируйте числитель и знаменатель отдельно."
+}

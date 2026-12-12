@@ -1,0 +1,138 @@
+{
+  "id": "tfkp_kompleksnyy_analiz.vychety_i_ikh_primenenie",
+  "subject_id": "tfkp_kompleksnyy_analiz",
+  "topic_id": "vychety_i_ikh_primenenie",
+  "title": "Вычеты и их применение",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Вычеты и их применение».",
+    "Решать базовые и составные задачи темы."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Интеграл по комплексному контуру.",
+    "Ряды Тейлора и Маклорена."
+  ],
+  "definition": "Вычет функции в изолированной особой точке a — коэффициент при (z−a)⁻¹ в её ряде Лорана. Для простого полюса f(z)=g(z)/(z−a), где g аналитична в a, вычет равен g(a).",
+  "explanation": "Найдите полюса внутри контура и вычислите вычет в каждом. Теорема о вычетах даёт ∮f(z)dz=2πi·ΣRes(f,a) при положительном обходе. Полюса вне контура не учитываются.",
+  "notations": [
+    {
+      "symbol": "a",
+      "meaning": "простой полюс"
+    },
+    {
+      "symbol": "g",
+      "meaning": "аналитическая функция в a"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "vychety_i_ikh_primenenie_formula_1",
+      "latex": "\\operatorname{Res}_{z=a}\\frac{g(z)}{z-a}=g(a)",
+      "plain_text": "Res₍z=a₎ g(z)/(z−a)=g(a)",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "a",
+          "meaning": "простой полюс"
+        },
+        {
+          "symbol": "g",
+          "meaning": "аналитическая функция в a"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "vychety_i_ikh_primenenie_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите комплексную функцию, область и особые точки.",
+        "Запишите используемое соотношение: Res₍z=a₎ g(z)/(z−a)=g(a).",
+        "Выполните вычисления, учитывая комплексные направления, путь или положение полюсов."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "vychety_i_ikh_primenenie_example_1",
+      "problem": "Найдите вычет 2/(z−3) в z=3.",
+      "solution_steps": [
+        "Числитель g(z)=2 аналитичен.",
+        "Вычет g(3)=2."
+      ],
+      "answer": "2"
+    },
+    {
+      "id": "vychety_i_ikh_primenenie_example_2",
+      "problem": "Найдите вычет (z+1)/(z−2) в z=2.",
+      "solution_steps": [
+        "Числитель g(z)=z+1.",
+        "Подставляем z=2: g(2)=3."
+      ],
+      "answer": "3"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Вычисление контурных интегралов через особые точки."
+  ],
+  "common_mistakes": [
+    {
+      "id": "vychety_i_ikh_primenenie_mistake_1",
+      "text": "Учитывать полюса за пределами контура в сумме вычетов."
+    },
+    {
+      "id": "vychety_i_ikh_primenenie_mistake_2",
+      "text": "Подставлять z=a в исходную дробь вместо аналитического числителя после выделения простого полюса."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "vychety_i_ikh_primenenie_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите вычет 1/(z−1) в z=1.",
+      "expected_answer": "1",
+      "hint": "Коэффициент при (z−1)⁻¹ равен 1."
+    },
+    {
+      "id": "vychety_i_ikh_primenenie_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите вычет 2/(z−3) в z=3.",
+      "expected_answer": "2",
+      "hint": "Числитель равен 2."
+    },
+    {
+      "id": "vychety_i_ikh_primenenie_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите вычет (z+1)/(z−2) в z=2.",
+      "expected_answer": "3",
+      "hint": "Подстановка z=2 в числитель даёт 3."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "vychety_i_ikh_primenenie_check_1",
+      "question": "Найдите вычет 1/(z−1) в z=1.",
+      "answer": "1",
+      "explanation": "Коэффициент при (z−1)⁻¹ равен 1."
+    },
+    {
+      "id": "vychety_i_ikh_primenenie_check_2",
+      "question": "Найдите вычет 2/(z−3) в z=3.",
+      "answer": "2",
+      "explanation": "Числитель равен 2."
+    },
+    {
+      "id": "vychety_i_ikh_primenenie_check_3",
+      "question": "Найдите вычет (z+1)/(z−2) в z=2.",
+      "answer": "3",
+      "explanation": "Подстановка z=2 в числитель даёт 3."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Вычет простого полюса g(z)/(z−a) равен g(a). Сумма вычетов внутри положительно ориентированного контура определяет интеграл.",
+  "status": "complete",
+  "beginner_guide": "Определите особые точки и оставьте только те, что лежат внутри контура. Сумма вычетов умножается на 2πi при положительной ориентации; полюса на контуре требуют отдельного анализа."
+}

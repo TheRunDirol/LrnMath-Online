@@ -1,0 +1,37 @@
+{
+  "subject": "Теория вероятностей и статистика",
+  "topic": "Выборочный метод и проверка гипотез",
+  "version": 1,
+  "questions": [
+    {
+      "id": "vyborochnyy_metod_i_proverka_gipotez_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите среднее выборки 2,4,6.",
+      "expected_answer": "4",
+      "hint": "(2+4+6)/3=4.",
+      "explanation": "(2+4+6)/3=4.",
+      "options": []
+    },
+    {
+      "id": "vyborochnyy_metod_i_proverka_gipotez_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите исправленную выборочную дисперсию для 1 и 3.",
+      "expected_answer": "2",
+      "hint": "Среднее 2, сумма квадратов отклонений 2, делим на n−1=1.",
+      "explanation": "Среднее 2, сумма квадратов отклонений 2, делим на n−1=1.",
+      "options": []
+    },
+    {
+      "id": "vyborochnyy_metod_i_proverka_gipotez_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Известно σ=4, n=4, проверяется μ₀=10. Если x̄=12, найдите z=(x̄−μ₀)/(σ/√n).",
+      "expected_answer": "1",
+      "hint": "σ/√n=4/2=2; (12−10)/2=1.",
+      "explanation": "σ/√n=4/2=2; (12−10)/2=1.",
+      "options": []
+    }
+  ]
+}

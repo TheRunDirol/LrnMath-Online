@@ -1,0 +1,138 @@
+{
+  "id": "matematicheskiy_analiz.mnozhestva_i_veshchestvennye_chisla",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "mnozhestva_i_veshchestvennye_chisla",
+  "title": "Множества и вещественные числа",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Множества и вещественные числа».",
+    "Решать задачи темы с проверкой условий применимости формул."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Числовая прямая.",
+    "Неравенства."
+  ],
+  "definition": "Множество — совокупность объектов; запись x∈A означает, что x принадлежит A. Вещественные числа ℝ включают рациональные и иррациональные числа. Интервал (a,b) содержит числа строго между a и b, отрезок [a,b] включает границы.",
+  "explanation": "Для объединения A∪B достаточно принадлежать хотя бы одному множеству; для пересечения A∩B нужно принадлежать обоим. На числовой прямой строгому неравенству соответствуют открытые границы, нестрогому — закрытые.",
+  "notations": [
+    {
+      "symbol": "A∪B",
+      "meaning": "объединение"
+    },
+    {
+      "symbol": "A∩B",
+      "meaning": "пересечение"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "mnozhestva_i_veshchestvennye_chisla_formula_1",
+      "latex": "[a,b]\\cap[b,c]=\\{b\\}",
+      "plain_text": "[a,b]∩[b,c]={b}, a≤b≤c",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "A∪B",
+          "meaning": "объединение"
+        },
+        {
+          "symbol": "A∩B",
+          "meaning": "пересечение"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "mnozhestva_i_veshchestvennye_chisla_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите, какие данные и условия заданы в задаче.",
+        "Выберите соответствующее соотношение: [a,b]∩[b,c]={b}, a≤b≤c.",
+        "Выполните вычисление и проверьте результат подстановкой или обратным действием."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "mnozhestva_i_veshchestvennye_chisla_example_1",
+      "problem": "Найдите число целых чисел в [−2,2].",
+      "solution_steps": [
+        "Перечислим числа −2,−1,0,1,2.",
+        "Подсчитываем пять элементов."
+      ],
+      "answer": "5"
+    },
+    {
+      "id": "mnozhestva_i_veshchestvennye_chisla_example_2",
+      "problem": "Найдите число элементов множества {1,2,3}∩{2,3,4}.",
+      "solution_steps": [
+        "Общие элементы — 2 и 3.",
+        "Их два."
+      ],
+      "answer": "2"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Описание допустимых значений параметра в математической модели."
+  ],
+  "common_mistakes": [
+    {
+      "id": "mnozhestva_i_veshchestvennye_chisla_mistake_1",
+      "text": "Путать открытый интервал и отрезок при подсчёте граничных точек."
+    },
+    {
+      "id": "mnozhestva_i_veshchestvennye_chisla_mistake_2",
+      "text": "Считать объединение пересечением."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "mnozhestva_i_veshchestvennye_chisla_practice_1",
+      "difficulty": "easy",
+      "prompt": "Сколько целых чисел в [1,3]?",
+      "expected_answer": "3",
+      "hint": "Это 1,2,3."
+    },
+    {
+      "id": "mnozhestva_i_veshchestvennye_chisla_practice_2",
+      "difficulty": "medium",
+      "prompt": "Сколько целых чисел в (−2,2)?",
+      "expected_answer": "3",
+      "hint": "Строгие границы исключают −2 и 2; остаются −1,0,1."
+    },
+    {
+      "id": "mnozhestva_i_veshchestvennye_chisla_practice_3",
+      "difficulty": "hard",
+      "prompt": "Сколько целых чисел принадлежит [−3,4]∩(0,5)?",
+      "expected_answer": "4",
+      "hint": "Пересечение (0,4]; целые 1,2,3,4."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "mnozhestva_i_veshchestvennye_chisla_check_1",
+      "question": "Сколько целых чисел в [1,3]?",
+      "answer": "3",
+      "explanation": "Это 1,2,3."
+    },
+    {
+      "id": "mnozhestva_i_veshchestvennye_chisla_check_2",
+      "question": "Сколько целых чисел в (−2,2)?",
+      "answer": "3",
+      "explanation": "Строгие границы исключают −2 и 2; остаются −1,0,1."
+    },
+    {
+      "id": "mnozhestva_i_veshchestvennye_chisla_check_3",
+      "question": "Сколько целых чисел принадлежит [−3,4]∩(0,5)?",
+      "answer": "4",
+      "explanation": "Пересечение (0,4]; целые 1,2,3,4."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Множества задают принадлежность объектов. Для интервалов внимательно отмечайте включённые и исключённые границы.",
+  "status": "complete",
+  "beginner_guide": "Проверяйте принадлежность элемента условиям множества. Объединение означает «хотя бы одному», пересечение — «обоим», дополнение — «всему универсуму, кроме A»."
+}

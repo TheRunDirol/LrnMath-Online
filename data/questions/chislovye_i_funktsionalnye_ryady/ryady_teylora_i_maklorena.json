@@ -1,0 +1,37 @@
+{
+  "subject": "Числовые и функциональные ряды",
+  "topic": "Ряды Тейлора и Маклорена",
+  "version": 1,
+  "questions": [
+    {
+      "id": "ryady_teylora_i_maklorena_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите коэффициент x в ряде Маклорена eˣ.",
+      "expected_answer": "1",
+      "hint": "Первая производная eˣ в нуле равна 1.",
+      "explanation": "Первая производная eˣ в нуле равна 1.",
+      "options": []
+    },
+    {
+      "id": "ryady_teylora_i_maklorena_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите коэффициент x² в ряде Маклорена eˣ.",
+      "expected_answer": "1/2",
+      "hint": "1/2!=1/2.",
+      "explanation": "1/2!=1/2.",
+      "options": []
+    },
+    {
+      "id": "ryady_teylora_i_maklorena_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите коэффициент x⁴ в ряде Маклорена cos x.",
+      "expected_answer": "1/24",
+      "hint": "Четвёртая производная cos x в нуле равна 1; 4!=24.",
+      "explanation": "Четвёртая производная cos x в нуле равна 1; 4!=24.",
+      "options": []
+    }
+  ]
+}

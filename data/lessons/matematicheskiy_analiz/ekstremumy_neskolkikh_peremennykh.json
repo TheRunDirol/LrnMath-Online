@@ -1,0 +1,138 @@
+{
+  "id": "matematicheskiy_analiz.ekstremumy_neskolkikh_peremennykh",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "ekstremumy_neskolkikh_peremennykh",
+  "title": "Экстремумы нескольких переменных",
+  "learning_objectives": [
+    "Объяснять определение и обозначения темы «Экстремумы нескольких переменных».",
+    "Решать задачи темы с проверкой условий применимости формул."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Частные производные.",
+    "Квадрат двучлена."
+  ],
+  "definition": "Локальный минимум f(x,y) — точка, где значения функции поблизости не меньше значения в точке. Для гладкой внутренней точки экстремума необходимы условия fₓ=0 и fᵧ=0.",
+  "explanation": "Нулевой градиент даёт лишь кандидата. Чтобы классифицировать его, изучите поведение функции поблизости или вторые производные. Сумма квадратов всегда неотрицательна, поэтому её минимум виден непосредственно.",
+  "notations": [
+    {
+      "symbol": "∇f",
+      "meaning": "градиент функции"
+    },
+    {
+      "symbol": "fₓ,fᵧ",
+      "meaning": "частные производные"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "ekstremumy_neskolkikh_peremennykh_formula_1",
+      "latex": "\\nabla f=(f_x,f_y)=(0,0)",
+      "plain_text": "∇f=(fₓ,fᵧ)=(0,0) в кандидате на внутренний экстремум",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "∇f",
+          "meaning": "градиент функции"
+        },
+        {
+          "symbol": "fₓ,fᵧ",
+          "meaning": "частные производные"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "ekstremumy_neskolkikh_peremennykh_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите исходные данные, область и условия задачи.",
+        "Запишите используемое соотношение: ∇f=(fₓ,fᵧ)=(0,0) в кандидате на внутренний экстремум.",
+        "Вычислите результат и проверьте его подстановкой, производной или геометрическим смыслом."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "ekstremumy_neskolkikh_peremennykh_example_1",
+      "problem": "Найдите минимум f=x²+y².",
+      "solution_steps": [
+        "Каждый квадрат неотрицателен.",
+        "Оба одновременно равны нулю при x=y=0."
+      ],
+      "answer": "0"
+    },
+    {
+      "id": "ekstremumy_neskolkikh_peremennykh_example_2",
+      "problem": "Найдите минимум f=(x−2)²+(y+3)²+5.",
+      "solution_steps": [
+        "Сумма двух квадратов неотрицательна.",
+        "При x=2,y=−3 квадраты равны нулю."
+      ],
+      "answer": "5"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Оптимизация функции двух параметров."
+  ],
+  "common_mistakes": [
+    {
+      "id": "ekstremumy_neskolkikh_peremennykh_mistake_1",
+      "text": "Считать всякую точку ∇f=0 минимумом."
+    },
+    {
+      "id": "ekstremumy_neskolkikh_peremennykh_mistake_2",
+      "text": "Игнорировать границу области, на которой ищется экстремум."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "ekstremumy_neskolkikh_peremennykh_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите минимальное значение x²+y².",
+      "expected_answer": "0",
+      "hint": "Сумма квадратов неотрицательна и равна 0 в начале координат."
+    },
+    {
+      "id": "ekstremumy_neskolkikh_peremennykh_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите минимальное значение (x−2)²+(y+3)²+5.",
+      "expected_answer": "5",
+      "hint": "Квадраты обращаются в ноль при (2,−3)."
+    },
+    {
+      "id": "ekstremumy_neskolkikh_peremennykh_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите минимальное значение x²+y²−4x+6y.",
+      "expected_answer": "-13",
+      "hint": "Дополните до квадратов: (x−2)²+(y+3)²−13."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "ekstremumy_neskolkikh_peremennykh_check_1",
+      "question": "Найдите минимальное значение x²+y².",
+      "answer": "0",
+      "explanation": "Сумма квадратов неотрицательна и равна 0 в начале координат."
+    },
+    {
+      "id": "ekstremumy_neskolkikh_peremennykh_check_2",
+      "question": "Найдите минимальное значение (x−2)²+(y+3)²+5.",
+      "answer": "5",
+      "explanation": "Квадраты обращаются в ноль при (2,−3)."
+    },
+    {
+      "id": "ekstremumy_neskolkikh_peremennykh_check_3",
+      "question": "Найдите минимальное значение x²+y²−4x+6y.",
+      "answer": "-13",
+      "explanation": "Дополните до квадратов: (x−2)²+(y+3)²−13."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Нулевой градиент указывает на кандидата. Тип экстремума нужно проверять отдельно; сумма квадратов часто даёт прямое доказательство минимума.",
+  "status": "complete",
+  "beginner_guide": "Сначала найдите стационарные точки из условия нулевого градиента. Затем классифицируйте каждую точку по вторым производным или анализу значений рядом."
+}

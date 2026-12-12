@@ -2,6 +2,7 @@
 
 import json
 import random
+from core.date_format import format_ru_datetime
 from collections import defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -202,7 +203,7 @@ class ExamPage(QWidget):
         if remaining:
             finished=datetime.fromisoformat(last["finished_at"])
             available=finished+RETAKE_DELAY
-            self.countdown.setText(f"Повторная сдача доступна {available.astimezone().strftime('%d.%m.%Y в %H:%M')} · осталось {remaining//3600:02d}:{remaining%3600//60:02d}:{remaining%60:02d}. Просмотр результатов и истории доступен.")
+            self.countdown.setText(f"Повторная сдача доступна {format_ru_datetime(available)} · осталось {remaining//3600:02d}:{remaining%3600//60:02d}:{remaining%60:02d}. Просмотр результатов и истории доступен.")
             if self.start_button: self.start_button.setEnabled(False)
         else:
             self.countdown.setText("12-часовой интервал завершён. Можно начать новую попытку.")

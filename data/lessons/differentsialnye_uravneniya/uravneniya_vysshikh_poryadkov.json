@@ -1,0 +1,140 @@
+{
+  "id": "differentsialnye_uravneniya.uravneniya_vysshikh_poryadkov",
+  "subject_id": "differentsialnye_uravneniya",
+  "topic_id": "uravneniya_vysshikh_poryadkov",
+  "title": "Уравнения высших порядков",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Уравнения высших порядков».",
+    "Решать задачи с начальными условиями и проверять найденное решение."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Основные понятия ОДУ.",
+    "Неопределённые интегралы."
+  ],
+  "definition": "ОДУ высшего порядка содержит производную y⁽ⁿ⁾ с n≥2. Для y″=g(x) решение получают двумя последовательными интегрированиями, поэтому появляются две произвольные постоянные.",
+  "explanation": "Каждое интегрирование добавляет постоянную. Для уравнения второго порядка обычно нужны два независимых начальных условия, например y(x₀) и y′(x₀), чтобы определить частное решение.",
+  "notations": [
+    {
+      "symbol": "y″",
+      "meaning": "вторая производная"
+    },
+    {
+      "symbol": "C₁,C₂",
+      "meaning": "постоянные интегрирования"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "uravneniya_vysshikh_poryadkov_formula_1",
+      "latex": "y''=g(x)\\Rightarrow y'=\\int g(x)dx+C_1",
+      "plain_text": "y″=g(x) ⇒ y′=∫g(x)dx+C₁",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "y″",
+          "meaning": "вторая производная"
+        },
+        {
+          "symbol": "C₁,C₂",
+          "meaning": "постоянные интегрирования"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "uravneniya_vysshikh_poryadkov_derivation_1",
+      "title": "Проверка решения",
+      "steps": [
+        "Выберите метод по виду уравнения и найдите общее решение.",
+        "Сопоставьте результат с соотношением y″=g(x) ⇒ y′=∫g(x)dx+C₁.",
+        "Подставьте начальные условия и проверьте исходное уравнение дифференцированием."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "uravneniya_vysshikh_poryadkov_example_1",
+      "problem": "Для y″=2, y(0)=0, y′(0)=1 найдите y(2).",
+      "solution_steps": [
+        "Интегрируем: y′=2x+C₁, из y′(0)=1 получаем C₁=1.",
+        "Ещё раз: y=x²+x+C₂; из y(0)=0 получаем C₂=0.",
+        "y(2)=4+2."
+      ],
+      "answer": "6"
+    },
+    {
+      "id": "uravneniya_vysshikh_poryadkov_example_2",
+      "problem": "Для y″=6x, y(0)=0, y′(0)=0 найдите y(1).",
+      "solution_steps": [
+        "y′=3x²+C₁, C₁=0.",
+        "y=x³+C₂, C₂=0.",
+        "y(1)=1."
+      ],
+      "answer": "1"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Восстановление координаты по ускорению и начальным данным."
+  ],
+  "common_mistakes": [
+    {
+      "id": "uravneniya_vysshikh_poryadkov_mistake_1",
+      "text": "Добавлять только одну постоянную после двух интегрирований."
+    },
+    {
+      "id": "uravneniya_vysshikh_poryadkov_mistake_2",
+      "text": "Применять условие для y к выражению для y′."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "uravneniya_vysshikh_poryadkov_practice_1",
+      "difficulty": "easy",
+      "prompt": "Каков порядок уравнения y″=2?",
+      "expected_answer": "2",
+      "hint": "Наибольшая производная — вторая."
+    },
+    {
+      "id": "uravneniya_vysshikh_poryadkov_practice_2",
+      "difficulty": "medium",
+      "prompt": "Для y″=2, y(0)=0, y′(0)=1 найдите y(2).",
+      "expected_answer": "6",
+      "hint": "y=x²+x, при x=2 получаем 6."
+    },
+    {
+      "id": "uravneniya_vysshikh_poryadkov_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для y″=6x, y(0)=1, y′(0)=2 найдите y(2).",
+      "expected_answer": "13",
+      "hint": "y′=3x²+2, y=x³+2x+1, значит y(2)=13."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "uravneniya_vysshikh_poryadkov_check_1",
+      "question": "Каков порядок уравнения y″=2?",
+      "answer": "2",
+      "explanation": "Наибольшая производная — вторая."
+    },
+    {
+      "id": "uravneniya_vysshikh_poryadkov_check_2",
+      "question": "Для y″=2, y(0)=0, y′(0)=1 найдите y(2).",
+      "answer": "6",
+      "explanation": "y=x²+x, при x=2 получаем 6."
+    },
+    {
+      "id": "uravneniya_vysshikh_poryadkov_check_3",
+      "question": "Для y″=6x, y(0)=1, y′(0)=2 найдите y(2).",
+      "answer": "13",
+      "explanation": "y′=3x²+2, y=x³+2x+1, значит y(2)=13."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Уравнение y″=g(x) требует двух интегрирований и двух начальных условий для выбора единственного решения.",
+  "status": "complete",
+  "beginner_guide": "Порядок уравнения равен старшей производной. Решение обычно содержит столько произвольных констант, сколько независимых начальных условий нужно задать."
+}

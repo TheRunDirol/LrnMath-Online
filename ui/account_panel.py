@@ -1,5 +1,6 @@
 """Account and sync controls shown on the Desktop profile page."""
-from datetime import datetime
+from datetime import datetime, timezone
+from core.date_format import format_ru_datetime
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QFrame,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QMessageBox
 from ui.online_auth import OnlineAuthDialog
@@ -28,7 +29,7 @@ class AccountPanel(QFrame):
         catalog=self.db.get_json_setting("online:catalog_state","")
         state="Нет соединения" if connection=="offline" else ("Подключено" if connection=="online" else "Соединение не проверено")
         pending=self.client.pending_count()
-        self.sync_status.setText(f"{state} · последняя синхронизация: {last or 'ещё не выполнялась'}" +
+        self.sync_status.setText(f"{state} · последняя синхронизация: {format_ru_datetime(last,'ещё не выполнялась')}" +
                                  (f" · ожидают отправки: {pending}" if pending else "") +
                                  (" · каталог временно недоступен" if catalog=="unavailable" and connection=="online" else ""))
 
@@ -55,9 +56,9 @@ class AccountPanel(QFrame):
             except Exception as error:QMessageBox.warning(self,"Не удалось включить синхронизацию",str(error)[:400])
 
     def _finished(self,result):
-        stamp=datetime.now().astimezone().strftime("%d.%m.%Y %H:%M")
+        stamp=datetime.now(timezone.utc).isoformat(timespec="seconds")
         self.db.set_json_setting("online:last_sync_at",stamp)
-        self.sync_status.setText(f"Синхронизация: {result.get('status')} · ожидают отправки {result.get('pending',0)} · {stamp}")
+        self.sync_status.setText(f"Синхронизация: {result.get('status')} · ожидают отправки {result.get('pending',0)} · {format_ru_datetime(stamp)}")
         self.refresh()
 
     def _failed(self,message):

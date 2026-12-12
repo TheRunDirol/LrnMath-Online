@@ -1,0 +1,37 @@
+{
+  "subject": "ТФКП (Комплексный анализ)",
+  "topic": "Вычеты и их применение",
+  "version": 1,
+  "questions": [
+    {
+      "id": "vychety_i_ikh_primenenie_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите вычет 1/(z−1) в z=1.",
+      "expected_answer": "1",
+      "hint": "Коэффициент при (z−1)⁻¹ равен 1.",
+      "explanation": "Коэффициент при (z−1)⁻¹ равен 1.",
+      "options": []
+    },
+    {
+      "id": "vychety_i_ikh_primenenie_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите вычет 2/(z−3) в z=3.",
+      "expected_answer": "2",
+      "hint": "Числитель равен 2.",
+      "explanation": "Числитель равен 2.",
+      "options": []
+    },
+    {
+      "id": "vychety_i_ikh_primenenie_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите вычет (z+1)/(z−2) в z=2.",
+      "expected_answer": "3",
+      "hint": "Подстановка z=2 в числитель даёт 3.",
+      "explanation": "Подстановка z=2 в числитель даёт 3.",
+      "options": []
+    }
+  ]
+}

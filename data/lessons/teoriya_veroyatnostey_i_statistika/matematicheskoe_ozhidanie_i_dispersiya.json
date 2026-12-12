@@ -1,0 +1,139 @@
+{
+  "id": "teoriya_veroyatnostey_i_statistika.matematicheskoe_ozhidanie_i_dispersiya",
+  "subject_id": "teoriya_veroyatnostey_i_statistika",
+  "topic_id": "matematicheskoe_ozhidanie_i_dispersiya",
+  "title": "Математическое ожидание и дисперсия",
+  "learning_objectives": [
+    "Объяснять основные понятия темы «Математическое ожидание и дисперсия».",
+    "Решать задачи темы, записывая исходные данные и проверяя ограничения формулы."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Дискретные случайные величины.",
+    "Среднее арифметическое."
+  ],
+  "definition": "Математическое ожидание E[X] — среднее значение случайной величины с учётом вероятностей. Дисперсия Var(X)=E[(X−E[X])²] измеряет средний квадрат отклонения от этого среднего.",
+  "explanation": "Для дискретного X сначала найдите E[X], затем E[X²]. Удобная вычислительная формула Var(X)=E[X²]−(E[X])². Дисперсия неотрицательна; её размерность — квадрат единиц измерения X.",
+  "notations": [
+    {
+      "symbol": "E[X]",
+      "meaning": "математическое ожидание"
+    },
+    {
+      "symbol": "Var(X)",
+      "meaning": "дисперсия"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "matematicheskoe_ozhidanie_i_dispersiya_formula_1",
+      "latex": "\\operatorname{Var}(X)=E[X^2]-(E[X])^2",
+      "plain_text": "Var(X)=E[X²]−(E[X])²",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "E[X]",
+          "meaning": "математическое ожидание"
+        },
+        {
+          "symbol": "Var(X)",
+          "meaning": "дисперсия"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "matematicheskoe_ozhidanie_i_dispersiya_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите случайную величину, событие или оцениваемый параметр.",
+        "Выпишите исходные данные и формулу Var(X)=E[X²]−(E[X])².",
+        "Подставьте значения и проверьте ограничения: вероятности лежат от 0 до 1, а знаменатели ненулевые."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "matematicheskoe_ozhidanie_i_dispersiya_example_1",
+      "problem": "Честная монета: X=1 при орле и 0 при решке. Найдите E[X].",
+      "solution_steps": [
+        "Оба исхода имеют вероятность 1/2.",
+        "E[X]=1·1/2+0·1/2."
+      ],
+      "answer": "1/2"
+    },
+    {
+      "id": "matematicheskoe_ozhidanie_i_dispersiya_example_2",
+      "problem": "Для той же величины найдите Var(X).",
+      "solution_steps": [
+        "E[X²]=1²·1/2+0²·1/2=1/2.",
+        "Вычитаем (E[X])²=(1/2)²=1/4.",
+        "Var(X)=1/2−1/4."
+      ],
+      "answer": "1/4"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Сравнение среднего результата и разброса двух случайных процессов."
+  ],
+  "common_mistakes": [
+    {
+      "id": "matematicheskoe_ozhidanie_i_dispersiya_mistake_1",
+      "text": "Вычитать E[X] вместо его квадрата в формуле дисперсии."
+    },
+    {
+      "id": "matematicheskoe_ozhidanie_i_dispersiya_mistake_2",
+      "text": "Считать дисперсию отрицательной из-за ошибки округления."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "matematicheskoe_ozhidanie_i_dispersiya_practice_1",
+      "difficulty": "easy",
+      "prompt": "X=1 с вероятностью 1/2 и 0 с вероятностью 1/2. Найдите E[X].",
+      "expected_answer": "1/2",
+      "hint": "1·1/2+0·1/2=1/2."
+    },
+    {
+      "id": "matematicheskoe_ozhidanie_i_dispersiya_practice_2",
+      "difficulty": "medium",
+      "prompt": "Для той же величины найдите Var(X).",
+      "expected_answer": "1/4",
+      "hint": "E[X²]=1/2; вычитаем (1/2)²."
+    },
+    {
+      "id": "matematicheskoe_ozhidanie_i_dispersiya_practice_3",
+      "difficulty": "hard",
+      "prompt": "Бернуллиевская X имеет P(X=1)=1/4. Найдите Var(X).",
+      "expected_answer": "3/16",
+      "hint": "Для Бернулли Var(X)=p(1−p)=1/4·3/4=3/16."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "matematicheskoe_ozhidanie_i_dispersiya_check_1",
+      "question": "X=1 с вероятностью 1/2 и 0 с вероятностью 1/2. Найдите E[X].",
+      "answer": "1/2",
+      "explanation": "1·1/2+0·1/2=1/2."
+    },
+    {
+      "id": "matematicheskoe_ozhidanie_i_dispersiya_check_2",
+      "question": "Для той же величины найдите Var(X).",
+      "answer": "1/4",
+      "explanation": "E[X²]=1/2; вычитаем (1/2)²."
+    },
+    {
+      "id": "matematicheskoe_ozhidanie_i_dispersiya_check_3",
+      "question": "Бернуллиевская X имеет P(X=1)=1/4. Найдите Var(X).",
+      "answer": "3/16",
+      "explanation": "Для Бернулли Var(X)=p(1−p)=1/4·3/4=3/16."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Ожидание задаёт центр распределения, дисперсия — разброс вокруг него. Дисперсию удобно считать через E[X²]−(E[X])².",
+  "status": "complete",
+  "beginner_guide": "Ожидание — взвешенный средний результат, дисперсия — средний квадрат отклонения от него. Стандартное отклонение возвращает меру разброса к исходным единицам."
+}

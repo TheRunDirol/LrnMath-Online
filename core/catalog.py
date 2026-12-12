@@ -21,6 +21,16 @@ class CatalogStore:
             CREATE TABLE IF NOT EXISTS desktop_catalog_exams (
                 id TEXT PRIMARY KEY, subject_id TEXT NOT NULL,
                 version TEXT NOT NULL, snapshot TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS desktop_catalog_flashcards (
+                id TEXT PRIMARY KEY, subject_id TEXT NOT NULL, topic_id TEXT NOT NULL,
+                version TEXT NOT NULL, snapshot TEXT NOT NULL);
+            CREATE INDEX IF NOT EXISTS desktop_catalog_flashcards_topic
+                ON desktop_catalog_flashcards(subject_id,topic_id);
+            CREATE TABLE IF NOT EXISTS flashcard_reviews (
+                event_id TEXT PRIMARY KEY, card_id TEXT NOT NULL, result TEXT NOT NULL,
+                reviewed_at TEXT NOT NULL, synced INTEGER NOT NULL DEFAULT 0);
+            CREATE INDEX IF NOT EXISTS flashcard_reviews_card
+                ON flashcard_reviews(card_id,reviewed_at);
             CREATE TABLE IF NOT EXISTS desktop_catalog_meta (
                 key TEXT PRIMARY KEY, value TEXT NOT NULL);
         """)
@@ -34,7 +44,8 @@ class CatalogStore:
     def apply(self, payload):
         questions=payload.get("questions") if isinstance(payload,dict) else None
         exams=payload.get("exams") if isinstance(payload,dict) else None
-        if not isinstance(questions,list) or not isinstance(exams,list):
+        flashcards=payload.get("flashcards",[]) if isinstance(payload,dict) else None
+        if not isinstance(questions,list) or not isinstance(exams,list) or not isinstance(flashcards,list):
             raise ValueError("Сервер вернул неполный каталог Desktop")
         from pathlib import Path
         root=Path(__file__).resolve().parents[1]
@@ -65,11 +76,20 @@ class CatalogStore:
                 raise ValueError("В каталоге есть экзамен без ID")
             if row["id"] in exam_rows:raise ValueError("Сервер вернул повторяющийся ID экзамена")
             if row.get("subject_id") in {sid for sid,_ in allowed}:exam_rows[row["id"]]=row
+        card_rows={}
+        for row in flashcards:
+            if not isinstance(row,dict) or not isinstance(row.get("id"),str):
+                raise ValueError("В каталоге есть карточка без ID")
+            if row["id"] in card_rows:raise ValueError("Сервер вернул повторяющийся ID карточки")
+            if (row.get("subject_id"),row.get("topic_id")) in allowed:
+                card_rows[row["id"]]=row
         previous=dict(self.conn.execute("SELECT id,version FROM desktop_catalog_questions"))
         versions={row["id"]:self._encoded(row)[0] for row in accepted.values()}
         created=sum(qid not in previous for qid in accepted)
         updated=sum(qid in previous and previous[qid]!=version for qid,version in versions.items())
         archived=len(previous.keys()-accepted.keys())
+        previous_cards={row[0]:row[1] for row in self.conn.execute("SELECT id,version FROM desktop_catalog_flashcards")}
+        card_versions={card_id:self._encoded(row)[0] for card_id,row in card_rows.items()}
         with self.conn:
             for row in accepted.values():
                 version,encoded=self._encoded(row)
@@ -84,15 +104,22 @@ class CatalogStore:
                     (row["id"],row["subject_id"],version,encoded))
             existing={row[0] for row in self.conn.execute("SELECT id FROM desktop_catalog_exams")}
             self.conn.executemany("DELETE FROM desktop_catalog_exams WHERE id=?",((exam_id,) for exam_id in existing-set(exam_rows)))
+            for row in card_rows.values():
+                version,encoded=self._encoded(row)
+                self.conn.execute("INSERT INTO desktop_catalog_flashcards(id,subject_id,topic_id,version,snapshot) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET subject_id=excluded.subject_id,topic_id=excluded.topic_id,version=excluded.version,snapshot=excluded.snapshot WHERE version<>excluded.version",
+                    (row["id"],row["subject_id"],row["topic_id"],version,encoded))
+            existing={row[0] for row in self.conn.execute("SELECT id FROM desktop_catalog_flashcards")}
+            self.conn.executemany("DELETE FROM desktop_catalog_flashcards WHERE id=?",((card_id,) for card_id in existing-set(card_rows)))
             rows=[tuple(row) for row in self.conn.execute("SELECT id,version FROM desktop_catalog_questions ORDER BY id")]
             exams=[tuple(row) for row in self.conn.execute("SELECT id,version FROM desktop_catalog_exams ORDER BY id")]
-            version=hashlib.sha256(json.dumps([rows,exams],sort_keys=True).encode("utf-8")).hexdigest()
+            cards=[tuple(row) for row in self.conn.execute("SELECT id,version FROM desktop_catalog_flashcards ORDER BY id")]
+            version=hashlib.sha256(json.dumps([rows,exams,cards],sort_keys=True).encode("utf-8")).hexdigest()
             self.conn.execute("INSERT INTO desktop_catalog_meta(key,value) VALUES('version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(version,))
         for reason,count in sorted(skipped.items()):
             log.info("catalog_question_skipped reason=%s count=%s",reason,count)
         log.info("catalog_sync_result source=desktop_api received=%s created=%s updated=%s archived=%s saved=%s exams=%s",
             len(questions),created,updated,archived,len(accepted),len(exam_rows))
-        return {"questions":len(accepted),"exams":len(exam_rows),"version":version,
+        return {"questions":len(accepted),"exams":len(exam_rows),"flashcards":len(card_rows),"version":version,
                 "received":len(questions),"created":created,"updated":updated,"archived":archived,
                 "skipped":skipped}
 
@@ -127,3 +154,33 @@ class CatalogStore:
     def exams_for_subject(self,subject):
         rows=self.conn.execute("SELECT snapshot,version FROM desktop_catalog_exams WHERE subject_id=? ORDER BY id",(stable_id(subject),))
         return [dict(json.loads(snapshot),version=version) for snapshot,version in rows]
+
+    def flashcards_for_topic(self,subject,topic):
+        rows=self.conn.execute("SELECT snapshot,version FROM desktop_catalog_flashcards WHERE subject_id=? AND topic_id=? ORDER BY id",
+            (stable_id(subject),stable_id(topic)))
+        return [dict(json.loads(snapshot),version=version) for snapshot,version in rows]
+
+    def record_flashcard_review(self,card_id,result):
+        import uuid
+        from datetime import datetime,timezone
+        event_id=str(uuid.uuid4());when=datetime.now(timezone.utc).isoformat()
+        self.conn.execute("INSERT INTO flashcard_reviews(event_id,card_id,result,reviewed_at,synced) VALUES(?,?,?,?,0)",(event_id,card_id,result,when))
+        self.conn.commit();return event_id
+
+    def flashcard_review_state(self,card_ids):
+        if not card_ids:return {}
+        placeholders=",".join("?" for _ in card_ids)
+        rows=self.conn.execute(f"SELECT card_id,result,reviewed_at FROM (SELECT card_id,result,reviewed_at,ROW_NUMBER() OVER(PARTITION BY card_id ORDER BY reviewed_at DESC,event_id DESC) AS rn FROM flashcard_reviews WHERE card_id IN ({placeholders})) WHERE rn=1",tuple(card_ids))
+        return {row[0]:{"result":row[1],"reviewed_at":row[2]} for row in rows}
+
+    def pending_flashcard_reviews(self,limit=100):
+        return [dict(row) for row in self.conn.execute("SELECT event_id,card_id,result,reviewed_at FROM flashcard_reviews WHERE synced=0 ORDER BY reviewed_at,event_id LIMIT ?",(int(limit),))]
+
+    def apply_flashcard_review_events(self,events,accepted=()):
+        accepted=set(accepted)
+        with self.conn:
+            for event in events:
+                event_id=str(event.get("event_id") or "")
+                if not event_id or event.get("result") not in {"known","repeat"}:continue
+                self.conn.execute("INSERT OR IGNORE INTO flashcard_reviews(event_id,card_id,result,reviewed_at,synced) VALUES(?,?,?,?,1)",(event_id,str(event.get("card_id") or ""),event["result"],str(event.get("reviewed_at") or "")))
+            self.conn.executemany("UPDATE flashcard_reviews SET synced=1 WHERE event_id=?",((event_id,) for event_id in accepted))

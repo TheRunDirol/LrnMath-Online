@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 from PySide6.QtWidgets import QApplication,QDialog,QVBoxLayout,QLabel,QLineEdit,QComboBox,QPushButton,QGridLayout,QHBoxLayout,QRadioButton,QButtonGroup,QFrame,QSizePolicy,QMessageBox
 from PySide6.QtCore import QStandardPaths,Qt,QTimer
-from PySide6.QtGui import QPalette,QDesktopServices,QIcon
+from PySide6.QtGui import QPalette,QDesktopServices,QIcon,QFont,QFontDatabase
 from PySide6.QtCore import QUrl
 from database.db import Database
 from ui.main_window import MainWindow,SUBJECTS
@@ -47,6 +47,14 @@ class Welcome(QDialog):
 def main():
     load_runtime_environment()
     app=QApplication(sys.argv); app.setApplicationName("LrnMath"); app.setOrganizationName("LrnMath")
+    font_ids=[]
+    for weight in ("Regular","Medium","SemiBold","Bold"):
+        font_id=QFontDatabase.addApplicationFont(str(Path(__file__).resolve().parent/"assets"/"fonts"/"inter"/f"Inter-{weight}.ttf"))
+        if font_id>=0:font_ids.append(font_id)
+    app.setProperty("_lrnmath_font_ids",font_ids)
+    app_font=QFont("Inter" if font_ids else "Segoe UI",10)
+    app_font.setStyleHint(QFont.StyleHint.SansSerif)
+    app.setFont(app_font)
     app.setWindowIcon(QIcon(str(Path(__file__).resolve().parent/"assets/lrnmath.svg")))
     # The first-run dialog must use the same palette as the post-logout dialog.
     app.setStyleSheet(build_stylesheet("dark",100,13))
@@ -144,7 +152,7 @@ def main():
     splash.stage("Загружаем ваши занятия...",selected_pet)
     window=MainWindow(db,online_client=online)
     screen=app.primaryScreen(); available=screen.availableGeometry() if screen else None
-    if available:
+    if available and not window._window_geometry_restored:
         width=min(1440,max(760,int(available.width()*.94)))
         height=min(900,max(560,int(available.height()*.92)))
         window.resize(width,height)

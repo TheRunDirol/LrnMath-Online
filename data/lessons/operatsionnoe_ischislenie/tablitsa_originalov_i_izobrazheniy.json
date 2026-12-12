@@ -1,0 +1,138 @@
+{
+  "id": "operatsionnoe_ischislenie.tablitsa_originalov_i_izobrazheniy",
+  "subject_id": "operatsionnoe_ischislenie",
+  "topic_id": "tablitsa_originalov_i_izobrazheniy",
+  "title": "Таблица оригиналов и изображений",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Таблица оригиналов и изображений».",
+    "Решать задачи темы с проверкой области сходимости и начальных условий."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Преобразование Лапласа.",
+    "Тригонометрия."
+  ],
+  "definition": "Оригинал — функция f(t), а изображение — её преобразование F(s). Типичные пары: 1↔1/s, t↔1/s², e^{at}↔1/(s−a), sin(at)↔a/(s²+a²).",
+  "explanation": "Таблица позволяет быстро узнавать преобразования без повторного интегрирования. Проверяйте знак параметра в экспоненте и область сходимости. Слагаемые исходной функции преобразуются по отдельности благодаря линейности.",
+  "notations": [
+    {
+      "symbol": "a",
+      "meaning": "частота"
+    },
+    {
+      "symbol": "s",
+      "meaning": "параметр изображения"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "tablitsa_originalov_i_izobrazheniy_formula_1",
+      "latex": "\\mathcal{L}\\{\\sin(at)\\}=\\frac{a}{s^2+a^2}",
+      "plain_text": "L{sin(at)}=a/(s²+a²)",
+      "description": "Основное соотношение",
+      "variables": [
+        {
+          "symbol": "a",
+          "meaning": "частота"
+        },
+        {
+          "symbol": "s",
+          "meaning": "параметр изображения"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "tablitsa_originalov_i_izobrazheniy_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Выберите исходную функцию или уравнение и запишите известные начальные данные.",
+        "Используйте соотношение L{sin(at)}=a/(s²+a²).",
+        "Найдите изображение или оригинал и проверьте результат обратным действием."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "tablitsa_originalov_i_izobrazheniy_example_1",
+      "problem": "Для f(t)=sin(2t) найдите F(2).",
+      "solution_steps": [
+        "По таблице F(s)=2/(s²+4).",
+        "При s=2 получаем 2/8."
+      ],
+      "answer": "1/4"
+    },
+    {
+      "id": "tablitsa_originalov_i_izobrazheniy_example_2",
+      "problem": "Для f(t)=cos(2t) найдите F(2).",
+      "solution_steps": [
+        "По таблице F(s)=s/(s²+4).",
+        "При s=2 получаем 2/8."
+      ],
+      "answer": "1/4"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Быстрое построение преобразования сигнала из стандартных компонентов."
+  ],
+  "common_mistakes": [
+    {
+      "id": "tablitsa_originalov_i_izobrazheniy_mistake_1",
+      "text": "Путать пары для синуса и косинуса."
+    },
+    {
+      "id": "tablitsa_originalov_i_izobrazheniy_mistake_2",
+      "text": "Не учитывать сдвиг в s для экспоненты e^{at}."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "tablitsa_originalov_i_izobrazheniy_practice_1",
+      "difficulty": "easy",
+      "prompt": "Для f(t)=1 найдите F(2).",
+      "expected_answer": "1/2",
+      "hint": "L{1}=1/s."
+    },
+    {
+      "id": "tablitsa_originalov_i_izobrazheniy_practice_2",
+      "difficulty": "medium",
+      "prompt": "Для f(t)=sin(2t) найдите F(2).",
+      "expected_answer": "1/4",
+      "hint": "2/(2²+2²)=1/4."
+    },
+    {
+      "id": "tablitsa_originalov_i_izobrazheniy_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для f(t)=cos(3t) найдите F(3).",
+      "expected_answer": "1/6",
+      "hint": "F(s)=s/(s²+9); при s=3 это 3/18=1/6."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "tablitsa_originalov_i_izobrazheniy_check_1",
+      "question": "Для f(t)=1 найдите F(2).",
+      "answer": "1/2",
+      "explanation": "L{1}=1/s."
+    },
+    {
+      "id": "tablitsa_originalov_i_izobrazheniy_check_2",
+      "question": "Для f(t)=sin(2t) найдите F(2).",
+      "answer": "1/4",
+      "explanation": "2/(2²+2²)=1/4."
+    },
+    {
+      "id": "tablitsa_originalov_i_izobrazheniy_check_3",
+      "question": "Для f(t)=cos(3t) найдите F(3).",
+      "answer": "1/6",
+      "explanation": "F(s)=s/(s²+9); при s=3 это 3/18=1/6."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Таблица связывает исходные функции с изображениями. Перед использованием проверяйте параметр и область сходимости.",
+  "status": "complete",
+  "beginner_guide": "Таблица связывает функцию времени с её образом по s. Сверяйте переменную, параметры и область сходимости; одинаковая форма без условия на параметр может быть неприменима."
+}

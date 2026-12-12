@@ -1,0 +1,37 @@
+{
+  "subject": "ТФКП (Комплексный анализ)",
+  "topic": "Функции комплексного переменного",
+  "version": 1,
+  "questions": [
+    {
+      "id": "funktsii_kompleksnogo_peremennogo_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Для f(z)=z² найдите модуль f(1+i).",
+      "expected_answer": "2",
+      "hint": "(1+i)²=2i, модуль равен 2.",
+      "explanation": "(1+i)²=2i, модуль равен 2.",
+      "options": []
+    },
+    {
+      "id": "funktsii_kompleksnogo_peremennogo_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Для f(z)=z² найдите действительную часть f(2+i).",
+      "expected_answer": "3",
+      "hint": "(2+i)²=3+4i.",
+      "explanation": "(2+i)²=3+4i.",
+      "options": []
+    },
+    {
+      "id": "funktsii_kompleksnogo_peremennogo_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Для f(z)=z²+1 найдите модуль f(2+i).",
+      "expected_answer": "4*sqrt(2)",
+      "hint": "f(2+i)=4+4i; модуль √(16+16)=4√2.",
+      "explanation": "f(2+i)=4+4i; модуль √(16+16)=4√2.",
+      "options": []
+    }
+  ]
+}

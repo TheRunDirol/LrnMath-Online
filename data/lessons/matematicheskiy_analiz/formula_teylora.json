@@ -1,0 +1,138 @@
+{
+  "id": "matematicheskiy_analiz.formula_teylora",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "formula_teylora",
+  "title": "Формула Тейлора",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Формула Тейлора».",
+    "Решать задачи темы с проверкой условий применимости формул."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Производные.",
+    "Дифференциал."
+  ],
+  "definition": "Формула Тейлора приближает достаточно гладкую функцию около точки a многочленом по её производным в a: f(x)=Σₖ₌₀ⁿ f⁽ᵏ⁾(a)(x−a)ᵏ/k! + остаток.",
+  "explanation": "Порядок n задаёт число учтённых производных. При x близком к a остаток обычно мал при подходящих условиях. Ряд Маклорена — формула Тейлора при a=0. Для eˣ начало разложения 1+x+x²/2.",
+  "notations": [
+    {
+      "symbol": "a",
+      "meaning": "центр разложения"
+    },
+    {
+      "symbol": "f′,f″",
+      "meaning": "первая и вторая производные"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "formula_teylora_formula_1",
+      "latex": "f(x)\\approx f(a)+f'(a)(x-a)+\\frac{f''(a)}{2}(x-a)^2",
+      "plain_text": "f(x)≈f(a)+f′(a)(x−a)+f″(a)(x−a)²/2",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "a",
+          "meaning": "центр разложения"
+        },
+        {
+          "symbol": "f′,f″",
+          "meaning": "первая и вторая производные"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "formula_teylora_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите, какие данные и условия заданы в задаче.",
+        "Выберите соответствующее соотношение: f(x)≈f(a)+f′(a)(x−a)+f″(a)(x−a)²/2.",
+        "Выполните вычисление и проверьте результат подстановкой или обратным действием."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "formula_teylora_example_1",
+      "problem": "Найдите коэффициент при x² в разложении eˣ около 0.",
+      "solution_steps": [
+        "Вторая производная eˣ в 0 равна 1.",
+        "Делим на 2!=2."
+      ],
+      "answer": "1/2"
+    },
+    {
+      "id": "formula_teylora_example_2",
+      "problem": "Найдите линейное приближение sin x около 0 при x=0.1.",
+      "solution_steps": [
+        "sin 0=0, cos 0=1.",
+        "Линейный член равен x."
+      ],
+      "answer": "0.1"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Быстрое приближённое вычисление значения функции около известной точки."
+  ],
+  "common_mistakes": [
+    {
+      "id": "formula_teylora_mistake_1",
+      "text": "Забывать деление на k! в коэффициенте."
+    },
+    {
+      "id": "formula_teylora_mistake_2",
+      "text": "Использовать разложение далеко от центра без оценки остатка."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "formula_teylora_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите постоянный член разложения eˣ около 0.",
+      "expected_answer": "1",
+      "hint": "e⁰=1."
+    },
+    {
+      "id": "formula_teylora_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите коэффициент при x² в разложении eˣ около 0.",
+      "expected_answer": "1/2",
+      "hint": "f″(0)/2!=1/2."
+    },
+    {
+      "id": "formula_teylora_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите коэффициент при x³ в разложении sin x около 0.",
+      "expected_answer": "-1/6",
+      "hint": "Третья производная sin x в 0 равна −1; делим на 3!=6."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "formula_teylora_check_1",
+      "question": "Найдите постоянный член разложения eˣ около 0.",
+      "answer": "1",
+      "explanation": "e⁰=1."
+    },
+    {
+      "id": "formula_teylora_check_2",
+      "question": "Найдите коэффициент при x² в разложении eˣ около 0.",
+      "answer": "1/2",
+      "explanation": "f″(0)/2!=1/2."
+    },
+    {
+      "id": "formula_teylora_check_3",
+      "question": "Найдите коэффициент при x³ в разложении sin x около 0.",
+      "answer": "-1/6",
+      "explanation": "Третья производная sin x в 0 равна −1; делим на 3!=6."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Многочлен Тейлора собирается из производных в центре a. Чем ближе x к a и выше порядок, тем полезнее приближение при контроле остатка.",
+  "status": "complete",
+  "beginner_guide": "Полином Тейлора строится из производных в одной точке. Чем ближе x к центру и чем выше порядок при достаточной гладкости, тем точнее локальное приближение."
+}

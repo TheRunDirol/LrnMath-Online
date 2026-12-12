@@ -1,0 +1,138 @@
+{
+  "id": "teoriya_veroyatnostey_i_statistika.diskretnye_sluchaynye_velichiny",
+  "subject_id": "teoriya_veroyatnostey_i_statistika",
+  "topic_id": "diskretnye_sluchaynye_velichiny",
+  "title": "Дискретные случайные величины",
+  "learning_objectives": [
+    "Объяснять основные понятия темы «Дискретные случайные величины».",
+    "Решать задачи темы, записывая исходные данные и проверяя ограничения формулы."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Классическая вероятность.",
+    "Суммы и среднее арифметическое."
+  ],
+  "definition": "Дискретная случайная величина X принимает конечное или счётное множество значений xᵢ с вероятностями pᵢ≥0, сумма которых равна 1. Распределение задаётся таблицей пар (xᵢ,pᵢ).",
+  "explanation": "Проверьте, что вероятности неотрицательны и дают сумму 1. Вероятность события X∈S получите сложением pᵢ для значений из S. Среднее значение рассчитывают как взвешенную сумму E[X]=Σxᵢpᵢ.",
+  "notations": [
+    {
+      "symbol": "xᵢ",
+      "meaning": "возможное значение X"
+    },
+    {
+      "symbol": "pᵢ",
+      "meaning": "вероятность значения xᵢ"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "diskretnye_sluchaynye_velichiny_formula_1",
+      "latex": "E[X]=\\sum_i x_i p_i",
+      "plain_text": "E[X]=Σxᵢpᵢ",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "xᵢ",
+          "meaning": "возможное значение X"
+        },
+        {
+          "symbol": "pᵢ",
+          "meaning": "вероятность значения xᵢ"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "diskretnye_sluchaynye_velichiny_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите случайную величину, событие или оцениваемый параметр.",
+        "Выпишите исходные данные и формулу E[X]=Σxᵢpᵢ.",
+        "Подставьте значения и проверьте ограничения: вероятности лежат от 0 до 1, а знаменатели ненулевые."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "diskretnye_sluchaynye_velichiny_example_1",
+      "problem": "X равен 0 или 1 с вероятностями 1/2 и 1/2. Найдите E[X].",
+      "solution_steps": [
+        "Умножаем каждое значение на его вероятность.",
+        "0·1/2+1·1/2=1/2."
+      ],
+      "answer": "1/2"
+    },
+    {
+      "id": "diskretnye_sluchaynye_velichiny_example_2",
+      "problem": "X принимает 1 с вероятностью 1/4 и 3 с вероятностью 3/4. Найдите E[X].",
+      "solution_steps": [
+        "Сумма вероятностей равна 1.",
+        "Среднее 1·1/4+3·3/4=1/4+9/4."
+      ],
+      "answer": "5/2"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Оценка среднего выигрыша игры со случайным исходом."
+  ],
+  "common_mistakes": [
+    {
+      "id": "diskretnye_sluchaynye_velichiny_mistake_1",
+      "text": "Считать таблицу распределением, не проверяя сумму вероятностей."
+    },
+    {
+      "id": "diskretnye_sluchaynye_velichiny_mistake_2",
+      "text": "Усреднять значения без весов pᵢ."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "diskretnye_sluchaynye_velichiny_practice_1",
+      "difficulty": "easy",
+      "prompt": "X равен 0 или 1 с вероятностями 1/2 и 1/2. Найдите E[X].",
+      "expected_answer": "1/2",
+      "hint": "0·1/2+1·1/2=1/2."
+    },
+    {
+      "id": "diskretnye_sluchaynye_velichiny_practice_2",
+      "difficulty": "medium",
+      "prompt": "X равен 1 с вероятностью 1/4 и 3 с вероятностью 3/4. Найдите E[X].",
+      "expected_answer": "5/2",
+      "hint": "1/4+9/4=10/4=5/2."
+    },
+    {
+      "id": "diskretnye_sluchaynye_velichiny_practice_3",
+      "difficulty": "hard",
+      "prompt": "X принимает −1, 0, 2 с вероятностями 1/4, 1/2, 1/4. Найдите E[X].",
+      "expected_answer": "1/4",
+      "hint": "−1/4+0+2/4=1/4."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "diskretnye_sluchaynye_velichiny_check_1",
+      "question": "X равен 0 или 1 с вероятностями 1/2 и 1/2. Найдите E[X].",
+      "answer": "1/2",
+      "explanation": "0·1/2+1·1/2=1/2."
+    },
+    {
+      "id": "diskretnye_sluchaynye_velichiny_check_2",
+      "question": "X равен 1 с вероятностью 1/4 и 3 с вероятностью 3/4. Найдите E[X].",
+      "answer": "5/2",
+      "explanation": "1/4+9/4=10/4=5/2."
+    },
+    {
+      "id": "diskretnye_sluchaynye_velichiny_check_3",
+      "question": "X принимает −1, 0, 2 с вероятностями 1/4, 1/2, 1/4. Найдите E[X].",
+      "answer": "1/4",
+      "explanation": "−1/4+0+2/4=1/4."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Дискретное распределение состоит из значений и их вероятностей. Вероятности суммируются до 1, а математическое ожидание — взвешенное среднее.",
+  "status": "complete",
+  "beginner_guide": "Значения X и их вероятности образуют распределение: вероятности неотрицательны и в сумме дают единицу. Вероятность события найдите суммой весов подходящих значений."
+}

@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 import logging
 import hashlib
+import time
 
 import keyring
 import requests
@@ -43,7 +44,9 @@ class OnlineAPIError(RuntimeError):
 class OnlineClient:
     SERVICE = "LrnMath Online"
     DEFAULT_API_BASE = "https://lrn-math-ai-online.vercel.app/api/v1"
+    DEFAULT_LOCAL_API_BASE = "http://127.0.0.1:5000/api/v1"
     DEFAULT_WEBSITE_URL = "https://lrn-math-ai-online.vercel.app"
+    ROUTE_404_COOLDOWN_SECONDS = 300
 
     def __init__(self, database, api_base=None, supabase_url=None, anon_key=None):
         self.database = database
@@ -53,9 +56,23 @@ class OnlineClient:
         self.anon_key = anon_key or os.getenv("SUPABASE_PUBLISHABLE_KEY", "") or os.getenv("SUPABASE_ANON_KEY", "")
         self.website_url = (os.getenv("LRNMATH_WEBSITE_URL") or os.getenv("APP_BASE_URL") or self.DEFAULT_WEBSITE_URL).rstrip("/")
         configured_api=api_base or os.getenv("LRNMATH_API_URL")
-        self.api_base=(configured_api or self.DEFAULT_API_BASE).rstrip("/")
-        if not configured_api:
-            self._diagnostic("api_target_configuration",None,"production_default_selected")
+        requested_environment=(os.getenv("LRNMATH_API_ENV") or "").strip().casefold()
+        if configured_api:
+            self.api_environment="custom"
+            selected_api=configured_api
+        else:
+            default_environment=requested_environment or "production"
+            if default_environment=="local":
+                self.api_environment="local"
+                selected_api=self.DEFAULT_LOCAL_API_BASE
+            elif default_environment=="production":
+                self.api_environment="production"
+                selected_api=self.DEFAULT_API_BASE
+            else:
+                raise ValueError("LRNMATH_API_ENV должен быть local или production; для другого сервера задайте LRNMATH_API_URL")
+        self.api_base=selected_api.rstrip("/")
+        self._missing_route_until={}
+        self._diagnostic("api_target_configuration",None,f"{self.api_environment}_selected")
         self.auth_configured = bool(self.supabase_url and self.anon_key)
         self._session_lock = threading.RLock()
         self._cancel_requests = threading.Event()
@@ -101,6 +118,17 @@ class OnlineClient:
             raise OnlineRequestCancelled("Синхронизация остановлена при закрытии приложения.")
         token=self.access_token()
         if not token:raise RuntimeError("Сначала войдите в LrnMath Online")
+        route_key=(str(method).upper(),str(path).split("?",1)[0])
+        missing_until=self._missing_route_until.get(route_key,0)
+        if missing_until>time.monotonic():
+            failure=OnlineAPIError(
+                f"API-маршрут {route_key[1]} не найден (HTTP 404). Проверьте выбранное API-окружение или версию локального backend.",
+                404,"route_not_found")
+            failure.cache_hit=True
+            failure.diagnostics={"stage":"api_request","http_status":404,"code":"route_not_found",
+                                 "endpoint":self.api_base,"route":route_key[1],"cached":True}
+            raise failure
+        self._missing_route_until.pop(route_key,None)
         for attempt in range(2):
             if self._cancel_requests.is_set():
                 raise OnlineRequestCancelled("Синхронизация остановлена при закрытии приложения.")
@@ -111,16 +139,18 @@ class OnlineClient:
                 if self._cancel_requests.is_set():
                     raise OnlineRequestCancelled("Синхронизация остановлена при закрытии приложения.") from error
                 if path == "/desktop/catalog":
-                    _logger.warning("catalog_sync_http endpoint=/desktop/catalog status=none reason=network_error page=%s",
+                    _logger.warning("catalog_sync_http method=%s endpoint=%s status=none reason=network_error page=%s",
+                        str(method).upper(),route_key[1],
                         (params or {}).get("page",1))
                 failure=OnlineNetworkError("Нет соединения с сервером LrnMath. Сессия сохранена; проверьте сеть и повторите попытку.")
-                failure.diagnostics=self._diagnostic("api_request",None,"network_error")
+                failure.diagnostics=self._diagnostic("api_request",None,"network_error",route=route_key[1])
                 raise failure from error
             if self._cancel_requests.is_set():
                 response.close()
                 raise OnlineRequestCancelled("Синхронизация остановлена при закрытии приложения.")
             if path == "/desktop/catalog":
-                _logger.info("catalog_sync_http endpoint=/desktop/catalog status=%s page=%s",
+                _logger.info("catalog_sync_http method=%s endpoint=%s status=%s page=%s",
+                    str(method).upper(),route_key[1],
                     response.status_code,(params or {}).get("page",1))
             if response.status_code == 401 and attempt == 0:
                 self._diagnostic("api_request",response.status_code,self._response_code(response))
@@ -137,9 +167,16 @@ class OnlineClient:
                 except (ValueError,AttributeError):message,code=None,None
                 if response.status_code == 401:
                     message="Сервер отклонил сессию после её обновления. Проверьте настройки API или войдите повторно."
-                self._diagnostic("api_request_retry_after_refresh" if attempt else "api_request",response.status_code,code)
+                if response.status_code==404:
+                    code="route_not_found"
+                    message=f"API-маршрут {route_key[1]} не найден (HTTP 404). Проверьте выбранное API-окружение или версию локального backend."
+                    self._missing_route_until[route_key]=time.monotonic()+self.ROUTE_404_COOLDOWN_SECONDS
+                elif response.status_code==401:
+                    code=code or "authentication_required"
+                elif response.status_code==403:
+                    code=code or "authorization_denied"
                 failure=OnlineAPIError(message or f"Сервер вернул HTTP {response.status_code}",response.status_code,code)
-                failure.diagnostics=self._diagnostic("api_request_retry_after_refresh" if attempt else "api_request",response.status_code,code)
+                failure.diagnostics=self._diagnostic("api_request_retry_after_refresh" if attempt else "api_request",response.status_code,code,route=route_key[1])
                 raise failure
             break
         return None if response.status_code==204 else response.json()
@@ -248,7 +285,7 @@ class OnlineClient:
             return str(code)[:80] if code is not None else None
         except (ValueError,AttributeError):return None
 
-    def _diagnostic(self,stage,status,code,target=None):
+    def _diagnostic(self,stage,status,code,target=None,route=None):
         raw=target or self.api_base
         try:
             parsed=urlsplit(raw)
@@ -258,8 +295,14 @@ class OnlineClient:
         except (TypeError,ValueError):address="(invalid URL)"
         diagnostic={"stage":str(stage)[:80],"http_status":status,
                     "code":str(code)[:80] if code else None,"endpoint":address[:240]}
-        _logger.warning("online_auth_failure stage=%s status=%s code=%s endpoint=%s",
-            diagnostic["stage"],status,diagnostic["code"] or "none",diagnostic["endpoint"])
+        if route:
+            diagnostic["route"]=str(route).split("?",1)[0][:160]
+        if stage=="api_target_configuration":
+            _logger.info("api_environment_selected environment=%s endpoint=%s",code or "unknown",diagnostic["endpoint"])
+            return diagnostic
+        log_event="online_api_failure" if stage.startswith("api_request") else "online_auth_failure"
+        _logger.warning("%s stage=%s status=%s code=%s endpoint=%s route=%s",
+            log_event,diagnostic["stage"],status,diagnostic["code"] or "none",diagnostic["endpoint"],diagnostic.get("route","none"))
         return diagnostic
 
     def _supabase_headers(self, token=None):
@@ -410,8 +453,9 @@ class OnlineClient:
         try:
             cloud_profile=self.get_profile(cache=False)
         except (OnlineAPIError,OnlineNetworkError) as error:
-            _logger.warning("catalog_sync_skipped reason=profile_unavailable status=%s code=%s",
-                getattr(error,"status_code",None),getattr(error,"code",None))
+            if not getattr(error,"cache_hit",False):
+                _logger.warning("catalog_sync_skipped endpoint=/me reason=profile_unavailable status=%s code=%s",
+                    getattr(error,"status_code",None),getattr(error,"code",None))
             raise
         # get_profile may refresh the session after an initial near-expiry token.
         # Subsequent requests go through api_request and always read the current token.
@@ -433,10 +477,17 @@ class OnlineClient:
         except (OnlineAPIError,OnlineNetworkError,ValueError,requests.RequestException) as error:
             if isinstance(error,OnlineAPIError) and error.status_code==401:
                 raise
-            _logger.warning("catalog_sync_skipped endpoint=/desktop/catalog status=%s code=%s reason=%s",
+            route=(getattr(error,"diagnostics",{}) or {}).get("route","/desktop/catalog")
+            _logger.warning("catalog_sync_skipped endpoint=%s status=%s code=%s reason=%s",
+                route,
                 getattr(error,"status_code",None),getattr(error,"code",None),type(error).__name__)
         if not self.link_consent_granted():
             return {"synced":0,"pending":self.pending_count(),"status":"consent_required","catalog":catalog_result}
+        try:self._sync_flashcard_reviews()
+        except (OnlineAPIError,OnlineNetworkError,requests.RequestException,ValueError) as error:
+            route=(getattr(error,"diagnostics",{}) or {}).get("route","/flashcards/progress")
+            _logger.warning("flashcard_progress_sync_skipped endpoint=%s status=%s code=%s reason=%s",
+                route,getattr(error,"status_code",None),getattr(error,"code",None),type(error).__name__)
         # Preserve local transaction order when several events share a timestamp.
         # In particular, a topic reset must arrive after that topic's queued work.
         rows = self.conn.execute("SELECT * FROM online_outbox WHERE synced_at IS NULL AND owner_user_id=? AND event_type<>'lesson_complete' ORDER BY rowid LIMIT 5",(user_id,)).fetchall()
@@ -526,14 +577,35 @@ class OnlineClient:
             page+=1
         if len(questions)!=expected_total:
             raise ValueError("Сервер вернул неполный каталог Desktop")
-        return {"questions":questions,"exams":exams}
+        flashcards=[];card_page=1;card_pages=None;card_total=None
+        while True:
+            payload=self.api_request("GET","/desktop/flashcards",params={"page":card_page,"per_page":200})
+            if not isinstance(payload,dict) or not isinstance(payload.get("items"),list):raise ValueError("Сервер вернул неполный каталог карточек")
+            if card_page==1:
+                card_pages=payload.get("pages",1);card_total=payload.get("total",len(payload["items"]))
+                if type(card_pages) is not int or type(card_total) is not int or card_pages<1 or card_total<0:raise ValueError("Сервер вернул некорректную пагинацию карточек")
+            if payload.get("page",card_page)!=card_page or payload.get("pages",card_pages)!=card_pages or payload.get("total",card_total)!=card_total:raise ValueError("Каталог карточек изменился во время синхронизации; повторите загрузку")
+            flashcards.extend(payload["items"])
+            if card_page>=card_pages:break
+            card_page+=1
+        if len(flashcards)!=card_total:raise ValueError("Сервер вернул неполный каталог карточек")
+        return {"questions":questions,"exams":exams,"flashcards":flashcards}
+
+    def _sync_flashcard_reviews(self):
+        remote=self.api_request("GET","/flashcards/progress")
+        if isinstance(remote,dict):self.catalog.apply_flashcard_review_events(remote.get("events",[]))
+        pending=self.catalog.pending_flashcard_reviews(100)
+        if not pending:return
+        response=self.api_request("POST","/flashcards/progress",{"events":pending})
+        if not isinstance(response,dict):raise ValueError("Сервер не подтвердил повторения карточек")
+        self.catalog.apply_flashcard_review_events([],accepted=[item["event_id"] for item in pending])
 
     def _cache_catalog_media(self,payload):
         """Cache only verified Supabase Storage images for offline assessments."""
         if not isinstance(payload,dict):return
         media_root=Path(self.database.path).parent/"catalog_media"
         supabase_host=urlsplit(self.supabase_url).hostname
-        for row in payload.get("questions",[]):
+        for row in [*payload.get("questions",[]),*payload.get("flashcards",[])]:
             if not isinstance(row,dict):continue
             canonical=row.get("image_url")
             source=row.pop("image_download_url",canonical)

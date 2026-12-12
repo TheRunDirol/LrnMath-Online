@@ -1,0 +1,138 @@
+{
+  "id": "tfkp_kompleksnyy_analiz.predel_i_nepreryvnost_v_c",
+  "subject_id": "tfkp_kompleksnyy_analiz",
+  "topic_id": "predel_i_nepreryvnost_v_c",
+  "title": "Предел и непрерывность в C",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Предел и непрерывность в C».",
+    "Решать базовые и составные задачи темы."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Комплексные функции.",
+    "Пределы функций."
+  ],
+  "definition": "Число L является пределом f(z) при z→z₀, если |f(z)−L| можно сделать сколь угодно малым для всех достаточно близких z≠z₀. Непрерывность в z₀ означает lim f(z)=f(z₀).",
+  "explanation": "В комплексной плоскости к точке можно приближаться по бесконечно многим направлениям, поэтому предел должен быть одинаковым вдоль любого пути. Для многочлена предел получают подстановкой. При устранимом разрыве сначала сокращают общий множитель вне самой точки.",
+  "notations": [
+    {
+      "symbol": "z₀",
+      "meaning": "точка приближения"
+    },
+    {
+      "symbol": "L",
+      "meaning": "комплексный предел"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "predel_i_nepreryvnost_v_c_formula_1",
+      "latex": "\\lim_{z\\to z_0}f(z)=f(z_0)",
+      "plain_text": "lim(z→z₀)f(z)=f(z₀) для непрерывной f",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "z₀",
+          "meaning": "точка приближения"
+        },
+        {
+          "symbol": "L",
+          "meaning": "комплексный предел"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "predel_i_nepreryvnost_v_c_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите комплексную функцию, область и особые точки.",
+        "Запишите используемое соотношение: lim(z→z₀)f(z)=f(z₀) для непрерывной f.",
+        "Выполните вычисления, учитывая комплексные направления, путь или положение полюсов."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "predel_i_nepreryvnost_v_c_example_1",
+      "problem": "Найдите предел (z²−1)/(z−1) при z→1.",
+      "solution_steps": [
+        "Для z≠1 разложим z²−1=(z−1)(z+1).",
+        "Сокращаем и получаем z+1→2."
+      ],
+      "answer": "2"
+    },
+    {
+      "id": "predel_i_nepreryvnost_v_c_example_2",
+      "problem": "Найдите модуль предела z² при z→1+i.",
+      "solution_steps": [
+        "Многочлен непрерывен, предел равен (1+i)²=2i.",
+        "Модуль равен 2."
+      ],
+      "answer": "2"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Проверка устойчивого поведения комплексного преобразования около точки."
+  ],
+  "common_mistakes": [
+    {
+      "id": "predel_i_nepreryvnost_v_c_mistake_1",
+      "text": "Проверять комплексный предел только вдоль вещественной оси."
+    },
+    {
+      "id": "predel_i_nepreryvnost_v_c_mistake_2",
+      "text": "Требовать, чтобы функция была определена в точке для существования предела."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "predel_i_nepreryvnost_v_c_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите предел z+1 при z→1.",
+      "expected_answer": "2",
+      "hint": "Комплексный многочлен непрерывен, подставляем 1."
+    },
+    {
+      "id": "predel_i_nepreryvnost_v_c_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите предел (z²−1)/(z−1) при z→1.",
+      "expected_answer": "2",
+      "hint": "Сокращаем z−1 и получаем z+1→2."
+    },
+    {
+      "id": "predel_i_nepreryvnost_v_c_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите предел (z³−1)/(z−1) при z→1.",
+      "expected_answer": "3",
+      "hint": "z³−1=(z−1)(z²+z+1), после сокращения подставляем 1."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "predel_i_nepreryvnost_v_c_check_1",
+      "question": "Найдите предел z+1 при z→1.",
+      "answer": "2",
+      "explanation": "Комплексный многочлен непрерывен, подставляем 1."
+    },
+    {
+      "id": "predel_i_nepreryvnost_v_c_check_2",
+      "question": "Найдите предел (z²−1)/(z−1) при z→1.",
+      "answer": "2",
+      "explanation": "Сокращаем z−1 и получаем z+1→2."
+    },
+    {
+      "id": "predel_i_nepreryvnost_v_c_check_3",
+      "question": "Найдите предел (z³−1)/(z−1) при z→1.",
+      "answer": "3",
+      "explanation": "z³−1=(z−1)(z²+z+1), после сокращения подставляем 1."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Комплексный предел должен быть одинаков при приближении по любому пути. Непрерывность дополнительно требует значения функции в точке.",
+  "status": "complete",
+  "beginner_guide": "Проверяйте приближение к точке по разным направлениям. Если две траектории дают разные пределы, общего комплексного предела не существует."
+}

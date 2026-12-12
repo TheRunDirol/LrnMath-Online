@@ -1,0 +1,37 @@
+{
+  "subject": "Дифференциальные уравнения",
+  "topic": "Уравнения высших порядков",
+  "version": 1,
+  "questions": [
+    {
+      "id": "uravneniya_vysshikh_poryadkov_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Каков порядок уравнения y″=2?",
+      "expected_answer": "2",
+      "hint": "Наибольшая производная — вторая.",
+      "explanation": "Наибольшая производная — вторая.",
+      "options": []
+    },
+    {
+      "id": "uravneniya_vysshikh_poryadkov_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Для y″=2, y(0)=0, y′(0)=1 найдите y(2).",
+      "expected_answer": "6",
+      "hint": "y=x²+x, при x=2 получаем 6.",
+      "explanation": "y=x²+x, при x=2 получаем 6.",
+      "options": []
+    },
+    {
+      "id": "uravneniya_vysshikh_poryadkov_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Для y″=6x, y(0)=1, y′(0)=2 найдите y(2).",
+      "expected_answer": "13",
+      "hint": "y′=3x²+2, y=x³+2x+1, значит y(2)=13.",
+      "explanation": "y′=3x²+2, y=x³+2x+1, значит y(2)=13.",
+      "options": []
+    }
+  ]
+}

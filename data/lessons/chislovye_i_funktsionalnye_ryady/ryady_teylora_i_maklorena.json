@@ -1,0 +1,138 @@
+{
+  "id": "chislovye_i_funktsionalnye_ryady.ryady_teylora_i_maklorena",
+  "subject_id": "chislovye_i_funktsionalnye_ryady",
+  "topic_id": "ryady_teylora_i_maklorena",
+  "title": "Ряды Тейлора и Маклорена",
+  "learning_objectives": [
+    "Объяснять определение и обозначения темы «Ряды Тейлора и Маклорена».",
+    "Решать задачи и проверять условия сходимости."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Формула Тейлора.",
+    "Степенные ряды."
+  ],
+  "definition": "Ряд Тейлора функции вокруг a — бесконечная сумма Σₙ₌₀∞f⁽ⁿ⁾(a)(x−a)ⁿ/n!, если она сходится к функции. Ряд Маклорена — частный случай при a=0.",
+  "explanation": "Вычислите последовательные производные в центре и разделите каждую на соответствующий факториал. Даже если ряд построен формально, его равенство функции требует проверки области сходимости и остатка.",
+  "notations": [
+    {
+      "symbol": "f⁽ⁿ⁾(0)",
+      "meaning": "n-я производная в нуле"
+    },
+    {
+      "symbol": "n!",
+      "meaning": "факториал"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "ryady_teylora_i_maklorena_formula_1",
+      "latex": "f(x)=\\sum_{n=0}^{\\infty}\\frac{f^{(n)}(0)}{n!}x^n",
+      "plain_text": "f(x)=Σ f⁽ⁿ⁾(0)xⁿ/n! при сходимости к f",
+      "description": "Основное соотношение",
+      "variables": [
+        {
+          "symbol": "f⁽ⁿ⁾(0)",
+          "meaning": "n-я производная в нуле"
+        },
+        {
+          "symbol": "n!",
+          "meaning": "факториал"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "ryady_teylora_i_maklorena_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Запишите общий член ряда или коэффициент разложения.",
+        "Используйте соотношение f(x)=Σ f⁽ⁿ⁾(0)xⁿ/n! при сходимости к f.",
+        "Проверьте условие сходимости и область допустимых значений перед выводом."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "ryady_teylora_i_maklorena_example_1",
+      "problem": "Найдите коэффициент x² в ряде Маклорена eˣ.",
+      "solution_steps": [
+        "Вторая производная eˣ в нуле равна 1.",
+        "Делим на 2!=2."
+      ],
+      "answer": "1/2"
+    },
+    {
+      "id": "ryady_teylora_i_maklorena_example_2",
+      "problem": "Найдите коэффициент x³ в ряде sin x.",
+      "solution_steps": [
+        "Третья производная sin x в нуле равна −1.",
+        "Делим на 3!=6."
+      ],
+      "answer": "-1/6"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Аппроксимация функций многочленами в вычислениях."
+  ],
+  "common_mistakes": [
+    {
+      "id": "ryady_teylora_i_maklorena_mistake_1",
+      "text": "Забывать факториал n! при вычислении коэффициента."
+    },
+    {
+      "id": "ryady_teylora_i_maklorena_mistake_2",
+      "text": "Предполагать равенство ряда функции вне области сходимости."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "ryady_teylora_i_maklorena_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите коэффициент x в ряде Маклорена eˣ.",
+      "expected_answer": "1",
+      "hint": "Первая производная eˣ в нуле равна 1."
+    },
+    {
+      "id": "ryady_teylora_i_maklorena_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите коэффициент x² в ряде Маклорена eˣ.",
+      "expected_answer": "1/2",
+      "hint": "1/2!=1/2."
+    },
+    {
+      "id": "ryady_teylora_i_maklorena_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите коэффициент x⁴ в ряде Маклорена cos x.",
+      "expected_answer": "1/24",
+      "hint": "Четвёртая производная cos x в нуле равна 1; 4!=24."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "ryady_teylora_i_maklorena_check_1",
+      "question": "Найдите коэффициент x в ряде Маклорена eˣ.",
+      "answer": "1",
+      "explanation": "Первая производная eˣ в нуле равна 1."
+    },
+    {
+      "id": "ryady_teylora_i_maklorena_check_2",
+      "question": "Найдите коэффициент x² в ряде Маклорена eˣ.",
+      "answer": "1/2",
+      "explanation": "1/2!=1/2."
+    },
+    {
+      "id": "ryady_teylora_i_maklorena_check_3",
+      "question": "Найдите коэффициент x⁴ в ряде Маклорена cos x.",
+      "answer": "1/24",
+      "explanation": "Четвёртая производная cos x в нуле равна 1; 4!=24."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Коэффициенты ряда Тейлора определяются производными в центре. Ряд Маклорена использует центр 0.",
+  "status": "complete",
+  "beginner_guide": "В центре разложения функция заменяется полиномом, совпадающим с ней по значениям производных. Маклорен — частный случай с центром в нуле; после получения ряда проверьте область сходимости."
+}

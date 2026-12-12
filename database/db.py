@@ -218,6 +218,17 @@ class Database:
             (str(uuid.uuid4()), event_type, json.dumps(payload, ensure_ascii=False), self.get_json_setting("online:active_user_id")),
         )
 
+    def queue_ai_diagnostic(self, event):
+        """Queue only secret-free operation metadata for the signed-in account."""
+        owner=self.get_json_setting("online:active_user_id")
+        if not owner or not isinstance(event,dict):return False
+        allowed={"timestamp","operation","model","duration_ms","status","api_status","error_type","retries","generated","rejected"}
+        payload={key:event[key] for key in allowed if key in event}
+        if not {"operation","model","duration_ms","status"}.issubset(payload):return False
+        with self.conn:
+            self._queue_online_event("ai_diagnostic",payload)
+        return True
+
     def update_profile(self, name, pet, mode, sync=True):
         self.conn.execute("UPDATE profile SET name=?,pet=?,mode=? WHERE id=1", (name,pet,mode))
         if sync:self._queue_online_event("profile", {"pet": pet, "mode": mode})
@@ -279,7 +290,20 @@ class Database:
         streak = row["streak"] if row["last_active"] == today else (row["streak"]+1 if row["last_active"] == date.today().fromordinal(date.today().toordinal()-1).isoformat() else 1)
         self.conn.execute("UPDATE profile SET last_active=?,streak=? WHERE id=1", (today,streak))
 
-    def topic_completion_status(self, subject, topic, *, lesson_id=None, practice_available=True):
+    def topic_learning_progress(self,subject,topic,question_ids):
+        """One mastery numerator/denominator for every Desktop progress view."""
+        ids={str(value) for value in question_ids if value}
+        state=self.get_json_setting(f"topic_question_progress:{stable_id(subject)}:{stable_id(topic)}",{}) or {}
+        learned=sum(state.get(question_id) is True for question_id in ids)
+        attempted=sum(question_id in state for question_id in ids)
+        row=self.conn.execute("SELECT completed,completed_at FROM progress WHERE subject=? AND topic=?",(subject,topic)).fetchone()
+        total=len(ids);threshold=(total*70+99)//100 if total else 0
+        return {"mastered":learned,"total":total,"percent":round(learned*100/total) if total else 0,
+                "attempted":attempted,"remaining_to_70":max(0,threshold-learned),
+                "completed":bool(row["completed"]) if row else False,
+                "completed_at":row["completed_at"] if row else None}
+
+    def topic_completion_status(self, subject, topic, *, lesson_id=None, practice_available=True, question_ids=None):
         """Gate completion on checked practice results, independent of theory views."""
         row=self.conn.execute("SELECT attempts,correct,completed FROM progress WHERE subject=? AND topic=?",
                               (subject,topic)).fetchone()
@@ -289,12 +313,18 @@ class Database:
         denominator=self.get_json_setting(f"topic_question_total:{stable_id(subject)}:{stable_id(topic)}")
         state=self.get_json_setting(f"topic_question_progress:{stable_id(subject)}:{stable_id(topic)}")
         id_based=state is not None
-        if id_based:
+        if question_ids is not None:
+            summary=self.topic_learning_progress(subject,topic,question_ids)
+            denominator=summary["total"];correct=summary["mastered"];attempts=summary["attempted"]
+            completed=summary["completed"]
+        elif id_based:
             correct=sum(value is True for value in state.values())
             attempts=int(self.get_json_setting(f"topic_question_attempts:{stable_id(subject)}:{stable_id(topic)}",len(state)))
         accuracy=round(correct/denominator*100) if denominator else (round(correct/attempts*100) if attempts else None)
         missing=[]
-        if attempts == 0 and correct == 0:
+        if denominator==0 and question_ids is not None:
+            missing.append("В теме нет активных заданий для проверки прогресса.")
+        elif attempts == 0 and correct == 0:
             missing.append("Сначала пройдите практику: пока нет проверенных ответов.")
         elif correct < 0 or denominator is not None and correct > denominator or denominator is None and correct > attempts:
             missing.append("Не удалось проверить сохранённую статистику темы. Сначала синхронизируйте данные или повторите практику.")
@@ -303,12 +333,12 @@ class Database:
         elif not denominator and attempts and correct * 100 < attempts * 70:
             missing.append(f"Для завершения темы нужно не менее 70% правильных ответов. Текущий результат: {accuracy}%.")
         return {"completed":completed,"attempts":attempts,"correct":correct,
-                "accuracy":accuracy,"missing":missing,
+                "total":int(denominator or 0),"accuracy":accuracy,"missing":missing,
                 "ready":not missing and not completed}
 
-    def complete_topic(self, subject, topic, *, lesson_id=None, practice_available=True):
+    def complete_topic(self, subject, topic, *, lesson_id=None, practice_available=True, question_ids=None):
         gate=self.topic_completion_status(subject,topic,lesson_id=lesson_id,
-                                          practice_available=practice_available)
+                                          practice_available=practice_available,question_ids=question_ids)
         if gate["missing"]:
             return {"completed":False,"xp_awarded":False,"missing":gate["missing"]}
         reward_key = f"topic_reward:{subject}:{topic}"

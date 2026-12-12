@@ -7,10 +7,27 @@ import base64
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import QApplication, QFrame, QLabel, QSizePolicy, QTextBrowser, QTextEdit, QVBoxLayout, QWidget
 
-from ui.formula_widget import FormulaWidget, formula_data_uri, normalize_math, _MATRIX_ENV
+from ui.formula_widget import FormulaWidget, formula_data_uri, normalize_math, _MATRIX_ENV, _matrix_parts
 
 
-_MATH = re.compile(r"(\$\$[\s\S]*?\$\$|\\begin\{(?P<math_env>pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|matrix|smallmatrix|array|cases|aligned|gathered)\}(?:\{[^{}]*\})?[\s\S]*?\\end\{(?P=math_env)\}|\\\[[\s\S]*?\\\]|\$[^$\n]+\$|\\\([^\n]+?\\\))")
+_MATH = re.compile(r"(\$\$[\s\S]*?\$\$|\\begin\{(?P<math_env>pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|matrix|smallmatrix|array|cases|aligned|aligned\*|gathered|gather|gather\*|align|align\*|equation|equation\*|multline)\}(?:\{[^{}]*\})?[\s\S]*?\\end\{(?P=math_env)\}|\\\[[\s\S]*?\\\]|\$[^$\n]+\$|\\\([^\n]+?\\\))")
+_LESSON_FRACTION=re.compile(r"(?<![\w.])(\([^()\n]+\)|[+\-]?(?:\d+(?:[.,]\d+)?|[^\W\d_][\w₀-₉]*))\s*/\s*(\([^()\n]+\)|[+\-]?(?:\d+(?:[.,]\d+)?|[^\W\d_][\w₀-₉]*))(?![\w.])",re.UNICODE)
+_LESSON_DATE=re.compile(r"(?<!\d)\d{1,4}[./-]\d{1,2}[./-]\d{1,4}(?!\d)")
+_LESSON_MATH=re.compile(r"\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([^\n]*?\\\)|\$[^$\n]+\$|\\begin\{([A-Za-z*]+)\}[\s\S]*?\\end\{\1\}")
+
+def lesson_math_markup(value):
+    """Render slash fractions in authored math prose without rewriting date-like text."""
+    source=str(value or "");math_tokens=[];date_tokens=[]
+    def protect_math(match):
+        math_tokens.append(match.group(0));return f"LESSONMATH{len(math_tokens)-1}TOKEN"
+    source=_LESSON_MATH.sub(protect_math,source)
+    def protect_date(match):
+        date_tokens.append(match.group(0));return f"LESSONDATE{len(date_tokens)-1}TOKEN"
+    source=_LESSON_DATE.sub(protect_date,source)
+    source=_LESSON_FRACTION.sub(lambda match:"$\\frac{"+match.group(1).strip("()")+"}{"+match.group(2).strip("()")+"}$",source)
+    for index,token in enumerate(date_tokens):source=source.replace(f"LESSONDATE{index}TOKEN",token)
+    for index,token in enumerate(math_tokens):source=source.replace(f"LESSONMATH{index}TOKEN",token)
+    return source
 
 
 class _RichTextBlock(QTextBrowser):
@@ -19,8 +36,10 @@ class _RichTextBlock(QTextBrowser):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setLineWrapMode(QTextEdit.LineWrapMode.WidgetWidth)
+        self.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse | Qt.TextInteractionFlag.TextBrowserInteraction)
         self.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Preferred); self.setMinimumSize(0,0)
-        self.setStyleSheet("background:transparent;border:0;padding:0;color:#e7edf6")
+        self.setStyleSheet("background:transparent;border:0;padding:0;color:#e7edf6;font-family:Inter,'Segoe UI',sans-serif;font-size:14px")
+        self.document().setDefaultStyleSheet("body{font-family:Inter,'Segoe UI',sans-serif;font-size:14px;line-height:1.6} table{border-collapse:collapse;width:100%} th,td{border:1px solid #385064;padding:5px 8px} blockquote{border-left:3px solid #31c7d0;margin:4px 0;padding:2px 10px;color:#b7cad6} pre{white-space:pre-wrap;background:#101b25;padding:8px;border-radius:6px}")
 
     def set_html(self,value):
         self.setHtml(value); self._fit_document()
@@ -39,45 +58,67 @@ def _markdown_html(text, color="#e7edf6"):
     def cells(raw):return [part.strip().replace(r"\|","|") for part in re.split(r"(?<!\\)\|",raw.strip().strip("|"))]
     def inline(raw):
         value=html.escape(raw.strip(),quote=False)
-        return re.sub(r"\*\*(.+?)\*\*",r"<strong>\1</strong>",value)
+        value=re.sub(r"`([^`]+)`",r"<code>\1</code>",value)
+        value=re.sub(r"\*\*(.+?)\*\*",r"<strong>\1</strong>",value)
+        value=re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)",r"<em>\1</em>",value)
+        return value
     def flush_paragraph():
         if paragraph:
             blocks.append("<p style='margin:0 0 9px;line-height:1.55'>"+"<br>".join(paragraph)+"</p>")
             paragraph.clear()
+    def list_markup(start):
+        marker=re.match(r"^(\s*)([-*+]|\d+[.)])\s+(.*)$",raw_lines[start])
+        base_indent=len(marker.group(1).expandtabs(4)); ordered=marker.group(2)[0].isdigit()
+        items=[]; cursor=start
+        while cursor<len(raw_lines):
+            found=re.match(r"^(\s*)([-*+]|\d+[.)])\s+(.*)$",raw_lines[cursor])
+            if not found or len(found.group(1).expandtabs(4))<base_indent:break
+            indent=len(found.group(1).expandtabs(4))
+            if indent>base_indent:
+                if not items: break
+                nested,nxt=list_markup(cursor)
+                items[-1]+=nested;cursor=nxt;continue
+            if found.group(2)[0].isdigit()!=ordered:break
+            items.append("<li style='margin:2px 0'>"+inline(found.group(3)))
+            cursor+=1
+            while cursor<len(raw_lines) and not raw_lines[cursor].strip():
+                next_nonblank=cursor+1
+                if next_nonblank>=len(raw_lines) or not re.match(r"^\s*(?:[-*+]|\d+[.)])\s+",raw_lines[next_nonblank]):break
+                cursor+=1
+            if cursor<len(raw_lines) and re.match(r"^\s+.+$",raw_lines[cursor]) and not re.match(r"^\s*(?:[-*+]|\d+[.)])\s+",raw_lines[cursor]):
+                items[-1]+="<br>"+inline(raw_lines[cursor].strip());cursor+=1
+        tag="ol" if ordered else "ul"
+        return f"<{tag} style='margin:0 0 10px;padding-left:22px;line-height:1.45'>"+"".join(item+"</li>" for item in items)+f"</{tag}>",cursor
     while index<len(raw_lines):
         raw=raw_lines[index]
         if not raw.strip():
             flush_paragraph(); index+=1; continue
+        quote=re.match(r"^\s*>\s?(.*)$",raw)
+        if quote:
+            flush_paragraph(); quoted=[inline(quote.group(1))]
+            index+=1
+            while index<len(raw_lines):
+                item=re.match(r"^\s*>\s?(.*)$",raw_lines[index])
+                if not item:break
+                quoted.append(inline(item.group(1)));index+=1
+            blocks.append("<blockquote>"+"<br>".join(quoted)+"</blockquote>");continue
         if "|" in raw and index+1<len(raw_lines) and separator.match(raw_lines[index+1]):
             flush_paragraph(); header=cells(raw); index+=2; rows=[]
             while index<len(raw_lines) and "|" in raw_lines[index]:rows.append(cells(raw_lines[index])); index+=1
             rendered=["<table width='100%' style='border-collapse:collapse;table-layout:fixed;margin:4px 0 10px'>"]
             for row_index,row in enumerate([header,*rows]):
-                tag="th" if row_index==0 else "td"; content="".join(f"<{tag} style='padding:6px 8px;border:1px solid #304250;word-wrap:break-word;text-align:left'>{html.escape(value,quote=False)}</{tag}>" for value in row)
+                tag="th" if row_index==0 else "td"; content="".join(f"<{tag} style='padding:6px 8px;border:1px solid #304250;word-wrap:break-word;text-align:left'>{inline(value)}</{tag}>" for value in row)
                 rendered.append("<tr>"+content+"</tr>")
             rendered.append("</table>"); blocks.append("".join(rendered)); continue
-        index+=1
+        if re.match(r"^\s*([-*_])(?:\s*\1){2,}\s*$",raw):
+            flush_paragraph(); blocks.append("<hr style='border:0;border-top:1px solid #385064;margin:7px 0'>"); index+=1; continue
         heading=re.match(r"^\s{0,3}(#{1,6})\s+(.*)$",raw)
         if heading:
             flush_paragraph(); level=min(5,len(heading.group(1))+1)
-            blocks.append(f'<h{level} style="margin:6px 0 8px;line-height:1.3">{inline(heading.group(2))}</h{level}>'); continue
-        bullet=re.match(r"^\s*[-*+]\s+(.*)$",raw)
-        if bullet:
-            flush_paragraph(); items=[]
-            while index<len(raw_lines):
-                found=re.match(r"^\s*[-*+]\s+(.*)$",raw_lines[index])
-                if not found:break
-                items.append("<li style='margin:2px 0'>"+inline(found.group(1))+"</li>"); index+=1
-            blocks.append("<ul style='margin:0 0 10px;padding-left:22px;line-height:1.45'>"+"".join(items)+"</ul>"); continue
-        ordered=re.match(r"^\s*\d+[.)]\s+(.*)$",raw)
-        if ordered:
-            flush_paragraph(); items=[]
-            while index<len(raw_lines):
-                found=re.match(r"^\s*\d+[.)]\s+(.*)$",raw_lines[index])
-                if not found:break
-                items.append("<li style='margin:2px 0'>"+inline(found.group(1))+"</li>"); index+=1
-            blocks.append("<ol style='margin:0 0 10px;padding-left:24px;line-height:1.45'>"+"".join(items)+"</ol>"); continue
-        paragraph.append(inline(raw))
+            blocks.append(f'<h{level} style="margin:6px 0 8px;line-height:1.3">{inline(heading.group(2))}</h{level}>'); index+=1; continue
+        if re.match(r"^\s*(?:[-*+]|\d+[.)])\s+",raw):
+            flush_paragraph(); markup,index=list_markup(index);blocks.append(markup);continue
+        paragraph.append(inline(raw)); index+=1
     flush_paragraph()
     return f"<div style='white-space:normal;color:{color}'>"+"".join(blocks)+"</div>"
 
@@ -102,12 +143,22 @@ def _fallback_math(token):
     return html.escape(value,quote=False)
 
 
+def _recover_math_escapes(source):
+    """Repair control characters caused by common single-escaped JSON sequences."""
+    value=(str(source).replace("\x08egin",r"\begin").replace("\right",r"\right")
+           .replace("\frac",r"\frac").replace("\text",r"\text"))
+    environments="pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|matrix|smallmatrix|array|cases|aligned|gathered|gather|align|equation|multline"
+    return re.sub(r"\\(begin|end)("+environments+r")\b",r"\\\1{\2}",value)
+
+
 class MathTextWidget(QWidget):
     """Render Markdown text and formulas; unsupported math degrades per token."""
 
     def __init__(self,text,parent=None,*,max_width=None):
         super().__init__(parent); self.setObjectName("MathText")
         self.render_width=max_width or 640
+        self.content_alignment="left"
+        self.content_font_size=14
         self.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Preferred); self.setMinimumWidth(0)
         layout=QVBoxLayout(self); layout.setContentsMargins(0,0,0,0); layout.setSpacing(4)
         source=str(text or "")[:20000]
@@ -116,10 +167,61 @@ class MathTextWidget(QWidget):
         self._theme = "light" if app and app.property("_lrnmath_theme") == "light" else "dark"
         self._populate(source)
 
+    def _math_html(self, token, color):
+        latex=token
+        if token.startswith("$$"):latex=token[2:-2]
+        elif token.startswith((r"\(",r"\[")):latex=token[2:-2]
+        elif token.startswith("$"):latex=token[1:-1]
+        latex=normalize_math(latex)
+        try:
+            if _MATRIX_ENV.search(latex):
+                parts=_matrix_parts(latex)
+                if parts:
+                    _env, rows, _separators, left, right, prefix, suffix = parts
+                    rendered_rows=[]
+                    for row in rows:
+                        rendered_cells=[]
+                        for cell in row:
+                            data=formula_data_uri(cell,False,self._theme)
+                            if data:
+                                rendered_cells.append(f'<img alt="{html.escape(cell,quote=True)}" src="{data}" style="vertical-align:middle;max-width:100%;max-height:240px;object-fit:contain">')
+                            else:
+                                rendered_cells.append('<span>'+_fallback_math(cell)+'</span>')
+                        rendered_rows.append('<span style="white-space:nowrap">'+'&nbsp;&nbsp;'.join(rendered_cells)+'</span>')
+                    matrix='<span style="display:inline-block;vertical-align:middle;text-align:center">'+'<br>'.join(rendered_rows)+'</span>'
+                    return ''.join(("<span>"+_fallback_math(prefix)+"</span>" if prefix else "",html.escape(left) if left else "",matrix,html.escape(right) if right else "", "<span>"+_fallback_math(suffix)+"</span>" if suffix else ""))
+                return "<span style=\"font-family:Cambria Math,Segoe UI;color:"+color+"\">"+_fallback_math(token)+"</span>"
+            data=formula_data_uri(latex,token.startswith(("$$",r"\[")),self._theme)
+            if data:return "<img alt=\""+html.escape(token,quote=True)+"\" src=\""+data+"\" style=\"display:inline-block;max-width:100%;max-height:420px;object-fit:contain;vertical-align:middle\">"
+        except Exception:
+            pass
+        return "<span style=\"font-family:Cambria Math,Segoe UI;color:"+color+"\">"+_fallback_math(token)+"</span>"
+
+    def setTextInteractionFlags(self, flags):
+        """Apply text selection/copy behavior to rich-text children."""
+        for child in self.findChildren(QTextBrowser):
+            child.setTextInteractionFlags(flags)
+
     def set_math_theme(self, theme):
         if self._theme != theme:
             self._theme = theme
             self._reflow()
+
+    def set_content_alignment(self,alignment):
+        """Set text alignment for rendered blocks without selecting document text."""
+        self.content_alignment="center" if alignment in {"center",Qt.AlignmentFlag.AlignCenter} else "left"
+        self._apply_content_alignment()
+
+    def set_content_font_size(self,pixels):
+        self.content_font_size=max(12,min(24,int(pixels)))
+        self._apply_content_alignment()
+
+    def _apply_content_alignment(self,browser=None):
+        browsers=[browser] if browser is not None else self.findChildren(QTextBrowser)
+        for child in browsers:
+            base=child.document().defaultStyleSheet()
+            base=re.sub(r"\s*body\s*\{[^}]*text-align\s*:[^;}]+;?[^}]*\}","",base,flags=re.I)
+            child.document().setDefaultStyleSheet(base+f" body{{font-size:{self.content_font_size}px;text-align:{self.content_alignment}}}")
 
     def set_text(self, text):
         """Replace rendered content while keeping the widget and its layout alive."""
@@ -138,7 +240,9 @@ class MathTextWidget(QWidget):
         for section in sections:
             if not section:continue
             if section.startswith("```"):
-                code=QLabel(section.strip("`\n ")); code.setWordWrap(True); code.setTextFormat(Qt.TextFormat.PlainText)
+                lines=section.splitlines(); body="\n".join(lines[1:-1] if len(lines)>1 else lines)
+                code=_RichTextBlock(); code.set_html("<pre><code>"+html.escape(body,quote=False)+"</code></pre>")
+                self._apply_content_alignment(code)
                 code.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
                 colors = "color:#182c43;background:#e6eff7" if self._theme == "light" else "color:#e7edf6;background:#101b25"
                 code.setStyleSheet(f"font-family:Consolas,monospace;{colors};padding:7px;border-radius:5px")
@@ -160,38 +264,14 @@ class MathTextWidget(QWidget):
         self._populate(self._source)
 
     def _render_section(self,layout,section):
-        cursor=0; rich=[]
         color = "#182c43" if self._theme == "light" else "#e7edf6"
-        def flush():
-            if rich:
-                block=_RichTextBlock(); block.set_html("".join(rich)); layout.addWidget(block); rich.clear()
-        for match in _MATH.finditer(section):
-            if match.start()>cursor:rich.append(_markdown_html(section[cursor:match.start()], color))
-            token=match.group(0); is_display=token.startswith(("$$",r"\[",r"\begin{"))
-            if token.startswith(r"\begin{"):latex=token
-            else:latex=token[2:-2] if token.startswith(("$$",r"\(",r"\[")) else token[1:-1]
-            latex=normalize_math(latex)
-            if _MATRIX_ENV.search(latex):
-                flush()
-                layout.addWidget(FormulaWidget(latex,token,display=is_display))
-            elif is_display or len(latex)>42:
-                flush()
-                try:
-                    widget=FormulaWidget(latex,token,display=True)
-                    layout.addWidget(widget)
-                except Exception:
-                    rich.append(f'<span style="font-family:Cambria Math,Segoe UI;color:{color}">{_fallback_math(token)}</span>')
-            else:
-                try:
-                    data=formula_data_uri(latex,is_display,self._theme)
-                    if data is None:raise ValueError("unsupported formula")
-                    bounds=base64.b64decode(data.partition(",")[2][:32])
-                    width=min(int.from_bytes(bounds[16:20], "big"),max(60,self.render_width-14))
-                    image=f'<img src="{data}" width="{width}" style="vertical-align:middle">'
-                    rich.append(f'<div align="center">{image}</div>' if is_display else image)
-                except Exception:
-                    rich.append(f'<span style="font-family:Cambria Math,Segoe UI;color:{color}">{_fallback_math(token)}</span>')
-            cursor=match.end()
-        if cursor<len(section):rich.append(_markdown_html(section[cursor:], color))
-        flush()
+        section=_recover_math_escapes(section)
+        tokens=[]
+        def preserve(match):
+            tokens.append(match.group(0));return f"LRNMATHPLACEHOLDER{len(tokens)-1}TOKEN"
+        protected=_MATH.sub(preserve,section)
+        rendered=_markdown_html(protected,color)
+        for index,token in enumerate(tokens):
+            rendered=rendered.replace(f"LRNMATHPLACEHOLDER{index}TOKEN",self._math_html(token,color))
+        block=_RichTextBlock();block.set_html(rendered);self._apply_content_alignment(block);layout.addWidget(block)
 

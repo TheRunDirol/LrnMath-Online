@@ -1,0 +1,37 @@
+{
+  "subject": "Числовые и функциональные ряды",
+  "topic": "Признак Даламбера",
+  "version": 1,
+  "questions": [
+    {
+      "id": "priznak_dalambera_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Для aₙ=(1/2)ⁿ найдите предел |aₙ₊₁/aₙ|.",
+      "expected_answer": "1/2",
+      "hint": "Отношение постоянно равно 1/2.",
+      "explanation": "Отношение постоянно равно 1/2.",
+      "options": []
+    },
+    {
+      "id": "priznak_dalambera_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Для aₙ=n/3ⁿ найдите L по Даламберу.",
+      "expected_answer": "1/3",
+      "hint": "((n+1)/n)/3→1/3.",
+      "explanation": "((n+1)/n)/3→1/3.",
+      "options": []
+    },
+    {
+      "id": "priznak_dalambera_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Для aₙ=n²/4ⁿ найдите L по Даламберу.",
+      "expected_answer": "1/4",
+      "hint": "((n+1)/n)²/4→1/4.",
+      "explanation": "((n+1)/n)²/4→1/4.",
+      "options": []
+    }
+  ]
+}

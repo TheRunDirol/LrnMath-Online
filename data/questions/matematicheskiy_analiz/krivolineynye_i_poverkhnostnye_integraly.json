@@ -1,0 +1,37 @@
+{
+  "subject": "Математический анализ",
+  "topic": "Криволинейные и поверхностные интегралы",
+  "version": 1,
+  "questions": [
+    {
+      "id": "krivolineynye_i_poverkhnostnye_integraly_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Вычислите ∫꜀1 ds по отрезку длины 3.",
+      "expected_answer": "3",
+      "hint": "Интеграл единицы равен длине отрезка.",
+      "explanation": "Интеграл единицы равен длине отрезка.",
+      "options": []
+    },
+    {
+      "id": "krivolineynye_i_poverkhnostnye_integraly_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Вычислите ∬ₛ1 dS по единичному квадрату в плоскости xy.",
+      "expected_answer": "1",
+      "hint": "Площадь единичного квадрата равна 1.",
+      "explanation": "Площадь единичного квадрата равна 1.",
+      "options": []
+    },
+    {
+      "id": "krivolineynye_i_poverkhnostnye_integraly_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Для F=(x,0) и пути по оси x от 0 до 2 найдите ∫꜀F·dr.",
+      "expected_answer": "2",
+      "hint": "Интеграл сводится к ∫₀²x dx=2.",
+      "explanation": "Интеграл сводится к ∫₀²x dx=2.",
+      "options": []
+    }
+  ]
+}

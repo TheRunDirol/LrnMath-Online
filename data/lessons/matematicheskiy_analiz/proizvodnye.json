@@ -3,11 +3,23 @@
   "subject_id": "matematicheskiy_analiz",
   "topic_id": "proizvodnye",
   "title": "Производные",
-  "learning_objectives": [],
+  "learning_objectives": [
+    "Объяснять производную как скорость изменения и наклон касательной.",
+    "Вычислять производные многочленов и находить наклон касательной."
+  ],
   "prerequisites": [],
-  "definition": "",
-  "explanation": "Производная f′(x₀) — предел отношения приращения функции к приращению аргумента. Геометрически это наклон касательной к графику, а в задачах движения — мгновенная скорость.",
-  "notations": [],
+  "definition": "Производная f′(x₀) — предел (f(x₀+h)−f(x₀))/h при h→0, если этот предел существует.",
+  "explanation": "Разность значений функции, делённая на изменение аргумента, даёт среднюю скорость. Когда изменение стремится к нулю, получаем мгновенную скорость. На графике f′(x₀) равна угловому коэффициенту касательной.",
+  "notations": [
+    {
+      "symbol": "f′(x)",
+      "meaning": "производная функции f в точке x"
+    },
+    {
+      "symbol": "h",
+      "meaning": "приращение аргумента"
+    }
+  ],
   "formulas": [
     {
       "id": "proizvodnye_primary_formula",
@@ -15,28 +27,127 @@
       "plain_text": "(xⁿ)′ = n·xⁿ⁻¹; (sin x)′=cos x",
       "description": "Производная и касательная",
       "variables": []
+    },
+    {
+      "id": "proizvodnye_extra_formula",
+      "latex": "\\frac{d}{dx}x^n=nx^{n-1}",
+      "plain_text": "Степенное правило.",
+      "description": "Степенное правило.",
+      "variables": [
+        {
+          "symbol": "n",
+          "meaning": "показатель степени"
+        },
+        {
+          "symbol": "x",
+          "meaning": "аргумент функции"
+        }
+      ]
     }
   ],
-  "derivations": [],
+  "derivations": [
+    {
+      "id": "proizvodnye_derivation_1",
+      "title": "Вывод производной x²",
+      "steps": [
+        "По определению: ((x+h)²−x²)/h.",
+        "Раскрываем квадрат: (2xh+h²)/h=2x+h при h≠0.",
+        "Переходим к пределу h→0 и получаем 2x."
+      ]
+    }
+  ],
   "examples": [
     {
-      "id": "proizvodnye_legacy_example",
-      "problem": "Для f(x)=x³−2x производная f′(x)=3x²−2.",
-      "solution_steps": [],
-      "answer": ""
+      "id": "proizvodnye_example_1",
+      "problem": "Найдите производную f(x)=x³−2x.",
+      "solution_steps": [
+        "Производная x³ по степенному правилу равна 3x².",
+        "Производная −2x равна −2.",
+        "Складываем результаты."
+      ],
+      "answer": "3x²−2"
+    },
+    {
+      "id": "proizvodnye_example_2",
+      "problem": "Найдите наклон касательной к y=x² в точке x=3.",
+      "solution_steps": [
+        "Производная x² равна 2x.",
+        "Подставляем x=3 и получаем 6."
+      ],
+      "answer": "6"
     }
   ],
   "visual_interpretation": null,
-  "common_mistakes": [],
-  "practice_tasks": [],
-  "self_check": [],
+  "common_mistakes": [
+    {
+      "id": "proizvodnye_mistake_1",
+      "text": "Писать (xⁿ)′=xⁿ⁻¹, забывая множитель n."
+    },
+    {
+      "id": "proizvodnye_mistake_2",
+      "text": "Путать значение функции f(a) с наклоном касательной f′(a)."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "proizvodnye_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите производную функции x².",
+      "expected_answer": "2*x",
+      "hint": "По степенному правилу (x²)′=2x."
+    },
+    {
+      "id": "proizvodnye_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите производную функции x³−2x.",
+      "expected_answer": "3*x^2-2",
+      "hint": "Дифференцируем слагаемые отдельно: 3x²−2."
+    },
+    {
+      "id": "proizvodnye_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите значение производной функции x⁴−3x² при x=2.",
+      "expected_answer": "20",
+      "hint": "f′(x)=4x³−6x; f′(2)=32−12=20."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "proizvodnye_check_1",
+      "question": "Найдите производную функции x².",
+      "answer": "2*x",
+      "explanation": "По степенному правилу (x²)′=2x."
+    },
+    {
+      "id": "proizvodnye_check_2",
+      "question": "Найдите производную функции x³−2x.",
+      "answer": "3*x^2-2",
+      "explanation": "Дифференцируем слагаемые отдельно: 3x²−2."
+    },
+    {
+      "id": "proizvodnye_check_3",
+      "question": "Найдите значение производной функции x⁴−3x² при x=2.",
+      "answer": "20",
+      "explanation": "f′(x)=4x³−6x; f′(2)=32−12=20."
+    }
+  ],
   "review_topics": [],
-  "estimated_minutes": 0,
-  "status": "partial",
+  "estimated_minutes": 30,
+  "status": "complete",
   "legacy_source": {
     "title": "Производная и касательная",
     "explanation": "Производная f′(x₀) — предел отношения приращения функции к приращению аргумента. Геометрически это наклон касательной к графику, а в задачах движения — мгновенная скорость.",
     "formula": "(xⁿ)′ = n·xⁿ⁻¹; (sin x)′=cos x",
     "example": "Для f(x)=x³−2x производная f′(x)=3x²−2."
-  }
+  },
+  "prerequisite_knowledge": [
+    "Функции, пределы и степени с целым показателем.",
+    "Упрощение многочленов."
+  ],
+  "practical_applications": [
+    "Определение мгновенной скорости по функции координаты.",
+    "Оценка наклона касательной к графику в конкретной точке."
+  ],
+  "summary": "Производная показывает мгновенное изменение функции. Для суммы производные складываются, а для xⁿ действует правило nxⁿ⁻¹.",
+  "beginner_guide": "Производная — предел средней скорости изменения при всё меньшем шаге. Геометрически это наклон касательной; единицы производной равны единицам функции, делённым на единицы аргумента."
 }

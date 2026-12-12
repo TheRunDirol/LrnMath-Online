@@ -1,0 +1,138 @@
+{
+  "id": "chislovye_i_funktsionalnye_ryady.skhodimost_ryadov",
+  "subject_id": "chislovye_i_funktsionalnye_ryady",
+  "topic_id": "skhodimost_ryadov",
+  "title": "Сходимость рядов",
+  "learning_objectives": [
+    "Объяснять определение и обозначения темы «Сходимость рядов».",
+    "Решать задачи и проверять условия сходимости."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Числовые ряды.",
+    "Пределы последовательностей."
+  ],
+  "definition": "Ряд сходится, если последовательность его частичных сумм имеет конечный предел. Необходимое условие сходимости: aₙ→0. Для положительного p-ряда Σ1/nᵖ сходимость есть при p>1.",
+  "explanation": "Проверка необходимого условия позволяет быстро обнаружить расходимость, но не доказывает сходимость. Гармонический ряд Σ1/n расходится, хотя его члены стремятся к нулю. Для положительных рядов применяют сравнение с известными рядами, например p-рядами.",
+  "notations": [
+    {
+      "symbol": "p",
+      "meaning": "показатель степени"
+    },
+    {
+      "symbol": "aₙ",
+      "meaning": "член ряда"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "skhodimost_ryadov_formula_1",
+      "latex": "\\sum_{n=1}^{\\infty}\\frac{1}{n^p}\\text{ сходится при }p>1",
+      "plain_text": "Σ1/nᵖ сходится при p>1",
+      "description": "Основное соотношение",
+      "variables": [
+        {
+          "symbol": "p",
+          "meaning": "показатель степени"
+        },
+        {
+          "symbol": "aₙ",
+          "meaning": "член ряда"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "skhodimost_ryadov_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Запишите общий член ряда или коэффициент разложения.",
+        "Используйте соотношение Σ1/nᵖ сходится при p>1.",
+        "Проверьте условие сходимости и область допустимых значений перед выводом."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "skhodimost_ryadov_example_1",
+      "problem": "Сходится ли Σ1/n²?",
+      "solution_steps": [
+        "Это p-ряд с p=2.",
+        "Поскольку 2>1, ряд сходится."
+      ],
+      "answer": "Да"
+    },
+    {
+      "id": "skhodimost_ryadov_example_2",
+      "problem": "Сходится ли Σ1/n?",
+      "solution_steps": [
+        "Это гармонический ряд, p=1.",
+        "Условие p>1 не выполнено; ряд расходится."
+      ],
+      "answer": "Нет"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Проверка конечности накопленного бесконечного эффекта."
+  ],
+  "common_mistakes": [
+    {
+      "id": "skhodimost_ryadov_mistake_1",
+      "text": "Считать условие aₙ→0 достаточным для сходимости."
+    },
+    {
+      "id": "skhodimost_ryadov_mistake_2",
+      "text": "Использовать сравнение рядов с членами разного знака без дополнительных условий."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "skhodimost_ryadov_practice_1",
+      "difficulty": "easy",
+      "prompt": "Каков наименьший целый p>1, при котором Σ1/nᵖ сходится?",
+      "expected_answer": "2",
+      "hint": "p-ряд сходится при p>1."
+    },
+    {
+      "id": "skhodimost_ryadov_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите сумму геометрического ряда Σₙ₌₀∞(1/4)ⁿ.",
+      "expected_answer": "4/3",
+      "hint": "1/(1−1/4)=4/3."
+    },
+    {
+      "id": "skhodimost_ryadov_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите сумму ряда Σₙ₌₁∞(1/2)ⁿ.",
+      "expected_answer": "1",
+      "hint": "(1/2)/(1−1/2)=1."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "skhodimost_ryadov_check_1",
+      "question": "Каков наименьший целый p>1, при котором Σ1/nᵖ сходится?",
+      "answer": "2",
+      "explanation": "p-ряд сходится при p>1."
+    },
+    {
+      "id": "skhodimost_ryadov_check_2",
+      "question": "Найдите сумму геометрического ряда Σₙ₌₀∞(1/4)ⁿ.",
+      "answer": "4/3",
+      "explanation": "1/(1−1/4)=4/3."
+    },
+    {
+      "id": "skhodimost_ryadov_check_3",
+      "question": "Найдите сумму ряда Σₙ₌₁∞(1/2)ⁿ.",
+      "answer": "1",
+      "explanation": "(1/2)/(1−1/2)=1."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Для сходимости необходимо aₙ→0, но этого недостаточно. Сравнивайте положительные ряды с известными эталонами.",
+  "status": "complete",
+  "beginner_guide": "Сходимость означает, что частичные суммы приближаются к конечному числу. Нулевой предел слагаемых необходим, но недостаточен: для доказательства выберите подходящий признак."
+}

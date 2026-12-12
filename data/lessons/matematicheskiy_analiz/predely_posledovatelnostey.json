@@ -1,0 +1,138 @@
+{
+  "id": "matematicheskiy_analiz.predely_posledovatelnostey",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "predely_posledovatelnostey",
+  "title": "Пределы последовательностей",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Пределы последовательностей».",
+    "Решать задачи темы с проверкой условий применимости формул."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Дроби и степени.",
+    "Функции."
+  ],
+  "definition": "Последовательность (aₙ) — функция натурального номера n. Число L является её пределом, если для любого ε>0 все достаточно поздние члены удовлетворяют |aₙ−L|<ε.",
+  "explanation": "Предел описывает поведение при n→∞, а не первые члены. Дробь (n+c)/n удобно разделить на n: 1+c/n, где c/n стремится к нулю. Если числитель растёт медленнее знаменателя, дробь может стремиться к нулю.",
+  "notations": [
+    {
+      "symbol": "n",
+      "meaning": "номер члена"
+    },
+    {
+      "symbol": "c",
+      "meaning": "постоянное число"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "predely_posledovatelnostey_formula_1",
+      "latex": "\\lim_{n\\to\\infty}\\frac{n+c}{n}=1",
+      "plain_text": "lim(n→∞)(n+c)/n=1",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "n",
+          "meaning": "номер члена"
+        },
+        {
+          "symbol": "c",
+          "meaning": "постоянное число"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "predely_posledovatelnostey_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите, какие данные и условия заданы в задаче.",
+        "Выберите соответствующее соотношение: lim(n→∞)(n+c)/n=1.",
+        "Выполните вычисление и проверьте результат подстановкой или обратным действием."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "predely_posledovatelnostey_example_1",
+      "problem": "Найдите предел (n+1)/n.",
+      "solution_steps": [
+        "Разделим: (n+1)/n=1+1/n.",
+        "Так как 1/n→0, предел равен 1."
+      ],
+      "answer": "1"
+    },
+    {
+      "id": "predely_posledovatelnostey_example_2",
+      "problem": "Найдите предел 3/n.",
+      "solution_steps": [
+        "Числитель постоянен, знаменатель растёт.",
+        "3/n→0."
+      ],
+      "answer": "0"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Оценка поведения алгоритма при росте числа шагов."
+  ],
+  "common_mistakes": [
+    {
+      "id": "predely_posledovatelnostey_mistake_1",
+      "text": "Подставлять «∞» как обычное число."
+    },
+    {
+      "id": "predely_posledovatelnostey_mistake_2",
+      "text": "Определять предел по нескольким первым членам."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "predely_posledovatelnostey_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите предел 1/n при n→∞.",
+      "expected_answer": "0",
+      "hint": "Знаменатель растёт без границ."
+    },
+    {
+      "id": "predely_posledovatelnostey_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите предел (n+3)/n при n→∞.",
+      "expected_answer": "1",
+      "hint": "1+3/n→1."
+    },
+    {
+      "id": "predely_posledovatelnostey_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите предел (2n²+n)/(n²+1) при n→∞.",
+      "expected_answer": "2",
+      "hint": "Делим на n²: (2+1/n)/(1+1/n²)→2."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "predely_posledovatelnostey_check_1",
+      "question": "Найдите предел 1/n при n→∞.",
+      "answer": "0",
+      "explanation": "Знаменатель растёт без границ."
+    },
+    {
+      "id": "predely_posledovatelnostey_check_2",
+      "question": "Найдите предел (n+3)/n при n→∞.",
+      "answer": "1",
+      "explanation": "1+3/n→1."
+    },
+    {
+      "id": "predely_posledovatelnostey_check_3",
+      "question": "Найдите предел (2n²+n)/(n²+1) при n→∞.",
+      "answer": "2",
+      "explanation": "Делим на n²: (2+1/n)/(1+1/n²)→2."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Предел последовательности зависит от далёких членов. Для рациональных выражений выделяйте наивысшую степень n.",
+  "status": "complete",
+  "beginner_guide": "Индекс n пробегает натуральные значения, а предел описывает поведение хвоста последовательности. Разделите числитель и знаменатель на старшую степень n, если это рациональная дробь."
+}

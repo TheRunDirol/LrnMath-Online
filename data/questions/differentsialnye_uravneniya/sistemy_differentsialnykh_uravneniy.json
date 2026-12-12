@@ -1,0 +1,37 @@
+{
+  "subject": "Дифференциальные уравнения",
+  "topic": "Системы дифференциальных уравнений",
+  "version": 1,
+  "questions": [
+    {
+      "id": "sistemy_differentsialnykh_uravneniy_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "В системе x′=x, y′=−y при x(0)=1 найдите x′(0).",
+      "expected_answer": "1",
+      "hint": "x′(0)=x(0)=1.",
+      "explanation": "x′(0)=x(0)=1.",
+      "options": []
+    },
+    {
+      "id": "sistemy_differentsialnykh_uravneniy_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "При y′=−y и y(0)=2 найдите y′(0).",
+      "expected_answer": "-2",
+      "hint": "Подставляем начальное значение в правую часть.",
+      "explanation": "Подставляем начальное значение в правую часть.",
+      "options": []
+    },
+    {
+      "id": "sistemy_differentsialnykh_uravneniy_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Для x′=x, y′=−y, x(0)=1,y(0)=2 найдите x(t)y(t) при t=1.",
+      "expected_answer": "2",
+      "hint": "x=eᵗ, y=2e⁻ᵗ, произведение равно 2 при любом t.",
+      "explanation": "x=eᵗ, y=2e⁻ᵗ, произведение равно 2 при любом t.",
+      "options": []
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "id": "tfkp_kompleksnyy_analiz.integral_po_kompleksnomu_konturu",
+  "subject_id": "tfkp_kompleksnyy_analiz",
+  "topic_id": "integral_po_kompleksnomu_konturu",
+  "title": "Интеграл по комплексному контуру",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Интеграл по комплексному контуру».",
+    "Решать базовые и составные задачи темы."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Определённые интегралы.",
+    "Комплексные функции."
+  ],
+  "definition": "Контурный интеграл ∫ᵧf(z)dz вычисляют по параметризации z(t), a≤t≤b: ∫ₐᵇf(z(t))z′(t)dt. Его значение может зависеть от пути и направления обхода.",
+  "explanation": "Сначала задайте путь как функцию параметра и найдите z′(t). Затем замените dz на z′(t)dt. Если f имеет первообразную в области, интеграл зависит только от концов; для замкнутого контура он тогда равен нулю.",
+  "notations": [
+    {
+      "symbol": "γ",
+      "meaning": "ориентированный контур"
+    },
+    {
+      "symbol": "z(t)",
+      "meaning": "параметризация контура"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "integral_po_kompleksnomu_konturu_formula_1",
+      "latex": "\\int_\\gamma f(z)\\,dz=\\int_a^b f(z(t))z'(t)\\,dt",
+      "plain_text": "∫ᵧf(z)dz=∫ₐᵇf(z(t))z′(t)dt",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "γ",
+          "meaning": "ориентированный контур"
+        },
+        {
+          "symbol": "z(t)",
+          "meaning": "параметризация контура"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "integral_po_kompleksnomu_konturu_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите комплексную функцию, область и особые точки.",
+        "Запишите используемое соотношение: ∫ᵧf(z)dz=∫ₐᵇf(z(t))z′(t)dt.",
+        "Выполните вычисления, учитывая комплексные направления, путь или положение полюсов."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "integral_po_kompleksnomu_konturu_example_1",
+      "problem": "Вычислите ∫ от 0 до 1 функции z dz по прямому отрезку.",
+      "solution_steps": [
+        "Параметризация z=t, 0≤t≤1.",
+        "Интеграл ∫₀¹ t dt=1/2."
+      ],
+      "answer": "1/2"
+    },
+    {
+      "id": "integral_po_kompleksnomu_konturu_example_2",
+      "problem": "Вычислите ∮z dz по замкнутому контуру.",
+      "solution_steps": [
+        "Первообразная z²/2 определена всюду.",
+        "Концы совпадают, разность значений первообразной равна 0."
+      ],
+      "answer": "0"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Вычисление циркуляции комплексного поля вокруг контура."
+  ],
+  "common_mistakes": [
+    {
+      "id": "integral_po_kompleksnomu_konturu_mistake_1",
+      "text": "Забывать множитель z′(t) после параметризации."
+    },
+    {
+      "id": "integral_po_kompleksnomu_konturu_mistake_2",
+      "text": "Считать интеграл 1/z по окружности нулём, хотя внутри есть особая точка."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "integral_po_kompleksnomu_konturu_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите ∫ от 0 до 1 функции z dz по прямому отрезку.",
+      "expected_answer": "1/2",
+      "hint": "Первообразная z²/2; разность 1/2."
+    },
+    {
+      "id": "integral_po_kompleksnomu_konturu_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите ∮z dz по любому замкнутому контуру.",
+      "expected_answer": "0",
+      "hint": "z имеет первообразную z²/2 на всей плоскости."
+    },
+    {
+      "id": "integral_po_kompleksnomu_konturu_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите модуль интеграла ∮(1/z)dz по единичной окружности против часовой стрелки.",
+      "expected_answer": "2*pi",
+      "hint": "Интеграл равен 2πi, его модуль 2π."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "integral_po_kompleksnomu_konturu_check_1",
+      "question": "Найдите ∫ от 0 до 1 функции z dz по прямому отрезку.",
+      "answer": "1/2",
+      "explanation": "Первообразная z²/2; разность 1/2."
+    },
+    {
+      "id": "integral_po_kompleksnomu_konturu_check_2",
+      "question": "Найдите ∮z dz по любому замкнутому контуру.",
+      "answer": "0",
+      "explanation": "z имеет первообразную z²/2 на всей плоскости."
+    },
+    {
+      "id": "integral_po_kompleksnomu_konturu_check_3",
+      "question": "Найдите модуль интеграла ∮(1/z)dz по единичной окружности против часовой стрелки.",
+      "answer": "2*pi",
+      "explanation": "Интеграл равен 2πi, его модуль 2π."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Контурный интеграл вычисляют через параметризацию. Для функции с первообразной он зависит только от концов пути.",
+  "status": "complete",
+  "beginner_guide": "Параметризуйте путь z(t), найдите z′(t) и замените dz на z′(t)dt. Следите за ориентацией контура: смена направления меняет знак интеграла."
+}

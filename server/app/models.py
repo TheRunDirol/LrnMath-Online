@@ -141,6 +141,31 @@ class QuestionOption(db.Model):
     option_text = db.Column(db.Text, nullable=False)
     position = db.Column(db.Integer, nullable=False, default=0)
 
+class MemoryCard(db.Model):
+    __tablename__ = "memory_cards"
+    id = db.Column(db.String(160), primary_key=True)
+    topic_id = db.Column(db.String(160), db.ForeignKey("topics.id", ondelete="RESTRICT"), nullable=False, index=True)
+    front = db.Column(db.Text, nullable=False)
+    back = db.Column(db.Text, nullable=False)
+    description = db.Column(db.Text, nullable=False, default="")
+    image_url = db.Column(db.Text)
+    formulas = db.Column(db.JSON, nullable=False, default=list)
+    is_published = db.Column(db.Boolean, nullable=False, default=False)
+    is_archived = db.Column(db.Boolean, nullable=False, default=False)
+    version = db.Column(db.Integer, nullable=False, default=1)
+    created_by = db.Column(db.String(36), db.ForeignKey("profiles.id"), nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+    updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+class UserMemoryCardReview(db.Model):
+    __tablename__ = "user_memory_card_reviews"
+    event_id = db.Column(db.String(160), primary_key=True)
+    user_id = db.Column(db.String(36), db.ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False, index=True)
+    card_id = db.Column(db.String(160), db.ForeignKey("memory_cards.id", ondelete="RESTRICT"), nullable=False, index=True)
+    result = db.Column(db.String(12), nullable=False)
+    reviewed_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+    __table_args__ = (db.CheckConstraint("result IN ('known','repeat')", name="ck_memory_card_review_result"),)
+
 class UserAnswer(db.Model):
     __tablename__ = "user_answers"
     id = db.Column(db.Integer, primary_key=True)

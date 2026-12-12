@@ -1,0 +1,37 @@
+{
+  "subject": "ТФКП (Комплексный анализ)",
+  "topic": "Интеграл по комплексному контуру",
+  "version": 1,
+  "questions": [
+    {
+      "id": "integral_po_kompleksnomu_konturu_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите ∫ от 0 до 1 функции z dz по прямому отрезку.",
+      "expected_answer": "1/2",
+      "hint": "Первообразная z²/2; разность 1/2.",
+      "explanation": "Первообразная z²/2; разность 1/2.",
+      "options": []
+    },
+    {
+      "id": "integral_po_kompleksnomu_konturu_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите ∮z dz по любому замкнутому контуру.",
+      "expected_answer": "0",
+      "hint": "z имеет первообразную z²/2 на всей плоскости.",
+      "explanation": "z имеет первообразную z²/2 на всей плоскости.",
+      "options": []
+    },
+    {
+      "id": "integral_po_kompleksnomu_konturu_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите модуль интеграла ∮(1/z)dz по единичной окружности против часовой стрелки.",
+      "expected_answer": "2*pi",
+      "hint": "Интеграл равен 2πi, его модуль 2π.",
+      "explanation": "Интеграл равен 2πi, его модуль 2π.",
+      "options": []
+    }
+  ]
+}

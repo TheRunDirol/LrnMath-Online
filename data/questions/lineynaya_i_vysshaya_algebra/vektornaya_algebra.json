@@ -1,0 +1,37 @@
+{
+  "subject": "Линейная и высшая алгебра",
+  "topic": "Векторная алгебра",
+  "version": 1,
+  "questions": [
+    {
+      "id": "vektornaya_algebra_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите длину вектора (3,4).",
+      "expected_answer": "5",
+      "hint": "По теореме Пифагора √(9+16)=5.",
+      "explanation": "По теореме Пифагора √(9+16)=5.",
+      "options": []
+    },
+    {
+      "id": "vektornaya_algebra_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите длину суммы векторов (1,2) и (3,4).",
+      "expected_answer": "2*sqrt(13)",
+      "hint": "Сумма (4,6), её длина √(16+36)=2√13.",
+      "explanation": "Сумма (4,6), её длина √(16+36)=2√13.",
+      "options": []
+    },
+    {
+      "id": "vektornaya_algebra_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите x-компоненту единичного вектора в направлении (6,8).",
+      "expected_answer": "3/5",
+      "hint": "Длина (6,8) равна 10; 6/10=3/5.",
+      "explanation": "Длина (6,8) равна 10; 6/10=3/5.",
+      "options": []
+    }
+  ]
+}

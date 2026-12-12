@@ -9,6 +9,13 @@ from threading import Lock
 
 _LOCK=Lock()
 _PATH=Path(__file__).resolve().parents[1]/"data"/"ai_diagnostics.jsonl"
+_EVENT_SINK=None
+
+
+def set_event_sink(sink):
+    """Set the optional UI-thread bridge for account-scoped diagnostic sync."""
+    global _EVENT_SINK
+    with _LOCK:_EVENT_SINK=sink
 
 
 def record_ai_operation(*,operation,model,started_at,duration_ms,status,error_type=None,api_status=None,
@@ -26,6 +33,12 @@ def record_ai_operation(*,operation,model,started_at,duration_ms,status,error_ty
             with _PATH.open("a",encoding="utf-8") as stream:stream.write(encoded)
     except OSError:
         # Diagnostics must never turn a successful user operation into a failure.
+        pass
+    try:
+        with _LOCK:sink=_EVENT_SINK
+        if sink:sink({key:row[key] for key in ("timestamp","operation","model","duration_ms","status","api_status","error_type","retries","generated","rejected")})
+    except Exception:
+        # Telemetry is optional and must never interfere with the AI operation.
         pass
 
 

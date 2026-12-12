@@ -1,0 +1,138 @@
+{
+  "id": "matematicheskiy_analiz.polnyy_differentsial",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "polnyy_differentsial",
+  "title": "Полный дифференциал",
+  "learning_objectives": [
+    "Объяснять определение и обозначения темы «Полный дифференциал».",
+    "Решать задачи темы с проверкой условий применимости формул."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Частные производные.",
+    "Дифференциал."
+  ],
+  "definition": "Для дифференцируемой f(x,y) полный дифференциал df=fₓdx+fᵧdy — линейное приближение изменения функции при малых приращениях dx,dy.",
+  "explanation": "Найдите обе частные производные, вычислите их в исходной точке и умножьте на соответствующие приращения. Результат приближает Δf, но при конечных приращениях не обязан совпадать с ним точно.",
+  "notations": [
+    {
+      "symbol": "fₓ,fᵧ",
+      "meaning": "частные производные"
+    },
+    {
+      "symbol": "dx,dy",
+      "meaning": "малые приращения переменных"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "polnyy_differentsial_formula_1",
+      "latex": "df=\\frac{\\partial f}{\\partial x}dx+\\frac{\\partial f}{\\partial y}dy",
+      "plain_text": "df=fₓdx+fᵧdy",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "fₓ,fᵧ",
+          "meaning": "частные производные"
+        },
+        {
+          "symbol": "dx,dy",
+          "meaning": "малые приращения переменных"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "polnyy_differentsial_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите исходные данные, область и условия задачи.",
+        "Запишите используемое соотношение: df=fₓdx+fᵧdy.",
+        "Вычислите результат и проверьте его подстановкой, производной или геометрическим смыслом."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "polnyy_differentsial_example_1",
+      "problem": "Для f=x²+y² в (1,2), dx=0.1, dy=0.2 найдите df.",
+      "solution_steps": [
+        "fₓ=2x=2, fᵧ=2y=4.",
+        "df=2·0.1+4·0.2=0.2+0.8."
+      ],
+      "answer": "1"
+    },
+    {
+      "id": "polnyy_differentsial_example_2",
+      "problem": "Для f=xy в (2,3), dx=1, dy=2 найдите df.",
+      "solution_steps": [
+        "fₓ=y=3, fᵧ=x=2.",
+        "df=3·1+2·2."
+      ],
+      "answer": "7"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Оценка суммарной погрешности результата при двух неточных входных величинах."
+  ],
+  "common_mistakes": [
+    {
+      "id": "polnyy_differentsial_mistake_1",
+      "text": "Использовать только одну частную производную."
+    },
+    {
+      "id": "polnyy_differentsial_mistake_2",
+      "text": "Принимать линейное приближение df за точное конечное изменение Δf."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "polnyy_differentsial_practice_1",
+      "difficulty": "easy",
+      "prompt": "Для f=x+y в любой точке, dx=1, dy=2 найдите df.",
+      "expected_answer": "3",
+      "hint": "fₓ=fᵧ=1, df=1+2."
+    },
+    {
+      "id": "polnyy_differentsial_practice_2",
+      "difficulty": "medium",
+      "prompt": "Для f=x²+y² в (1,2), dx=1/10, dy=1/5 найдите df.",
+      "expected_answer": "1",
+      "hint": "2·1/10+4·1/5=1."
+    },
+    {
+      "id": "polnyy_differentsial_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для f=xy² в (2,3), dx=1/2, dy=1/3 найдите df.",
+      "expected_answer": "17/2",
+      "hint": "fₓ=y²=9, fᵧ=2xy=12; df=9/2+12/3=17/2."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "polnyy_differentsial_check_1",
+      "question": "Для f=x+y в любой точке, dx=1, dy=2 найдите df.",
+      "answer": "3",
+      "explanation": "fₓ=fᵧ=1, df=1+2."
+    },
+    {
+      "id": "polnyy_differentsial_check_2",
+      "question": "Для f=x²+y² в (1,2), dx=1/10, dy=1/5 найдите df.",
+      "answer": "1",
+      "explanation": "2·1/10+4·1/5=1."
+    },
+    {
+      "id": "polnyy_differentsial_check_3",
+      "question": "Для f=xy² в (2,3), dx=1/2, dy=1/3 найдите df.",
+      "answer": "17/2",
+      "explanation": "fₓ=y²=9, fᵧ=2xy=12; df=9/2+12/3=17/2."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Полный дифференциал складывает вклады малых изменений всех переменных в первом приближении.",
+  "status": "complete",
+  "beginner_guide": "Для функции двух переменных сложите изменения по координатам, умноженные на соответствующие частные производные. Это локальная оценка, а не точное конечное приращение."
+}

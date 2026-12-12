@@ -1,0 +1,37 @@
+{
+  "subject": "Теория вероятностей и статистика",
+  "topic": "Теоремы сложения и умножения",
+  "version": 1,
+  "questions": [
+    {
+      "id": "teoremy_slozheniya_i_umnozheniya_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "P(A)=1/2, P(B)=1/3, события несовместны. Найдите P(A∪B).",
+      "expected_answer": "5/6",
+      "hint": "Пересечение пусто, значит 1/2+1/3=5/6.",
+      "explanation": "Пересечение пусто, значит 1/2+1/3=5/6.",
+      "options": []
+    },
+    {
+      "id": "teoremy_slozheniya_i_umnozheniya_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "P(A)=1/2, P(B)=1/3, P(A∩B)=1/6. Найдите P(A∪B).",
+      "expected_answer": "2/3",
+      "hint": "1/2+1/3−1/6=2/3.",
+      "explanation": "1/2+1/3−1/6=2/3.",
+      "options": []
+    },
+    {
+      "id": "teoremy_slozheniya_i_umnozheniya_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "P(A)=2/5, P(B|A)=1/4. Найдите P(A∩B).",
+      "expected_answer": "1/10",
+      "hint": "(2/5)(1/4)=1/10.",
+      "explanation": "(2/5)(1/4)=1/10.",
+      "options": []
+    }
+  ]
+}

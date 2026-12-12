@@ -1,0 +1,138 @@
+{
+  "id": "chislovye_i_funktsionalnye_ryady.priznak_dalambera",
+  "subject_id": "chislovye_i_funktsionalnye_ryady",
+  "topic_id": "priznak_dalambera",
+  "title": "Признак Даламбера",
+  "learning_objectives": [
+    "Объяснять определение и обозначения темы «Признак Даламбера».",
+    "Решать задачи и проверять условия сходимости."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Сходимость рядов.",
+    "Пределы последовательностей."
+  ],
+  "definition": "Для ряда с ненулевыми членами вычисляют L=lim |aₙ₊₁/aₙ|. Если L<1, ряд сходится абсолютно; если L>1, расходится; при L=1 признак не даёт ответа.",
+  "explanation": "Признак особенно удобен для степеней и факториалов. Составьте отношение соседних членов, сократите общие множители и найдите предел. В пограничном случае L=1 нужен другой признак.",
+  "notations": [
+    {
+      "symbol": "aₙ",
+      "meaning": "n-й член"
+    },
+    {
+      "symbol": "L",
+      "meaning": "предел отношения"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "priznak_dalambera_formula_1",
+      "latex": "L=\\lim_{n\\to\\infty}\\left|\\frac{a_{n+1}}{a_n}\\right|",
+      "plain_text": "L=lim |aₙ₊₁/aₙ|",
+      "description": "Основное соотношение",
+      "variables": [
+        {
+          "symbol": "aₙ",
+          "meaning": "n-й член"
+        },
+        {
+          "symbol": "L",
+          "meaning": "предел отношения"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "priznak_dalambera_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Запишите общий член ряда или коэффициент разложения.",
+        "Используйте соотношение L=lim |aₙ₊₁/aₙ|.",
+        "Проверьте условие сходимости и область допустимых значений перед выводом."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "priznak_dalambera_example_1",
+      "problem": "Для aₙ=(1/2)ⁿ найдите L.",
+      "solution_steps": [
+        "Отношение aₙ₊₁/aₙ=(1/2).",
+        "Предел равен 1/2<1."
+      ],
+      "answer": "1/2"
+    },
+    {
+      "id": "priznak_dalambera_example_2",
+      "problem": "Для aₙ=n/3ⁿ найдите L.",
+      "solution_steps": [
+        "Отношение равно ((n+1)/n)·(1/3).",
+        "Первый множитель стремится к 1."
+      ],
+      "answer": "1/3"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Проверка сходимости рядов с факториалами и степенями."
+  ],
+  "common_mistakes": [
+    {
+      "id": "priznak_dalambera_mistake_1",
+      "text": "Делать вывод о сходимости по признаку Даламбера при L=1."
+    },
+    {
+      "id": "priznak_dalambera_mistake_2",
+      "text": "Забывать абсолютные значения в отношении."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "priznak_dalambera_practice_1",
+      "difficulty": "easy",
+      "prompt": "Для aₙ=(1/2)ⁿ найдите предел |aₙ₊₁/aₙ|.",
+      "expected_answer": "1/2",
+      "hint": "Отношение постоянно равно 1/2."
+    },
+    {
+      "id": "priznak_dalambera_practice_2",
+      "difficulty": "medium",
+      "prompt": "Для aₙ=n/3ⁿ найдите L по Даламберу.",
+      "expected_answer": "1/3",
+      "hint": "((n+1)/n)/3→1/3."
+    },
+    {
+      "id": "priznak_dalambera_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для aₙ=n²/4ⁿ найдите L по Даламберу.",
+      "expected_answer": "1/4",
+      "hint": "((n+1)/n)²/4→1/4."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "priznak_dalambera_check_1",
+      "question": "Для aₙ=(1/2)ⁿ найдите предел |aₙ₊₁/aₙ|.",
+      "answer": "1/2",
+      "explanation": "Отношение постоянно равно 1/2."
+    },
+    {
+      "id": "priznak_dalambera_check_2",
+      "question": "Для aₙ=n/3ⁿ найдите L по Даламберу.",
+      "answer": "1/3",
+      "explanation": "((n+1)/n)/3→1/3."
+    },
+    {
+      "id": "priznak_dalambera_check_3",
+      "question": "Для aₙ=n²/4ⁿ найдите L по Даламберу.",
+      "answer": "1/4",
+      "explanation": "((n+1)/n)²/4→1/4."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Отношение соседних членов даёт быстрый тест: L<1 — абсолютная сходимость, L>1 — расходимость, L=1 — нужен другой метод.",
+  "status": "complete",
+  "beginner_guide": "Вычислите отношение соседних модулей и сократите факториалы или степени до предела. Значение меньше единицы даёт абсолютную сходимость, больше единицы — расходимость; равенство единице ничего не решает."
+}

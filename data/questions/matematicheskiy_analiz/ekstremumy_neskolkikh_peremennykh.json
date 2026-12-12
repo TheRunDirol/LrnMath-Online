@@ -1,0 +1,37 @@
+{
+  "subject": "Математический анализ",
+  "topic": "Экстремумы нескольких переменных",
+  "version": 1,
+  "questions": [
+    {
+      "id": "ekstremumy_neskolkikh_peremennykh_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите минимальное значение x²+y².",
+      "expected_answer": "0",
+      "hint": "Сумма квадратов неотрицательна и равна 0 в начале координат.",
+      "explanation": "Сумма квадратов неотрицательна и равна 0 в начале координат.",
+      "options": []
+    },
+    {
+      "id": "ekstremumy_neskolkikh_peremennykh_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите минимальное значение (x−2)²+(y+3)²+5.",
+      "expected_answer": "5",
+      "hint": "Квадраты обращаются в ноль при (2,−3).",
+      "explanation": "Квадраты обращаются в ноль при (2,−3).",
+      "options": []
+    },
+    {
+      "id": "ekstremumy_neskolkikh_peremennykh_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите минимальное значение x²+y²−4x+6y.",
+      "expected_answer": "-13",
+      "hint": "Дополните до квадратов: (x−2)²+(y+3)²−13.",
+      "explanation": "Дополните до квадратов: (x−2)²+(y+3)²−13.",
+      "options": []
+    }
+  ]
+}

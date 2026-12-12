@@ -1,0 +1,140 @@
+{
+  "id": "matematicheskiy_analiz.dvoynye_i_troynye_integraly",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "dvoynye_i_troynye_integraly",
+  "title": "Двойные и тройные интегралы",
+  "learning_objectives": [
+    "Объяснять определение и обозначения темы «Двойные и тройные интегралы».",
+    "Решать задачи темы с проверкой условий применимости формул."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Определённые интегралы.",
+    "Координаты в пространстве."
+  ],
+  "definition": "Двойной интеграл ∬ᴰf(x,y)dA суммирует значения функции по плоской области D, тройной ∭ⱽf(x,y,z)dV — по пространственной области V. При f=1 они равны площади D и объёму V.",
+  "explanation": "На прямоугольнике или параллелепипеде интеграл можно считать последовательно по координатам. Определите пределы каждой переменной и держите другие переменные постоянными при внутреннем интегрировании.",
+  "notations": [
+    {
+      "symbol": "D",
+      "meaning": "плоская область"
+    },
+    {
+      "symbol": "dA",
+      "meaning": "элемент площади"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "dvoynye_i_troynye_integraly_formula_1",
+      "latex": "\\iint_D 1\\,dA=\\operatorname{Area}(D)",
+      "plain_text": "∬ᴰ1 dA=площадь D",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "D",
+          "meaning": "плоская область"
+        },
+        {
+          "symbol": "dA",
+          "meaning": "элемент площади"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "dvoynye_i_troynye_integraly_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите исходные данные, область и условия задачи.",
+        "Запишите используемое соотношение: ∬ᴰ1 dA=площадь D.",
+        "Вычислите результат и проверьте его подстановкой, производной или геометрическим смыслом."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "dvoynye_i_troynye_integraly_example_1",
+      "problem": "Вычислите ∬ по единичному квадрату функции x+y.",
+      "solution_steps": [
+        "Сначала интегрируем по y от 0 до 1: x+1/2.",
+        "Затем по x от 0 до 1: 1/2+1/2."
+      ],
+      "answer": "1"
+    },
+    {
+      "id": "dvoynye_i_troynye_integraly_example_2",
+      "problem": "Вычислите ∭ по единичному кубу функцию z.",
+      "solution_steps": [
+        "По x и y длины интервалов равны 1.",
+        "По z интеграл от 0 до 1 равен 1/2."
+      ],
+      "answer": "1/2"
+    }
+  ],
+  "visual_interpretation": {
+    "description": "Малые ячейки площади и объёма суммируются при измельчении разбиения."
+  },
+  "practical_applications": [
+    "Расчёт массы пластины или тела по заданной плотности."
+  ],
+  "common_mistakes": [
+    {
+      "id": "dvoynye_i_troynye_integraly_mistake_1",
+      "text": "Забывать область интегрирования и её границы."
+    },
+    {
+      "id": "dvoynye_i_troynye_integraly_mistake_2",
+      "text": "В интеграле по одной переменной одновременно менять остальные."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "dvoynye_i_troynye_integraly_practice_1",
+      "difficulty": "easy",
+      "prompt": "Вычислите ∬1 dA по единичному квадрату.",
+      "expected_answer": "1",
+      "hint": "Площадь единичного квадрата равна 1."
+    },
+    {
+      "id": "dvoynye_i_troynye_integraly_practice_2",
+      "difficulty": "medium",
+      "prompt": "Вычислите ∬(x+y)dA по единичному квадрату.",
+      "expected_answer": "1",
+      "hint": "Интегралы от x и y равны по 1/2."
+    },
+    {
+      "id": "dvoynye_i_troynye_integraly_practice_3",
+      "difficulty": "hard",
+      "prompt": "Вычислите ∭z dV по единичному кубу.",
+      "expected_answer": "1/2",
+      "hint": "Интегралы по x,y равны 1, по z — 1/2."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "dvoynye_i_troynye_integraly_check_1",
+      "question": "Вычислите ∬1 dA по единичному квадрату.",
+      "answer": "1",
+      "explanation": "Площадь единичного квадрата равна 1."
+    },
+    {
+      "id": "dvoynye_i_troynye_integraly_check_2",
+      "question": "Вычислите ∬(x+y)dA по единичному квадрату.",
+      "answer": "1",
+      "explanation": "Интегралы от x и y равны по 1/2."
+    },
+    {
+      "id": "dvoynye_i_troynye_integraly_check_3",
+      "question": "Вычислите ∭z dV по единичному кубу.",
+      "answer": "1/2",
+      "explanation": "Интегралы по x,y равны 1, по z — 1/2."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Кратные интегралы суммируют по площади или объёму. На прямоугольных областях их вычисляют последовательным интегрированием.",
+  "status": "complete",
+  "beginner_guide": "Двойной интеграл суммирует значения по области, тройной — по объёму. Нарисуйте область и задайте пределы так, чтобы каждая внутренняя переменная пробегала свой отрезок."
+}

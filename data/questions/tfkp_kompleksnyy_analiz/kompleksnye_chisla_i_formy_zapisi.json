@@ -1,0 +1,37 @@
+{
+  "subject": "ТФКП (Комплексный анализ)",
+  "topic": "Комплексные числа и формы записи",
+  "version": 1,
+  "questions": [
+    {
+      "id": "kompleksnye_chisla_i_formy_zapisi_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите модуль числа 3+4i.",
+      "expected_answer": "5",
+      "hint": "√(3²+4²)=5.",
+      "explanation": "√(3²+4²)=5.",
+      "options": []
+    },
+    {
+      "id": "kompleksnye_chisla_i_formy_zapisi_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите модуль числа −5+12i.",
+      "expected_answer": "13",
+      "hint": "√(25+144)=13.",
+      "explanation": "√(25+144)=13.",
+      "options": []
+    },
+    {
+      "id": "kompleksnye_chisla_i_formy_zapisi_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите модуль произведения (3+4i)(5−12i).",
+      "expected_answer": "65",
+      "hint": "Модуль произведения равен произведению модулей: 5·13=65.",
+      "explanation": "Модуль произведения равен произведению модулей: 5·13=65.",
+      "options": []
+    }
+  ]
+}

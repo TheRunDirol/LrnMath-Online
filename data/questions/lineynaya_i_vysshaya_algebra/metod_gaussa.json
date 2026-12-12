@@ -1,0 +1,37 @@
+{
+  "subject": "Линейная и высшая алгебра",
+  "topic": "Метод Гаусса",
+  "version": 1,
+  "questions": [
+    {
+      "id": "metod_gaussa_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Исключением найдите x из x+y=3, x−y=1.",
+      "expected_answer": "2",
+      "hint": "Складываем строки: 2x=4.",
+      "explanation": "Складываем строки: 2x=4.",
+      "options": []
+    },
+    {
+      "id": "metod_gaussa_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "В ступенчатой системе 2x+y=7, y=3 найдите x.",
+      "expected_answer": "2",
+      "hint": "2x+3=7, значит x=2.",
+      "explanation": "2x+3=7, значит x=2.",
+      "options": []
+    },
+    {
+      "id": "metod_gaussa_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "В ступенчатой системе 3x+y+z=8, y+z=2, z=1 найдите x.",
+      "expected_answer": "2",
+      "hint": "Обратная подстановка даёт y=1, затем 3x+2=8.",
+      "explanation": "Обратная подстановка даёт y=1, затем 3x+2=8.",
+      "options": []
+    }
+  ]
+}

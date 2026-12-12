@@ -1,0 +1,148 @@
+{
+  "id": "teoriya_veroyatnostey_i_statistika.normalnoe_raspredelenie",
+  "subject_id": "teoriya_veroyatnostey_i_statistika",
+  "topic_id": "normalnoe_raspredelenie",
+  "title": "Нормальное распределение",
+  "learning_objectives": [
+    "Объяснять основные понятия темы «Нормальное распределение».",
+    "Решать задачи темы, записывая исходные данные и проверяя ограничения формулы."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Математическое ожидание и дисперсия.",
+    "Плотность непрерывной величины."
+  ],
+  "definition": "Нормальное распределение N(μ,σ²) задаётся средним μ и стандартным отклонением σ>0. Его плотность симметрична относительно μ и имеет колоколообразную форму.",
+  "explanation": "Параметр μ сдвигает центр, σ определяет ширину распределения. Чтобы сравнить значение x с разными нормальными распределениями, стандартизируйте его: z=(x−μ)/σ. Значение z показывает число стандартных отклонений от среднего.",
+  "notations": [
+    {
+      "symbol": "μ",
+      "meaning": "математическое ожидание"
+    },
+    {
+      "symbol": "σ",
+      "meaning": "стандартное отклонение, σ>0"
+    },
+    {
+      "symbol": "z",
+      "meaning": "стандартизированное значение"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "normalnoe_raspredelenie_formula_1",
+      "latex": "z=\\frac{x-\\mu}{\\sigma}",
+      "plain_text": "z=(x−μ)/σ",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "μ",
+          "meaning": "математическое ожидание"
+        },
+        {
+          "symbol": "σ",
+          "meaning": "стандартное отклонение, σ>0"
+        },
+        {
+          "symbol": "z",
+          "meaning": "стандартизированное значение"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "normalnoe_raspredelenie_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите случайную величину, событие или оцениваемый параметр.",
+        "Выпишите исходные данные и формулу z=(x−μ)/σ.",
+        "Подставьте значения и проверьте ограничения: вероятности лежат от 0 до 1, а знаменатели ненулевые."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "normalnoe_raspredelenie_example_1",
+      "problem": "Для μ=10, σ=2, x=14 найдите z.",
+      "solution_steps": [
+        "Вычитаем среднее: 14−10=4.",
+        "Делим на σ=2."
+      ],
+      "answer": "2"
+    },
+    {
+      "id": "normalnoe_raspredelenie_example_2",
+      "problem": "Для μ=100, σ=10, z=−1 найдите x.",
+      "solution_steps": [
+        "Из z=(x−μ)/σ получаем x=μ+zσ.",
+        "Подставляем 100−10."
+      ],
+      "answer": "90"
+    }
+  ],
+  "visual_interpretation": {
+    "description": "Колоколообразная кривая симметрична относительно μ; увеличение σ делает её шире."
+  },
+  "practical_applications": [
+    "Сравнение измерений с разными средними и масштабами."
+  ],
+  "common_mistakes": [
+    {
+      "id": "normalnoe_raspredelenie_mistake_1",
+      "text": "Делить на дисперсию σ² вместо стандартного отклонения σ."
+    },
+    {
+      "id": "normalnoe_raspredelenie_mistake_2",
+      "text": "Считать стандартизированное значение z вероятностью."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "normalnoe_raspredelenie_practice_1",
+      "difficulty": "easy",
+      "prompt": "Для μ=10, σ=2, x=14 найдите z.",
+      "expected_answer": "2",
+      "hint": "(14−10)/2=2."
+    },
+    {
+      "id": "normalnoe_raspredelenie_practice_2",
+      "difficulty": "medium",
+      "prompt": "Для μ=100, σ=10, x=85 найдите z.",
+      "expected_answer": "-3/2",
+      "hint": "(85−100)/10=−1.5."
+    },
+    {
+      "id": "normalnoe_raspredelenie_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для μ=50, σ=4 и z=−3/2 найдите x.",
+      "expected_answer": "44",
+      "hint": "x=μ+zσ=50−6=44."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "normalnoe_raspredelenie_check_1",
+      "question": "Для μ=10, σ=2, x=14 найдите z.",
+      "answer": "2",
+      "explanation": "(14−10)/2=2."
+    },
+    {
+      "id": "normalnoe_raspredelenie_check_2",
+      "question": "Для μ=100, σ=10, x=85 найдите z.",
+      "answer": "-3/2",
+      "explanation": "(85−100)/10=−1.5."
+    },
+    {
+      "id": "normalnoe_raspredelenie_check_3",
+      "question": "Для μ=50, σ=4 и z=−3/2 найдите x.",
+      "answer": "44",
+      "explanation": "x=μ+zσ=50−6=44."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Нормальное распределение определяется центром μ и масштабом σ. Стандартизация переводит наблюдение в число стандартных отклонений от центра.",
+  "status": "complete",
+  "beginner_guide": "Среднее μ задаёт центр колокола, σ — масштаб разброса. Стандартизация переводит наблюдение в число стандартных отклонений от среднего."
+}

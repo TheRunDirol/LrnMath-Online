@@ -1,0 +1,37 @@
+{
+  "subject": "Математический анализ",
+  "topic": "Производные",
+  "version": 1,
+  "questions": [
+    {
+      "id": "proizvodnye_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите производную функции x².",
+      "expected_answer": "2*x",
+      "hint": "По степенному правилу (x²)′=2x.",
+      "explanation": "По степенному правилу (x²)′=2x.",
+      "options": []
+    },
+    {
+      "id": "proizvodnye_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите производную функции x³−2x.",
+      "expected_answer": "3*x^2-2",
+      "hint": "Дифференцируем слагаемые отдельно: 3x²−2.",
+      "explanation": "Дифференцируем слагаемые отдельно: 3x²−2.",
+      "options": []
+    },
+    {
+      "id": "proizvodnye_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите значение производной функции x⁴−3x² при x=2.",
+      "expected_answer": "20",
+      "hint": "f′(x)=4x³−6x; f′(2)=32−12=20.",
+      "explanation": "f′(x)=4x³−6x; f′(2)=32−12=20.",
+      "options": []
+    }
+  ]
+}

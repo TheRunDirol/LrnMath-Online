@@ -1,0 +1,37 @@
+{
+  "subject": "Математический анализ",
+  "topic": "Правила дифференцирования",
+  "version": 1,
+  "questions": [
+    {
+      "id": "pravila_differentsirovaniya_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите производную 5x².",
+      "expected_answer": "10*x",
+      "hint": "Постоянный множитель 5 сохраняется: 5·2x=10x.",
+      "explanation": "Постоянный множитель 5 сохраняется: 5·2x=10x.",
+      "options": []
+    },
+    {
+      "id": "pravila_differentsirovaniya_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите производную x·sin(x).",
+      "expected_answer": "sin(x)+x*cos(x)",
+      "hint": "Правило произведения: (x)′sin x+x(sin x)′.",
+      "explanation": "Правило произведения: (x)′sin x+x(sin x)′.",
+      "options": []
+    },
+    {
+      "id": "pravila_differentsirovaniya_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите производную (x²+1)³.",
+      "expected_answer": "6*x*(x^2+1)^2",
+      "hint": "Цепное правило: 3(x²+1)²·2x.",
+      "explanation": "Цепное правило: 3(x²+1)²·2x.",
+      "options": []
+    }
+  ]
+}

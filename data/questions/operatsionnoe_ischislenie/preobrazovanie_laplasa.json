@@ -1,0 +1,37 @@
+{
+  "subject": "Операционное исчисление",
+  "topic": "Преобразование Лапласа",
+  "version": 1,
+  "questions": [
+    {
+      "id": "preobrazovanie_laplasa_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Для f(t)=1 найдите L{f}(2).",
+      "expected_answer": "1/2",
+      "hint": "L{1}=1/s, при s=2 результат 1/2.",
+      "explanation": "L{1}=1/s, при s=2 результат 1/2.",
+      "options": []
+    },
+    {
+      "id": "preobrazovanie_laplasa_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Для f(t)=t найдите L{f}(2).",
+      "expected_answer": "1/4",
+      "hint": "L{t}=1/s², при s=2 это 1/4.",
+      "explanation": "L{t}=1/s², при s=2 это 1/4.",
+      "options": []
+    },
+    {
+      "id": "preobrazovanie_laplasa_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Для f(t)=t² найдите L{f}(2).",
+      "expected_answer": "1/4",
+      "hint": "L{t²}=2/s³, при s=2 получаем 2/8=1/4.",
+      "explanation": "L{t²}=2/s³, при s=2 получаем 2/8=1/4.",
+      "options": []
+    }
+  ]
+}

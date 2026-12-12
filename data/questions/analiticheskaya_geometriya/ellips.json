@@ -1,0 +1,37 @@
+{
+  "subject": "Аналитическая геометрия",
+  "topic": "Эллипс",
+  "version": 1,
+  "questions": [
+    {
+      "id": "ellips_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите большую полуось эллипса x²/16+y²/9=1.",
+      "expected_answer": "4",
+      "hint": "a²=16, значит a=4.",
+      "explanation": "a²=16, значит a=4.",
+      "options": []
+    },
+    {
+      "id": "ellips_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите c для эллипса x²/25+y²/9=1.",
+      "expected_answer": "4",
+      "hint": "c²=25−9=16.",
+      "explanation": "c²=25−9=16.",
+      "options": []
+    },
+    {
+      "id": "ellips_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Для эллипса x²/100+y²/36=1 найдите расстояние между фокусами.",
+      "expected_answer": "16",
+      "hint": "c²=100−36=64, c=8; расстояние между фокусами 2c=16.",
+      "explanation": "c²=100−36=64, c=8; расстояние между фокусами 2c=16.",
+      "options": []
+    }
+  ]
+}

@@ -23,6 +23,10 @@ build/
 dist/
 build-test/
 dist-test/
+build-onefile-test/
+dist-onefile-test/
+build-pet-test/
+dist-pet-test/
 *.spec
 !LrnMath.spec
 
@@ -68,3 +72,5 @@ artifacts/
 data/ai_diagnostics.jsonl
 .vercel
 .env*
+build-onefile/
+dist-onefile/

@@ -1,0 +1,37 @@
+{
+  "subject": "Линейная и высшая алгебра",
+  "topic": "Группы, кольца и поля",
+  "version": 1,
+  "questions": [
+    {
+      "id": "gruppy_koltsa_i_polya_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Сколько элементов в кольце целых чисел по модулю 5?",
+      "expected_answer": "5",
+      "hint": "Классы остатков: 0,1,2,3,4.",
+      "explanation": "Классы остатков: 0,1,2,3,4.",
+      "options": []
+    },
+    {
+      "id": "gruppy_koltsa_i_polya_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Сколько ненулевых элементов в поле ℤ/7ℤ?",
+      "expected_answer": "6",
+      "hint": "Из семи классов исключаем нуль.",
+      "explanation": "Из семи классов исключаем нуль.",
+      "options": []
+    },
+    {
+      "id": "gruppy_koltsa_i_polya_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите мультипликативную обратную к 3 по модулю 7 в диапазоне 1…6.",
+      "expected_answer": "5",
+      "hint": "3·5=15≡1 (mod 7).",
+      "explanation": "3·5=15≡1 (mod 7).",
+      "options": []
+    }
+  ]
+}

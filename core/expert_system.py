@@ -1,6 +1,6 @@
 """Transparent weighted expert scoring and learning recommendation rules."""
 
-from datetime import datetime, timezone
+from core.date_format import format_ru_datetime
 
 
 CRITERIA = [
@@ -131,9 +131,4 @@ def apply_expert_rules(analytics, ranking):
 
 
 def timestamp_label(value):
-    try:
-        parsed = datetime.fromisoformat(value)
-        if parsed.tzinfo is None: parsed = parsed.replace(tzinfo=timezone.utc)
-        return parsed.astimezone().strftime("%d.%m.%Y %H:%M")
-    except (TypeError, ValueError):
-        return value or "—"
+    return format_ru_datetime(value)

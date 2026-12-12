@@ -1,0 +1,138 @@
+{
+  "id": "operatsionnoe_ischislenie.osnovnye_svoystva_preobrazovaniya",
+  "subject_id": "operatsionnoe_ischislenie",
+  "topic_id": "osnovnye_svoystva_preobrazovaniya",
+  "title": "Основные свойства преобразования",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Основные свойства преобразования».",
+    "Решать задачи темы с проверкой области сходимости и начальных условий."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Преобразование Лапласа.",
+    "Производные."
+  ],
+  "definition": "Преобразование Лапласа линейно: L{af+bg}=aF+bG. Для производной L{f′}=sF(s)−f(0). Умножение исходной функции на e^{at} сдвигает изображение: L{e^{at}f(t)}=F(s−a).",
+  "explanation": "Свойства позволяют избежать повторного вычисления интеграла. При преобразовании производной обязательно учитывайте начальное значение. Сдвиг s→s−a меняет область сходимости и должен применяться к аргументу всей функции F.",
+  "notations": [
+    {
+      "symbol": "F(s)",
+      "meaning": "изображение f"
+    },
+    {
+      "symbol": "f(0)",
+      "meaning": "начальное значение"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "osnovnye_svoystva_preobrazovaniya_formula_1",
+      "latex": "\\mathcal{L}\\{f'\\}=sF(s)-f(0)",
+      "plain_text": "L{f′}=sF(s)−f(0)",
+      "description": "Основное соотношение",
+      "variables": [
+        {
+          "symbol": "F(s)",
+          "meaning": "изображение f"
+        },
+        {
+          "symbol": "f(0)",
+          "meaning": "начальное значение"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "osnovnye_svoystva_preobrazovaniya_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Выберите исходную функцию или уравнение и запишите известные начальные данные.",
+        "Используйте соотношение L{f′}=sF(s)−f(0).",
+        "Найдите изображение или оригинал и проверьте результат обратным действием."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "osnovnye_svoystva_preobrazovaniya_example_1",
+      "problem": "Если F(2)=3 и f(0)=1, найдите L{f′}(2).",
+      "solution_steps": [
+        "По свойству производной L{f′}(s)=sF(s)−f(0).",
+        "При s=2 получаем 2·3−1."
+      ],
+      "answer": "5"
+    },
+    {
+      "id": "osnovnye_svoystva_preobrazovaniya_example_2",
+      "problem": "Для f(t)=e^{2t} найдите F(3).",
+      "solution_steps": [
+        "Изображение e^{at} равно 1/(s−a) при s>a.",
+        "При a=2, s=3 получаем 1."
+      ],
+      "answer": "1"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Упрощение линейных моделей с начальными условиями."
+  ],
+  "common_mistakes": [
+    {
+      "id": "osnovnye_svoystva_preobrazovaniya_mistake_1",
+      "text": "Пропускать член −f(0) при преобразовании производной."
+    },
+    {
+      "id": "osnovnye_svoystva_preobrazovaniya_mistake_2",
+      "text": "Сдвигать значение F, а не аргумент s."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "osnovnye_svoystva_preobrazovaniya_practice_1",
+      "difficulty": "easy",
+      "prompt": "Если F(2)=3, f(0)=1, найдите L{f′}(2).",
+      "expected_answer": "5",
+      "hint": "2·3−1=5."
+    },
+    {
+      "id": "osnovnye_svoystva_preobrazovaniya_practice_2",
+      "difficulty": "medium",
+      "prompt": "Для f(t)=e^{2t} найдите F(4).",
+      "expected_answer": "1/2",
+      "hint": "1/(4−2)=1/2."
+    },
+    {
+      "id": "osnovnye_svoystva_preobrazovaniya_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для f(t)=t e^t найдите F(3).",
+      "expected_answer": "1/4",
+      "hint": "L{t}=1/s²; сдвиг s→s−1 даёт 1/(3−1)²=1/4."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "osnovnye_svoystva_preobrazovaniya_check_1",
+      "question": "Если F(2)=3, f(0)=1, найдите L{f′}(2).",
+      "answer": "5",
+      "explanation": "2·3−1=5."
+    },
+    {
+      "id": "osnovnye_svoystva_preobrazovaniya_check_2",
+      "question": "Для f(t)=e^{2t} найдите F(4).",
+      "answer": "1/2",
+      "explanation": "1/(4−2)=1/2."
+    },
+    {
+      "id": "osnovnye_svoystva_preobrazovaniya_check_3",
+      "question": "Для f(t)=t e^t найдите F(3).",
+      "answer": "1/4",
+      "explanation": "L{t}=1/s²; сдвиг s→s−1 даёт 1/(3−1)²=1/4."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Линейность, преобразование производной и сдвиг позволяют строить изображения из известных. Начальные данные входят прямо в формулу для производной.",
+  "status": "complete",
+  "beginner_guide": "Свойства преобразования связывают операции над f(t) с операциями над F(s). Для производной учитывайте начальные условия, а для сдвига внимательно сохраняйте знак экспоненты."
+}

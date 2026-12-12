@@ -1,0 +1,37 @@
+{
+  "subject": "Дифференциальные уравнения",
+  "topic": "ЛДУ с постоянными коэффициентами",
+  "version": 1,
+  "questions": [
+    {
+      "id": "ldu_s_postoyannymi_koeffitsientami_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите больший корень r²−3r+2=0.",
+      "expected_answer": "2",
+      "hint": "(r−1)(r−2)=0.",
+      "explanation": "(r−1)(r−2)=0.",
+      "options": []
+    },
+    {
+      "id": "ldu_s_postoyannymi_koeffitsientami_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите положительный корень характеристического уравнения для y″−y=0.",
+      "expected_answer": "1",
+      "hint": "r²−1=0, корни ±1.",
+      "explanation": "r²−1=0, корни ±1.",
+      "options": []
+    },
+    {
+      "id": "ldu_s_postoyannymi_koeffitsientami_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Для y″−3y′+2y=0, y(0)=0, y′(0)=1 найдите y(ln 2).",
+      "expected_answer": "2",
+      "hint": "y=e²ˣ−eˣ; при ln2 получаем 4−2=2.",
+      "explanation": "y=e²ˣ−eˣ; при ln2 получаем 4−2=2.",
+      "options": []
+    }
+  ]
+}

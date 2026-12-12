@@ -1,0 +1,140 @@
+{
+  "id": "teoriya_veroyatnostey_i_statistika.nepreryvnye_sluchaynye_velichiny",
+  "subject_id": "teoriya_veroyatnostey_i_statistika",
+  "topic_id": "nepreryvnye_sluchaynye_velichiny",
+  "title": "Непрерывные случайные величины",
+  "learning_objectives": [
+    "Объяснять основные понятия темы «Непрерывные случайные величины».",
+    "Решать задачи темы, записывая исходные данные и проверяя ограничения формулы."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Определённый интеграл.",
+    "Геометрическая вероятность."
+  ],
+  "definition": "Непрерывная случайная величина описывается плотностью f(x)≥0 с интегралом по всей прямой 1. Вероятность попасть в интервал [a,b] равна интегралу ∫ₐᵇ f(x)dx.",
+  "explanation": "Плотность — не вероятность одной точки: для непрерывного распределения P(X=a)=0. Вероятность соответствует площади под графиком плотности на нужном интервале. Для равномерного распределения на [u,v] плотность постоянна и равна 1/(v−u).",
+  "notations": [
+    {
+      "symbol": "f(x)",
+      "meaning": "плотность"
+    },
+    {
+      "symbol": "[a,b]",
+      "meaning": "интересующий интервал"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "nepreryvnye_sluchaynye_velichiny_formula_1",
+      "latex": "P(a\\leq X\\leq b)=\\int_a^b f(x)\\,dx",
+      "plain_text": "P(a≤X≤b)=∫ₐᵇf(x)dx",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "f(x)",
+          "meaning": "плотность"
+        },
+        {
+          "symbol": "[a,b]",
+          "meaning": "интересующий интервал"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "nepreryvnye_sluchaynye_velichiny_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите случайную величину, событие или оцениваемый параметр.",
+        "Выпишите исходные данные и формулу P(a≤X≤b)=∫ₐᵇf(x)dx.",
+        "Подставьте значения и проверьте ограничения: вероятности лежат от 0 до 1, а знаменатели ненулевые."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "nepreryvnye_sluchaynye_velichiny_example_1",
+      "problem": "X равномерна на [0,2]. Найдите P(0≤X≤1).",
+      "solution_steps": [
+        "Плотность равна 1/2 на [0,2].",
+        "Площадь прямоугольника ширины 1 и высоты 1/2 равна 1/2."
+      ],
+      "answer": "1/2"
+    },
+    {
+      "id": "nepreryvnye_sluchaynye_velichiny_example_2",
+      "problem": "На [0,1] плотность f(x)=2x. Найдите P(X≤1/2).",
+      "solution_steps": [
+        "Вычисляем интеграл ∫₀¹ᐟ²2x dx.",
+        "Первообразная x² даёт (1/2)²−0."
+      ],
+      "answer": "1/4"
+    }
+  ],
+  "visual_interpretation": {
+    "description": "Площадь под кривой плотности между a и b показывает вероятность попадания в этот интервал."
+  },
+  "practical_applications": [
+    "Расчёт доли измерений, попадающих в допустимый диапазон."
+  ],
+  "common_mistakes": [
+    {
+      "id": "nepreryvnye_sluchaynye_velichiny_mistake_1",
+      "text": "Принимать f(a) за вероятность P(X=a)."
+    },
+    {
+      "id": "nepreryvnye_sluchaynye_velichiny_mistake_2",
+      "text": "Интегрировать плотность вне её области определения."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "nepreryvnye_sluchaynye_velichiny_practice_1",
+      "difficulty": "easy",
+      "prompt": "X равномерна на [0,2]. Найдите P(0≤X≤1).",
+      "expected_answer": "1/2",
+      "hint": "Длина благоприятного отрезка 1, полная длина 2."
+    },
+    {
+      "id": "nepreryvnye_sluchaynye_velichiny_practice_2",
+      "difficulty": "medium",
+      "prompt": "X равномерна на [−1,3]. Найдите P(0≤X≤2).",
+      "expected_answer": "1/2",
+      "hint": "Длины 2 и 4; отношение 1/2."
+    },
+    {
+      "id": "nepreryvnye_sluchaynye_velichiny_practice_3",
+      "difficulty": "hard",
+      "prompt": "Плотность f(x)=2x на [0,1]. Найдите P(X≤1/2).",
+      "expected_answer": "1/4",
+      "hint": "∫₀¹ᐟ²2x dx=[x²]₀¹ᐟ²=1/4."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "nepreryvnye_sluchaynye_velichiny_check_1",
+      "question": "X равномерна на [0,2]. Найдите P(0≤X≤1).",
+      "answer": "1/2",
+      "explanation": "Длина благоприятного отрезка 1, полная длина 2."
+    },
+    {
+      "id": "nepreryvnye_sluchaynye_velichiny_check_2",
+      "question": "X равномерна на [−1,3]. Найдите P(0≤X≤2).",
+      "answer": "1/2",
+      "explanation": "Длины 2 и 4; отношение 1/2."
+    },
+    {
+      "id": "nepreryvnye_sluchaynye_velichiny_check_3",
+      "question": "Плотность f(x)=2x на [0,1]. Найдите P(X≤1/2).",
+      "answer": "1/4",
+      "explanation": "∫₀¹ᐟ²2x dx=[x²]₀¹ᐟ²=1/4."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Для непрерывной величины вероятность — площадь под плотностью. Вероятность отдельной точки равна нулю.",
+  "status": "complete",
+  "beginner_guide": "Плотность задаёт вероятность как площадь под графиком на интервале, а не вероятность отдельной точки. Проверьте, что плотность неотрицательна и интеграл по всей оси равен единице."
+}

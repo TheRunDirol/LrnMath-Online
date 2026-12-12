@@ -3,11 +3,27 @@
   "subject_id": "tfkp_kompleksnyy_analiz",
   "topic_id": "kompleksnye_chisla_i_formy_zapisi",
   "title": "Комплексные числа и формы записи",
-  "learning_objectives": [],
+  "learning_objectives": [
+    "Переходить от алгебраической формы комплексного числа к полярной.",
+    "Находить модуль и аргумент с учётом четверти."
+  ],
   "prerequisites": [],
-  "definition": "",
-  "explanation": "Комплексное число z=a+bi задаётся парой действительных координат. Модуль |z|=√(a²+b²), аргумент задаёт направление. Умножение на e^{iφ} поворачивает вектор на φ.",
-  "notations": [],
+  "definition": "Комплексное число z=a+bi состоит из действительной части a и мнимой части b, где i²=−1. Его модуль r=√(a²+b²); при z≠0 число можно записать как r(cos φ+i sin φ).",
+  "explanation": "На комплексной плоскости a — горизонтальная координата, b — вертикальная. Модуль равен расстоянию от начала координат. Аргумент φ задаёт направление и определяется с точностью до 2π; у нуля аргумент не определён.",
+  "notations": [
+    {
+      "symbol": "Re z",
+      "meaning": "действительная часть a"
+    },
+    {
+      "symbol": "Im z",
+      "meaning": "мнимая часть b"
+    },
+    {
+      "symbol": "φ",
+      "meaning": "аргумент ненулевого числа"
+    }
+  ],
   "formulas": [
     {
       "id": "kompleksnye_chisla_i_formy_zapisi_primary_formula",
@@ -15,28 +31,127 @@
       "plain_text": "i²=−1; |a+bi|=√(a²+b²)",
       "description": "Комплексная плоскость",
       "variables": []
+    },
+    {
+      "id": "kompleksnye_chisla_i_formy_zapisi_extra_formula",
+      "latex": "z=r(\\cos\\varphi+i\\sin\\varphi)",
+      "plain_text": "Тригонометрическая форма.",
+      "description": "Тригонометрическая форма.",
+      "variables": [
+        {
+          "symbol": "r",
+          "meaning": "модуль комплексного числа"
+        },
+        {
+          "symbol": "\\varphi",
+          "meaning": "аргумент"
+        }
+      ]
     }
   ],
-  "derivations": [],
+  "derivations": [
+    {
+      "id": "kompleksnye_chisla_i_formy_zapisi_derivation_1",
+      "title": "Переход к полярной форме",
+      "steps": [
+        "На плоскости a=r cos φ и b=r sin φ.",
+        "Подставляем в z=a+bi.",
+        "Выносим r: z=r(cos φ+i sin φ)."
+      ]
+    }
+  ],
   "examples": [
     {
-      "id": "kompleksnye_chisla_i_formy_zapisi_legacy_example",
-      "problem": "Для z=3+4i модуль равен 5.",
-      "solution_steps": [],
-      "answer": ""
+      "id": "kompleksnye_chisla_i_formy_zapisi_example_1",
+      "problem": "Найдите модуль z=3+4i.",
+      "solution_steps": [
+        "Действительная часть a=3, мнимая часть b=4.",
+        "По теореме Пифагора r=√(3²+4²)=5."
+      ],
+      "answer": "5"
+    },
+    {
+      "id": "kompleksnye_chisla_i_formy_zapisi_example_2",
+      "problem": "Запишите 1+i в тригонометрической форме.",
+      "solution_steps": [
+        "Модуль r=√(1²+1²)=√2.",
+        "Точка лежит в первой четверти; аргумент φ=π/4.",
+        "Подставляем r и φ в полярную форму."
+      ],
+      "answer": "√2(cos(π/4)+i sin(π/4))"
     }
   ],
   "visual_interpretation": null,
-  "common_mistakes": [],
-  "practice_tasks": [],
-  "self_check": [],
+  "common_mistakes": [
+    {
+      "id": "kompleksnye_chisla_i_formy_zapisi_mistake_1",
+      "text": "Приравнивать модуль a+bi к a+b."
+    },
+    {
+      "id": "kompleksnye_chisla_i_formy_zapisi_mistake_2",
+      "text": "Выбирать аргумент только по arctan(b/a), не учитывая четверть."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "kompleksnye_chisla_i_formy_zapisi_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите модуль числа 3+4i.",
+      "expected_answer": "5",
+      "hint": "√(3²+4²)=5."
+    },
+    {
+      "id": "kompleksnye_chisla_i_formy_zapisi_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите модуль числа −5+12i.",
+      "expected_answer": "13",
+      "hint": "√(25+144)=13."
+    },
+    {
+      "id": "kompleksnye_chisla_i_formy_zapisi_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите модуль произведения (3+4i)(5−12i).",
+      "expected_answer": "65",
+      "hint": "Модуль произведения равен произведению модулей: 5·13=65."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "kompleksnye_chisla_i_formy_zapisi_check_1",
+      "question": "Найдите модуль числа 3+4i.",
+      "answer": "5",
+      "explanation": "√(3²+4²)=5."
+    },
+    {
+      "id": "kompleksnye_chisla_i_formy_zapisi_check_2",
+      "question": "Найдите модуль числа −5+12i.",
+      "answer": "13",
+      "explanation": "√(25+144)=13."
+    },
+    {
+      "id": "kompleksnye_chisla_i_formy_zapisi_check_3",
+      "question": "Найдите модуль произведения (3+4i)(5−12i).",
+      "answer": "65",
+      "explanation": "Модуль произведения равен произведению модулей: 5·13=65."
+    }
+  ],
   "review_topics": [],
-  "estimated_minutes": 0,
-  "status": "partial",
+  "estimated_minutes": 30,
+  "status": "complete",
   "legacy_source": {
     "title": "Комплексная плоскость",
     "explanation": "Комплексное число z=a+bi задаётся парой действительных координат. Модуль |z|=√(a²+b²), аргумент задаёт направление. Умножение на e^{iφ} поворачивает вектор на φ.",
     "formula": "i²=−1; |a+bi|=√(a²+b²)",
     "example": "Для z=3+4i модуль равен 5."
-  }
+  },
+  "prerequisite_knowledge": [
+    "Координаты точки на плоскости.",
+    "Теорема Пифагора, синус и косинус."
+  ],
+  "practical_applications": [
+    "Описание поворота и растяжения на плоскости через модуль и аргумент.",
+    "Представление гармонического сигнала в полярной форме."
+  ],
+  "summary": "Алгебраическая форма показывает координаты, а тригонометрическая — длину и направление. У нуля аргумент не определён.",
+  "beginner_guide": "Алгебраическая форма показывает координаты, тригонометрическая — модуль и угол. При умножении модулю соответствует произведение, а аргументы складываются."
 }

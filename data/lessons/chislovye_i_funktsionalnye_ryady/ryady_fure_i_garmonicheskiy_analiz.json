@@ -1,0 +1,148 @@
+{
+  "id": "chislovye_i_funktsionalnye_ryady.ryady_fure_i_garmonicheskiy_analiz",
+  "subject_id": "chislovye_i_funktsionalnye_ryady",
+  "topic_id": "ryady_fure_i_garmonicheskiy_analiz",
+  "title": "Ряды Фурье и гармонический анализ",
+  "learning_objectives": [
+    "Объяснять определение и обозначения темы «Ряды Фурье и гармонический анализ».",
+    "Решать задачи и проверять условия сходимости."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Определённые интегралы.",
+    "Тригонометрические функции."
+  ],
+  "definition": "Ряд Фурье представляет периодическую функцию суммой гармоник: a₀/2+Σₙ₌₁∞(aₙ cos nx+bₙ sin nx). Коэффициенты показывают вклад каждой частоты.",
+  "explanation": "Для периода 2π коэффициенты получают интегралами по одному полному периоду. Косинусные и синусные гармоники ортогональны, поэтому их вклады можно вычислять по отдельности. Непрерывность и характер разрывов влияют на точечную сходимость ряда.",
+  "notations": [
+    {
+      "symbol": "aₙ",
+      "meaning": "косинусный коэффициент"
+    },
+    {
+      "symbol": "bₙ",
+      "meaning": "синусный коэффициент"
+    },
+    {
+      "symbol": "n",
+      "meaning": "номер гармоники"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "ryady_fure_i_garmonicheskiy_analiz_formula_1",
+      "latex": "a_n=\\frac{1}{\\pi}\\int_{-\\pi}^{\\pi}f(x)\\cos(nx)\\,dx",
+      "plain_text": "aₙ=(1/π)∫₋π^π f(x)cos(nx)dx",
+      "description": "Основное соотношение",
+      "variables": [
+        {
+          "symbol": "aₙ",
+          "meaning": "косинусный коэффициент"
+        },
+        {
+          "symbol": "bₙ",
+          "meaning": "синусный коэффициент"
+        },
+        {
+          "symbol": "n",
+          "meaning": "номер гармоники"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "ryady_fure_i_garmonicheskiy_analiz_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Запишите общий член ряда или коэффициент разложения.",
+        "Используйте соотношение aₙ=(1/π)∫₋π^π f(x)cos(nx)dx.",
+        "Проверьте условие сходимости и область допустимых значений перед выводом."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "ryady_fure_i_garmonicheskiy_analiz_example_1",
+      "problem": "Для f(x)=cos x найдите коэффициент a₁.",
+      "solution_steps": [
+        "Функция уже равна первой косинусной гармонике.",
+        "Её коэффициент равен 1."
+      ],
+      "answer": "1"
+    },
+    {
+      "id": "ryady_fure_i_garmonicheskiy_analiz_example_2",
+      "problem": "Для f(x)=2+3cos x найдите a₀.",
+      "solution_steps": [
+        "Постоянная часть ряда равна a₀/2.",
+        "a₀/2=2, поэтому a₀=4."
+      ],
+      "answer": "4"
+    }
+  ],
+  "visual_interpretation": {
+    "description": "Первые несколько гармоник накладываются и приближают исходный периодический график."
+  },
+  "practical_applications": [
+    "Выделение частотных составляющих периодического сигнала."
+  ],
+  "common_mistakes": [
+    {
+      "id": "ryady_fure_i_garmonicheskiy_analiz_mistake_1",
+      "text": "Путать постоянный член a₀/2 с самим коэффициентом a₀."
+    },
+    {
+      "id": "ryady_fure_i_garmonicheskiy_analiz_mistake_2",
+      "text": "Сравнивать коэффициенты для функций с разными периодами без перенормировки."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "ryady_fure_i_garmonicheskiy_analiz_practice_1",
+      "difficulty": "easy",
+      "prompt": "Для f(x)=cos x найдите a₁.",
+      "expected_answer": "1",
+      "hint": "Коэффициент первой косинусной гармоники равен 1."
+    },
+    {
+      "id": "ryady_fure_i_garmonicheskiy_analiz_practice_2",
+      "difficulty": "medium",
+      "prompt": "Для f(x)=2+3cos x найдите a₁.",
+      "expected_answer": "3",
+      "hint": "Коэффициент при cos x равен 3."
+    },
+    {
+      "id": "ryady_fure_i_garmonicheskiy_analiz_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для f(x)=2+3cos x найдите a₀.",
+      "expected_answer": "4",
+      "hint": "Постоянная часть равна a₀/2=2, значит a₀=4."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "ryady_fure_i_garmonicheskiy_analiz_check_1",
+      "question": "Для f(x)=cos x найдите a₁.",
+      "answer": "1",
+      "explanation": "Коэффициент первой косинусной гармоники равен 1."
+    },
+    {
+      "id": "ryady_fure_i_garmonicheskiy_analiz_check_2",
+      "question": "Для f(x)=2+3cos x найдите a₁.",
+      "answer": "3",
+      "explanation": "Коэффициент при cos x равен 3."
+    },
+    {
+      "id": "ryady_fure_i_garmonicheskiy_analiz_check_3",
+      "question": "Для f(x)=2+3cos x найдите a₀.",
+      "answer": "4",
+      "explanation": "Постоянная часть равна a₀/2=2, значит a₀=4."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Ряд Фурье раскладывает периодическую функцию на частоты. При периоде 2π постоянная часть равна a₀/2.",
+  "status": "complete",
+  "beginner_guide": "Разложение Фурье собирает периодическую функцию из синусов и косинусов. Коэффициент каждой гармоники измеряет её вклад за один полный период; сначала проверьте период и выбранный интервал."
+}

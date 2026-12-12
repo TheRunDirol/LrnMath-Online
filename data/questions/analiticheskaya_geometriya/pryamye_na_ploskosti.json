@@ -1,0 +1,37 @@
+{
+  "subject": "Аналитическая геометрия",
+  "topic": "Прямые на плоскости",
+  "version": 1,
+  "questions": [
+    {
+      "id": "pryamye_na_ploskosti_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Найдите наклон прямой y=3x+2.",
+      "expected_answer": "3",
+      "hint": "Коэффициент при x равен наклону.",
+      "explanation": "Коэффициент при x равен наклону.",
+      "options": []
+    },
+    {
+      "id": "pryamye_na_ploskosti_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Найдите наклон прямой через (1,2) и (3,6).",
+      "expected_answer": "2",
+      "hint": "(6−2)/(3−1)=2.",
+      "explanation": "(6−2)/(3−1)=2.",
+      "options": []
+    },
+    {
+      "id": "pryamye_na_ploskosti_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Найдите значение b для прямой y=2x+b, проходящей через (3,1).",
+      "expected_answer": "-5",
+      "hint": "1=2·3+b, значит b=−5.",
+      "explanation": "1=2·3+b, значит b=−5.",
+      "options": []
+    }
+  ]
+}

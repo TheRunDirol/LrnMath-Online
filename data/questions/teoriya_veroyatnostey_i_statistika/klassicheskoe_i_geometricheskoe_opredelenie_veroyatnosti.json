@@ -1,0 +1,37 @@
+{
+  "subject": "Теория вероятностей и статистика",
+  "topic": "Классическое и геометрическое определение вероятности",
+  "version": 1,
+  "questions": [
+    {
+      "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "У честного кубика вероятность чётного числа?",
+      "expected_answer": "1/2",
+      "hint": "Благоприятны 2, 4, 6: 3 исхода из 6.",
+      "explanation": "Благоприятны 2, 4, 6: 3 исхода из 6.",
+      "options": []
+    },
+    {
+      "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Точку равномерно выбирают на [0,10]. Вероятность попасть в [2,5]?",
+      "expected_answer": "3/10",
+      "hint": "Длина благоприятного отрезка 3, полная длина 10.",
+      "explanation": "Длина благоприятного отрезка 3, полная длина 10.",
+      "options": []
+    },
+    {
+      "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Точку равномерно выбирают в квадрате со стороной 4. Вероятность попасть в центральный квадрат со стороной 2?",
+      "expected_answer": "1/4",
+      "hint": "Площади равны 4 и 16; отношение 4/16=1/4.",
+      "explanation": "Площади равны 4 и 16; отношение 4/16=1/4.",
+      "options": []
+    }
+  ]
+}

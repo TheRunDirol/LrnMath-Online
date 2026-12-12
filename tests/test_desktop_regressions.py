@@ -112,6 +112,24 @@ def test_ai_ssl_url_and_auth_diagnostics_are_distinct():
         bad_url._request([], max_tokens=1)
 
 
+def test_http_connection_default_ports_and_deepseek_endpoint():
+    from core.ai_gateway import (
+        PROVIDERS,
+        OpenAICompatibleGateway,
+        _CancelableHTTPConnection,
+        _CancelableHTTPSConnection,
+    )
+
+    assert _CancelableHTTPSConnection("api.deepseek.com").port == 443
+    assert _CancelableHTTPSConnection("api.deepseek.com", 8443).port == 8443
+    assert _CancelableHTTPConnection("localhost").port == 80
+
+    deepseek = OpenAICompatibleGateway(
+        "synthetic-key", "deepseek-flash", PROVIDERS["deepseek"]["default_url"], provider="deepseek"
+    )
+    assert deepseek.endpoint == "https://api.deepseek.com/chat/completions"
+
+
 def test_ai_ssl_error_is_emitted_from_worker_without_blocking_gui(app):
     import time
     from ui.pet_chat import GeminiWorker
@@ -156,4 +174,5 @@ def test_shared_brand_icon_assets_have_expected_sizes_and_build_links():
     assert (root / "assets" / "lrnmath.svg").read_bytes() == (icons / "lrnmath.svg").read_bytes()
     assert [item["sizes"] for item in json.loads((icons / "lrnmath.webmanifest").read_text())["icons"]] == ["192x192", "512x512"]
     assert "static/icons/favicon.ico" in (root / "website" / "index.html").read_text(encoding="utf-8-sig")
-    assert "assets/lrnmath.ico" in (root / "LrnMath.spec").read_text()
+    spec = (root / "LrnMath.spec").read_text()
+    assert '"lrnmath.ico"' in spec and '"assets"' in spec

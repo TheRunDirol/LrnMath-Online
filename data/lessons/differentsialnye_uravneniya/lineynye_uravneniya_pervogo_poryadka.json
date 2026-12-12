@@ -1,0 +1,140 @@
+{
+  "id": "differentsialnye_uravneniya.lineynye_uravneniya_pervogo_poryadka",
+  "subject_id": "differentsialnye_uravneniya",
+  "topic_id": "lineynye_uravneniya_pervogo_poryadka",
+  "title": "Линейные уравнения первого порядка",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Линейные уравнения первого порядка».",
+    "Решать задачи с начальными условиями и проверять найденное решение."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Уравнения первого порядка.",
+    "Правило производной произведения."
+  ],
+  "definition": "Линейное ОДУ первого порядка имеет вид y′+p(x)y=q(x). Интегрирующий множитель μ(x)=exp(∫p(x)dx) превращает левую часть после умножения в производную (μy)′.",
+  "explanation": "Вычислите μ, умножьте уравнение на него и проинтегрируйте (μy)′=μq. Затем разделите на μ и используйте начальное условие. Для постоянного p это особенно просто.",
+  "notations": [
+    {
+      "symbol": "p,q",
+      "meaning": "заданные функции"
+    },
+    {
+      "symbol": "μ",
+      "meaning": "интегрирующий множитель"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "lineynye_uravneniya_pervogo_poryadka_formula_1",
+      "latex": "(\\mu y)'=\\mu q,\\quad \\mu=e^{\\int p(x)dx}",
+      "plain_text": "(μy)′=μq, μ=exp(∫p dx)",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "p,q",
+          "meaning": "заданные функции"
+        },
+        {
+          "symbol": "μ",
+          "meaning": "интегрирующий множитель"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "lineynye_uravneniya_pervogo_poryadka_derivation_1",
+      "title": "Проверка решения",
+      "steps": [
+        "Выберите метод по виду уравнения и найдите общее решение.",
+        "Сопоставьте результат с соотношением (μy)′=μq, μ=exp(∫p dx).",
+        "Подставьте начальные условия и проверьте исходное уравнение дифференцированием."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "lineynye_uravneniya_pervogo_poryadka_example_1",
+      "problem": "Для y′+y=0, y(0)=1 найдите y(ln 2).",
+      "solution_steps": [
+        "Множитель μ=eˣ.",
+        "(eˣy)′=0, значит y=Ce⁻ˣ.",
+        "C=1; при ln2 получаем 1/2."
+      ],
+      "answer": "1/2"
+    },
+    {
+      "id": "lineynye_uravneniya_pervogo_poryadka_example_2",
+      "problem": "Для y′+y=1, y(0)=0 найдите y(ln 2).",
+      "solution_steps": [
+        "Общее решение y=1+Ce⁻ˣ.",
+        "Из y(0)=0 имеем C=−1.",
+        "y(ln2)=1−1/2."
+      ],
+      "answer": "1/2"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Модель релаксации к равновесному значению."
+  ],
+  "common_mistakes": [
+    {
+      "id": "lineynye_uravneniya_pervogo_poryadka_mistake_1",
+      "text": "Считать μ равным ∫p dx без экспоненты."
+    },
+    {
+      "id": "lineynye_uravneniya_pervogo_poryadka_mistake_2",
+      "text": "Забывать умножить правую часть q на μ."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "lineynye_uravneniya_pervogo_poryadka_practice_1",
+      "difficulty": "easy",
+      "prompt": "Для y′+y=0, y(0)=1 найдите y(0).",
+      "expected_answer": "1",
+      "hint": "Начальное значение задано."
+    },
+    {
+      "id": "lineynye_uravneniya_pervogo_poryadka_practice_2",
+      "difficulty": "medium",
+      "prompt": "Для y′+y=0, y(0)=1 найдите y(ln 2).",
+      "expected_answer": "1/2",
+      "hint": "Решение e⁻ˣ."
+    },
+    {
+      "id": "lineynye_uravneniya_pervogo_poryadka_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для y′+y=1, y(0)=0 найдите y(ln 2).",
+      "expected_answer": "1/2",
+      "hint": "Решение 1−e⁻ˣ; при ln2 получаем 1/2."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "lineynye_uravneniya_pervogo_poryadka_check_1",
+      "question": "Для y′+y=0, y(0)=1 найдите y(0).",
+      "answer": "1",
+      "explanation": "Начальное значение задано."
+    },
+    {
+      "id": "lineynye_uravneniya_pervogo_poryadka_check_2",
+      "question": "Для y′+y=0, y(0)=1 найдите y(ln 2).",
+      "answer": "1/2",
+      "explanation": "Решение e⁻ˣ."
+    },
+    {
+      "id": "lineynye_uravneniya_pervogo_poryadka_check_3",
+      "question": "Для y′+y=1, y(0)=0 найдите y(ln 2).",
+      "answer": "1/2",
+      "explanation": "Решение 1−e⁻ˣ; при ln2 получаем 1/2."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Интегрирующий множитель сводит линейное ОДУ к производной произведения. После интегрирования примените начальное условие.",
+  "status": "complete",
+  "beginner_guide": "Интегрирующий множитель подбирают так, чтобы левая часть стала производной произведения. После интегрирования примените начальное условие и проверьте исходное уравнение."
+}

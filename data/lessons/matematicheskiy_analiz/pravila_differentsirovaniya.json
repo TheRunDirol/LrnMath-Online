@@ -3,11 +3,23 @@
   "subject_id": "matematicheskiy_analiz",
   "topic_id": "pravila_differentsirovaniya",
   "title": "Правила дифференцирования",
-  "learning_objectives": [],
+  "learning_objectives": [
+    "Применять правило произведения и цепное правило.",
+    "Различать произведение функций и композицию функций."
+  ],
   "prerequisites": [],
-  "definition": "",
-  "explanation": "Производная суммы равна сумме производных; постоянный множитель можно вынести. Для произведения используется правило (fg)′=f′g+fg′, для композиции — цепное правило.",
-  "notations": [],
+  "definition": "При дифференцировании произведения функций f и g учитывают изменение каждого множителя: (fg)′=f′g+fg′. Для композиции f(g(x)) применяют цепное правило: (f∘g)′=f′(g(x))g′(x).",
+  "explanation": "Определите структуру выражения до вычисления. У x²sin x два множителя, поэтому нужно правило произведения. У sin(x²) внешняя функция sin, а внутренняя x², поэтому нужна производная внешней функции, умноженная на производную внутренней.",
+  "notations": [
+    {
+      "symbol": "f, g",
+      "meaning": "дифференцируемые функции"
+    },
+    {
+      "symbol": "f∘g",
+      "meaning": "композиция: сначала g, затем f"
+    }
+  ],
   "formulas": [
     {
       "id": "pravila_differentsirovaniya_primary_formula",
@@ -15,28 +27,124 @@
       "plain_text": "(fg)′=f′g+fg′; (f∘g)′=f′(g)g′",
       "description": "Правила дифференцирования",
       "variables": []
+    },
+    {
+      "id": "pravila_differentsirovaniya_extra_formula",
+      "latex": "(f g)'=f'g+fg'",
+      "plain_text": "Правило произведения.",
+      "description": "Правило произведения.",
+      "variables": [
+        {
+          "symbol": "f, g",
+          "meaning": "множители"
+        }
+      ]
     }
   ],
-  "derivations": [],
+  "derivations": [
+    {
+      "id": "pravila_differentsirovaniya_derivation_1",
+      "title": "Правило произведения",
+      "steps": [
+        "Добавим и вычтем f(x+h)g(x) в разности f(x+h)g(x+h)−f(x)g(x).",
+        "Разделим на h и сгруппируем два слагаемых.",
+        "При h→0 получаем f(x)g′(x)+f′(x)g(x)."
+      ]
+    }
+  ],
   "examples": [
     {
-      "id": "pravila_differentsirovaniya_legacy_example",
-      "problem": "Для x²·sin x: 2x·sin x + x²·cos x.",
-      "solution_steps": [],
-      "answer": ""
+      "id": "pravila_differentsirovaniya_example_1",
+      "problem": "Найдите производную x²sin x.",
+      "solution_steps": [
+        "Положим f=x², g=sin x.",
+        "f′=2x, g′=cos x.",
+        "По правилу произведения получаем 2x sin x+x² cos x."
+      ],
+      "answer": "2x sin x+x² cos x"
+    },
+    {
+      "id": "pravila_differentsirovaniya_example_2",
+      "problem": "Найдите производную sin(x²).",
+      "solution_steps": [
+        "Внешняя функция sin u имеет производную cos u.",
+        "Внутренняя функция u=x² имеет производную 2x.",
+        "Перемножаем: 2x cos(x²)."
+      ],
+      "answer": "2x cos(x²)"
     }
   ],
   "visual_interpretation": null,
-  "common_mistakes": [],
-  "practice_tasks": [],
-  "self_check": [],
+  "common_mistakes": [
+    {
+      "id": "pravila_differentsirovaniya_mistake_1",
+      "text": "Заменять (fg)′ на f′g′."
+    },
+    {
+      "id": "pravila_differentsirovaniya_mistake_2",
+      "text": "Забывать множитель g′(x) при цепном правиле."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "pravila_differentsirovaniya_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите производную 5x².",
+      "expected_answer": "10*x",
+      "hint": "Постоянный множитель 5 сохраняется: 5·2x=10x."
+    },
+    {
+      "id": "pravila_differentsirovaniya_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите производную x·sin(x).",
+      "expected_answer": "sin(x)+x*cos(x)",
+      "hint": "Правило произведения: (x)′sin x+x(sin x)′."
+    },
+    {
+      "id": "pravila_differentsirovaniya_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите производную (x²+1)³.",
+      "expected_answer": "6*x*(x^2+1)^2",
+      "hint": "Цепное правило: 3(x²+1)²·2x."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "pravila_differentsirovaniya_check_1",
+      "question": "Найдите производную 5x².",
+      "answer": "10*x",
+      "explanation": "Постоянный множитель 5 сохраняется: 5·2x=10x."
+    },
+    {
+      "id": "pravila_differentsirovaniya_check_2",
+      "question": "Найдите производную x·sin(x).",
+      "answer": "sin(x)+x*cos(x)",
+      "explanation": "Правило произведения: (x)′sin x+x(sin x)′."
+    },
+    {
+      "id": "pravila_differentsirovaniya_check_3",
+      "question": "Найдите производную (x²+1)³.",
+      "answer": "6*x*(x^2+1)^2",
+      "explanation": "Цепное правило: 3(x²+1)²·2x."
+    }
+  ],
   "review_topics": [],
-  "estimated_minutes": 0,
-  "status": "partial",
+  "estimated_minutes": 30,
+  "status": "complete",
   "legacy_source": {
     "title": "Правила дифференцирования",
     "explanation": "Производная суммы равна сумме производных; постоянный множитель можно вынести. Для произведения используется правило (fg)′=f′g+fg′, для композиции — цепное правило.",
     "formula": "(fg)′=f′g+fg′; (f∘g)′=f′(g)g′",
     "example": "Для x²·sin x: 2x·sin x + x²·cos x."
-  }
+  },
+  "prerequisite_knowledge": [
+    "Производные степенной функции, синуса и косинуса.",
+    "Алгебраическое упрощение выражений."
+  ],
+  "practical_applications": [
+    "Нахождение скорости изменения произведения двух зависящих от времени величин.",
+    "Дифференцирование составной модели, например площади круга при меняющемся радиусе."
+  ],
+  "summary": "Сначала распознайте структуру выражения. Для произведения дифференцируйте по очереди каждый множитель; для композиции умножьте на производную внутренней функции.",
+  "beginner_guide": "Сначала разберите выражение на сумму, произведение или композицию. Правило цепочки применяется к внешней и внутренней функциям по очереди."
 }

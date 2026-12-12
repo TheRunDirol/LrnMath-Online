@@ -255,7 +255,7 @@ function drawEditor() {
   $("revision-history").hidden = !current.history.length;
   $("version-diff").hidden = true;
   $("versions").replaceChildren(...current.history.map(row => {
-    const item = element("p", `#${row.id} · ${labels[row.action] || row.action} · ${new Date(row.created_at).toLocaleString("ru-RU")} · ${row.actor_id} `);
+    const item = element("p", `#${row.id} · ${labels[row.action] || row.action} · ${LrnDates.formatDateTime(row.created_at)} · ${row.actor_id} `);
     item.append(action("Посмотреть", async () => {
       const version = await api(path(current.kind,current.id) + `?version=${row.id}`);
       showPreview(version.snapshot);
@@ -358,7 +358,7 @@ async function audit(reset = false) {
   const result = await api("/admin/audit" + (!reset && auditCursor ? `?before=${auditCursor}` : ""));
   if (reset) $("audit-log").replaceChildren();
   $("audit-log").append(...result.items.map(row => element("p",
-    `${new Date(row.created_at).toLocaleString("ru-RU")} · ${row.action} · ${row.target_type || ""} ${row.target_id || ""} · ${row.actor_id}`)));
+    `${LrnDates.formatDateTime(row.created_at)} · ${row.action} · ${row.target_type || ""} ${row.target_id || ""} · ${row.actor_id}`)));
   auditCursor = result.next;
   $("audit-more").hidden = !auditCursor;
 }

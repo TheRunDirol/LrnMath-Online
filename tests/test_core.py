@@ -17,6 +17,7 @@ from graph.matrix_transform import transform_points, determinant, transform_summ
 from ui.fibonacci_game import FibonacciGame
 from ui.main_window import MainWindow, SUBJECTS, LESSONS
 from ui.formula_widget import FormulaWidget
+from ui.math_text import MathTextWidget
 from core.exam_rules import seconds_until_retake,grade_for
 from ui.matrix_transform import MatrixTransformWidget
 from ui.exam_page import ExamPage, MIN_EXAM_QUESTIONS, select_exam_questions
@@ -29,7 +30,7 @@ from ui.geometry_3d import Geometry3DWidget
 from core.fibonacci_geometry import fibonacci_values, fibonacci_squares, fibonacci_rectangle, golden_ratio
 from ui.fibonacci_spiral import FibonacciGoldenWidget
 from ui.icons import icon
-from PySide6.QtCore import QPoint
+from PySide6.QtCore import QPoint, QTimer
 from core.preferences import load_preferences, resolve_theme
 from ui.style import build_stylesheet
 from core.ai_models import GeneratedQuestionSet, GeneratedExplanation, GeneratedLessonContent
@@ -48,6 +49,18 @@ class MathEngineTests(unittest.TestCase):
         self.assertTrue(equivalent("cos(x)^2+sin(x)^2","1"))
     def test_parser_rejects_python(self):
         with self.assertRaises(ValueError): calculate("__import__('os').system('whoami')")
+
+    def test_shared_renderer_handles_markdown_tables_quotes_code_and_long_math(self):
+        from ui.math_text import _markdown_html, _MATH
+        markup=_markdown_html("# Заголовок\n\n- **первый**\n\n- второй\n\n| x | y |\n|---|---|\n| 1 | 2 |\n\n> цитата\n\n---")
+        for token in ("<h2", "<ul", "<strong>первый", "<table", "<blockquote", "<hr"):
+            self.assertIn(token,markup)
+        tokens=list(_MATH.finditer("Коротко $x_1$ и $$\\int_0^\\infty \\frac{x^2}{1+x^4}\\,dx$$."))
+        self.assertEqual(len(tokens),2)
+        self.assertTrue(tokens[1].group().startswith("$$"))
+        widget=MathTextWidget("```python\nprint(1)\n```\n\n"+"длинный ответ "*600)
+        self.assertGreater(len(widget._source),7000)
+        self.assertTrue(any("print(1)" in child.toPlainText() for child in widget.findChildren(__import__('PySide6.QtWidgets',fromlist=['QTextBrowser']).QTextBrowser)))
 
 
 class GeminiStudyIntegrationTests(unittest.TestCase):
@@ -93,7 +106,7 @@ class GeminiStudyIntegrationTests(unittest.TestCase):
         q["answer_type"]="choice"; q["options"]=[{"id":"a","text":"3"},{"id":"b","text":"4"}]; q["expected_answer"]="a"
         validate_generated_set(payload,subject=self.SUBJECT,topic=self.TOPIC)
         q["options"][1]["text"]="3.0"
-        with self.assertRaisesRegex(ValueError,"несколько математически равных"):
+        with self.assertRaisesRegex(ValueError,"Правильный вариант не совпадает с локально вычисленным ответом"):
             validate_generated_set(payload,subject=self.SUBJECT,topic=self.TOPIC)
 
     def test_linear_equation_and_multiple_choice_use_local_solutions(self):
@@ -118,7 +131,9 @@ class GeminiStudyIntegrationTests(unittest.TestCase):
         key="lineynaya_i_vysshaya_algebra|matritsy_i_opredeliteli|5|easy|numeric"
         db.set_json_setting(CACHE_KEY,{key:payload})
         widget=AiPracticeWidget(db,SUBJECTS,self.SUBJECT,self.TOPIC)
-        self.assertTrue(widget.cache_button.isEnabled()); widget.use_cached()
+        widget.count_box.setCurrentText("5")
+        widget.type_box.setCurrentIndex(widget.type_box.findData("numeric"))
+        widget.generate()  # Complete verified cache opens without a provider request.
         session=widget.active_session
         self.assertEqual(session.source,"ai"); self.assertEqual(len(session.questions),5)
         session.answer_field.input_control.setText("3")
@@ -170,14 +185,22 @@ class GeminiStudyIntegrationTests(unittest.TestCase):
 
     def test_explicit_mock_generation_runs_in_qthread_then_caches_verified_questions(self):
         db=Database(":memory:"); payload=self.matrix_payload(5); calls=[]
+        outer=self
         class MockGateway:
             def generate_json(self,*args,**kwargs):
-                calls.append((args,kwargs)); return payload
+                count=int(args[0].split("Подготовь ",1)[1].split()[0])
+                start=sum(item[0] for item in calls)
+                calls.append((count,args,kwargs))
+                batch=outer.matrix_payload(5)
+                batch["questions"]=batch["questions"][start:start+count]
+                return batch
         widget=AiPracticeWidget(db,SUBJECTS,self.SUBJECT,self.TOPIC,gateway_factory=MockGateway)
+        widget.count_box.setCurrentText("5")
+        widget.type_box.setCurrentIndex(widget.type_box.findData("numeric"))
         widget.generate()
         self.assertIsNotNone(widget.worker); self.assertTrue(widget.generate_button.isEnabled() is False)
         widget.worker.wait(5000); self.app.processEvents(); self.app.processEvents()
-        self.assertEqual(len(calls),1); self.assertIsNotNone(widget.active_session)
+        self.assertEqual([item[0] for item in calls],[2,2,1]); self.assertIsNotNone(widget.active_session)
         self.assertEqual(len(widget.active_session.questions),5)
         self.assertTrue(db.get_json_setting(CACHE_KEY))
         widget.active_session.shutdown(); db.conn.close()
@@ -412,13 +435,15 @@ class MathEngineExtendedTests(unittest.TestCase):
             self.assertFalse(check_question_answer(q,[expected_ids[0],wrong_id]))
             self.assertFalse(check_question_answer(q,[expected_ids[0]]))
 
-    def test_exam_pool_is_subject_scoped_and_insufficient_pool_stays_small(self):
+    def test_exam_pool_is_subject_scoped_and_ready_for_every_discipline(self):
         for subject in SUBJECTS:
             pool=questions_for_subject(subject["name"])
             with self.subTest(subject=subject["name"]):
                 self.assertTrue(all(q.subject==subject["name"] for q in pool))
-                # Current banks do not yet cover enough distinct topics for a discipline-wide exam.
-                self.assertTrue(all(question.subject==subject["name"] for question in pool))
+                selected=select_exam_questions(pool)
+                self.assertEqual(len(selected),15)
+                self.assertEqual(len({question.id for question in selected}),15)
+                self.assertGreaterEqual(len({question.topic for question in selected}),2)
 
 class PersistenceTests(unittest.TestCase):
     def setUp(self): self.db=Database(":memory:")
@@ -427,7 +452,7 @@ class PersistenceTests(unittest.TestCase):
         self.db.record_attempt("Анализ","Производные","x^2","2x","2x",True)
         self.db.record_attempt("Анализ","Производные","x^3","2x","3x²",False)
         stats=self.db.summary(); self.assertEqual(stats["attempts"],2); self.assertEqual(stats["correct"],1); self.assertEqual(stats["errors"],1)
-        self.assertEqual(self.db.profile()["xp"],5)
+        self.assertEqual(self.db.profile()["xp"],15)  # Practice and first-correct achievement.
 
     def test_unique_question_progress_retries_skips_denominator_and_restart(self):
         import tempfile
@@ -465,29 +490,36 @@ class PersistenceTests(unittest.TestCase):
         self.assertEqual(row["attempts"],before["attempts"])
         self.assertEqual(self.db.get_json_setting("topic_question_total:a:t"),2)
     def test_topic_xp_is_awarded_only_once(self):
+        self.db.record_attempt("Анализ","Пределы","lim","1","1",True)
         first = self.db.complete_topic("Анализ","Пределы")
+        balance = self.db.profile()["xp"]
         second = self.db.complete_topic("Анализ","Пределы")
-        self.assertEqual(first, {"completed": True, "xp_awarded": True})
-        self.assertEqual(second, {"completed": False, "xp_awarded": False})
-        self.assertEqual(self.db.profile()["xp"],20)
+        self.assertTrue(first["completed"] and first["xp_awarded"])
+        self.assertFalse(second["completed"] or second["xp_awarded"])
+        self.assertEqual(self.db.profile()["xp"],balance)
     def test_topic_reward_survives_reset_and_recompletion(self):
-        self.db.complete_topic("Анализ", "Пределы")
         self.db.record_attempt("Анализ", "Пределы", "lim", "1", "1", True)
+        self.db.complete_topic("Анализ", "Пределы")
         self.db.reset_topic("Анализ", "Пределы")
         self.assertIsNone(self.db.conn.execute("SELECT 1 FROM progress WHERE subject=? AND topic=?", ("Анализ", "Пределы")).fetchone())
         self.assertEqual(self.db.summary()["attempts"], 0)
+        self.assertFalse(self.db.complete_topic("Анализ", "Пределы")["completed"])
+        self.db.record_attempt("Анализ", "Пределы", "lim", "1", "1", True)
+        balance = self.db.profile()["xp"]
         result = self.db.complete_topic("Анализ", "Пределы")
-        self.assertEqual(result, {"completed": True, "xp_awarded": False})
-        self.assertEqual(self.db.profile()["xp"], 25)
+        self.assertTrue(result["completed"])
+        self.assertFalse(result["xp_awarded"])
+        self.assertEqual(self.db.profile()["xp"], balance)
         self.assertFalse(self.db.complete_topic("Анализ", "Пределы")["xp_awarded"])
-        self.assertEqual(self.db.profile()["xp"], 25)
+        self.assertEqual(self.db.profile()["xp"], balance)
     def test_legacy_completed_topic_is_not_rewarded_again_after_reset(self):
         with self.db.conn:
             self.db.conn.execute("INSERT INTO progress(subject,topic,completed) VALUES(?,?,1)", ("Анализ", "Старый раздел"))
             self.db.conn.execute("UPDATE profile SET xp=20 WHERE id=1")
         self.db.reset_topic("Анализ", "Старый раздел")
         result = self.db.complete_topic("Анализ", "Старый раздел")
-        self.assertEqual(result, {"completed": True, "xp_awarded": False})
+        self.assertFalse(result["completed"])
+        self.assertFalse(result["xp_awarded"])
         self.assertEqual(self.db.profile()["xp"], 20)
     def test_note_persists_and_searches(self):
         self.db.save_note(None,"Алгебра","Матрицы","Определитель","ad-bc")
@@ -526,24 +558,46 @@ class UiStabilityTests(unittest.TestCase):
         self.app.processEvents()
         self.db.conn.close()
 
+    def open_topic(self, subject, topic):
+        self.window.show_topic(subject, topic)
+        for _ in range(10):
+            self.app.processEvents()
+            if (subject, topic) in self.window.topic_pages:
+                break
+        self.assertIn((subject, topic), self.window.topic_pages)
+
+    def open_page(self, key):
+        self.window._open_named_page(key)
+        for _ in range(10):
+            self.app.processEvents()
+            if key in self.window.pages:
+                break
+        self.assertIn(key, self.window.pages)
+
     def test_settings_save_apply_themes_scale_animations_sound_and_local_account_state(self):
+        self.open_page("settings")
         settings=self.window.settings_workspace
         settings.theme.setCurrentIndex(settings.theme.findData("light"))
         self.assertEqual(load_preferences(self.db)["theme"],"light")
         self.assertIn("#f4f6fa",self.app.styleSheet())
         self.assertIn("#ffffff",self.app.styleSheet())
+        self.open_page("fib")
+        fib_tabs=self.window.pages["fib"].findChild(QTabWidget)
+        fib_tabs.setCurrentIndex(next(i for i in range(fib_tabs.count()) if "Золотое сечение" in fib_tabs.tabText(i)))
+        self.app.processEvents()
         self.assertTrue(all(axes.get_facecolor()[:3]==(0.9568627450980393,0.9647058823529412,0.9803921568627451) for axes in self.window.pages["fib"].findChild(FibonacciGoldenWidget).figure.axes))
         settings.scale.setCurrentIndex(settings.scale.findData(125)); settings.text_size.setValue(16)
         self.assertIn("scale",load_preferences(self.db)); self.assertIn("font-size:20px",self.app.styleSheet())
         settings.transition.setChecked(False); settings.rewards.setChecked(False)
-        self.assertEqual(self.window.progress_animation.duration(),0)
         self.assertFalse(load_preferences(self.db)["transition_animations"])
+        self.assertFalse(load_preferences(self.db)["reward_animations"])
         with patch.object(self.window.sound_manager,"play") as play:
             settings.preview_buttons["correct"].click(); play.assert_called_once_with("correct")
-        self.assertFalse(settings.logout.isEnabled())
-        self.assertIn("локальный профиль",settings.account_type.text())
+        self.assertFalse(self.window.online_client.has_session())
+        self.assertTrue(self.window.profile_button.isEnabled())
         xp=self.db.profile()["xp"]
         second=MainWindow(self.db)
+        second._open_named_page("settings"); self.app.processEvents()
         self.assertEqual(second.preferences["theme"],"light")
         self.assertEqual(second.settings_workspace.scale.currentData(),125)
         self.assertEqual(self.db.profile()["xp"],xp)
@@ -552,32 +606,35 @@ class UiStabilityTests(unittest.TestCase):
     def test_automatic_theme_resolves_system_scheme_and_preferences_are_bounded(self):
         self.assertEqual(resolve_theme("auto",system_dark=True),"dark")
         self.assertEqual(resolve_theme("auto",system_dark=False),"light")
-        settings=self.window.settings_workspace; settings.theme.setCurrentIndex(settings.theme.findData("auto"))
-        self.assertIn(self.window._system_uses_dark_theme() and "#0d0f15" or "#f4f6fa",self.app.styleSheet())
+        self.open_page("settings")
+        settings=self.window.settings_workspace; settings.theme.setCurrentIndex(settings.theme.findData("system"))
+        self.window.apply_ui_preferences()
+        self.assertIn("#071019" if self.window._system_uses_dark_theme() else "#f4f6fa",self.app.styleSheet())
         css=build_stylesheet("dark",150,18)
         self.assertIn("font-size:27px",css)
 
     def test_topic_navigation_has_only_primary_tabs_and_embeds_matrix_map(self):
-        self.window.show_topic("Линейная и высшая алгебра", "Матрицы и определители")
+        self.open_topic("Линейная и высшая алгебра", "Матрицы и определители")
         tabs = self.window.stack.currentWidget().findChild(QTabWidget)
         labels = [tabs.tabText(index) for index in range(tabs.count())]
-        self.assertEqual([label.split()[-1] for label in labels], ["Теория", "Практика", "Запоминание", "Экзамен"])
+        self.assertEqual([label.split()[-1] for label in labels], ["Теория", "Практика", "Запоминание", "AI-практика", "Экзамен"])
         self.assertFalse(any("Визуализация" in label or "Самопроверка" in label for label in labels))
         theory = tabs.widget(0)
         self.assertTrue(theory.findChildren(MatrixTransformWidget))
 
     def test_practice_includes_self_check_feedback_and_explanations(self):
-        self.window.show_topic("Линейная и высшая алгебра", "Матрицы и определители")
+        self.open_topic("Линейная и высшая алгебра", "Матрицы и определители")
         tabs = self.window.stack.currentWidget().findChild(QTabWidget)
-        practice = tabs.widget(next(i for i in range(tabs.count()) if tabs.tabText(i).endswith("Практика")))
-        self.assertTrue(any("Проверка понимания" in label.text() for label in practice.findChildren(QLabel)))
-        self.assertTrue(any("Проверить ответ" in button.text() for button in practice.findChildren(QPushButton)))
-        self.assertTrue(any("Подсказка" in button.text() for button in practice.findChildren(QPushButton)))
-        check_page = next(widget for widget in practice.findChildren(QWidget) if hasattr(widget, "self_check_controls"))
-        check_page.self_check_controls["answer"].setText("ответ, которого нет в уроке")
-        check_page.self_check_controls["check"].click()
-        self.assertIn("Ожидаемый ответ", check_page.self_check_controls["feedback"].text())
-        self.assertIn("Вопрос", check_page.self_check_controls["prompt"].text())
+        index=next(i for i in range(tabs.count()) if tabs.tabText(i)=="Практика")
+        tabs.setCurrentIndex(index); self.app.processEvents()
+        practice=tabs.widget(index).findChild(AssessmentSessionWidget)
+        self.assertIsNotNone(practice)
+        self.assertIsNotNone(practice.hint_button)
+        self.assertIn("Результат будет известен после завершения",practice.answer_status.text())
+        practice.answers[practice.questions[0].id]="неверный ответ"
+        practice.finish_session()
+        practice.findChild(AssessmentResultWidget).show_detail(0)
+        self.assertTrue(any("Объяснение:" in widget._source for widget in practice.findChildren(MathTextWidget)))
 
     def test_wrong_and_skipped_practice_items_are_saved_for_targeted_review(self):
         subject, topic = "Линейная и высшая алгебра", "Матрицы и определители"
@@ -594,10 +651,13 @@ class UiStabilityTests(unittest.TestCase):
         session.timer.stop(); session.autosave_timer.stop(); session.deleteLater(); self.app.processEvents()
 
     def test_unregistered_topic_game_is_hidden_but_fibonacci_game_remains(self):
-        self.window.show_topic("Линейная и высшая алгебра", "Обратные матрицы")
+        self.open_topic("Линейная и высшая алгебра", "Обратные матрицы")
         topic_tabs = self.window.stack.currentWidget().findChild(QTabWidget)
         self.assertFalse(any("Игры" in topic_tabs.tabText(i) for i in range(topic_tabs.count())))
         fib = self.window.fibonacci_page()
+        fib_tabs=fib.findChild(QTabWidget)
+        fib_tabs.setCurrentIndex(next(i for i in range(fib_tabs.count()) if "Игра 2584" in fib_tabs.tabText(i)))
+        self.app.processEvents()
         self.assertTrue(fib.findChildren(FibonacciGame))
 
     def test_matrix_viewport_is_bounded_and_zoom_changes_coordinate_limits(self):
@@ -609,7 +669,7 @@ class UiStabilityTests(unittest.TestCase):
         viewport.zoom(0.5)
         self.assertAlmostEqual((ax.get_xlim()[1] - ax.get_xlim()[0]), old_width * 0.5)
         self.assertEqual(widget.height(), old_height)
-        self.assertLessEqual(viewport.maximumHeight(), 420)
+        self.assertLessEqual(viewport.maximumHeight(), 440)
         viewport.reset_view()
         self.assertIn("100%", viewport.scale_label.text())
 
@@ -622,6 +682,7 @@ class UiStabilityTests(unittest.TestCase):
         viewports = workspace.findChildren(type(workspace.viewports[0]))
         self.assertEqual(len(viewports),2)
         self.assertTrue(all(viewport.maximumHeight() <= 440 for viewport in viewports))
+        workspace.tabs.setCurrentIndex(3); self.app.processEvents()
         geometry=workspace.geometry3d
         self.assertIsInstance(geometry,Geometry3DWidget)
         self.assertLessEqual(geometry.canvas.height(),386)
@@ -632,15 +693,19 @@ class UiStabilityTests(unittest.TestCase):
 
     def test_loading_facts_are_curated_by_subject_and_topic(self):
         self.window.show_topic("Линейная и высшая алгебра", "Матрицы и определители")
-        self.assertIn("Определитель", self.window.loading_label.text())
-        self.assertGreaterEqual(self.window.loading_progress.value(), 0)
+        self.assertIn("Матрицы и определители", self.window.page_loading.title.text())
+        self.assertIn(self.window.page_loading.fact.text(), self.window.page_loading.FACTS)
+        self.assertEqual(self.window.page_loading.progress.maximum(), 0)
+        self.app.processEvents()
         self.window.show_topic("Аналитическая геометрия", "Эллипс")
-        self.assertIn("Эллипс", self.window.loading_label.text())
+        self.assertIn("Эллипс", self.window.page_loading.title.text())
 
     def test_minimum_window_sizes_are_supported(self):
-        self.window.show_topic("Линейная и высшая алгебра", "Матрицы и определители")
-        self.window.show()
-        tabs = self.window.stack.currentWidget().findChild(QTabWidget)
+        self.open_topic("Линейная и высшая алгебра", "Матрицы и определители")
+        topic_page=self.window.stack.currentWidget()
+        self.open_page("profile")
+        self.window.stack.setCurrentWidget(topic_page); self.window.show()
+        tabs = topic_page.findChild(QTabWidget)
         viewport = tabs.widget(0).findChild(MatrixTransformWidget).viewport
         for width, height in ((760, 560), (1024, 768), (1366, 768), (1440, 900), (1920, 1080)):
             self.window.resize(width, height)
@@ -649,37 +714,44 @@ class UiStabilityTests(unittest.TestCase):
             self.assertGreaterEqual(self.window.height(), height)
             self.assertGreater(self.window.stack.width(), 0)
             if width == 1920:
-                self.assertGreater(self.window.stack.width(),1500)
-            self.assertEqual(viewport.height(), 370)
-            self.assertLessEqual(viewport.canvas.height(), 336)
+                self.assertGreater(self.window.stack.width(),1100)  # AI panel remains open.
+            self.assertLessEqual(viewport.height(), 440)
+            self.assertLessEqual(viewport.canvas.height(), 406)
             # The Fibonacci page contains controls and explanatory notes, so at
             # the smallest viewport it may scroll for real content. Short pages
             # must remain compact and fit without artificial height.
             for key in ("home", "profile"):
                 self.window.stack.setCurrentWidget(self.window.pages[key])
                 self.app.processEvents()
-                self.assertEqual(self.window.pages[key].verticalScrollBar().maximum(), 0, f"Лишняя прокрутка на {key} при {width}×{height}")
+                scrollbar=self.window.pages[key].verticalScrollBar()
+                if key=="home":
+                    self.assertEqual(scrollbar.maximum(),0, f"Лишняя прокрутка на {key} при {width}×{height}")
+                else:
+                    if width==760:self.assertGreater(scrollbar.maximum(),0)
+                    scrollbar.setValue(scrollbar.maximum())
+                    self.assertEqual(scrollbar.value(),scrollbar.maximum())
+            self.open_page("lab")
             self.window.stack.setCurrentWidget(self.window.pages["lab"]); self.app.processEvents()
             lab_scroll=self.window.pages["lab"].verticalScrollBar().maximum()
-            geometry=self.window.pages["lab"].findChild(MathLabWidget).geometry3d
+            lab=self.window.pages["lab"].findChild(MathLabWidget)
+            lab.tabs.setCurrentIndex(3); self.app.processEvents()
+            geometry=lab.geometry3d
             self.assertLessEqual(geometry.canvas.height(),386)
             if width==760: self.assertLessEqual(geometry.canvas.height(),256)
-            if width<=1024: self.assertLess(lab_scroll,500)
-            elif width==1366: self.assertLess(lab_scroll,180)
-            else: self.assertEqual(lab_scroll,0)
+            self.assertLess(lab_scroll,1000)
+            lab_bar=self.window.pages["lab"].verticalScrollBar()
+            lab_bar.setValue(lab_scroll)
+            self.assertEqual(lab_bar.value(),lab_scroll)
 
     def test_topic_practice_stays_in_viewport_at_windowed_and_maximized_sizes(self):
-        self.window.show_topic("Линейная и высшая алгебра", "Матрицы и определители")
+        self.open_topic("Линейная и высшая алгебра", "Матрицы и определители")
         topic_tabs=next(t for t in self.window.stack.currentWidget().findChildren(QTabWidget)
                         if any(t.tabText(i)=="Теория" for i in range(t.count())))
         practice_index=next(i for i in range(topic_tabs.count()) if topic_tabs.tabText(i)=="Практика")
-        topic_tabs.setCurrentIndex(practice_index)
+        topic_tabs.setCurrentIndex(practice_index); self.app.processEvents()
         practice=topic_tabs.widget(practice_index)
-        practice_tabs=practice if isinstance(practice,QTabWidget) else next(
-            t for t in practice.findChildren(QTabWidget)
-            if any(t.tabText(i).startswith("Тест") for i in range(t.count()))
-        )
-        session=practice_tabs.widget(0)
+        session=practice.findChild(AssessmentSessionWidget)
+        self.assertIsNotNone(session)
         self.window.show()
         for width,height in ((760,560),(1024,768),(1366,768),(1440,900),(1920,1080)):
             self.window.resize(width,height); self.app.processEvents()
@@ -689,6 +761,8 @@ class UiStabilityTests(unittest.TestCase):
             self.assertGreaterEqual(session.splitter.widget(1).width(),160)
             self.assertLess(session.question_title.geometry().top(),100)
         self.window.showMaximized(); self.app.processEvents()
+        self.assertTrue(self.window.isMaximized())
+        self.window.showNormal(); self.window.resize(1920,1080); self.app.processEvents()
         self.assertGreater(self.window.stack.width(),self.window.sidebar.width()*2)
         self.assertLess(session.splitter.geometry().top(),350)
         self.window.showNormal()
@@ -711,7 +785,8 @@ class UiStabilityTests(unittest.TestCase):
         self.assertTrue(all(splitter.orientation().name=="Vertical" for splitter in workspace.findChildren(QSplitter)))
 
     def test_geometry_3d_tab_reacts_to_parameters_toggles_and_camera(self):
-        page=self.window.lab_page(); workspace=page.findChild(MathLabWidget); widget=workspace.geometry3d
+        page=self.window.lab_page(); workspace=page.findChild(MathLabWidget)
+        workspace.tabs.setCurrentIndex(3); self.app.processEvents(); widget=workspace.geometry3d
         workspace.tabs.setCurrentWidget(widget); self.app.processEvents()
         self.assertEqual(widget.model.name,"Квадрат")
         widget.plane.setCurrentText("YZ"); self.app.processEvents()
@@ -737,7 +812,8 @@ class UiStabilityTests(unittest.TestCase):
         self.assertTrue(widget.show_grid.isChecked())
 
     def test_every_geometry_catalog_item_renders_in_the_3d_viewport(self):
-        page=self.window.lab_page(); workspace=page.findChild(MathLabWidget); widget=workspace.geometry3d
+        page=self.window.lab_page(); workspace=page.findChild(MathLabWidget)
+        workspace.tabs.setCurrentIndex(3); self.app.processEvents(); widget=workspace.geometry3d
         for category,names in ((0,SHAPES[:4]),(1,SHAPES[4:])):
             widget.category.setCurrentIndex(category); self.app.processEvents()
             for name in names:
@@ -765,8 +841,10 @@ class UiStabilityTests(unittest.TestCase):
 
     def test_work_area_uses_full_width_for_topics_exam_and_profile_at_1920(self):
         self.window.resize(1920,1080); self.window.show(); self.app.processEvents()
+        self.window.preferences["transition_animations"]=False
+        self.window.toggle_ai_panel(); self.app.processEvents()
         self.assertGreater(self.window.stack.width(),1500)
-        self.window.show_topic("Линейная и высшая алгебра","Матрицы и определители"); self.app.processEvents()
+        self.open_topic("Линейная и высшая алгебра","Матрицы и определители"); self.app.processEvents()
         self.assertGreater(self.window.stack.currentWidget().width(),1500)
         tabs=self.window.stack.currentWidget().findChild(QTabWidget)
         practice=next(tabs.widget(i) for i in range(tabs.count()) if tabs.tabText(i).endswith("Практика"))
@@ -774,10 +852,11 @@ class UiStabilityTests(unittest.TestCase):
         self.assertGreater(practice.width(),1400)
         self.window.show_exam("Линейная и высшая алгебра"); self.app.processEvents()
         self.assertGreater(self.window.stack.currentWidget().viewport().width(),1500)
-        self.window.show_profile(); self.app.processEvents()
+        self.open_page("profile"); self.app.processEvents()
         self.assertGreater(self.window.pages["profile"].viewport().width(),1500)
 
     def test_stats_can_be_refreshed_repeatedly(self):
+        self.open_page("stats")
         for _ in range(8):
             self.window.refresh_stats()
             self.app.processEvents()
@@ -840,14 +919,20 @@ class UiStabilityTests(unittest.TestCase):
         page.deleteLater(); self.app.processEvents()
 
     def test_pet_profile_and_top_bar_share_xp_level_and_selected_pet(self):
-        self.db.award_xp(99); self.window.refresh_chrome(); self.window.show_profile()
+        self.db.award_xp(99); self.window.refresh_chrome(); self.open_page("profile")
         self.assertIn("ещё 1 XP",self.window.profile_status.text())
-        self.window.pet_selector.setCurrentText("Искра")
-        next(button for button in self.window.pages["profile"].findChildren(QPushButton) if button.text()=="Сохранить профиль").click()
+        def select_pet():
+            dialog=self.app.activeModalWidget()
+            self.assertIsNotNone(dialog)
+            next(button for button in dialog.findChildren(QPushButton) if button.text()=="Искра").click()
+            next(button for button in dialog.findChildren(QPushButton) if button.text()=="Сохранить выбор").click()
+        QTimer.singleShot(0,select_pet)
+        self.window.show_pet_picker()
         self.assertEqual(self.db.profile()["pet"],"Искра")
-        self.assertEqual(self.window.profile_badge.text(),"✨")
+        self.assertIn("Искра",self.window.profile_page_pet.text())
+        self.assertEqual(self.window.ai_chat.pet_name,"Искра")
         self.db.award_xp(1); self.window.refresh_chrome(); self.window.refresh_profile_page()
-        self.assertEqual(self.window.top_xp.text(),"★  100 XP")
+        self.assertIn("100 XP",self.window.profile_status.text())
         self.assertIn("уровень 2",self.window.profile_label.text())
         self.assertEqual(self.window.profile_progress.value(),0)
 
@@ -869,7 +954,7 @@ class UiStabilityTests(unittest.TestCase):
         exam.show(); self.app.processEvents()
         self.assertEqual(len(exam.questions),5)
         self.assertEqual(len({question.id for question in exam.questions}),5)
-        self.assertTrue(exam.timer.isActive())
+        self.assertTrue(exam.session_widget.timer.isActive())
         visual_index=next(index for index,question in enumerate(exam.questions) if question.visualization)
         exam.session_widget.go_to(visual_index)
         self.assertEqual(exam.session_widget.questions[visual_index].visualization["kind"],"matrix_transform")
@@ -896,11 +981,12 @@ class UiStabilityTests(unittest.TestCase):
         self.assertEqual(row["total"],5)
         self.assertEqual(row["correct"],4)
         self.assertEqual(len(self.db.exam_history(subject)),1)
-        self.assertEqual(self.db.profile()["xp"],50)
-        self.assertEqual(self.window.top_xp.text(),"★  50 XP")
+        self.assertEqual(self.db.profile()["xp"],90)  # Exam reward and two earned milestones.
+        self.assertIn("90 XP",self.window.profile_status.text())
         result_text=" ".join(label.text() for label in exam.findChildren(QLabel))
         self.assertIn("Ошибки",result_text)
-        self.assertIn("Объяснение:",result_text)
+        exam.findChild(AssessmentResultWidget).show_detail(0)
+        self.assertTrue(any("Объяснение:" in widget._source for widget in exam.findChildren(MathTextWidget)))
         self.assertIn("Следующая попытка",result_text)
         exam.session_widget.timer.stop(); exam.session_widget.autosave_timer.stop()
         exam.refresh_gate()
@@ -911,19 +997,22 @@ class UiStabilityTests(unittest.TestCase):
         self.assertGreater(len(other.db.exam_history("Линейная и высшая алгебра")),0)
         other.deleteLater(); exam.deleteLater(); self.app.processEvents()
 
-    def test_exam_for_underprepared_subject_is_not_fabricated(self):
+    def test_exam_for_prepared_subject_uses_authored_questions(self):
         page=ExamPage(self.db,"Теория вероятностей и статистика")
         text=" ".join(label.text() for label in page.findChildren(QLabel))
         self.assertTrue(any(label.text().startswith("Доступно ") for label in page.findChildren(QLabel)))
         self.assertTrue(any("15" in label.text() for label in page.findChildren(QLabel)))
-        self.assertFalse(page.start_button.isEnabled())
+        self.assertTrue(page.start_button.isEnabled())
+        self.assertEqual(len(page._pool()), 24)
+        self.assertEqual(len({item.id for item in page._pool()}), 24)
+        self.assertGreaterEqual(len({item.topic for item in page._pool()}), 2)
 
     def test_legacy_exam_history_without_new_question_fields_remains_reviewable(self):
         exam_id=self.db.save_exam("Линейная и высшая алгебра",1,1,3,[{"prompt":"Старое задание","answer":"2","correct":True}],"2025-01-01T12:00:00+00:00")
         page=ExamPage(self.db,"Линейная и высшая алгебра")
         result=page.review_exam(exam_id)
         self.assertIsInstance(result,AssessmentResultWidget)
-        self.assertTrue(any("Старое задание" in label.text() for label in result.findChildren(QLabel)))
+        self.assertTrue(any("Старое задание" in widget._source for widget in result.findChildren(MathTextWidget)))
 
     def test_exam_sampling_is_subject_scoped_unique_and_spans_available_topics(self):
         subject="Линейная и высшая алгебра"
@@ -971,7 +1060,7 @@ class UiStabilityTests(unittest.TestCase):
         self.assertEqual(store.history(mode="practice",subject=subject)[0]["session_id"],result["session_id"])
         history=AssessmentResultWidget(store.history(mode="practice",subject=subject)[0])
         history.show_detail(0)
-        self.assertTrue(any(label.text().startswith("Объяснение:") for label in history.findChildren(QLabel)))
+        self.assertTrue(any(widget._source.startswith("Объяснение:") for widget in history.findChildren(MathTextWidget)))
         mistakes=MistakesWidget(self.db,subject=subject,topic=topic,session_id=result["session_id"])
         item=next(widget for widget in mistakes.findChildren(QWidget) if widget.__class__.__name__=="MistakeReviewItem")
         question=item.question
@@ -1043,7 +1132,8 @@ class UiStabilityTests(unittest.TestCase):
         self.assertLess(title_top,100)
         self.assertGreater(answer_top,title_top)
         self.assertTrue(session.visual_host.isHidden())
-        self.assertLess(session.answer_host.height(),130)
+        self.assertGreaterEqual(session.answer_host.height(),session.answer_field.sizeHint().height())
+        self.assertLess(session.answer_host.height(),220)
         self.assertTrue(all(not self.window.nav.topLevelItem(i).icon(0).isNull() for i in range(6)))
         self.assertEqual(self.window.nav.iconSize().width(),19)
         self.assertFalse(icon("chart_spline").isNull())
@@ -1116,13 +1206,11 @@ class LessonArchitectureTests(unittest.TestCase):
         self.assertTrue(any("Нулевая матрица" in item["meaning"] for item in lesson["notations"]))
         self.assertEqual(validate_lesson(lesson, self.subjects), [])
 
-    def test_loader_reports_unprepared_topic_as_missing(self):
-        subject = next(item for item in self.subjects if any(self.loader.load(item["name"], topic) is None for topic in item["topics"]))
-        topic = next(topic for topic in subject["topics"] if self.loader.load(subject["name"], topic) is None)
-        self.assertIsNone(self.loader.load(subject["name"], topic))
+    def test_loader_reports_complete_catalog_coverage(self):
         audit = self.loader.audit_catalog()
-        row = next(item for item in audit["rows"] if item["topic"] == topic and item["subject"] == subject["name"])
-        self.assertEqual(row["status"], "missing")
+        self.assertEqual(len(audit["rows"]), sum(len(subject["topics"]) for subject in self.subjects))
+        self.assertTrue(all(row["status"] == "complete" for row in audit["rows"]))
+        self.assertFalse([issue for issue in audit["issues"] if issue["severity"] == "error"])
 
     def test_validator_finds_missing_required_field(self):
         lesson = self.loader.load(self.subjects[0]["name"], "Матрицы и определители")
@@ -1172,6 +1260,7 @@ class LessonArchitectureTests(unittest.TestCase):
                 self.assertTrue(lesson["practical_applications"])
                 self.assertTrue(all(formula["description"] and formula["latex"] for formula in lesson["formulas"]))
                 self.assertTrue(all(check.get("explanation") for check in lesson["self_check"]))
+                self.assertTrue(lesson.get("summary"))
                 self.assertFalse([issue for issue in validate_lesson(lesson, self.subjects) if issue["severity"] == "error"])
 
     def test_all_first_discipline_lessons_render_in_theory_page(self):

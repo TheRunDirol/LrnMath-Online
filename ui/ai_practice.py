@@ -3,6 +3,8 @@
 from copy import deepcopy
 from datetime import datetime, timezone
 from enum import Enum
+from difflib import SequenceMatcher
+import re
 import time
 from uuid import uuid4
 from PySide6.QtCore import QThread, Signal
@@ -36,7 +38,7 @@ STATE_LABELS={
     PracticeState.VALIDATING:"Проверяем математические ответы",
     PracticeState.SAVING:"Сохраняем проверенные вопросы",
     PracticeState.COMPLETED:"Набор готов",
-    PracticeState.PARTIAL:"Готова только часть набора",
+    PracticeState.PARTIAL:"Набор проверен частично",
     PracticeState.FAILED:"Генерация не удалась",
 }
 
@@ -57,11 +59,32 @@ class GeminiGenerationWorker(QThread, AICancellableWorker):
         self.existing=list(existing or [])
         self._init_ai_cancellation()
 
+    @staticmethod
+    def _fingerprint(prompt):
+        value=re.sub(r"\d+(?:[.,]\d+)?","#",str(prompt or "").casefold())
+        return " ".join(re.findall(r"[a-zа-яё#]+",value))
+
+    @classmethod
+    def _is_duplicate_or_near_duplicate(cls,prompt,previous_prompts):
+        current=cls._fingerprint(prompt)
+        if not current:return True
+        for previous in previous_prompts:
+            candidate=cls._fingerprint(previous)
+            if current==candidate:return True
+            if min(len(current),len(candidate))<28:continue
+            if SequenceMatcher(None,current,candidate,autojunk=False).ratio()>=0.90:return True
+            left,right=set(current.split()),set(candidate.split())
+            if left and right and len(left&right)/len(left|right)>=0.92:return True
+        return False
+
     def run(self):
         started=time.monotonic(); started_at=datetime.now(timezone.utc).isoformat(timespec="seconds")
         model=active_model()
         payload={"subject_id":stable_id(self.subject),"topic_id":stable_id(self.topic),"questions":self.existing}
         chunk_size=3 if self.answer_type=="mixed" else 2
+        max_model_calls=max(6,min(16,self.count*2+4))
+        model_calls=0
+        last_error=""
         try:
             self.state_changed.emit(self.request_id,PracticeState.REQUESTING.value,"Подключаемся к ИИ")
             if self.gateway_factory:
@@ -71,58 +94,111 @@ class GeminiGenerationWorker(QThread, AICancellableWorker):
             self.bind_ai_gateway(gateway)
             if self.ai_request_cancelled():return
             model=getattr(gateway,"model",model)
-            while len(payload["questions"]) < self.count:
+            while len(payload["questions"]) < self.count and model_calls<max_model_calls:
                 if self.ai_request_cancelled():return
                 remaining=self.count-len(payload["questions"]); chunk=min(chunk_size,remaining)
                 prompt = question_generation_prompt(self.subject, self.topic, chunk, self.difficulty, self.answer_type,self.lesson)
-                last_error=""
+                previous_prompts=[item.get("prompt","") for item in payload["questions"]]
+                if previous_prompts:
+                    prompt+="\n\nУже проверенные вопросы (не повторяй и не перефразируй близко):\n- "+"\n- ".join(str(item)[:260] for item in previous_prompts)
+                existing_types=sorted({str(item.get("answer_type")) for item in payload["questions"] if item.get("answer_type")})
+                if self.answer_type=="mixed" and existing_types:
+                    prompt+="\nУже присутствуют типы ответа: "+", ".join(existing_types)+". Для разнообразия добавь тип, которого ещё нет, если он поддерживается схемой."
+                compact_retry=False;made_progress=False
+                token_budget=min(9000,3000+1800*chunk)
                 for attempt in range(2):
+                    if model_calls>=max_model_calls:break
                     try:
-                        request=prompt if not last_error else prompt+"\nИсправь ответ: "+last_error
+                        if compact_retry:
+                            request=prompt+"\n\nКОМПАКТНЫЙ ПОВТОР: верни ровно одно задание по той же теме в одном JSON-объекте; условие и каждый из двух шагов решения сформулируй кратко; не добавляй визуализацию, необязательные поля и пояснения вне JSON. Сохрани правильный ответ и все поля, обязательные схемой."
+                        else:
+                            request=(prompt if not last_error else
+                                prompt+"\n\nИсправь предыдущую проблему и верни только JSON: "+last_error[:350])
                         self.state_changed.emit(self.request_id,PracticeState.GENERATING.value,"Создаём задания")
+                        model_calls+=1
                         batch_payload = gateway.generate_json(request, QUESTION_SCHEMA,
                             system_instruction="Создавай только локально проверяемые задания и соблюдай смешение типов, если оно запрошено. Формулы и solution_steps оформляй корректным LaTeX, длинные решения разбивай на отдельные шаги.",
-                            max_output_tokens=min(5000, 700 + chunk * 700),
+                            max_output_tokens=token_budget,
                             on_stage=lambda stage:self.state_changed.emit(self.request_id,stage,STATE_LABELS.get(PracticeState(stage),stage)),
                             operation="ai_practice_batch")
                         if self.ai_request_cancelled():return
                         self.state_changed.emit(self.request_id,PracticeState.VALIDATING.value,"Проверяем математические ответы")
                         validation_started=time.monotonic(); validation_at=datetime.now(timezone.utc).isoformat(timespec="seconds")
-                        try:
-                            validated=validate_generated_set(batch_payload, subject=self.subject, topic=self.topic, minimum=chunk, maximum=chunk)
-                            if self.answer_type=="mixed" and chunk>=2 and len({item.answer_type for item in validated.questions})<2:
-                                raise ValueError("В этой порции смешанного режима должны быть разные типы ответов.")
-                        except Exception as validation_error:
-                            rejected=len(batch_payload.get("questions",[])) if isinstance(batch_payload,dict) else 0
-                            record_ai_operation(operation="ai_practice_validation",model=model,started_at=validation_at,
-                                duration_ms=(time.monotonic()-validation_started)*1000,status="failed",
-                                error_type="math_validation",generated=rejected,rejected=rejected)
-                            raise
+                        candidates=batch_payload.get("questions") if isinstance(batch_payload,dict) else None
+                        if not isinstance(candidates,list):
+                            raise ValueError("Ответ модели не содержит массива questions; ожидался JSON заданной схемы.")
+                        accepted=[];reasons=[]
+                        seen_ids={str(item.get("id")) for item in payload["questions"]}
+                        prompts=[item.get("prompt","") for item in payload["questions"]]
+                        for candidate in candidates:
+                            if self.ai_request_cancelled():return
+                            if len(payload["questions"])+len(accepted)>=self.count:break
+                            try:
+                                validated=validate_generated_set(
+                                    {"subject_id":payload["subject_id"],"topic_id":payload["topic_id"],"questions":[candidate]},
+                                    subject=self.subject,topic=self.topic,minimum=1,maximum=1)
+                                question=validated.questions[0]
+                                if question.difficulty!=self.difficulty:
+                                    raise ValueError("Сложность задания не совпадает с выбранной.")
+                                if self.answer_type!="mixed" and question.answer_type!=self.answer_type:
+                                    raise ValueError("Тип ответа не совпадает с выбранным.")
+                                if question.id in seen_ids:
+                                    raise ValueError("В ответе повторяется ID задания.")
+                                if self._is_duplicate_or_near_duplicate(question.prompt,prompts):
+                                    raise ValueError("Вопрос повторяется или слишком похож на уже проверенный.")
+                                current_types={str(item.get("answer_type")) for item in payload["questions"]+accepted}
+                                if (self.answer_type=="mixed" and len(payload["questions"])+len(accepted)==self.count-1
+                                        and len(current_types)==1 and question.answer_type in current_types):
+                                    raise ValueError("Последнее задание должно добавить другой тип ответа для смешанного набора.")
+                                raw_question=dict(candidate);raw_question["id"]=question.id
+                                raw_question["id"]=f"ai-{uuid4().hex[:10]}-{question.id[:50]}"
+                                accepted.append(raw_question);seen_ids.add(question.id);prompts.append(question.prompt)
+                            except Exception as validation_error:
+                                reasons.append(str(validation_error)[:240])
+                        rejected=max(0,len(candidates)-len(accepted))
                         record_ai_operation(operation="ai_practice_validation",model=model,started_at=validation_at,
-                            duration_ms=(time.monotonic()-validation_started)*1000,status="success",generated=chunk)
-                        seen={" ".join(item.get("prompt","").casefold().split()) for item in payload["questions"]}
-                        fingerprints=[" ".join(item.get("prompt","").casefold().split()) for item in batch_payload["questions"]]
-                        if len(set(fingerprints))!=len(fingerprints) or any(item in seen for item in fingerprints):
-                            raise ValueError("Генератор повторил задание из текущего набора.")
-                        batch=uuid4().hex[:10]
-                        for question in batch_payload["questions"]:
-                            question["id"]=f"ai-{batch}-{question['id'][:50]}"
-                        payload["questions"].extend(batch_payload["questions"])
+                            duration_ms=(time.monotonic()-validation_started)*1000,
+                            status="success" if accepted else "failed",error_type=None if accepted else "math_validation",
+                            generated=len(candidates),rejected=rejected)
+                        if not accepted:
+                            last_error="Локальная проверка отклонила задания: "+("; ".join(dict.fromkeys(reasons)) or "ответ пустой или все вопросы повторяются")
+                            if attempt==0:continue
+                            break
+                        payload["questions"].extend(accepted)
+                        last_error=("Часть заданий отклонена проверкой: "+"; ".join(dict.fromkeys(reasons))) if reasons else ""
                         self.state_changed.emit(self.request_id,PracticeState.SAVING.value,"Сохраняем проверенные вопросы")
                         self.partial.emit(self.request_id,deepcopy(payload),len(payload["questions"]),self.count)
+                        made_progress=True
                         break
                     except Exception as exc:
                         if self.ai_request_cancelled():return
-                        last_error=str(exc)[:350]
-                        if chunk>1 and any(token in last_error.casefold() for token in ("504","deadline_exceeded","deadline expired")):
-                            chunk_size=1
+                        raw_error=str(exc)
+                        lowered=raw_error.casefold()
+                        last_error=raw_error[:350]
+                        truncated="обрезан" in lowered
+                        timed_out=any(token in lowered for token in ("504","deadline_exceeded","deadline expired","timed out","timeout"))
+                        if chunk>1 and (timed_out or truncated):
+                            chunk_size=max(1,chunk//2) if timed_out else 1
                             self.state_changed.emit(self.request_id,PracticeState.GENERATING.value,
-                                "Сервис задержал ответ. Повторяем генерацию меньшей порцией: 1 вопрос.")
+                                f"Ответ не поместился в лимит. Повторяем меньшей порцией: {chunk_size} задание.")
                             break
-                        if attempt or any(token in last_error.casefold() for token in ("quota", "resource_exhausted", "429", "503", "504", "deadline", "не настроен", "401", "403")):
+                        if chunk==1 and truncated and attempt==0:
+                            compact_retry=True;token_budget=12000
+                            self.state_changed.emit(self.request_id,PracticeState.GENERATING.value,
+                                "Обрезался даже ответ на одно задание. Повторяем его в сокращённом формате с увеличенным лимитом ответа.")
+                            continue
+                        if chunk==1 and truncated:
+                            last_error="Модель повторно обрезала даже короткий ответ. Проверьте лимит модели или выберите другую модель."
+                            break
+                        if any(token in lowered for token in ("не настроен","401","403","invalid_api_key","permission_denied")):
                             raise RuntimeError(last_error)
+                        if attempt:break
+                if not made_progress and model_calls>=max_model_calls:break
+            if len(payload["questions"])<self.count:
+                missing=self.count-len(payload["questions"])
+                raise RuntimeError(f"Проверено {len(payload['questions'])} из {self.count}; осталось {missing}. {last_error or 'Лимит запросов к модели исчерпан.'}")
             if self.answer_type=="mixed" and len({item.get("answer_type") for item in payload["questions"]})<2:
-                raise RuntimeError("Смешанный набор должен содержать разные типы ответов. Повторите генерацию.")
+                raise RuntimeError(f"Проверены все {self.count} заданий, но смешанный набор должен включать не менее двух типов ответов. Повторите генерацию для набора с разнообразием.")
             if not self.ai_request_cancelled():self.generated.emit(self.request_id,deepcopy(payload))
         except Exception as exc:
             if not self.ai_request_cancelled():
@@ -199,19 +275,26 @@ class AiPracticeWidget(QWidget):
         prior=self._cache().get(self._cache_id_for(self.pending_config),{})
         existing=prior.get("questions",[]) if isinstance(prior,dict) else []
         diverse=len({item.get("answer_type") for item in existing})>=2
+        self.generate_button.setText(f"Догенерировать недостающие задания ({len(existing)}/{count})" if 0<len(existing)<count else "Создать задания и начать")
         if len(existing)>=count and (kind!="mixed" or diverse):
             self._set_state(PracticeState.SAVING,"Открываем ранее сохранённый проверенный набор…")
             try:
                 self._open_payload(prior,self.pending_config); self._set_state(PracticeState.COMPLETED,f"Готово: {count} из {count} заданий из кэша.")
             except Exception as exc:self._set_state(PracticeState.FAILED,f"Не удалось открыть кэшированный набор: {exc}")
             return
-        if len(existing)>=count: existing=[]
+        if len(existing)>=count:
+            self.partial_button.setText(f"Начать с проверенными заданиями ({count})")
+            self.partial_button.show()
+            self._set_state(PracticeState.PARTIAL,
+                f"Проверены все {count} заданий, но в смешанном наборе нет двух разных типов ответа. Сохранённые задания оставлены; можно начать практику с ними.")
+            return
         lesson=self.lesson_provider(subject,topic) if self.lesson_provider else None
         self.generate_button.setEnabled(False)
         for control in (self.subject_box,self.topic_box,self.difficulty_box,self.count_box,self.type_box):
             control.setEnabled(False)
         self.request_id=uuid4().hex; self.loading.show()
-        self._set_state(PracticeState.REQUESTING,f"Подключаемся к ИИ. Уже готово: {len(existing)} из {count}.")
+        self._set_state(PracticeState.REQUESTING,
+            f"Подключаемся к ИИ. Уже проверено {len(existing)} из {count}; нужно получить ещё {count-len(existing)} заданий.")
         self.worker=GeminiGenerationWorker(self.request_id,subject,topic,count,difficulty,kind,self.gateway_factory,lesson,existing,self)
         self.worker.state_changed.connect(self._worker_state_changed)
         self.worker.partial.connect(self._partial); self.worker.generated.connect(self._generated); self.worker.failed.connect(self._failed)
@@ -229,6 +312,11 @@ class AiPracticeWidget(QWidget):
     def _generated(self,request_id,payload):
         if request_id!=self.request_id:return
         config=getattr(self,"pending_config",self._config())
+        ready=len(payload.get("questions",[])) if isinstance(payload,dict) else 0
+        if ready!=config[2]:
+            self._partial(request_id,payload,ready,config[2])
+            self._failed(request_id,f"Набор неполный: проверено {ready} из {config[2]}.")
+            return
         cache={**self._cache(),self._cache_id_for(config):payload}
         try:
             self._set_state(PracticeState.SAVING,"Сохраняем и открываем проверенный набор…")
@@ -243,7 +331,7 @@ class AiPracticeWidget(QWidget):
         config=getattr(self,"pending_config",self._config())
         try:
             cache={**self._cache(),self._cache_id_for(config):payload}; self.db.set_json_setting(CACHE_KEY,cache)
-            self._set_state(PracticeState.SAVING,f"Сохранено проверенных заданий: {ready} из {total}.")
+            self._set_state(PracticeState.SAVING,f"Проверено {ready} из {total}. Сохраняем эту часть и продолжаем генерацию недостающих заданий.")
         except Exception as exc:
             self._set_state(PracticeState.FAILED,f"Ошибка локального сохранения: {exc}")
             if self.worker and self.worker.isRunning():self.worker.requestInterruption()
@@ -251,11 +339,34 @@ class AiPracticeWidget(QWidget):
     def _failed(self,request_id,message):
         if request_id!=self.request_id:return
         config=getattr(self,"pending_config",self._config()); ready=len(self._cache().get(self._cache_id_for(config),{}).get("questions",[]))
-        if ready:
-            self._set_state(PracticeState.PARTIAL,f"Готово: создано {ready} из {config[2]} заданий. Не удалось создать оставшиеся задания: {message} Повторная попытка продолжит с недостающей части.")
-            self.partial_button.setText(f"Начать с проверенными заданиями ({ready})"); self.partial_button.show()
+        raw_reason=str(message)
+        if raw_reason.startswith("Проверено ") and ". " in raw_reason:
+            raw_reason=raw_reason.split(". ",1)[1]
+        lowered=raw_reason.casefold()
+        if any(token in lowered for token in ("обрезан","truncated","max_tokens","length limit")):
+            reason="ответ модели был обрезан ограничением длины"
+        elif any(token in lowered for token in ("timeout","timed out","deadline","504","время ожидания")):
+            reason="истекло время ожидания ответа модели"
+        elif any(token in lowered for token in ("429","quota","resource_exhausted","rate limit")):
+            reason="провайдер временно ограничил число запросов; можно повторить генерацию недостающих заданий позже"
+        elif any(token in lowered for token in ("401","403","invalid_api_key","permission_denied","доступа к модели","model not found","not supported")):
+            reason="у выбранной модели нет доступа; проверьте настройки провайдера и выбранную модель"
+        elif any(token in lowered for token in ("json","questions; ожидался","некорректный")):
+            reason="модель вернула некорректный или неполный JSON"
+        elif any(token in lowered for token in ("провер", "локальн", "вычислен", "матриц", "уравнен", "повторяется")):
+            reason="часть заданий не прошла локальную математическую проверку или проверку на повторы"
         else:
-            self._set_state(PracticeState.FAILED,f"Не удалось создать проверенные задания: {message}")
+            reason=raw_reason[:400]
+        if ready:
+            missing=max(0,config[2]-ready)
+            detail=f"Проверено {ready} из {config[2]} заданий. "
+            detail+=f"Не удалось проверить ещё {missing}. Причина: {reason}. Повторная попытка продолжит с недостающей части." if missing else f"Причина: {reason}."
+            self._set_state(PracticeState.PARTIAL,detail)
+            self.generate_button.setText(f"Повторить генерацию недостающих ({ready}/{config[2]})" if missing else "Повторить генерацию для смешанного набора")
+            self.partial_button.setText(f"Начать только с {ready} проверенными заданиями")
+            self.partial_button.show()
+        else:
+            self._set_state(PracticeState.FAILED,f"Не удалось создать проверенные задания. Причина: {reason}.")
 
     def start_partial(self):
         config=getattr(self,"pending_config",self._config())
@@ -264,7 +375,8 @@ class AiPracticeWidget(QWidget):
         try:
             self._open_payload(payload,config,allow_partial=True)
             self.partial_button.hide()
-            self._set_state(PracticeState.PARTIAL,f"Открыта практика с {len(payload['questions'])} проверенными заданиями.")
+            self._set_state(PracticeState.PARTIAL,
+                f"Открыта сокращённая практика: {len(payload['questions'])} из {config[2]} проверенных заданий. Остальные задания пока не добавлены.")
         except Exception as exc:self._set_state(PracticeState.FAILED,f"Не удалось открыть проверенные задания: {exc}")
 
     def _worker_finished(self):

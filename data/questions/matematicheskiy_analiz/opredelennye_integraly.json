@@ -1,0 +1,37 @@
+{
+  "subject": "Математический анализ",
+  "topic": "Определённые интегралы",
+  "version": 1,
+  "questions": [
+    {
+      "id": "opredelennye_integraly_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Вычислите ∫₀¹2x dx.",
+      "expected_answer": "1",
+      "hint": "[x²]₀¹=1.",
+      "explanation": "[x²]₀¹=1.",
+      "options": []
+    },
+    {
+      "id": "opredelennye_integraly_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Вычислите ∫₁³2x dx.",
+      "expected_answer": "8",
+      "hint": "[x²]₁³=9−1=8.",
+      "explanation": "[x²]₁³=9−1=8.",
+      "options": []
+    },
+    {
+      "id": "opredelennye_integraly_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Вычислите ∫₀²(3x²−2x)dx.",
+      "expected_answer": "4",
+      "hint": "Первообразная x³−x²; при 2 получаем 8−4=4.",
+      "explanation": "Первообразная x³−x²; при 2 получаем 8−4=4.",
+      "options": []
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "id": "matematicheskiy_analiz.nepreryvnost_funktsiy",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "nepreryvnost_funktsiy",
+  "title": "Непрерывность функций",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Непрерывность функций».",
+    "Решать задачи темы с проверкой условий применимости формул."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Пределы функций.",
+    "Функции и графики."
+  ],
+  "definition": "Функция непрерывна в точке a, если f(a) определено и lim при x→a f(x)=f(a). Для непрерывной функции малое изменение x вызывает малое изменение f(x).",
+  "explanation": "Проверка состоит из трёх шагов: существует ли f(a), существует ли предел с обеих сторон, равны ли они. Устранимый разрыв возникает, когда предел существует, но значение в точке отсутствует или отличается от предела.",
+  "notations": [
+    {
+      "symbol": "a",
+      "meaning": "проверяемая точка"
+    },
+    {
+      "symbol": "f(a)",
+      "meaning": "значение функции в точке"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "nepreryvnost_funktsiy_formula_1",
+      "latex": "\\lim_{x\\to a}f(x)=f(a)",
+      "plain_text": "lim(x→a)f(x)=f(a)",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "a",
+          "meaning": "проверяемая точка"
+        },
+        {
+          "symbol": "f(a)",
+          "meaning": "значение функции в точке"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "nepreryvnost_funktsiy_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите, какие данные и условия заданы в задаче.",
+        "Выберите соответствующее соотношение: lim(x→a)f(x)=f(a).",
+        "Выполните вычисление и проверьте результат подстановкой или обратным действием."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "nepreryvnost_funktsiy_example_1",
+      "problem": "f(x)=x². Найдите предел при x→2 и сравните с f(2).",
+      "solution_steps": [
+        "Многочлен непрерывен.",
+        "Предел 2²=4 и f(2)=4."
+      ],
+      "answer": "4"
+    },
+    {
+      "id": "nepreryvnost_funktsiy_example_2",
+      "problem": "g(x)=(x²−1)/(x−1) при x≠1 и g(1)=3. Найдите предел при x→1.",
+      "solution_steps": [
+        "При x≠1 сокращаем x−1: g(x)=x+1.",
+        "Предел равен 2, он отличается от g(1)=3."
+      ],
+      "answer": "2"
+    }
+  ],
+  "visual_interpretation": {
+    "description": "На графике непрерывной функции нет разрыва в рассматриваемой точке."
+  },
+  "practical_applications": [
+    "Проверка отсутствия скачка в непрерывной модели."
+  ],
+  "common_mistakes": [
+    {
+      "id": "nepreryvnost_funktsiy_mistake_1",
+      "text": "Считать наличие предела достаточным для непрерывности, не проверив f(a)."
+    },
+    {
+      "id": "nepreryvnost_funktsiy_mistake_2",
+      "text": "Не сравнивать левый и правый пределы у кусочной функции."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "nepreryvnost_funktsiy_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите lim при x→3 для x+2.",
+      "expected_answer": "5",
+      "hint": "Линейная функция непрерывна: 3+2=5."
+    },
+    {
+      "id": "nepreryvnost_funktsiy_practice_2",
+      "difficulty": "medium",
+      "prompt": "При x≠1 функция f(x)=(x²−1)/(x−1). Найдите предел при x→1.",
+      "expected_answer": "2",
+      "hint": "Сокращаем x−1 и получаем x+1→2."
+    },
+    {
+      "id": "nepreryvnost_funktsiy_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для x≠2 задано f(x)=(x²−4)/(x−2), а f(2)=c. Найдите c для непрерывности.",
+      "expected_answer": "4",
+      "hint": "Предел после сокращения равен 2+2=4; значение должно совпасть."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "nepreryvnost_funktsiy_check_1",
+      "question": "Найдите lim при x→3 для x+2.",
+      "answer": "5",
+      "explanation": "Линейная функция непрерывна: 3+2=5."
+    },
+    {
+      "id": "nepreryvnost_funktsiy_check_2",
+      "question": "При x≠1 функция f(x)=(x²−1)/(x−1). Найдите предел при x→1.",
+      "answer": "2",
+      "explanation": "Сокращаем x−1 и получаем x+1→2."
+    },
+    {
+      "id": "nepreryvnost_funktsiy_check_3",
+      "question": "Для x≠2 задано f(x)=(x²−4)/(x−2), а f(2)=c. Найдите c для непрерывности.",
+      "answer": "4",
+      "explanation": "Предел после сокращения равен 2+2=4; значение должно совпасть."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Непрерывность в точке требует определённого значения функции и равенства этого значения двухстороннему пределу.",
+  "status": "complete",
+  "beginner_guide": "В точке должны существовать значение функции и предел, причём они должны совпасть. Односторонние пределы полезны для поиска скачка и проверки границ области."
+}

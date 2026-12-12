@@ -1,0 +1,37 @@
+{
+  "subject": "Математический анализ",
+  "topic": "Частные производные",
+  "version": 1,
+  "questions": [
+    {
+      "id": "chastnye_proizvodnye_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Для f(x,y)=x²+y найдите ∂f/∂x в точке (2,3).",
+      "expected_answer": "4",
+      "hint": "∂f/∂x=2x, при x=2 получаем 4.",
+      "explanation": "∂f/∂x=2x, при x=2 получаем 4.",
+      "options": []
+    },
+    {
+      "id": "chastnye_proizvodnye_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Для f=x²y+3y найдите ∂f/∂y в (2,3).",
+      "expected_answer": "7",
+      "hint": "∂f/∂y=x²+3=7.",
+      "explanation": "∂f/∂y=x²+3=7.",
+      "options": []
+    },
+    {
+      "id": "chastnye_proizvodnye_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Для f=x²y³ найдите ∂²f/(∂y∂x) в (1,2).",
+      "expected_answer": "24",
+      "hint": "Сначала ∂x=2xy³, затем ∂y=6xy²; при (1,2) получаем 24.",
+      "explanation": "Сначала ∂x=2xy³, затем ∂y=6xy²; при (1,2) получаем 24.",
+      "options": []
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 import re
 
 STYLE = """
-* { font-family:'Segoe UI'; color:#e5edf5; font-size:13px; }
+* { font-family:'Inter','Segoe UI',sans-serif; color:#e5edf5; font-size:14px; }
 QMainWindow,QDialog { background:#071019; }
 QWidget { color:#e5edf5; }
 QWidget#TopBar { background:#09131d; border-bottom:1px solid #1b2b39; }
@@ -166,7 +166,9 @@ def build_stylesheet(theme="dark", scale=100, text_size=13):
     """Build the app-wide palette and scalable base metrics."""
     factor = max(.9, min(1.5, int(scale) / 100))
     size = max(11, min(18, int(text_size)))
-    stylesheet = STYLE.replace("font-size:13px", f"font-size:{size}px")
+    stylesheet = STYLE.replace("* { font-family:'Inter','Segoe UI',sans-serif; color:#e5edf5; font-size:14px; }",
+                               f"* {{ font-family:'Inter','Segoe UI',sans-serif; color:#e5edf5; font-size:{size}px; }}",1)
+    stylesheet = stylesheet.replace("font-size:13px", f"font-size:{size}px")
     if theme == "light":
         stylesheet = _light_stylesheet(stylesheet)
         stylesheet += """

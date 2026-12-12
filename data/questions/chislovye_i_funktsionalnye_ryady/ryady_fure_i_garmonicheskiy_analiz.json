@@ -1,0 +1,37 @@
+{
+  "subject": "Числовые и функциональные ряды",
+  "topic": "Ряды Фурье и гармонический анализ",
+  "version": 1,
+  "questions": [
+    {
+      "id": "ryady_fure_i_garmonicheskiy_analiz_easy_1",
+      "difficulty": "easy",
+      "answer_type": "numeric",
+      "prompt": "Для f(x)=cos x найдите a₁.",
+      "expected_answer": "1",
+      "hint": "Коэффициент первой косинусной гармоники равен 1.",
+      "explanation": "Коэффициент первой косинусной гармоники равен 1.",
+      "options": []
+    },
+    {
+      "id": "ryady_fure_i_garmonicheskiy_analiz_medium_2",
+      "difficulty": "medium",
+      "answer_type": "numeric",
+      "prompt": "Для f(x)=2+3cos x найдите a₁.",
+      "expected_answer": "3",
+      "hint": "Коэффициент при cos x равен 3.",
+      "explanation": "Коэффициент при cos x равен 3.",
+      "options": []
+    },
+    {
+      "id": "ryady_fure_i_garmonicheskiy_analiz_hard_3",
+      "difficulty": "hard",
+      "answer_type": "numeric",
+      "prompt": "Для f(x)=2+3cos x найдите a₀.",
+      "expected_answer": "4",
+      "hint": "Постоянная часть равна a₀/2=2, значит a₀=4.",
+      "explanation": "Постоянная часть равна a₀/2=2, значит a₀=4.",
+      "options": []
+    }
+  ]
+}

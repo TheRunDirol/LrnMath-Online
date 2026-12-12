@@ -8,6 +8,7 @@ import threading
 import time
 from datetime import datetime, timezone
 from core.ai_cancellation import AIRequestCancelled
+from core.ai_response import EmptyModelResponse, extract_response_text, ensure_not_truncated, parse_json_response
 
 from core.ai_diagnostics import error_category, record_ai_operation
 
@@ -106,11 +107,12 @@ class GeminiGateway:
                         "temperature": 0.35}),tracker=tracker,cancel_event=self._cancel_event)
             if self._cancel_event and self._cancel_event.is_set():
                 raise AIRequestCancelled("Запрос ИИ отменён.")
-            text = (getattr(response, "text", None) or "").strip()
-            if not text: raise RuntimeError("ИИ вернул пустой структурированный ответ.")
+            ensure_not_truncated(response)
+            text=extract_response_text(response).strip()
+            if not text: raise EmptyModelResponse("Модель завершила генерацию без текста ответа.")
             if on_stage:on_stage("PARSING")
-            import json
-            payload=json.loads(text)
+            payload=parse_json_response(text)
+            if not isinstance(payload,dict):raise ValueError("Ответ должен быть JSON-объектом, но получена другая структура.")
             generated=len(payload.get("questions",[])) if isinstance(payload,dict) else 0
             self._log(operation,started,started_at,tracker,"success",generated=generated)
             return payload
@@ -128,7 +130,7 @@ class GeminiGateway:
                 config={"max_output_tokens":8,"temperature":0})
             if self._cancel_event and self._cancel_event.is_set():
                 raise AIRequestCancelled("Проверка ИИ отменена.")
-            if not (getattr(response,"text",None) or "").strip():raise RuntimeError("ИИ вернул пустой ответ при проверке подключения.")
+            if not extract_response_text(response).strip():raise EmptyModelResponse("Модель завершила проверочный запрос без текста ответа.")
             self._log("connection_check",started,started_at,{"retries":0},"success",generated=1)
             return True
         except Exception as exc:
@@ -162,6 +164,8 @@ class GeminiGateway:
 
 
 def _safe_error(exc, api_key):
+    if isinstance(exc, EmptyModelResponse) or type(exc).__name__ in {"TruncatedModelResponse", "InvalidModelJSON"}:
+        return str(exc)
     text = str(exc).replace(api_key, "[ключ скрыт]") if api_key else str(exc)
     text = re.sub(r"gemini", "ИИ", text, flags=re.IGNORECASE)
     lowered=text.casefold()

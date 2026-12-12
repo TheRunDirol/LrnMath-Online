@@ -1,0 +1,140 @@
+{
+  "id": "matematicheskiy_analiz.issledovanie_funktsiy",
+  "subject_id": "matematicheskiy_analiz",
+  "topic_id": "issledovanie_funktsiy",
+  "title": "Исследование функций",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Исследование функций».",
+    "Решать задачи темы с проверкой условий применимости формул."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Производные.",
+    "Функции и графики."
+  ],
+  "definition": "Исследование функции включает область определения, нули, интервалы возрастания и убывания, экстремумы и поведение графика. Знак производной определяет монотонность: f′>0 — рост, f′<0 — убывание.",
+  "explanation": "Сначала найдите область определения, затем критические точки, где f′=0 или производная не существует. Разбейте ось этими точками и определите знак производной на каждом интервале. Смена знака с плюса на минус даёт локальный максимум, наоборот — минимум.",
+  "notations": [
+    {
+      "symbol": "f′(x)",
+      "meaning": "производная"
+    },
+    {
+      "symbol": "x",
+      "meaning": "аргумент в рассматриваемом интервале"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "issledovanie_funktsiy_formula_1",
+      "latex": "f'(x)>0\\Rightarrow f\\text{ возрастает}",
+      "plain_text": "f′(x)>0 ⇒ f возрастает",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "f′(x)",
+          "meaning": "производная"
+        },
+        {
+          "symbol": "x",
+          "meaning": "аргумент в рассматриваемом интервале"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "issledovanie_funktsiy_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите, какие данные и условия заданы в задаче.",
+        "Выберите соответствующее соотношение: f′(x)>0 ⇒ f возрастает.",
+        "Выполните вычисление и проверьте результат подстановкой или обратным действием."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "issledovanie_funktsiy_example_1",
+      "problem": "Найдите точку минимума f(x)=x²−4x.",
+      "solution_steps": [
+        "f′(x)=2x−4; критическая точка x=2.",
+        "Производная меняет знак с минуса на плюс."
+      ],
+      "answer": "2"
+    },
+    {
+      "id": "issledovanie_funktsiy_example_2",
+      "problem": "Найдите максимальное значение f(x)=−x²+4.",
+      "solution_steps": [
+        "f′(x)=−2x, максимум при x=0.",
+        "f(0)=4."
+      ],
+      "answer": "4"
+    }
+  ],
+  "visual_interpretation": {
+    "description": "На графике минимум соответствует смене убывания на возрастание."
+  },
+  "practical_applications": [
+    "Поиск оптимального параметра в простой модели."
+  ],
+  "common_mistakes": [
+    {
+      "id": "issledovanie_funktsiy_mistake_1",
+      "text": "Считать любую точку f′=0 экстремумом без проверки смены знака."
+    },
+    {
+      "id": "issledovanie_funktsiy_mistake_2",
+      "text": "Забывать область определения при поиске экстремума."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "issledovanie_funktsiy_practice_1",
+      "difficulty": "easy",
+      "prompt": "Для f(x)=x² найдите x локального минимума.",
+      "expected_answer": "0",
+      "hint": "f′=2x меняет знак с минуса на плюс в 0."
+    },
+    {
+      "id": "issledovanie_funktsiy_practice_2",
+      "difficulty": "medium",
+      "prompt": "Для f(x)=x²−4x найдите x минимума.",
+      "expected_answer": "2",
+      "hint": "f′=2x−4=0 даёт x=2."
+    },
+    {
+      "id": "issledovanie_funktsiy_practice_3",
+      "difficulty": "hard",
+      "prompt": "Найдите минимальное значение f(x)=x²−6x+5.",
+      "expected_answer": "-4",
+      "hint": "Вершина при x=3; f(3)=9−18+5=−4."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "issledovanie_funktsiy_check_1",
+      "question": "Для f(x)=x² найдите x локального минимума.",
+      "answer": "0",
+      "explanation": "f′=2x меняет знак с минуса на плюс в 0."
+    },
+    {
+      "id": "issledovanie_funktsiy_check_2",
+      "question": "Для f(x)=x²−4x найдите x минимума.",
+      "answer": "2",
+      "explanation": "f′=2x−4=0 даёт x=2."
+    },
+    {
+      "id": "issledovanie_funktsiy_check_3",
+      "question": "Найдите минимальное значение f(x)=x²−6x+5.",
+      "answer": "-4",
+      "explanation": "Вершина при x=3; f(3)=9−18+5=−4."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Знаки производной показывают рост и убывание. Для экстремума найдите критическую точку и проверьте изменение знака.",
+  "status": "complete",
+  "beginner_guide": "Разбейте область определения критическими точками и точками разрыва. Знак первой производной показывает рост или убывание на каждом интервале."
+}

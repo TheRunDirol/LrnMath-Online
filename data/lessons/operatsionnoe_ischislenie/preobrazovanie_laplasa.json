@@ -1,0 +1,146 @@
+{
+  "id": "operatsionnoe_ischislenie.preobrazovanie_laplasa",
+  "subject_id": "operatsionnoe_ischislenie",
+  "topic_id": "preobrazovanie_laplasa",
+  "title": "Преобразование Лапласа",
+  "learning_objectives": [
+    "Понимать определение и обозначения темы «Преобразование Лапласа».",
+    "Решать задачи темы с проверкой области сходимости и начальных условий."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Несобственные интегралы.",
+    "Экспонента."
+  ],
+  "definition": "Преобразование Лапласа функции f(t), t≥0, — функция F(s)=∫₀∞e^(−st)f(t)dt там, где несобственный интеграл сходится. Оно переводит задачу во временной области в задачу по переменной s.",
+  "explanation": "Множитель e^(−st) подавляет далёкие значения t при достаточно большом s. Для f(t)=1 интеграл сходится при s>0 и равен 1/s. Для f(t)=t результат равен 1/s² при s>0.",
+  "notations": [
+    {
+      "symbol": "t",
+      "meaning": "время или исходная переменная"
+    },
+    {
+      "symbol": "s",
+      "meaning": "параметр преобразования"
+    },
+    {
+      "symbol": "F(s)",
+      "meaning": "изображение функции f"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "preobrazovanie_laplasa_formula_1",
+      "latex": "F(s)=\\int_0^{\\infty}e^{-st}f(t)\\,dt",
+      "plain_text": "F(s)=∫₀∞e⁻ˢᵗf(t)dt",
+      "description": "Основное соотношение",
+      "variables": [
+        {
+          "symbol": "t",
+          "meaning": "время или исходная переменная"
+        },
+        {
+          "symbol": "s",
+          "meaning": "параметр преобразования"
+        },
+        {
+          "symbol": "F(s)",
+          "meaning": "изображение функции f"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "preobrazovanie_laplasa_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Выберите исходную функцию или уравнение и запишите известные начальные данные.",
+        "Используйте соотношение F(s)=∫₀∞e⁻ˢᵗf(t)dt.",
+        "Найдите изображение или оригинал и проверьте результат обратным действием."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "preobrazovanie_laplasa_example_1",
+      "problem": "Для f(t)=1 найдите F(2).",
+      "solution_steps": [
+        "При s>0 имеем L{1}=1/s.",
+        "Подставляем s=2."
+      ],
+      "answer": "1/2"
+    },
+    {
+      "id": "preobrazovanie_laplasa_example_2",
+      "problem": "Для f(t)=t найдите F(2).",
+      "solution_steps": [
+        "По таблице L{t}=1/s².",
+        "При s=2 получаем 1/4."
+      ],
+      "answer": "1/4"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Преобразование линейных ОДУ в алгебраические уравнения."
+  ],
+  "common_mistakes": [
+    {
+      "id": "preobrazovanie_laplasa_mistake_1",
+      "text": "Забывать проверять область сходимости интеграла."
+    },
+    {
+      "id": "preobrazovanie_laplasa_mistake_2",
+      "text": "Путать переменные t и s при подстановке."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "preobrazovanie_laplasa_practice_1",
+      "difficulty": "easy",
+      "prompt": "Для f(t)=1 найдите L{f}(2).",
+      "expected_answer": "1/2",
+      "hint": "L{1}=1/s, при s=2 результат 1/2."
+    },
+    {
+      "id": "preobrazovanie_laplasa_practice_2",
+      "difficulty": "medium",
+      "prompt": "Для f(t)=t найдите L{f}(2).",
+      "expected_answer": "1/4",
+      "hint": "L{t}=1/s², при s=2 это 1/4."
+    },
+    {
+      "id": "preobrazovanie_laplasa_practice_3",
+      "difficulty": "hard",
+      "prompt": "Для f(t)=t² найдите L{f}(2).",
+      "expected_answer": "1/4",
+      "hint": "L{t²}=2/s³, при s=2 получаем 2/8=1/4."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "preobrazovanie_laplasa_check_1",
+      "question": "Для f(t)=1 найдите L{f}(2).",
+      "answer": "1/2",
+      "explanation": "L{1}=1/s, при s=2 результат 1/2."
+    },
+    {
+      "id": "preobrazovanie_laplasa_check_2",
+      "question": "Для f(t)=t найдите L{f}(2).",
+      "answer": "1/4",
+      "explanation": "L{t}=1/s², при s=2 это 1/4."
+    },
+    {
+      "id": "preobrazovanie_laplasa_check_3",
+      "question": "Для f(t)=t² найдите L{f}(2).",
+      "answer": "1/4",
+      "explanation": "L{t²}=2/s³, при s=2 получаем 2/8=1/4."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Преобразование Лапласа — несобственный интеграл с экспоненциальным множителем. Результат зависит от s и существует только в области сходимости.",
+  "status": "complete",
+  "beginner_guide": "Преобразование Лапласа переводит задачу по времени в алгебру по переменной s. Проверьте область сходимости и начните с образов простейших функций 1 и t."
+}

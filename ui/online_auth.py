@@ -64,7 +64,10 @@ class OnlineAuthDialog(QDialog):
         hint=QLabel("Используйте один аккаунт на сайте и в приложении Windows.")
         hint.setWordWrap(True);hint.setObjectName("Muted");layout.addWidget(hint)
         self.email=QLineEdit();self.email.setPlaceholderText("Электронная почта");self.email.setClearButtonEnabled(True);layout.addWidget(self.email)
-        self.password=QLineEdit();self.password.setPlaceholderText("Пароль");self.password.setEchoMode(QLineEdit.EchoMode.Password);layout.addWidget(self.password)
+        self.password=QLineEdit();self.password.setPlaceholderText("Пароль");self.password.setEchoMode(QLineEdit.EchoMode.Password)
+        password_row=QHBoxLayout();password_row.setSpacing(6);password_row.addWidget(self.password,1)
+        self.password_visibility=QPushButton("Показать");self.password_visibility.setCheckable(True);self.password_visibility.setFixedWidth(92)
+        self.password_visibility.toggled.connect(self._toggle_password_visibility);password_row.addWidget(self.password_visibility);layout.addLayout(password_row)
         self.status=QLabel();self.status.setWordWrap(True);self.status.setObjectName("Muted");layout.addWidget(self.status)
         row=QHBoxLayout();self.login=QPushButton("Войти");self.login.setObjectName("Gradient");self.login.clicked.connect(self._login);row.addWidget(self.login)
         self.create=QPushButton("Создать аккаунт");self.create.setObjectName("Ghost");self.create.clicked.connect(self._register);row.addWidget(self.create);layout.addLayout(row)
@@ -74,6 +77,11 @@ class OnlineAuthDialog(QDialog):
         if not self.client.auth_configured:
             self.login.setEnabled(False);self.recover.setEnabled(False)
             self.status.setText("Онлайн-вход пока не настроен. Для запуска Desktop настройте подключение и повторите попытку.")
+
+    def _toggle_password_visibility(self,visible):
+        from PySide6.QtWidgets import QLineEdit
+        self.password.setEchoMode(QLineEdit.EchoMode.Normal if visible else QLineEdit.EchoMode.Password)
+        self.password_visibility.setText("Скрыть" if visible else "Показать")
 
     def _register(self):
         QDesktopServices.openUrl(QUrl(self.client.website_url+"/register?source=desktop"))

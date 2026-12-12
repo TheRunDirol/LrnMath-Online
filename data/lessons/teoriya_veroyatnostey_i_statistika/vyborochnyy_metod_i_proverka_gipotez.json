@@ -1,0 +1,146 @@
+{
+  "id": "teoriya_veroyatnostey_i_statistika.vyborochnyy_metod_i_proverka_gipotez",
+  "subject_id": "teoriya_veroyatnostey_i_statistika",
+  "topic_id": "vyborochnyy_metod_i_proverka_gipotez",
+  "title": "Выборочный метод и проверка гипотез",
+  "learning_objectives": [
+    "Объяснять основные понятия темы «Выборочный метод и проверка гипотез».",
+    "Решать задачи темы, записывая исходные данные и проверяя ограничения формулы."
+  ],
+  "prerequisites": [],
+  "prerequisite_knowledge": [
+    "Математическое ожидание и дисперсия.",
+    "Нормальное распределение."
+  ],
+  "definition": "Выборка — наблюдения из генеральной совокупности. Выборочное среднее x̄=(x₁+…+xₙ)/n оценивает среднее совокупности. Проверка гипотез сравнивает наблюдаемые данные с нулевой гипотезой H₀ по заранее выбранному правилу.",
+  "explanation": "Сначала сформулируйте H₀ и альтернативу H₁, затем выберите статистику и уровень значимости до просмотра результата. Отвержение H₀ означает, что данные плохо согласуются с ней при выбранном правиле; это не доказывает H₁ с абсолютной уверенностью. Для оценки разброса по выборке часто используют исправленную дисперсию с делением на n−1.",
+  "notations": [
+    {
+      "symbol": "xᵢ",
+      "meaning": "i-е наблюдение"
+    },
+    {
+      "symbol": "n",
+      "meaning": "объём выборки"
+    },
+    {
+      "symbol": "x̄",
+      "meaning": "выборочное среднее"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "vyborochnyy_metod_i_proverka_gipotez_formula_1",
+      "latex": "\\bar{x}=\\frac{1}{n}\\sum_{i=1}^{n}x_i",
+      "plain_text": "x̄=(1/n)Σxᵢ",
+      "description": "Основная формула",
+      "variables": [
+        {
+          "symbol": "xᵢ",
+          "meaning": "i-е наблюдение"
+        },
+        {
+          "symbol": "n",
+          "meaning": "объём выборки"
+        },
+        {
+          "symbol": "x̄",
+          "meaning": "выборочное среднее"
+        }
+      ]
+    }
+  ],
+  "derivations": [
+    {
+      "id": "vyborochnyy_metod_i_proverka_gipotez_derivation_1",
+      "title": "Порядок решения",
+      "steps": [
+        "Определите случайную величину, событие или оцениваемый параметр.",
+        "Выпишите исходные данные и формулу x̄=(1/n)Σxᵢ.",
+        "Подставьте значения и проверьте ограничения: вероятности лежат от 0 до 1, а знаменатели ненулевые."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "vyborochnyy_metod_i_proverka_gipotez_example_1",
+      "problem": "Найдите среднее выборки 2,4,6.",
+      "solution_steps": [
+        "Сумма наблюдений равна 12.",
+        "Делим на число наблюдений n=3."
+      ],
+      "answer": "4"
+    },
+    {
+      "id": "vyborochnyy_metod_i_proverka_gipotez_example_2",
+      "problem": "Найдите исправленную выборочную дисперсию для 1 и 3.",
+      "solution_steps": [
+        "Среднее равно 2; квадраты отклонений равны 1 и 1.",
+        "Сумма равна 2; делим на n−1=1."
+      ],
+      "answer": "2"
+    }
+  ],
+  "visual_interpretation": null,
+  "practical_applications": [
+    "Проверка, изменилось ли среднее значение показателя после вмешательства."
+  ],
+  "common_mistakes": [
+    {
+      "id": "vyborochnyy_metod_i_proverka_gipotez_mistake_1",
+      "text": "Делить на n при расчёте исправленной выборочной дисперсии."
+    },
+    {
+      "id": "vyborochnyy_metod_i_proverka_gipotez_mistake_2",
+      "text": "Считать p-значение вероятностью истинности H₀."
+    }
+  ],
+  "practice_tasks": [
+    {
+      "id": "vyborochnyy_metod_i_proverka_gipotez_practice_1",
+      "difficulty": "easy",
+      "prompt": "Найдите среднее выборки 2,4,6.",
+      "expected_answer": "4",
+      "hint": "(2+4+6)/3=4."
+    },
+    {
+      "id": "vyborochnyy_metod_i_proverka_gipotez_practice_2",
+      "difficulty": "medium",
+      "prompt": "Найдите исправленную выборочную дисперсию для 1 и 3.",
+      "expected_answer": "2",
+      "hint": "Среднее 2, сумма квадратов отклонений 2, делим на n−1=1."
+    },
+    {
+      "id": "vyborochnyy_metod_i_proverka_gipotez_practice_3",
+      "difficulty": "hard",
+      "prompt": "Известно σ=4, n=4, проверяется μ₀=10. Если x̄=12, найдите z=(x̄−μ₀)/(σ/√n).",
+      "expected_answer": "1",
+      "hint": "σ/√n=4/2=2; (12−10)/2=1."
+    }
+  ],
+  "self_check": [
+    {
+      "id": "vyborochnyy_metod_i_proverka_gipotez_check_1",
+      "question": "Найдите среднее выборки 2,4,6.",
+      "answer": "4",
+      "explanation": "(2+4+6)/3=4."
+    },
+    {
+      "id": "vyborochnyy_metod_i_proverka_gipotez_check_2",
+      "question": "Найдите исправленную выборочную дисперсию для 1 и 3.",
+      "answer": "2",
+      "explanation": "Среднее 2, сумма квадратов отклонений 2, делим на n−1=1."
+    },
+    {
+      "id": "vyborochnyy_metod_i_proverka_gipotez_check_3",
+      "question": "Известно σ=4, n=4, проверяется μ₀=10. Если x̄=12, найдите z=(x̄−μ₀)/(σ/√n).",
+      "answer": "1",
+      "explanation": "σ/√n=4/2=2; (12−10)/2=1."
+    }
+  ],
+  "review_topics": [],
+  "estimated_minutes": 30,
+  "summary": "Выборка даёт оценки параметров совокупности. Проверка гипотез требует заранее заданной нулевой гипотезы, статистики и порога решения.",
+  "status": "complete",
+  "beginner_guide": "Сначала сформулируйте нулевую и альтернативную гипотезы и выберите уровень значимости. p-значение оценивают при условии H₀; оно не является вероятностью истинности самой H₀."
+}
