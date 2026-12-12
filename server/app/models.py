@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql import JSONB
 from .extensions import db
 
 class Profile(db.Model):
@@ -147,15 +148,19 @@ class MemoryCard(db.Model):
     topic_id = db.Column(db.String(160), db.ForeignKey("topics.id", ondelete="RESTRICT"), nullable=False, index=True)
     front = db.Column(db.Text, nullable=False)
     back = db.Column(db.Text, nullable=False)
-    description = db.Column(db.Text, nullable=False, default="")
+    description = db.Column(db.Text, nullable=False, default="", server_default="")
     image_url = db.Column(db.Text)
-    formulas = db.Column(db.JSON, nullable=False, default=list)
-    is_published = db.Column(db.Boolean, nullable=False, default=False)
-    is_archived = db.Column(db.Boolean, nullable=False, default=False)
-    version = db.Column(db.Integer, nullable=False, default=1)
+    formulas = db.Column(db.JSON().with_variant(JSONB(), "postgresql"),
+                         nullable=False, default=list, server_default=sa.text("'[]'"))
+    is_published = db.Column(db.Boolean, nullable=False, default=False, server_default=sa.false())
+    is_archived = db.Column(db.Boolean, nullable=False, default=False, server_default=sa.false())
+    version = db.Column(db.Integer, nullable=False, default=1, server_default="1")
     created_by = db.Column(db.String(36), db.ForeignKey("profiles.id"), nullable=False)
-    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
-    updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False,
+                            default=lambda: datetime.now(timezone.utc), server_default=sa.text("CURRENT_TIMESTAMP"))
+    updated_at = db.Column(db.DateTime(timezone=True), nullable=False,
+                           default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc),
+                           server_default=sa.text("CURRENT_TIMESTAMP"))
 
 class UserMemoryCardReview(db.Model):
     __tablename__ = "user_memory_card_reviews"
@@ -163,7 +168,8 @@ class UserMemoryCardReview(db.Model):
     user_id = db.Column(db.String(36), db.ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False, index=True)
     card_id = db.Column(db.String(160), db.ForeignKey("memory_cards.id", ondelete="RESTRICT"), nullable=False, index=True)
     result = db.Column(db.String(12), nullable=False)
-    reviewed_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+    reviewed_at = db.Column(db.DateTime(timezone=True), nullable=False,
+                            default=lambda: datetime.now(timezone.utc), server_default=sa.text("CURRENT_TIMESTAMP"))
     __table_args__ = (db.CheckConstraint("result IN ('known','repeat')", name="ck_memory_card_review_result"),)
 
 class UserAnswer(db.Model):

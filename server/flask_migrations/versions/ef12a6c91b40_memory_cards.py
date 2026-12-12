@@ -1,6 +1,7 @@
 """Add a separate published memory card catalogue and review history."""
 from alembic import op
 import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql import JSONB
 
 revision = "ef12a6c91b40"
 down_revision = "da97f6384b21"
@@ -17,13 +18,16 @@ def upgrade():
         sa.Column("back", sa.Text(), nullable=False),
         sa.Column("description", sa.Text(), nullable=False, server_default=""),
         sa.Column("image_url", sa.Text()),
-        sa.Column("formulas", sa.JSON(), nullable=False),
+        sa.Column("formulas", sa.JSON().with_variant(JSONB(), "postgresql"),
+                  nullable=False, server_default=sa.text("'[]'")),
         sa.Column("is_published", sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column("is_archived", sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column("version", sa.Integer(), nullable=False, server_default="1"),
         sa.Column("created_by", sa.String(36), sa.ForeignKey("profiles.id"), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False,
+                  server_default=sa.text("CURRENT_TIMESTAMP")),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False,
+                  server_default=sa.text("CURRENT_TIMESTAMP")),
     )
     op.create_index("ix_memory_cards_topic_id", "memory_cards", ["topic_id"])
     op.create_table(
@@ -32,7 +36,8 @@ def upgrade():
         sa.Column("user_id", sa.String(36), sa.ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False),
         sa.Column("card_id", sa.String(160), sa.ForeignKey("memory_cards.id", ondelete="RESTRICT"), nullable=False),
         sa.Column("result", sa.String(12), nullable=False),
-        sa.Column("reviewed_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("reviewed_at", sa.DateTime(timezone=True), nullable=False,
+                  server_default=sa.text("CURRENT_TIMESTAMP")),
         sa.CheckConstraint("result IN ('known','repeat')", name="ck_memory_card_review_result"),
     )
     op.create_index("ix_user_memory_card_reviews_user_id", "user_memory_card_reviews", ["user_id"])
