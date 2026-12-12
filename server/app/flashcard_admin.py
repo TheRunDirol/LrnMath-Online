@@ -6,6 +6,9 @@ from urllib.parse import urlsplit
 
 from flask import current_app,g, jsonify, request
 from sqlalchemy import or_
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from .extensions import db, limiter
 from .models import (AuditLog, MemoryCard, Topic, UserMemoryCardReview)
@@ -14,6 +17,33 @@ from .question_storage import question_image_download_url
 from .routes import api, require_admin, require_user
 
 _ID = re.compile(r"[A-Za-z0-9_.-]{1,160}")
+
+
+def _utc_datetime(value, *, default=None, assume_naive_utc=False):
+    if value is None:
+        return default
+    if isinstance(value, datetime):
+        parsed=value
+    else:
+        if not isinstance(value, str) or len(value) > 64:
+            raise ValueError("Некорректное время повторения")
+        try:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError as error:
+            raise ValueError("Некорректное время повторения") from error
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        if not assume_naive_utc:
+            raise ValueError("Время повторения должно содержать часовой пояс")
+        parsed=parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _utc_iso(value):
+    if value is None:
+        return None
+    if value.tzinfo is None or value.utcoffset() is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc).isoformat()
 
 
 def _clean_text(value, name, limit, required=False):
@@ -129,13 +159,20 @@ def delete_flashcard(card_id):
 @api.get("/flashcards/progress")
 @require_user
 def flashcard_progress():
-    rows=(db.session.query(UserMemoryCardReview.card_id,UserMemoryCardReview.result,UserMemoryCardReview.reviewed_at)
-          .filter_by(user_id=g.user_id).order_by(UserMemoryCardReview.reviewed_at.desc()).all())
+    rows=(db.session.query(UserMemoryCardReview.card_id,UserMemoryCardReview.result,
+                           UserMemoryCardReview.reviewed_at,UserMemoryCardReview.received_at)
+          .filter_by(user_id=g.user_id).order_by(UserMemoryCardReview.reviewed_at.desc(),
+                                                UserMemoryCardReview.event_id.desc()).all())
     latest={};events=[]
-    for card_id,result,when in rows:
-        if card_id not in latest:latest[card_id]={"result":result,"reviewed_at":when.isoformat()}
-    all_rows=UserMemoryCardReview.query.filter_by(user_id=g.user_id).order_by(UserMemoryCardReview.reviewed_at.desc()).limit(10000)
-    for row in all_rows:events.append({"event_id":row.event_id,"card_id":row.card_id,"result":row.result,"reviewed_at":row.reviewed_at.isoformat()})
+    for card_id,result,reviewed_at,received_at in rows:
+        if card_id not in latest:
+            latest[card_id]={"result":result,"reviewed_at":_utc_iso(reviewed_at),
+                             "received_at":_utc_iso(received_at)}
+    all_rows=UserMemoryCardReview.query.filter_by(user_id=g.user_id).order_by(
+        UserMemoryCardReview.reviewed_at.desc(),UserMemoryCardReview.event_id.desc()).limit(10000)
+    for row in all_rows:
+        events.append({"event_id":row.event_id,"card_id":row.card_id,"result":row.result,
+                       "reviewed_at":_utc_iso(row.reviewed_at),"received_at":_utc_iso(row.received_at)})
     return jsonify(items=latest,events=events)
 
 
@@ -145,22 +182,91 @@ def flashcard_progress():
 def save_flashcard_progress():
     data=request.get_json(silent=True) or {};events=data.get("events")
     if not isinstance(events,list) or len(events)>100:return jsonify(error="Некорректный список повторений"),400
-    accepted=[]
+    now=datetime.now(timezone.utc)
+    normalized={};rejected=[];conflicted_ids=set()
     for event in events:
         if not isinstance(event,dict):return jsonify(error="Некорректное событие повторения"),400
         event_id=event.get("event_id");card_id=event.get("card_id");result=event.get("result")
         if not isinstance(event_id,str) or not _ID.fullmatch(event_id) or not isinstance(card_id,str) or not _ID.fullmatch(card_id) or result not in {"known","repeat"}:
             return jsonify(error="Некорректное событие повторения"),400
-        prior=db.session.get(UserMemoryCardReview,event_id)
-        if prior:
-            if prior.user_id!=g.user_id or prior.card_id!=card_id or prior.result!=result:return jsonify(error="Конфликт ID события повторения"),409
+        try:
+            supplied_time=event.get("reviewed_at")
+            reviewed_at=_utc_datetime(supplied_time,default=now)
+        except ValueError:
+            normalized.pop(event_id,None);conflicted_ids.add(event_id)
+            rejected.append({"event_id":event_id,"reason":"invalid_reviewed_at"})
             continue
-        card=db.session.get(MemoryCard,card_id)
-        if not card or (not card.is_published and not card.is_archived):return jsonify(error="Карточка больше не доступна"),409
-        if not card.is_archived and not card.is_published:return jsonify(error="Карточка больше не опубликована"),409
-        accepted.append(UserMemoryCardReview(event_id=event_id,user_id=g.user_id,card_id=card_id,result=result))
-    if accepted:
-        db.session.add_all(accepted)
-        try:db.session.commit()
-        except Exception:db.session.rollback();return jsonify(error="Не удалось сохранить повторения карточек"),409
-    return jsonify(accepted=len(accepted))
+        item={"event_id":event_id,"card_id":card_id,"result":result,
+              "reviewed_at":reviewed_at,"has_reviewed_at":supplied_time is not None}
+        if event_id in conflicted_ids:
+            continue
+        previous=normalized.get(event_id)
+        if previous and (previous["card_id"]!=card_id or previous["result"]!=result
+                         or previous["reviewed_at"]!=reviewed_at):
+            normalized.pop(event_id,None);conflicted_ids.add(event_id)
+            rejected.append({"event_id":event_id,"reason":"duplicate_event_id_in_batch"})
+            continue
+        normalized[event_id]=item
+
+    accepted_events={};inserted_count=0
+    try:
+        dialect=db.session.get_bind().dialect.name
+        insert_event=postgres_insert if dialect=="postgresql" else sqlite_insert if dialect=="sqlite" else None
+        if insert_event is None:
+            return jsonify(error="Хранилище повторений не поддерживает атомарную идемпотентную вставку"),503
+
+        for event_id,item in normalized.items():
+            prior=db.session.get(UserMemoryCardReview,event_id)
+            if prior is not None:
+                same=(prior.user_id==g.user_id and prior.card_id==item["card_id"]
+                      and prior.result==item["result"])
+                prior_time=_utc_datetime(prior.reviewed_at,assume_naive_utc=True)
+                if same and (not item["has_reviewed_at"] or prior_time==item["reviewed_at"]):
+                    accepted_events[event_id]=prior
+                else:
+                    rejected.append({"event_id":event_id,"reason":"event_id_conflict"})
+                continue
+
+            card=db.session.get(MemoryCard,item["card_id"])
+            if not card or (not card.is_published and not card.is_archived):
+                rejected.append({"event_id":event_id,"reason":"card_unavailable"})
+                continue
+            received_at=datetime.now(timezone.utc)
+            statement=insert_event(UserMemoryCardReview).values(
+                event_id=event_id,
+                user_id=g.user_id,
+                card_id=item["card_id"],
+                result=item["result"],
+                reviewed_at=item["reviewed_at"],
+                received_at=received_at,
+            ).on_conflict_do_nothing(index_elements=["event_id"])
+            outcome=db.session.execute(statement)
+            inserted_count+=max(0,int(outcome.rowcount or 0))
+
+            # Re-read after the atomic insert. On a concurrent duplicate this
+            # yields the winner's row and applies the same ownership/content test.
+            stored=db.session.get(UserMemoryCardReview,event_id)
+            same=(stored is not None and stored.user_id==g.user_id
+                  and stored.card_id==item["card_id"] and stored.result==item["result"])
+            stored_time=_utc_datetime(stored.reviewed_at,assume_naive_utc=True) if stored is not None else None
+            if same and stored_time==item["reviewed_at"]:
+                accepted_events[event_id]=stored
+            else:
+                rejected.append({"event_id":event_id,"reason":"event_id_conflict"})
+
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify(error="Не удалось сохранить повторения карточек; события можно отправить повторно",
+                       code="review_storage_unavailable"),503
+
+    confirmed=[{"event_id":event.event_id,"card_id":event.card_id,"result":event.result,
+                "reviewed_at":_utc_iso(event.reviewed_at),"received_at":_utc_iso(event.received_at)}
+               for event in accepted_events.values()]
+    payload={"accepted":inserted_count,"accepted_event_ids":list(accepted_events),
+             "confirmed_events":confirmed,"rejected_events":rejected}
+    if rejected:
+        payload.update(error="Часть повторений не принята; подтверждённые события перечислены отдельно",
+                       code="partial_review_batch")
+        return jsonify(payload),409
+    return jsonify(payload)

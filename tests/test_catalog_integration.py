@@ -682,6 +682,7 @@ def test_catalog_failure_does_not_block_outbox(monkeypatch):
     def request(method,path,payload=None,params=None,headers=None):
         calls.append(path)
         if path=="/desktop/catalog":raise OnlineAPIError("Маршрут отсутствует",404,"not_found")
+        if path=="/flashcards/progress":return {"events":[]}
         if path=="/sync/push":return {"applied":[event_id],"receipts":{}}
         if path=="/sync/pull":return {"activities":[],"achievements":[]}
         if path=="/me/achievements":return {}
@@ -690,7 +691,7 @@ def test_catalog_failure_does_not_block_outbox(monkeypatch):
     result=client.sync()
     assert result["status"]=="online" and result["synced"]==1 and result["pending"]==0
     assert result["catalog"] is None
-    assert calls[:3]==["/desktop/catalog","/sync/push","/sync/pull"]
+    assert calls[:4]==["/desktop/catalog","/flashcards/progress","/sync/push","/sync/pull"]
     db.conn.close()
 
 

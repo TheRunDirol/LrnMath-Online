@@ -2,6 +2,7 @@
 import hashlib
 import json
 import logging
+from datetime import datetime, timezone
 
 from core.lesson_ids import stable_id
 from core.questions import Question, questions_for_topic as bundled_questions_for_topic
@@ -28,13 +29,28 @@ class CatalogStore:
                 ON desktop_catalog_flashcards(subject_id,topic_id);
             CREATE TABLE IF NOT EXISTS flashcard_reviews (
                 event_id TEXT PRIMARY KEY, card_id TEXT NOT NULL, result TEXT NOT NULL,
-                reviewed_at TEXT NOT NULL, synced INTEGER NOT NULL DEFAULT 0);
+                reviewed_at TEXT NOT NULL, received_at TEXT, synced INTEGER NOT NULL DEFAULT 0);
             CREATE INDEX IF NOT EXISTS flashcard_reviews_card
                 ON flashcard_reviews(card_id,reviewed_at);
             CREATE TABLE IF NOT EXISTS desktop_catalog_meta (
                 key TEXT PRIMARY KEY, value TEXT NOT NULL);
         """)
+        review_columns={row[1] for row in self.conn.execute("PRAGMA table_info(flashcard_reviews)")}
+        if "received_at" not in review_columns:
+            self.conn.execute("ALTER TABLE flashcard_reviews ADD COLUMN received_at TEXT")
         self.conn.commit()
+
+    @staticmethod
+    def _utc_timestamp(value):
+        if not value:
+            return ""
+        try:
+            parsed=datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        except ValueError:
+            return ""
+        if parsed.tzinfo is None or parsed.utcoffset() is None:
+            parsed=parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc).isoformat()
 
     @staticmethod
     def _encoded(row):
@@ -162,9 +178,8 @@ class CatalogStore:
 
     def record_flashcard_review(self,card_id,result):
         import uuid
-        from datetime import datetime,timezone
         event_id=str(uuid.uuid4());when=datetime.now(timezone.utc).isoformat()
-        self.conn.execute("INSERT INTO flashcard_reviews(event_id,card_id,result,reviewed_at,synced) VALUES(?,?,?,?,0)",(event_id,card_id,result,when))
+        self.conn.execute("INSERT INTO flashcard_reviews(event_id,card_id,result,reviewed_at,received_at,synced) VALUES(?,?,?,?,NULL,0)",(event_id,card_id,result,when))
         self.conn.commit();return event_id
 
     def flashcard_review_state(self,card_ids):
@@ -176,11 +191,22 @@ class CatalogStore:
     def pending_flashcard_reviews(self,limit=100):
         return [dict(row) for row in self.conn.execute("SELECT event_id,card_id,result,reviewed_at FROM flashcard_reviews WHERE synced=0 ORDER BY reviewed_at,event_id LIMIT ?",(int(limit),))]
 
-    def apply_flashcard_review_events(self,events,accepted=()):
+    def apply_flashcard_review_events(self,events,accepted=(),confirmed_events=()):
         accepted=set(accepted)
         with self.conn:
             for event in events:
                 event_id=str(event.get("event_id") or "")
                 if not event_id or event.get("result") not in {"known","repeat"}:continue
-                self.conn.execute("INSERT OR IGNORE INTO flashcard_reviews(event_id,card_id,result,reviewed_at,synced) VALUES(?,?,?,?,1)",(event_id,str(event.get("card_id") or ""),event["result"],str(event.get("reviewed_at") or "")))
-            self.conn.executemany("UPDATE flashcard_reviews SET synced=1 WHERE event_id=?",((event_id,) for event_id in accepted))
+                reviewed_at=self._utc_timestamp(event.get("reviewed_at"))
+                if not reviewed_at:continue
+                received_at=self._utc_timestamp(event.get("received_at")) or None
+                self.conn.execute("INSERT OR IGNORE INTO flashcard_reviews(event_id,card_id,result,reviewed_at,received_at,synced) VALUES(?,?,?,?,?,1)",
+                    (event_id,str(event.get("card_id") or ""),event["result"],reviewed_at,received_at))
+            confirmations={str(item.get("event_id")):item for item in confirmed_events
+                          if isinstance(item,dict) and item.get("event_id")}
+            for event_id,item in confirmations.items():
+                received_at=self._utc_timestamp(item.get("received_at")) or None
+                self.conn.execute("UPDATE flashcard_reviews SET synced=1,received_at=COALESCE(?,received_at) WHERE event_id=? AND card_id=? AND result=?",
+                    (received_at,event_id,str(item.get("card_id") or ""),str(item.get("result") or "")))
+            for event_id in accepted-set(confirmations):
+                self.conn.execute("UPDATE flashcard_reviews SET synced=1 WHERE event_id=?",(event_id,))

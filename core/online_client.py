@@ -35,10 +35,11 @@ class OnlineRequestCancelled(RuntimeError):
 
 
 class OnlineAPIError(RuntimeError):
-    def __init__(self, message, status_code=None, code=None):
+    def __init__(self, message, status_code=None, code=None, payload=None):
         super().__init__(message)
         self.status_code = status_code
         self.code = code
+        self.payload = payload
 
 
 class OnlineClient:
@@ -160,11 +161,12 @@ class OnlineClient:
                     raise OnlineAPIError("Сервер отклонил сессию. Войдите в аккаунт повторно.",401,"session_rejected")
                 continue
             if response.status_code>=400:
+                body={}
                 try:
                     body=response.json()
                     message=body.get("error") or body.get("msg")
                     code=body.get("code")
-                except (ValueError,AttributeError):message,code=None,None
+                except (ValueError,AttributeError):message,code=None,None;body={}
                 if response.status_code == 401:
                     message="Сервер отклонил сессию после её обновления. Проверьте настройки API или войдите повторно."
                 if response.status_code==404:
@@ -175,7 +177,8 @@ class OnlineClient:
                     code=code or "authentication_required"
                 elif response.status_code==403:
                     code=code or "authorization_denied"
-                failure=OnlineAPIError(message or f"Сервер вернул HTTP {response.status_code}",response.status_code,code)
+                failure=OnlineAPIError(message or f"Сервер вернул HTTP {response.status_code}",
+                                       response.status_code,code,payload=body if isinstance(body,dict) else None)
                 failure.diagnostics=self._diagnostic("api_request_retry_after_refresh" if attempt else "api_request",response.status_code,code,route=route_key[1])
                 raise failure
             break
@@ -594,11 +597,42 @@ class OnlineClient:
     def _sync_flashcard_reviews(self):
         remote=self.api_request("GET","/flashcards/progress")
         if isinstance(remote,dict):self.catalog.apply_flashcard_review_events(remote.get("events",[]))
-        pending=self.catalog.pending_flashcard_reviews(100)
-        if not pending:return
-        response=self.api_request("POST","/flashcards/progress",{"events":pending})
-        if not isinstance(response,dict):raise ValueError("Сервер не подтвердил повторения карточек")
-        self.catalog.apply_flashcard_review_events([],accepted=[item["event_id"] for item in pending])
+        accepted_total=0;rejected_ids=set();batch_count=0
+        while True:
+            pending=self.catalog.pending_flashcard_reviews(100)
+            if not pending:break
+            batch_count+=1
+            before={item["event_id"] for item in pending}
+            try:
+                response=self.api_request("POST","/flashcards/progress",{"events":pending})
+            except OnlineAPIError as error:
+                # A partial batch is deliberately HTTP 409 so older Desktop
+                # clients keep the entire batch pending and remain data-safe.
+                if error.status_code!=409 or error.code!="partial_review_batch" or not isinstance(error.payload,dict):
+                    raise
+                response=error.payload
+            if not isinstance(response,dict):
+                raise ValueError("Сервер не подтвердил повторения карточек")
+            acknowledged=response.get("accepted_event_ids")
+            if not isinstance(acknowledged,list):
+                # Counts from older API versions cannot prove which event was
+                # stored (nor whether its original timestamp was preserved).
+                # Keep the local outbox intact until the exact-ack API is live.
+                raise ValueError("Сервер не вернул список подтверждённых событий карточек")
+            acknowledged={value for value in acknowledged if isinstance(value,str) and value in before}
+            confirmed=response.get("confirmed_events",[])
+            if not isinstance(confirmed,list):confirmed=[]
+            self.catalog.apply_flashcard_review_events([],accepted=acknowledged,confirmed_events=confirmed)
+            rejected=response.get("rejected_events",[])
+            if isinstance(rejected,list):
+                rejected_ids.update(item.get("event_id") for item in rejected
+                                    if isinstance(item,dict) and isinstance(item.get("event_id"),str))
+            accepted_total+=len(acknowledged)
+            remaining={item["event_id"] for item in self.catalog.pending_flashcard_reviews(100)}
+            if not acknowledged or before.issubset(remaining):
+                break
+        return {"accepted":accepted_total,"rejected":len(rejected_ids),"batches":batch_count,
+                "pending":len(self.catalog.pending_flashcard_reviews(100))}
 
     def _cache_catalog_media(self,payload):
         """Cache only verified Supabase Storage images for offline assessments."""
