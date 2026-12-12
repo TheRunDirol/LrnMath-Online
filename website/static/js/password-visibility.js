@@ -12,13 +12,27 @@
     const button = priorButton || document.createElement("button");
     button.type = "button";
     button.classList.add("password-visibility-toggle");
-    button.textContent = "Показать";
+    if (!button.querySelector("svg")) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      const eye = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      eye.setAttribute("d", "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z");
+      const pupil = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      pupil.setAttribute("cx", "12");
+      pupil.setAttribute("cy", "12");
+      pupil.setAttribute("r", "3");
+      const slash = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      slash.setAttribute("class", "password-visibility-slash");
+      slash.setAttribute("d", "m3 3 18 18");
+      svg.append(eye, pupil, slash);
+      button.replaceChildren(svg);
+    }
     button.setAttribute("aria-label", "Показать пароль");
     button.setAttribute("aria-pressed", "false");
     button.addEventListener("click", () => {
       const visible = input.type === "password";
       input.type = visible ? "text" : "password";
-      button.textContent = visible ? "Скрыть" : "Показать";
       button.setAttribute("aria-label", visible ? "Скрыть пароль" : "Показать пароль");
       button.setAttribute("aria-pressed", String(visible));
       input.focus();
