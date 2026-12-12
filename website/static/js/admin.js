@@ -122,6 +122,32 @@ async function loadSiteAnalytics(){
     renderRows("#analytics-download-list",d.latest_downloads,x=>LrnDates.formatDateTime(x.created_at),"Загрузок установщика пока нет.");
   }catch(error){document.querySelector("#analytics-note").textContent=error.message||"Не удалось загрузить аналитику.";for(const selector of Object.values(analyticsMetricIds))document.querySelector(selector).textContent="Нет данных";document.querySelector("#analytics-chart").replaceChildren();throw error;}
 }
+async function loadAiDiagnostics(){
+  const period=document.querySelector("#ai-period").value;
+  const operation=document.querySelector("#ai-operation").value;
+  const statusFilter=document.querySelector("#ai-status-filter").value;
+  const params=new URLSearchParams({period});
+  if(operation)params.set("operation",operation);
+  if(statusFilter)params.set("status",statusFilter);
+  const note=document.querySelector("#ai-diagnostics-note");
+  try{
+    const data=await api(`/admin/ai-analytics?${params}`);
+    const operationSelect=document.querySelector("#ai-operation"),previous=operationSelect.value;
+    const options=[new Option("Все операции","") ,...(data.operations||[]).map(value=>new Option(value,value))];
+    operationSelect.replaceChildren(...options);
+    if((data.operations||[]).includes(previous))operationSelect.value=previous;
+    for(const [id,value] of [["#ai-total",data.total],["#ai-success",data.successes],["#ai-failure",data.failures]])document.querySelector(id).textContent=Number(value||0).toLocaleString("ru-RU");
+    document.querySelector("#ai-duration").textContent=data.average_duration_ms==null?"Нет данных":`${(data.average_duration_ms/1000).toFixed(1)} с`;
+    const root=document.querySelector("#ai-diagnostic-rows");
+    root.replaceChildren(...((data.items||[]).length?data.items.map(item=>{
+      const row=el("article");row.className="exam-row";
+      row.append(el("b",`${item.operation||"Операция ИИ"} · ${item.status==="success"?"успешно":"ошибка"}`));
+      row.append(el("small",`${item.model||"модель не указана"} · ${item.error_type||"без ошибки"} · ${LrnDates.formatDateTime(item.occurred_at)}`));
+      return row;
+    }):[el("p",data.has_data?"Нет событий для выбранных фильтров.":"Диагностические события ещё не синхронизированы.")]));
+    note.textContent=`Показаны синхронизированные записи Desktop · последние ${data.items?.length||0} событий · обновлено ${LrnDates.formatDateTime(data.refreshed_at)}`;
+  }catch(error){note.textContent=error.message||"Не удалось загрузить диагностику.";for(const id of ["#ai-total","#ai-success","#ai-failure","#ai-duration"])document.querySelector(id).textContent="Нет данных";document.querySelector("#ai-diagnostic-rows").replaceChildren();throw error;}
+}
 async function loadUserDetail(id){
   const d=await api(`/admin/users/${encodeURIComponent(id)}`),root=document.querySelector("#user-detail");root.hidden=false;root.replaceChildren();
   root.append(el("h3",`Профиль: ${d.profile.username||d.profile.email}`),el("p",`${d.profile.email} · роль: ${d.profile.role} · ${d.profile.is_active?"активен":"заблокирован"} · регистрация ${LrnDates.formatDateTime(d.profile.created_at,"не указана")}`),el("p",`${d.profile.email_verification_available?(d.profile.email_confirmed_at?"Email подтверждён":"Email не подтверждён"):"Статус подтверждения Email недоступен"} · onboarding ${d.profile.onboarding_completed?"завершён":"не завершён"}`),el("p",`Последняя активность: ${LrnDates.formatDateTime(d.last_activity,"нет данных")}`),el("p",`Синхронизация: последнее принятое событие ${LrnDates.formatDateTime(d.sync_status.last_server_event,"отсутствует")} · облачных событий ${d.sync_status.accepted_event_count}`),el("p",`Опыт: ${d.xp} XP · уровень ${d.level} · питомец: ${d.pet.name} (${d.pet.type})`),el("h4","Прогресс по дисциплинам и темам"));
@@ -137,9 +163,10 @@ async function loadUserDetail(id){
   const refresh=async()=>{const params=new URLSearchParams();if(type.value)params.set("type",type.value);if(after.value)params.set("after",new Date(after.value).toISOString());if(before.value)params.set("before",new Date(before.value).toISOString());const result=await api(`/admin/users/${encodeURIComponent(id)}/activity?${params}`);replace(events,result.items,x=>el("p",`${LrnDates.formatDateTime(x.occurred_at)} · ${x.type}`));};
   filters.append(type,after,before,button("Фильтровать историю",refresh));root.append(el("h4","Фильтр истории активности"),filters,events);await refresh();
 }
-async function start(){if(!config.authConfigured||!config.supabaseUrl||!config.supabasePublishableKey||!window.supabase)throw new Error("Панель управления временно недоступна.");authClient=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey);const {data,error}=await authClient.auth.getSession();if(error)throw error;session=data.session;if(!session)throw new Error("Войдите в аккаунт с правами администратора.");const profile=await api("/me");if(profile.role!=="admin"){document.querySelector("main").replaceChildren(el("section","Доступ запрещён. Панель доступна только администраторам."));throw new Error("Недостаточно прав для просмотра панели.");}status.textContent="Администратор · права проверяются сервером при каждой операции.";await Promise.all([loadOverview(),loadUsers(),loadPlatform(),loadSiteAnalytics()]);}
-document.querySelector("#reload").onclick=()=>Promise.all([loadOverview(),loadUsers(),loadPlatform(),loadSiteAnalytics()]).catch(fail);document.querySelector("#search").oninput=()=>loadUsers().catch(fail);document.querySelector("#role-filter").onchange=()=>loadUsers().catch(fail);document.querySelector("#status-filter").onchange=()=>loadUsers().catch(fail);
+async function start(){if(!config.authConfigured||!config.supabaseUrl||!config.supabasePublishableKey||!window.supabase)throw new Error("Панель управления временно недоступна.");authClient=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey);const {data,error}=await authClient.auth.getSession();if(error)throw error;session=data.session;if(!session)throw new Error("Войдите в аккаунт с правами администратора.");const profile=await api("/me");if(profile.role!=="admin"){document.querySelector("main").replaceChildren(el("section","Доступ запрещён. Панель доступна только администраторам."));throw new Error("Недостаточно прав для просмотра панели.");}status.textContent="Администратор · права проверяются сервером при каждой операции.";await Promise.all([loadOverview(),loadUsers(),loadPlatform(),loadSiteAnalytics(),loadAiDiagnostics()]);}
+document.querySelector("#reload").onclick=()=>Promise.all([loadOverview(),loadUsers(),loadPlatform(),loadSiteAnalytics(),loadAiDiagnostics()]).catch(fail);document.querySelector("#search").oninput=()=>loadUsers().catch(fail);document.querySelector("#role-filter").onchange=()=>loadUsers().catch(fail);document.querySelector("#status-filter").onchange=()=>loadUsers().catch(fail);
 document.querySelector("#analytics-period").onchange=()=>loadSiteAnalytics().catch(fail);document.querySelector("#analytics-reload").onclick=()=>loadSiteAnalytics().catch(fail);
+for(const id of ["#ai-period","#ai-operation","#ai-status-filter"])document.querySelector(id).onchange=()=>loadAiDiagnostics().catch(fail);document.querySelector("#ai-diagnostics-reload").onclick=()=>loadAiDiagnostics().catch(fail);
 for (const id of ["role-filter","status-filter","users-sort","search"]) document.getElementById(id).oninput = () => { usersPage = 1; loadUsers().catch(fail); };
 document.querySelector("#users-prev").onclick = () => { usersPage = Math.max(1,usersPage-1); loadUsers().catch(fail); };
 document.querySelector("#users-next").onclick = () => { usersPage++; loadUsers().catch(fail); };

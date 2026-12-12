@@ -48,7 +48,7 @@ def test_protected_route_returns_service_unavailable_without_jwks(client):
 
 def test_admin_and_offline_catalog_reject_unauthenticated_requests(client):
     for path in ("/api/v1/admin/overview", "/api/v1/admin/site-analytics",
-                 "/api/v1/admin/questions", "/api/v1/admin/exams", "/api/v1/desktop/catalog"):
+                 "/api/v1/admin/ai-analytics", "/api/v1/admin/questions", "/api/v1/admin/exams", "/api/v1/desktop/catalog"):
         assert client.get(path).status_code == 401
 
 
@@ -223,3 +223,32 @@ def test_admin_metrics_come_from_empty_tables_without_fabricated_activity(app,mo
     assert analytics["metrics"]["page_views"]==0
     assert analytics["metrics"]["active_users"]==0
     assert analytics["metrics"]["desktop_activity"] is None
+
+
+def test_admin_ai_analytics_filters_real_synced_events_and_requires_admin(app):
+    from datetime import datetime, timezone
+    from flask import g
+    from inspect import unwrap
+    from server.app.models import Profile, UserActivity
+    from server.app.site_analytics import admin_ai_analytics
+
+    with app.app_context():
+        db.session.add(Profile(id="admin-user",email="admin@example.test",role="admin"))
+        db.session.add_all([
+            UserActivity(user_id="admin-user",event_key="diagnostic-1",event_type="ai_diagnostic",
+                         payload={"operation":"chat","model":"deepseek:test","status":"success","duration_ms":1200},
+                         occurred_at=datetime.now(timezone.utc)),
+            UserActivity(user_id="admin-user",event_key="diagnostic-2",event_type="ai_diagnostic",
+                         payload={"operation":"practice","model":"gemini:test","status":"failed","duration_ms":2400,"error_type":"timeout"},
+                         occurred_at=datetime.now(timezone.utc)),
+        ])
+        db.session.commit()
+    response=app.test_client().get("/api/v1/admin/ai-analytics")
+    assert response.status_code==401
+    with app.test_request_context("/api/v1/admin/ai-analytics?period=all&operation=practice"):
+        g.user_id="admin-user"
+        result=unwrap(admin_ai_analytics)().get_json()
+    assert (result["total"],result["successes"],result["failures"])==(1,0,1)
+    assert result["average_duration_ms"]==2400
+    assert result["operations"]==["chat","practice"]
+    assert result["items"][0]["error_type"]=="timeout"

@@ -95,9 +95,9 @@
   async function load() {
     message($("#dashboard-status"), "Загружаем профиль и статистику…");
     try {
-      const [me, stats, progress, exams, achievements, history, prefs, activity, discipline, attempts, learningTime, aiAnalytics] = await Promise.all([
+      const [me, stats, progress, exams, achievements, history, prefs, activity, discipline, attempts, learningTime] = await Promise.all([
         api("/me"), api("/me/stats"), api("/me/progress"), api("/me/exams"), api("/me/achievements"), api("/me/history"), api("/me/settings"), api("/me/activity-days"),
-        api("/me/subject-stats"), api("/me/attempts"), api("/me/learning-time"), api("/me/ai-analytics"),
+        api("/me/subject-stats"), api("/me/attempts"), api("/me/learning-time"),
       ]);
       if (!me.onboarding_completed) { location.replace("/login"); return; }
       activityDays=activity.items || []; profile=me; settings=prefs; historyRows=history.items || []; progressRows=progress.items || [];
@@ -125,12 +125,7 @@
       $("#metric-achievements").textContent=Number(stats.achievements)||0;
       for(const period of ["today","week","month","all"]){const node=$("#time-"+period);if(node)node.textContent=learningTime.has_data?formatDuration(learningTime.seconds?.[period]||0):"Нет данных";}
       $("#time-updated").textContent=`Учтено время при открытой вкладке и активности · ${LrnDates.formatDateTime(learningTime.updated_at)}`;
-      $("#ai-total").textContent=Number(aiAnalytics.total)||0;
-      $("#ai-success").textContent=Number(aiAnalytics.successes)||0;
-      $("#ai-failure").textContent=Number(aiAnalytics.failures)||0;
-      $("#ai-duration").textContent=aiAnalytics.average_duration_ms==null?"Нет данных":`${(aiAnalytics.average_duration_ms/1000).toFixed(1)} с`;
-      $("#ai-analytics-note").textContent=aiAnalytics.has_data?`${aiAnalytics.note} · события поступают после синхронизации Desktop; показываются последние ${aiAnalytics.items.length}.`:`${aiAnalytics.note} Пока нет синхронизированных записей. Локальные журналы Desktop на сайт не копируются автоматически.`;
-      renderList($("#ai-error-list"),(aiAnalytics.items||[]).slice(0,12),item=>simpleRow(`${item.operation||"Операция ИИ"} · ${item.status==="success"?"успешно":"ошибка"}`,`${item.error_type||"без ошибки"} · ${item.model||"модель не указана"} · ${LrnDates.formatDateTime(item.occurred_at)}`),"События ИИ пока не синхронизированы.");
+      $("#admin-shortcut").hidden=me.role!=="admin";
       const petType=prefs.pet||"Луми";
       const petChoice=document.querySelector(`input[name="account-pet"][value="${CSS.escape(petType)}"]`);if(petChoice)petChoice.checked=true;
       const petImages={"Луми":"lumi.svg","Луна":"luna.svg","Искра":"iskra.svg","Пиксель":"pixel-mascot.svg"};

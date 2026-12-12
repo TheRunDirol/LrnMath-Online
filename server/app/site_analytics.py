@@ -2,7 +2,7 @@ from datetime import datetime, time, timedelta, timezone
 from uuid import UUID, uuid4
 
 from flask import current_app, g, jsonify, request
-from sqlalchemy import func, inspect
+from sqlalchemy import Integer, case, cast, func, inspect
 from sqlalchemy.exc import SQLAlchemyError
 
 from .extensions import db, limiter
@@ -126,6 +126,55 @@ def my_ai_analytics():
         failures=sum((row[0] or {}).get("status")=="failed" for row in summary_rows),
         average_duration_ms=round(sum(durations)/len(durations)) if durations else None,
         items=records,has_data=bool(total),note="Показываются только диагностики, синхронизированные в аккаунт Desktop.")
+
+
+@api.get("/admin/ai-analytics")
+@require_admin
+@limiter.limit("60 per minute")
+def admin_ai_analytics():
+    period=request.args.get("period","7")
+    operation=request.args.get("operation","").strip()
+    status=request.args.get("status","").strip()
+    if period not in {"today","7","30","all"}:
+        return jsonify(error="Период должен быть today, 7, 30 или all"),400
+    if status and status not in {"success","failed"}:
+        return jsonify(error="Недопустимый статус диагностики"),400
+    if len(operation)>80 or any(not (char.isalnum() or char in "_.:/ -") for char in operation):
+        return jsonify(error="Недопустимый тип операции"),400
+    now=datetime.now(timezone.utc)
+    cutoff=(datetime.combine(now.date(),time.min,tzinfo=timezone.utc) if period=="today" else
+            now-timedelta(days=int(period)) if period in {"7","30"} else None)
+    query=UserActivity.query.filter_by(event_type="ai_diagnostic")
+    if cutoff is not None:query=query.filter(UserActivity.occurred_at>=cutoff)
+    operation_expr=UserActivity.payload["operation"].as_string()
+    status_expr=UserActivity.payload["status"].as_string()
+    duration_expr=cast(UserActivity.payload["duration_ms"].as_string(),Integer)
+    if operation:query=query.filter(operation_expr==operation)
+    if status:query=query.filter(status_expr==status)
+    try:
+        count,successes,failures,average=(query.with_entities(
+            func.count(UserActivity.id),
+            func.coalesce(func.sum(case((status_expr=="success",1),else_=0)),0),
+            func.coalesce(func.sum(case((status_expr=="failed",1),else_=0)),0),
+            func.avg(duration_expr)).one())
+        operations=(UserActivity.query.filter_by(event_type="ai_diagnostic")
+                    .with_entities(operation_expr).distinct().order_by(operation_expr).all())
+        rows=(query.with_entities(UserActivity.occurred_at,UserActivity.payload)
+              .order_by(UserActivity.occurred_at.desc(),UserActivity.id.desc()).limit(100).all())
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.warning("Admin AI diagnostics query failed",exc_info=True)
+        return jsonify(error="Не удалось загрузить диагностику из базы данных",code="admin_ai_analytics_unavailable"),503
+    items=[]
+    for occurred_at,payload in rows:
+        item=dict(payload or {})
+        item["occurred_at"]=occurred_at.isoformat() if occurred_at else None
+        items.append(item)
+    return jsonify(period=period,operation=operation or None,status=status or None,total=int(count or 0),
+        successes=int(successes or 0),failures=int(failures or 0),
+        average_duration_ms=round(float(average)) if average is not None else None,
+        operations=[row[0] for row in operations if row[0]],items=items,has_data=bool(count),
+        refreshed_at=now.isoformat(),timezone="UTC")
 
 
 @api.get("/admin/site-analytics")
