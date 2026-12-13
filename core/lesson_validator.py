@@ -1,6 +1,7 @@
 """Validation for lesson JSON structure and references to the course catalog."""
 
 from collections import Counter
+import re
 
 from matplotlib.mathtext import MathTextParser
 
@@ -25,6 +26,40 @@ _COMPLETENESS_FIELDS = (
     "common_mistakes", "practice_tasks", "self_check", "estimated_minutes",
 )
 _MATH_PARSER = MathTextParser("path")
+_MATRIX_ENV = re.compile(
+    r"\\begin\{(pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|matrix|smallmatrix|array|cases|"
+    r"aligned|aligned\*|gathered|gather|gather\*|align|align\*|equation|equation\*|multline)\}"
+    r"(?:\{([^{}]*)\})?(.*?)\\end\{\1\}", re.S,
+)
+
+
+def _validate_formula_syntax(latex):
+    """Validate scalar fragments; matrix environments are rendered cell-by-cell."""
+    match = _MATRIX_ENV.search(latex)
+    if not match:
+        _MATH_PARSER.parse(f"${latex}$", dpi=100)
+        return
+
+    prefix = latex[:match.start()].strip()
+    suffix = latex[match.end():].strip()
+    for wrapper in (r"\left[", r"\left(", r"\left|", r"\left\{"):
+        if prefix.endswith(wrapper):
+            prefix = prefix[:-len(wrapper)]
+            break
+    for wrapper in (r"\right]", r"\right)", r"\right|", r"\right\}"):
+        if suffix.startswith(wrapper):
+            suffix = suffix[len(wrapper):]
+            break
+    if prefix.strip():
+        _MATH_PARSER.parse(f"${prefix.strip()}$", dpi=100)
+    if suffix.strip():
+        _MATH_PARSER.parse(f"${suffix.strip()}$", dpi=100)
+
+    body = match.group(3) or ""
+    for row in re.split(r"\\\\(?:\[[^\]]*\])?|\\cr", body):
+        for cell in re.split(r"(?<!\\)&", row):
+            if cell.strip():
+                _MATH_PARSER.parse(f"${cell.strip()}$", dpi=100)
 
 
 def _issue(severity, code, location, message):
@@ -152,7 +187,7 @@ def validate_lesson(lesson, subjects):
                 latex = record.get("latex")
                 if isinstance(latex, str) and latex.strip():
                     try:
-                        _MATH_PARSER.parse(f"${latex}$", dpi=100)
+                        _validate_formula_syntax(latex)
                     except Exception as exc:
                         issues.append(_issue("error", "formula_syntax", f"{loc}.latex", f"Формула не поддерживается рендерером: {exc}"))
             elif field == "examples":

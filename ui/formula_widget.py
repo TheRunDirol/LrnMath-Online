@@ -110,7 +110,9 @@ class FormulaWidget(QWidget):
         self.set_formula_theme(app.property("_lrnmath_theme") if app else "dark")
 
     def set_formula_theme(self, theme):
-        if not hasattr(self, "_formula_label") or getattr(self, "_rendered_theme", None) == theme:
+        if not hasattr(self, "_formula_label"):
+            return
+        if hasattr(self, "_pixmap") and getattr(self, "_rendered_theme", None) == theme:
             return
         self._rendered_theme = theme
         color = "#182c43" if theme == "light" else "#f3f2fa"

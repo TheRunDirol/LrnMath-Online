@@ -17,6 +17,7 @@ from core.assessment_store import AssessmentStore
 from core.exam_rules import seconds_until_retake, grade_for, RETAKE_DELAY
 from core.catalog import CatalogStore
 from core.lesson_ids import stable_id
+from core.user_messages import user_error_message
 from core.questions import Question
 from ui.assessment import AssessmentResultWidget, AssessmentSessionWidget, _question_from_dict
 
@@ -47,7 +48,7 @@ class ExamApiWorker(QThread):
 
     def run(self):
         try:self.succeeded.emit(self.client.api_request("POST",self.path,self.payload,headers=self.headers))
-        except Exception as error:self.failed.emit(str(error)[:240])
+        except Exception as error:self.failed.emit(user_error_message(error,"Не удалось отправить результат. Он сохранён на устройстве; повторите синхронизацию позже."))
 
     def cancel(self):
         self.requestInterruption()
@@ -92,7 +93,8 @@ def _question_count_message(pool, required=EXAM_QUESTION_COUNT, minimum_topics=M
 class ExamPage(QWidget):
     def __init__(self, db, subject, on_xp_changed=None, question_provider=None,
                  question_count=EXAM_QUESTION_COUNT, minimum_topics=MIN_EXAM_TOPICS,
-                 on_mistakes=None, on_topics=None, sound_manager=None, online_client=None):
+                 on_mistakes=None, on_topics=None, sound_manager=None, online_client=None,
+                 on_session_finished=None):
         super().__init__()
         self.db=db; self.subject=subject; self.on_xp_changed=on_xp_changed
         self.sound_manager=sound_manager
@@ -101,6 +103,7 @@ class ExamPage(QWidget):
         self.question_provider=question_provider or self.catalog.questions_for_subject
         self.question_count=int(question_count); self.minimum_topics=int(minimum_topics)
         self.on_mistakes=on_mistakes; self.on_topics=on_topics
+        self.on_session_finished=on_session_finished
         self.store=AssessmentStore(db); self.questions=[]; self.mode="idle"
         self.setObjectName("ExamWorkspace")
         self.layout=QVBoxLayout(self); self.layout.setContentsMargins(0,0,0,0)
@@ -307,6 +310,7 @@ class ExamPage(QWidget):
             self.db,questions,mode="exam",subject=self.subject,on_complete=self._save_exam,
             on_mistakes=self._open_mistakes,on_history=self.show_history,
             on_topics=self.on_topics,on_xp_changed=self.on_xp_changed,
+            on_session_finished=self.on_session_finished,
             question_count=self.question_count,
             sound_manager=self.sound_manager,source=source,shuffle=shuffle,
             duration_minutes=duration_minutes,server_graded=source.startswith("website:"),

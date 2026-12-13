@@ -36,7 +36,7 @@ export function handle(action, target = "status") {
     if (control && pending.has(control)) { event.preventDefault(); return; }
     if (control) pending.add(control);
     try { feedback(target, ""); await action(event); }
-    catch (error) { feedback(target, error.message); }
+    catch (error) { feedback(target, window.LrnMathErrors.message(error)); }
     finally { if (control) pending.delete(control); }
   };
 }
@@ -54,5 +54,5 @@ export async function boot(setup) {
     await setup(api, items, subjects);
     $("workspace").hidden = false;
     feedback("status", "");
-  } catch (error) { feedback("status", error.message); }
+  } catch (error) { feedback("status", window.LrnMathErrors.message(error)); }
 }

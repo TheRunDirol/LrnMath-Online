@@ -5,6 +5,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QFrame,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QMessageBox
 from ui.online_auth import OnlineAuthDialog
 from ui.settings_page import OnlineSyncWorker
+from core.user_messages import user_error_message
 
 
 class AccountPanel(QFrame):
@@ -53,12 +54,15 @@ class AccountPanel(QFrame):
             QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No)
         if answer==QMessageBox.StandardButton.Yes:
             try:self.client.grant_link_consent(True);self.refresh();self._sync()
-            except Exception as error:QMessageBox.warning(self,"Не удалось включить синхронизацию",str(error)[:400])
+            except Exception as error:QMessageBox.warning(self,"Не удалось включить синхронизацию",user_error_message(error,"Проверьте соединение и повторите попытку."))
 
     def _finished(self,result):
         stamp=datetime.now(timezone.utc).isoformat(timespec="seconds")
         self.db.set_json_setting("online:last_sync_at",stamp)
-        self.sync_status.setText(f"Синхронизация: {result.get('status')} · ожидают отправки {result.get('pending',0)} · {format_ru_datetime(stamp)}")
+        states={"online":"выполнена","offline":"нет соединения","signed_out":"войдите в аккаунт",
+                "consent_required":"ожидает подтверждения связывания","pending":"ожидает отправки"}
+        state=states.get(str(result.get("status") or ""),"состояние обновлено")
+        self.sync_status.setText(f"Синхронизация {state} · ожидают отправки {result.get('pending',0)} · {format_ru_datetime(stamp)}")
         self.refresh()
 
     def _failed(self,message):

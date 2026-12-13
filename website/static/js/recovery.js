@@ -26,7 +26,7 @@
   document.addEventListener("keydown", event => { if (event.key === "Escape" && dialog.open && recoveryVerified) { event.preventDefault(); say("Сначала заверши смену пароля или обнови страницу, чтобы закрыть восстановление.", true); } });
   emailForm.addEventListener("submit", async event => {
     event.preventDefault(); const client = window.lrnMathAuthClient;
-    if (!client) { say("Supabase Auth сейчас недоступен. Обнови страницу и попробуй снова.", true); return; }
+    if (!client) { say("Восстановление пароля временно недоступно. Обнови страницу и попробуй снова.", true); return; }
     email = $("#recovery-email").value.trim(); sendButton.disabled = true; say("Отправляем код…");
     try {
       const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/login#forgot-password` });
@@ -44,7 +44,7 @@
   });
   $("#recovery-verify").addEventListener("click", async () => {
     const code = otp(); if (!/^\d{6}$/.test(code)) { say("Введи все 6 цифр из письма.", true); return; }
-    const client = window.lrnMathAuthClient; if (!client) { say("Supabase Auth сейчас недоступен.", true); return; }
+    const client = window.lrnMathAuthClient; if (!client) { say("Восстановление пароля временно недоступно.", true); return; }
     const button = $("#recovery-verify"); button.disabled = true; say("Проверяем код…"); window.lrnMathRecoveryInProgress = true;
     try {
       const { data, error } = await client.auth.verifyOtp({ email, token: code, type: "recovery" });
@@ -65,7 +65,7 @@
       const signout = await client.auth.signOut({ scope: "local" }); if (signout.error) throw signout.error;
       window.lrnMathRecoveryInProgress = false; sessionStorage.removeItem("lrnmath_recovery_pending"); recoveryVerified = false; passwordForm.reset(); close();
       const loginStatus = $("#status"); if (loginStatus) { loginStatus.textContent = "Пароль изменён. Теперь войди с новым паролем."; loginStatus.classList.remove("error"); }
-    } catch (error) { console.warn("[LrnMath recovery] password update failed", { status: error?.status || null, code: error?.code || null }); say("Не удалось сохранить пароль. Проверь требования Supabase и попробуй ещё раз.", true); }
+    } catch (error) { console.warn("[LrnMath recovery] password update failed", { status: error?.status || null, code: error?.code || null }); say(window.LrnMathErrors.message(error,"Не удалось сохранить пароль. Проверь требования к новому паролю и попробуй ещё раз."), true); }
     finally { button.disabled = false; }
   });
   if (window.lrnMathRecoveryInProgress) {

@@ -28,7 +28,12 @@ export async function authenticatedApi() {
     });
     if (response.status === 304 && cached) return cached.result;
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw Error(result.error ? (result.field ? result.field + " · " : "") + result.error : `Запрос завершился ошибкой ${response.status}`);
+    if (!response.ok) {
+      const failure = new Error(result.error || "Не удалось выполнить запрос.");
+      failure.status = response.status;
+      failure.code = result.code;
+      throw failure;
+    }
     const etag = response.headers.get("ETag");
     if (etag && method === "GET" && path.startsWith("/topics/")) versions.set(path,{etag,result});
     return result;

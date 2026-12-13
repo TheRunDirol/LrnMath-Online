@@ -1,4 +1,5 @@
 import sys
+import logging
 from pathlib import Path
 from PySide6.QtWidgets import QApplication,QDialog,QVBoxLayout,QLabel,QLineEdit,QComboBox,QPushButton,QGridLayout,QHBoxLayout,QRadioButton,QButtonGroup,QFrame,QSizePolicy,QMessageBox
 from PySide6.QtCore import QStandardPaths,Qt,QTimer
@@ -14,6 +15,7 @@ from ui.style import build_stylesheet
 from ui.icons import icon, icon_size
 from core.preferences import load_preferences, resolve_theme
 from core.runtime_environment import load_runtime_environment
+from core.user_messages import user_error_message
 
 class Welcome(QDialog):
     def __init__(self,db):
@@ -91,15 +93,18 @@ def main():
                     "Сервер временно недоступен. Продолжаем с локальными данными этого аккаунта; синхронизация возобновится после восстановления связи.")
             else:
                 # Keep the stored session and local data when no verified local profile is available.
-                QMessageBox.warning(None,"Не удалось проверить сессию",str(error)[:350])
+                logging.getLogger(__name__).warning("Startup session check failed type=%s status=%s code=%s",
+                    type(error).__name__,getattr(error,"status_code",None),getattr(error,"code",None))
+                QMessageBox.warning(None,"Не удалось проверить сессию",user_error_message(error,"Не удалось проверить сессию. Проверьте подключение и повторите попытку."))
                 db.conn.close();return 1
         except Exception as error:
-            QMessageBox.warning(None,"Не удалось проверить сессию",f"Сессия сохранена. Повторите запуск после проверки подключения.\n\n{str(error)[:250]}")
+            logging.getLogger(__name__).exception("Unexpected startup session check failure")
+            QMessageBox.warning(None,"Не удалось проверить сессию","Сессия сохранена. Проверьте подключение и повторите запуск.")
             db.conn.close();return 1
     if not online.has_session():
         if splash:splash.close();splash=None
         if not online.auth_configured:
-            QMessageBox.critical(None,"LrnMath Online не настроен","Для запуска Desktop требуется настроенная авторизация Supabase и доступ к API.")
+            QMessageBox.critical(None,"Вход в аккаунт не настроен","Для запуска Desktop настройте вход в аккаунт и подключение к серверу LrnMath.")
             db.conn.close();return 1
         if not OnlineAuthDialog(online).exec() or not online.has_session():
             db.conn.close();return 0
@@ -107,7 +112,8 @@ def main():
     try:
         if cloud_profile is None:cloud_profile=splash.call(lambda:online.get_profile(cache=False))
     except Exception as error:
-        QMessageBox.critical(None,"Не удалось загрузить профиль",f"Проверьте подключение к интернету и повторите вход.\n\n{str(error)[:300]}")
+        logging.getLogger(__name__).exception("Startup profile load failed")
+        QMessageBox.critical(None,"Не удалось загрузить профиль",user_error_message(error,"Не удалось загрузить профиль. Проверьте подключение и повторите вход."))
         db.conn.close();return 1
     claim_legacy=False
     if not db.has_user_database(cloud_profile["id"]) and db.legacy_has_learning_data():
@@ -140,7 +146,9 @@ def main():
             status=getattr(error,"status_code",None)
             temporary=(isinstance(error,OnlineNetworkError) or status==429 or (status is not None and status>=500))
             if not temporary:
-                QMessageBox.warning(None,"Не удалось загрузить настройки",str(error)[:300])
+                logging.getLogger(__name__).warning("Startup settings load failed type=%s status=%s code=%s",
+                    type(error).__name__,getattr(error,"status_code",None),getattr(error,"code",None))
+                QMessageBox.warning(None,"Не удалось загрузить настройки",user_error_message(error,"Не удалось загрузить настройки аккаунта. Повторите попытку позже."))
                 db.conn.close();return 1
             offline_startup=True
             local_profile=db.profile()
@@ -170,7 +178,7 @@ def main():
         try:
             profile=transition.call(lambda:online.get_profile(cache=False))
             if not profile.get("onboarding_completed"):
-                QMessageBox.information(None,"Завершите настройку","Продолжите onboarding на сайте, затем войдите снова.")
+                QMessageBox.information(None,"Завершите настройку","Завершите первичную настройку на сайте, затем войдите снова.")
                 QDesktopServices.openUrl(QUrl(online.website_url+"/login"));online.sign_out();app.quit();return
             previous_window=window
             candidate_db=Database()
@@ -187,7 +195,7 @@ def main():
             transition.stage("Будим питомца...",candidate_db.profile()["pet"])
             candidate_db.cache_online_profile(profile)
             if not profile.get("onboarding_completed"):
-                QMessageBox.information(None,"Завершите настройку","Этот аккаунт ещё не прошёл onboarding. Продолжите настройку на сайте.")
+                QMessageBox.information(None,"Завершите настройку","Первичная настройка аккаунта не завершена. Продолжите её на сайте.")
                 QDesktopServices.openUrl(QUrl(candidate_online.website_url+"/login"))
                 candidate_online.sign_out();candidate_db.conn.close();app.quit();return
             candidate_db.seed_topics(SUBJECTS)
@@ -203,7 +211,8 @@ def main():
             transition.finish(window)
         except Exception as error:
             transition.close()
-            QMessageBox.critical(None,"Не удалось открыть аккаунт",str(error)[:300]);online.sign_out();app.quit()
+            logging.getLogger(__name__).exception("Account switch failed")
+            QMessageBox.critical(None,"Не удалось открыть аккаунт",user_error_message(error,"Не удалось открыть аккаунт. Проверьте подключение и повторите попытку."));online.sign_out();app.quit()
     window.logoutRequested.connect(lambda:QTimer.singleShot(0,replace_after_logout))
     splash.finish(window)
     result=app.exec(); db.conn.close(); return result

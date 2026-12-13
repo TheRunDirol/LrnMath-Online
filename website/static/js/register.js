@@ -152,11 +152,11 @@
       try {
         const response = await fetch(`/api/v1/auth/username-availability?username=${encodeURIComponent(username)}`);
         const data = await response.json();
-        if (!response.ok) throw Object.assign(new Error(data.error || response.statusText), { status: response.status, code: data.code });
+        if (!response.ok) throw Object.assign(new Error(data.error || ""), { status: response.status, code: data.code });
         message(userStatus, data.available ? "Никнейм свободен." : "Этот никнейм уже занят.", !data.available);
       } catch (error) {
         logError("username_availability", error);
-        message(userStatus, error.message || "Не удалось проверить никнейм.", true);
+        message(userStatus, window.LrnMathErrors.message(error,"Не удалось проверить никнейм. Попробуйте ещё раз."), true);
       }
     }, 300);
   });
@@ -214,7 +214,7 @@
       const raw = String(error.message || "").toLowerCase();
       const safeMessage = /expired|invalid|otp|token/.test(raw)
         ? "Код неверный или срок его действия истёк. Проверьте письмо или запросите новый код."
-        : error.message || "Не удалось подтвердить email. Попробуйте ещё раз.";
+        : window.LrnMathErrors.message(error,"Не удалось подтвердить Email. Проверьте код и попробуйте ещё раз.");
       message($("#otp-status"), safeMessage, true);
       otpFields.forEach((field) => { field.value = ""; });
       otpFields[0].focus();
@@ -238,7 +238,7 @@
       const raw = String(error.message || "").toLowerCase();
       message($("#otp-status"), /rate|too many|429/.test(raw)
         ? "Слишком много запросов. Подождите немного и попробуйте снова."
-        : error.message || "Не удалось отправить код. Проверьте почту и настройки доставки.", true);
+        : window.LrnMathErrors.message(error,"Не удалось отправить код. Проверьте Email и попробуйте позже."), true);
       resendButton.disabled = false;
     }
   });
@@ -287,7 +287,7 @@
       }
       if (data.session) {
         await client.auth.signOut();
-        throw Object.assign(new Error("Регистрация не завершена: в Supabase отключено подтверждение email."), { code: "email_confirmation_disabled" });
+        throw Object.assign(new Error("Для завершения регистрации нужно подтвердить адрес электронной почты."), { code: "email_confirmation_disabled" });
       }
 
       sessionStorage.setItem(pendingEmailKey, email);
@@ -299,7 +299,7 @@
       const raw = String(error.message || "");
       message(status, /already|registered|exists/i.test(raw)
         ? "Аккаунт с этим email уже существует. Войдите или восстановите пароль."
-        : error.message || "Не удалось создать аккаунт. Попробуйте ещё раз.", true);
+        : window.LrnMathErrors.message(error,"Не удалось создать аккаунт. Проверьте данные и попробуйте ещё раз."), true);
     } finally {
       submit.disabled = false;
       submit.textContent = "Создать аккаунт";

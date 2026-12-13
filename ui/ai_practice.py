@@ -11,6 +11,7 @@ from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QLabel, QMessageBox,
     QPushButton, QProgressBar, QStackedWidget, QVBoxLayout, QWidget)
 from core.ai_diagnostics import error_category, record_ai_operation
+from core.user_messages import user_error_message
 from core.ai_gateway import create_ai_gateway
 from core.ai_config import active_model
 
@@ -175,6 +176,11 @@ class GeminiGenerationWorker(QThread, AICancellableWorker):
                         raw_error=str(exc)
                         lowered=raw_error.casefold()
                         last_error=raw_error[:350]
+                        if isinstance(exc,(OSError,TimeoutError,ConnectionError)) and attempt>=1:
+                            # A transport failure cannot be fixed by changing the prompt.
+                            # Allow one worker-level retry, then stop instead of asking
+                            # for the same batch repeatedly until max_model_calls.
+                            raise RuntimeError(last_error) from exc
                         truncated="обрезан" in lowered
                         timed_out=any(token in lowered for token in ("504","deadline_exceeded","deadline expired","timed out","timeout"))
                         if chunk>1 and (timed_out or truncated):
@@ -225,7 +231,7 @@ class AiPracticeWidget(QWidget):
         outer=QVBoxLayout(self); outer.setContentsMargins(0,0,0,0); outer.addWidget(self.root)
         self.config_page=QWidget(); layout=QVBoxLayout(self.config_page); layout.setContentsMargins(0,0,0,0); layout.setSpacing(10)
         card=QFrame(); card.setObjectName("Card"); box=QVBoxLayout(card); box.setContentsMargins(16,14,16,16); box.setSpacing(10)
-        title=QLabel("AI-практика · новые проверяемые задания"); title.setStyleSheet("font-size:17px;font-weight:800"); box.addWidget(title)
+        title=QLabel("ИИ-практика · новые проверяемые задания"); title.setStyleSheet("font-size:17px;font-weight:800"); box.addWidget(title)
         note=QLabel("Задания создаются небольшими порциями и проверяются локально до показа; экзамены используют только основной банк.")
         note.setWordWrap(True); note.setObjectName("Muted"); box.addWidget(note)
         row=QHBoxLayout(); self.subject_box=QComboBox(); self.topic_box=QComboBox(); self.difficulty_box=QComboBox()
@@ -280,7 +286,7 @@ class AiPracticeWidget(QWidget):
             self._set_state(PracticeState.SAVING,"Открываем ранее сохранённый проверенный набор…")
             try:
                 self._open_payload(prior,self.pending_config); self._set_state(PracticeState.COMPLETED,f"Готово: {count} из {count} заданий из кэша.")
-            except Exception as exc:self._set_state(PracticeState.FAILED,f"Не удалось открыть кэшированный набор: {exc}")
+            except Exception as exc:self._set_state(PracticeState.FAILED,f"Не удалось открыть сохранённый набор. {user_error_message(exc,'Повторите генерацию.')}")
             return
         if len(existing)>=count:
             self.partial_button.setText(f"Начать с проверенными заданиями ({count})")
@@ -324,7 +330,7 @@ class AiPracticeWidget(QWidget):
             self._open_payload(payload,config)
             self._set_state(PracticeState.COMPLETED,f"Готово: создано {len(payload['questions'])} из {config[2]} заданий.")
         except Exception as exc:
-            self._set_state(PracticeState.FAILED,f"Не удалось сохранить или открыть проверенные задания: {exc}")
+            self._set_state(PracticeState.FAILED,f"Не удалось сохранить или открыть проверенные задания: {user_error_message(exc,'Проверьте свободное место и повторите попытку.')}")
 
     def _partial(self,request_id,payload,ready,total):
         if request_id!=self.request_id:return
@@ -333,7 +339,7 @@ class AiPracticeWidget(QWidget):
             cache={**self._cache(),self._cache_id_for(config):payload}; self.db.set_json_setting(CACHE_KEY,cache)
             self._set_state(PracticeState.SAVING,f"Проверено {ready} из {total}. Сохраняем эту часть и продолжаем генерацию недостающих заданий.")
         except Exception as exc:
-            self._set_state(PracticeState.FAILED,f"Ошибка локального сохранения: {exc}")
+            self._set_state(PracticeState.FAILED,f"Не удалось сохранить проверенные задания. {user_error_message(exc,'Повторите попытку.')}")
             if self.worker and self.worker.isRunning():self.worker.requestInterruption()
 
     def _failed(self,request_id,message):
@@ -356,7 +362,7 @@ class AiPracticeWidget(QWidget):
         elif any(token in lowered for token in ("провер", "локальн", "вычислен", "матриц", "уравнен", "повторяется")):
             reason="часть заданий не прошла локальную математическую проверку или проверку на повторы"
         else:
-            reason=raw_reason[:400]
+            reason=user_error_message(raw_reason,"модель не вернула корректный проверенный набор")
         if ready:
             missing=max(0,config[2]-ready)
             detail=f"Проверено {ready} из {config[2]} заданий. "
@@ -377,7 +383,7 @@ class AiPracticeWidget(QWidget):
             self.partial_button.hide()
             self._set_state(PracticeState.PARTIAL,
                 f"Открыта сокращённая практика: {len(payload['questions'])} из {config[2]} проверенных заданий. Остальные задания пока не добавлены.")
-        except Exception as exc:self._set_state(PracticeState.FAILED,f"Не удалось открыть проверенные задания: {exc}")
+        except Exception as exc:self._set_state(PracticeState.FAILED,f"Не удалось открыть проверенные задания. {user_error_message(exc,'Повторите генерацию.')}")
 
     def _worker_finished(self):
         worker=self.worker; self.worker=None

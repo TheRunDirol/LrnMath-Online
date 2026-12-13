@@ -102,13 +102,13 @@ def test_ai_ssl_url_and_auth_diagnostics_are_distinct():
     key = "synthetic-never-logged-key"
     tls = _safe_compatible_error(ssl.SSLError("[SSL: WRONG_VERSION_NUMBER] wrong version number"), key)
     auth = _safe_compatible_error(http.client.HTTPException("HTTP 401"), key)
-    assert "TLS" in tls
-    assert "ключ" in auth or "API" in auth
+    assert "защитить соединение" in tls
+    assert "доступ" in auth or "ключ" in auth
     assert tls != auth
     assert key not in tls + auth
 
     bad_url = OpenAICompatibleGateway(key, "model", "https://", 10000)
-    with pytest.raises(RuntimeError, match="Некорректный API URL"):
+    with pytest.raises(RuntimeError, match="Адрес сервиса ИИ указан неверно"):
         bad_url._request([], max_tokens=1)
 
 
@@ -154,7 +154,8 @@ def test_ai_ssl_error_is_emitted_from_worker_without_blocking_gui(app):
     worker.wait(1000)
     app.processEvents()
     assert timer_fired
-    assert errors and "TLS" in errors[0]
+    assert errors and "защитить соединение" in errors[0]
+    assert "TLS" not in errors[0]
 
 
 def test_shared_brand_icon_assets_have_expected_sizes_and_build_links():

@@ -36,8 +36,30 @@ from .question_storage import question_image_download_url
 api = Blueprint("api_v1", __name__, url_prefix="/api/v1")
 _USERNAME_RE=re.compile(r"^[A-Za-z0-9_.-]{3,32}$")
 
+
+@api.after_request
+def audit_rejected_admin_mutation(response):
+    """Keep a minimal record of authenticated rejected CRM write attempts."""
+    if (request.path.startswith("/api/v1/admin/") and request.method in {"POST","PATCH","PUT","DELETE"}
+            and response.status_code>=400 and getattr(g,"user_id",None)):
+        try:
+            actor=db.session.get(Profile,g.user_id)
+            if actor is not None:
+                parts=request.path.rstrip("/").split("/")
+                target=parts[5] if len(parts)>5 and parts[4]=="users" else None
+                body=request.get_json(silent=True) or {}
+                reason=body.get("reason") if isinstance(body,dict) else None
+                db.session.add(AuditLog(actor_id=g.user_id,action="admin_mutation_rejected",target_type="profile" if target else "admin_api",
+                    target_id=target,result="denied" if response.status_code in {401,403} else "rejected",
+                    reason=(reason.strip()[:500] if isinstance(reason,str) and reason.strip() else f"HTTP {response.status_code}")))
+                db.session.commit()
+        except SQLAlchemyError:
+            db.session.rollback()
+            current_app.logger.warning("admin_rejected_action_audit_failed")
+    return response
+
 def _public_role(value):
-    return "admin" if value == "admin" else "user"
+    return value if value in {"super_admin", "admin", "moderator", "analyst"} else "user"
 
 def _supabase_auth_users():
     """Read Auth metadata for admin reporting; secret credentials never leave Flask."""
@@ -49,22 +71,29 @@ def _supabase_auth_users():
     cached=current_app.extensions.get("lrnm_auth_admin_users")
     if cached and cached[0]==cache_key and cached[1]>time.monotonic():
         return cached[2]
-    users=[];page=1
+    users=[];page=1;deadline=time.monotonic()+5.0
     try:
         while page<=100:
+            remaining=deadline-time.monotonic()
+            if remaining<=0:
+                current_app.logger.warning("Supabase Auth admin listing stopped at its total time budget")
+                current_app.extensions["lrnm_auth_admin_users"]=(cache_key,time.monotonic()+5,None)
+                return None
             query=urlencode({"page":page,"per_page":100})
             # New sb_secret keys are API keys, not JWTs: send them only as `apikey`.
             req=Request(f"{base}/auth/v1/admin/users?{query}",headers={"apikey":secret,"Accept":"application/json"})
-            with urlopen(req,timeout=6) as response: body=_json.loads(response.read().decode("utf-8"))
+            with urlopen(req,timeout=min(2.0,remaining)) as response: body=_json.loads(response.read().decode("utf-8"))
             batch=body.get("users",[]) if isinstance(body,dict) else []
             users.extend(batch)
             if len(batch)<100:break
             page+=1
         if page>100:
             current_app.logger.warning("Supabase Auth admin listing reached the configured pagination cap")
+            current_app.extensions["lrnm_auth_admin_users"]=(cache_key,time.monotonic()+5,None)
             return None
     except (HTTPError,URLError,TimeoutError,ValueError,OSError) as error:
         current_app.logger.warning("Supabase Auth admin metadata unavailable (%s)",type(error).__name__)
+        current_app.extensions["lrnm_auth_admin_users"]=(cache_key,time.monotonic()+5,None)
         return None
     result={str(user.get("id")):user for user in users if isinstance(user,dict) and user.get("id")}
     current_app.extensions["lrnm_auth_admin_users"]=(cache_key,time.monotonic()+30,result)
@@ -205,7 +234,7 @@ def require_user(fn):
                 return jsonify(error="Подтвердите адрес электронной почты перед использованием аккаунта",code="email_not_confirmed"),403
             g.user_id, g.user_email = claims["sub"], claims.get("email")
             account=Profile.query.get(g.user_id)
-            if account is not None and not account.is_active:
+            if account is not None and (not account.is_active or account.deleted_at is not None):
                 return jsonify(error="Аккаунт заблокирован"),403
             if account is None:
                 metadata=claims.get("user_metadata") or {}
@@ -218,7 +247,7 @@ def require_user(fn):
                 db.session.commit()
         except PyJWKClientConnectionError:
             current_app.logger.error("JWT signing-key service unavailable category=jwks_network_error")
-            return jsonify(error="Не удалось проверить сессию. Проверьте соединение сервера с Supabase и повторите вход.",code="jwt_key_service_unavailable"),503
+            return jsonify(error="Не удалось проверить сессию. Попробуйте войти позже.",code="jwt_key_service_unavailable"),503
         except PyJWKClientError:
             current_app.logger.warning("JWT signing key rejected status=401 code=jwt_signing_key_unknown")
             return jsonify(error="Недействительная или просроченная сессия",code="jwt_invalid_or_expired"),401
@@ -230,7 +259,7 @@ def require_user(fn):
             missing_column=sqlstate=="42703" or "undefinedcolumn" in type(original).__name__.lower() or "no such column" in db_message or "does not exist" in db_message
             if missing_column:
                 current_app.logger.error("authenticated profile lookup failed: missing database column (sqlstate=%s, exception=%s)",sqlstate or "unknown",type(error).__name__)
-                return jsonify(error="Схема базы данных устарела. Администратору необходимо применить ожидающие миграции профиля.",code="database_schema_outdated"),503
+                return jsonify(error="Сервис временно недоступен. Попробуйте позже.",code="database_schema_outdated"),503
             current_app.logger.error("authenticated profile lookup failed (sqlstate=%s, exception=%s)",sqlstate or "unknown",type(error).__name__)
             return jsonify(error="Не удалось загрузить профиль из базы данных. Повторите попытку позже.",code="profile_database_unavailable"),503
         except (jwt.PyJWTError, KeyError, ValueError) as error:
@@ -585,10 +614,36 @@ def require_admin(fn):
     @require_user
     def wrapped(*args, **kwargs):
         user = Profile.query.get(g.user_id)
-        if user is None or user.role != "admin" or not user.is_active:
+        if user is None or user.role not in {"admin", "super_admin"} or not user.is_active or user.deleted_at is not None:
             return jsonify(error="Недостаточно прав"), 403
         return fn(*args, **kwargs)
     return wrapped
+
+
+_CRM_PERMISSIONS = {
+    "super_admin": {"users.read", "users.edit", "users.block", "users.xp", "users.reset", "users.delete", "users.restore", "users.role", "audit.read"},
+    "admin": {"users.read", "users.edit", "users.block", "users.xp", "users.reset", "users.delete", "users.restore", "users.role", "audit.read"},
+    "moderator": {"users.read", "users.block", "users.edit"},
+    "analyst": {"users.read", "audit.read"},
+}
+
+
+def require_permission(permission):
+    """Check CRM capabilities server-side, independently of what the UI renders."""
+    def decorate(fn):
+        @wraps(fn)
+        @require_user
+        def wrapped(*args, **kwargs):
+            user = db.session.get(Profile, g.user_id)
+            if user is None or user.deleted_at is not None or not user.is_active:
+                return jsonify(error="Недостаточно прав"), 403
+            if permission not in _CRM_PERMISSIONS.get(user.role, set()):
+                return jsonify(error="Недостаточно прав для этого действия"), 403
+            g.crm_role = user.role
+            return fn(*args, **kwargs)
+        return wrapped
+    return decorate
+
 
 @api.patch("/me")
 @require_user
@@ -658,7 +713,8 @@ def upload_my_avatar():
     except ValueError as error:
         return jsonify(error=str(error)),400
     except AvatarStorageError as error:
-        return jsonify(error=str(error)),503
+        current_app.logger.warning("Avatar upload failed type=%s", type(error).__name__)
+        return jsonify(error="Не удалось сохранить фотографию. Проверьте соединение и попробуйте позже."),503
     user.avatar_url=f"storage:{avatar_bucket()}/{path}"
     db.session.add(UserActivity(user_id=g.user_id,event_key=str(uuid4()),event_type="profile",
                                 payload={"avatar_url":user.avatar_url}))
@@ -691,7 +747,9 @@ def get_my_avatar():
         response.headers["ETag"]=f'"{version}"'
         response.headers["Cache-Control"]="private, max-age=300"
         return response
-    except AvatarStorageError as error:return jsonify(error=str(error)),503
+    except AvatarStorageError as error:
+        current_app.logger.warning("Avatar download failed type=%s", type(error).__name__)
+        return jsonify(error="Не удалось загрузить фотографию. Проверьте соединение и попробуйте позже."),503
 
 
 @api.delete("/me/avatar")
@@ -703,7 +761,9 @@ def delete_my_avatar():
     try:
         path=storage_path(user.avatar_url,g.user_id)
         if path:storage_request("DELETE",path)
-    except AvatarStorageError as error:return jsonify(error=str(error)),503
+    except AvatarStorageError as error:
+        current_app.logger.warning("Avatar delete failed type=%s", type(error).__name__)
+        return jsonify(error="Не удалось удалить фотографию. Попробуйте позже."),503
     user.avatar_url=None
     db.session.add(UserActivity(user_id=g.user_id,event_key=str(uuid4()),event_type="profile",
                                 payload={"avatar_url":None}))
@@ -1164,15 +1224,18 @@ def submit_exam():
     db.session.commit();return jsonify(response),201
 
 @api.get("/admin/users")
-@require_admin
+@require_permission("users.read")
 def admin_users():
-    query=Profile.query
+    query=Profile.query.filter(Profile.deleted_at.is_(None))
+    if request.args.get("status")=="deleted":
+        if "users.restore" in _CRM_PERMISSIONS.get(g.crm_role, set()):query=Profile.query.filter(Profile.deleted_at.is_not(None))
+        else:return jsonify(error="Недостаточно прав"),403
     role=request.args.get("role")
-    if role=="admin":query=query.filter_by(role="admin")
-    elif role=="user":query=query.filter(Profile.role!="admin")
+    if role in {"super_admin", "admin", "moderator", "analyst"}:query=query.filter_by(role=role)
+    elif role=="user":query=query.filter(~Profile.role.in_(["admin", "super_admin", "moderator", "analyst"]))
     status=request.args.get("status")
     if status=="active":query=query.filter_by(is_active=True)
-    elif status=="blocked":query=query.filter_by(is_active=False)
+    elif status=="blocked":query=query.filter(Profile.is_active.is_(False),Profile.deleted_at.is_(None))
     term=request.args.get("q","").strip()[:160]
     if term:
         pattern=f"%{term}%"
@@ -1189,14 +1252,20 @@ def admin_users():
     ids=[row.id for row in rows]
     pets={p.user_id:p for p in UserPet.query.filter(UserPet.user_id.in_(ids)).all()} if ids else {}
     settings={s.user_id:s for s in UserSetting.query.filter(UserSetting.user_id.in_(ids)).all()} if ids else {}
-    return jsonify(items=[dict(id=x.id,email=x.email,username=x.username,role=_public_role(x.role),is_active=x.is_active,
+    xp_by_user=dict(db.session.query(XpEvent.user_id,db.func.coalesce(db.func.sum(XpEvent.amount),0))
+        .filter(XpEvent.user_id.in_(ids)).group_by(XpEvent.user_id).all()) if ids else {}
+    activity_by_user=dict(db.session.query(UserActivity.user_id,db.func.max(UserActivity.occurred_at))
+        .filter(UserActivity.user_id.in_(ids)).group_by(UserActivity.user_id).all()) if ids else {}
+    return jsonify(items=[dict(id=x.id,email=x.email,username=x.username,role=_public_role(x.role),is_active=x.is_active,deleted_at=x.deleted_at.isoformat() if x.deleted_at else None,
         created_at=x.created_at.isoformat() if x.created_at else None,onboarding_completed=x.onboarding_completed,
         email_confirmed_at=(auth_users.get(x.id) or {}).get("email_confirmed_at") if auth_users is not None else None,
+        avatar_url=x.avatar_url,xp=int(xp_by_user.get(x.id,0)),level=max(0,int(xp_by_user.get(x.id,0)))//100+1,
+        last_activity=activity_by_user.get(x.id).isoformat() if activity_by_user.get(x.id) else None,
         pet=(pets.get(x.id).display_name if pets.get(x.id) else (settings.get(x.id).pet if settings.get(x.id) else None))) for x in rows],
         email_verification_available=auth_users is not None, page=page, page_size=page_size, total=total)
 
 @api.get("/admin/overview")
-@require_admin
+@require_permission("users.read")
 def admin_overview():
     now=datetime.now(timezone.utc)
     total=Profile.query.count()
@@ -1236,12 +1305,15 @@ def admin_overview():
         refreshed_at=now.isoformat(),timezone="UTC")
 
 @api.get("/admin/users/<user_id>")
-@require_admin
+@require_permission("users.read")
 def admin_user_detail(user_id):
     user=Profile.query.get_or_404(user_id)
+    if user.deleted_at is not None and "users.restore" not in _CRM_PERMISSIONS.get(g.crm_role, set()):
+        return jsonify(error="Пользователь не найден"),404
     auth_users=_supabase_auth_users()
     auth_metadata=(auth_users or {}).get(user_id) if auth_users is not None else None
     xp=int(db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount),0)).filter_by(user_id=user_id).scalar())
+    xp_events=XpEvent.query.filter_by(user_id=user_id).order_by(XpEvent.created_at.desc(),XpEvent.id.desc()).limit(200).all()
     progress=UserProgress.query.filter_by(user_id=user_id).all()
     lesson_progress=UserLessonProgress.query.filter_by(user_id=user_id).order_by(UserLessonProgress.completed_at.desc()).all()
     settings=UserSetting.query.get(user_id)
@@ -1254,8 +1326,9 @@ def admin_user_detail(user_id):
     answers=UserAnswer.query.filter_by(user_id=user_id).order_by(UserAnswer.created_at.desc()).limit(200).all()
     earned=UserAchievement.query.filter_by(user_id=user_id).order_by(UserAchievement.earned_at.desc()).all()
     activity_count=UserActivity.query.filter_by(user_id=user_id).count()
-    return jsonify(profile=dict(id=user.id,email=user.email,username=user.username,role=_public_role(user.role),is_active=user.is_active,created_at=user.created_at.isoformat() if user.created_at else None,onboarding_completed=user.onboarding_completed,email_confirmed_at=(auth_metadata or {}).get("email_confirmed_at") if auth_users is not None else None,email_verification_available=auth_users is not None),
-        xp=xp,level=xp//100+1,pet=dict(type=pet.pet_type,name=pet.display_name,state=pet.state) if pet else dict(type=settings.pet if settings else "Луми",name="Луми",state={}),
+    return jsonify(profile=dict(id=user.id,email=user.email,username=user.username,role=_public_role(user.role),is_active=user.is_active,block_reason=user.block_reason,deleted_at=user.deleted_at.isoformat() if user.deleted_at else None,created_at=user.created_at.isoformat() if user.created_at else None,onboarding_completed=user.onboarding_completed,email_confirmed_at=(auth_metadata or {}).get("email_confirmed_at") if auth_users is not None else None,email_verification_available=auth_users is not None),
+        xp=xp,level=max(0,xp)//100+1,xp_history=[dict(id=x.id,amount=x.amount,reason=x.reason,created_at=x.created_at.isoformat(),is_historical=x.is_historical) for x in xp_events],
+        pet=dict(type=pet.pet_type,name=pet.display_name,state=pet.state) if pet else dict(type=settings.pet if settings else "Луми",name="Луми",state={}),
         progress=[dict(subject_id=x.subject_id,topic_id=x.topic_id,progress=x.progress,completed=x.completed,updated_at=x.updated_at.isoformat()) for x in progress],
         completed_lessons=[dict(lesson_id=x.lesson_id,completed_at=x.completed_at.isoformat(),is_historical=x.is_historical) for x in lesson_progress],
         exams=[dict(id=x.id,score=x.score,total_questions=x.total_questions,correct_answers=x.correct_answers,completed_at=x.completed_at.isoformat()) for x in exams],
@@ -1269,7 +1342,7 @@ def admin_user_detail(user_id):
         activity=[dict(id=x.event_key,type=x.event_type,payload=x.payload,occurred_at=x.occurred_at.isoformat()) for x in activity])
 
 @api.get("/admin/users/<user_id>/activity")
-@require_admin
+@require_permission("users.read")
 def admin_user_activity(user_id):
     if not Profile.query.get(user_id):return jsonify(error="Пользователь не найден"),404
     query=UserActivity.query.filter_by(user_id=user_id)
@@ -1287,13 +1360,24 @@ def admin_user_activity(user_id):
     return jsonify(items=[dict(id=x.event_key,type=x.event_type,payload=x.payload,occurred_at=x.occurred_at.isoformat()) for x in rows])
 
 @api.patch("/admin/users/<user_id>")
-@require_admin
+@require_permission("users.edit")
 def admin_update_user(user_id):
     user=Profile.query.get_or_404(user_id)
     data=request.get_json(silent=True) or {}
-    if "role" in data and data["role"] not in {"user","admin"}:
+    if g.crm_role=="moderator" and set(data)-{"is_active","reason"}:
+        return jsonify(error="Модератор может менять только статус блокировки"),403
+    if user.deleted_at is not None:return jsonify(error="Сначала восстановите аккаунт"),409
+    if "role" in data and data["role"] not in {"user","admin","super_admin","moderator","analyst"}:
         return jsonify(error="Недопустимая роль"),400
     if "is_active" in data and not isinstance(data["is_active"],bool):return jsonify(error="is_active должен быть логическим значением"),400
+    reason=data.get("reason")
+    if any(field in data for field in ("role","is_active")) and (not isinstance(reason,str) or not reason.strip()):
+        return jsonify(error="Укажите причину изменения доступа"),400
+    if "role" in data:
+        if user_id==g.user_id:return jsonify(error="Нельзя изменять собственную роль"),403
+        if data["role"]=="super_admin" and g.crm_role!="super_admin":return jsonify(error="Назначать супер-администратора может только супер-администратор"),403
+        if g.crm_role!="super_admin" and (user.role in {"admin","super_admin"} or data["role"]=="admin"):
+            return jsonify(error="Недостаточно прав для изменения роли администратора"),403
     if "username" in data:
         value = data["username"]
         if not _valid_username(value):
@@ -1302,29 +1386,151 @@ def admin_update_user(user_id):
         if Profile.query.filter(Profile.id != user_id, db.func.lower(Profile.username) == value.lower()).first():
             return jsonify(error="Никнейм уже занят"), 409
         user.username = value
-    changes_active_admin=(user.role=="admin" and user.is_active and
-        (("role" in data and data["role"]!="admin") or data.get("is_active") is False))
+    requested_role=("student" if data.get("role")=="user" else data.get("role",user.role))
+    changes_active_admin=(user.role in {"admin","super_admin"} and user.is_active and
+        (requested_role!=user.role or data.get("is_active") is False))
     if changes_active_admin:
-        admins=Profile.query.filter_by(role="admin",is_active=True).with_for_update().all()
+        admins=Profile.query.filter(Profile.role.in_(["admin","super_admin"]),Profile.is_active.is_(True),Profile.deleted_at.is_(None)).with_for_update().all()
         if len(admins)<=1:return jsonify(error="Нельзя отключить или понизить последнего активного администратора"),409
-    old_role, was_active = user.role, user.is_active
-    if "role" in data: user.role="admin" if data["role"]=="admin" else "student"
-    if "is_active" in data: user.is_active=bool(data["is_active"])
+    old_values={"role":user.role,"is_active":user.is_active,"block_reason":user.block_reason,"username":user.username}
+    if "role" in data:
+        public_role=data["role"]
+        user.role="student" if public_role=="user" else public_role
+    if "is_active" in data:
+        user.is_active=bool(data["is_active"])
+        user.block_reason=(reason.strip()[:500] if not user.is_active else None)
     actions = []
-    if user.role != old_role:
+    if user.role != old_values["role"]:
         actions.append("change_user_role")
-    if user.is_active != was_active:
+    if user.is_active != old_values["is_active"]:
         actions.append("unblock_user" if user.is_active else "block_user")
     if "username" in data:
         actions.append("update_user_name")
     for action in actions:
-        db.session.add(AuditLog(actor_id=g.user_id,action=action,target_type="profile",target_id=user_id))
+        db.session.add(AuditLog(actor_id=g.user_id,action=action,target_type="profile",target_id=user_id,
+            old_value=old_values,new_value={"role":user.role,"is_active":user.is_active,"block_reason":user.block_reason,"username":user.username},
+            reason=(reason.strip()[:500] if isinstance(reason,str) and reason.strip() else "Изменение профиля")))
     try:
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
         return jsonify(error="Не удалось сохранить изменения профиля. Проверьте уникальность никнейма"), 409
-    return jsonify(id=user.id,username=user.username,role=_public_role(user.role),is_active=user.is_active)
+    return jsonify(id=user.id,username=user.username,role=_public_role(user.role),is_active=user.is_active,block_reason=user.block_reason)
+
+
+@api.patch("/admin/users/<user_id>/status")
+@require_permission("users.block")
+def admin_set_user_status(user_id):
+    user=Profile.query.get_or_404(user_id);data=request.get_json(silent=True) or {}
+    active=data.get("is_active");reason=data.get("reason")
+    if user_id==g.user_id:return jsonify(error="Нельзя блокировать собственный аккаунт"),403
+    if not isinstance(active,bool):return jsonify(error="Укажите новый статус аккаунта"),400
+    if not isinstance(reason,str) or not reason.strip():return jsonify(error="Укажите причину изменения статуса"),400
+    if user.deleted_at is not None:return jsonify(error="Сначала восстановите аккаунт"),409
+    if user.role in {"admin","super_admin"} and g.crm_role!="super_admin":return jsonify(error="Недостаточно прав для блокировки администратора"),403
+    if user.role in {"admin","super_admin"} and user.is_active and not active:
+        active_admins=Profile.query.filter(Profile.role.in_(["admin","super_admin"]),Profile.is_active.is_(True),Profile.deleted_at.is_(None)).with_for_update().all()
+        if len(active_admins)<=1:return jsonify(error="Нельзя отключить последнего активного администратора"),409
+    old={"is_active":user.is_active,"block_reason":user.block_reason}
+    user.is_active=active;user.block_reason=None if active else reason.strip()[:500]
+    db.session.add(AuditLog(actor_id=g.user_id,action="unblock_user" if active else "block_user",target_type="profile",target_id=user_id,
+        old_value=old,new_value={"is_active":active,"block_reason":user.block_reason},reason=reason.strip()[:500]))
+    db.session.commit();return jsonify(id=user.id,is_active=user.is_active,block_reason=user.block_reason)
+
+
+@api.post("/admin/users/<user_id>/xp")
+@require_permission("users.xp")
+def admin_adjust_user_xp(user_id):
+    user=Profile.query.get_or_404(user_id)
+    data=request.get_json(silent=True) or {}
+    amount=data.get("amount");reason=data.get("reason");key=data.get("idempotency_key")
+    if not isinstance(amount,int) or isinstance(amount,bool) or amount==0 or abs(amount)>100000:
+        return jsonify(error="Укажите целое изменение XP от −100000 до 100000, кроме нуля"),400
+    if not isinstance(reason,str) or not reason.strip() or len(reason.strip())>160:
+        return jsonify(error="Укажите причину корректировки XP (до 160 символов)"),400
+    if not isinstance(key,str) or not key.strip() or len(key.strip())>100:
+        return jsonify(error="Для операции требуется ключ идемпотентности"),400
+    idem=f"crm:{user_id}:{key.strip()}"
+    existing=XpEvent.query.filter_by(user_id=user_id,idempotency_key=idem).first()
+    if existing:
+        if existing.amount!=amount or existing.reason!=reason.strip():return jsonify(error="Ключ операции уже использован с другими данными"),409
+        return jsonify(xp=int(db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount),0)).filter_by(user_id=user_id).scalar() or 0),duplicate=True)
+    before=int(db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount),0)).filter_by(user_id=user_id).scalar() or 0)
+    event=XpEvent(user_id=user_id,amount=amount,reason=reason.strip()[:160],idempotency_key=idem)
+    db.session.add(event)
+    db.session.flush()
+    db.session.add(AuditLog(actor_id=g.user_id,action="adjust_user_xp",target_type="profile",target_id=user_id,
+        old_value={"xp":before},new_value={"xp":before+amount,"event_id":event.id},reason=reason.strip()[:500],request_key=idem))
+    try:db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify(error="Операция уже была обработана. Обновите карточку пользователя."),409
+    return jsonify(xp=before+amount,duplicate=False),201
+
+
+@api.post("/admin/users/<user_id>/progress-reset")
+@require_permission("users.reset")
+def admin_reset_user_progress(user_id):
+    user=Profile.query.get_or_404(user_id);data=request.get_json(silent=True) or {}
+    reason=data.get("reason");confirmation=data.get("confirm_user_id")
+    if user_id==g.user_id:return jsonify(error="Нельзя сбросить собственный прогресс через CRM"),403
+    if confirmation!=user_id:return jsonify(error="Подтвердите сброс, повторно указав ID пользователя"),400
+    if not isinstance(reason,str) or not reason.strip():return jsonify(error="Укажите причину сброса прогресса"),400
+    counts={"answers":UserAnswer.query.filter_by(user_id=user_id).count(),"topics":UserProgress.query.filter_by(user_id=user_id).count(),
+        "lessons":UserLessonProgress.query.filter_by(user_id=user_id).count(),"attempts":HistoricalAttempt.query.filter_by(user_id=user_id).count(),
+        "mistakes":MistakeRecord.query.filter_by(user_id=user_id).count(),"imports":HistoricalImport.query.filter_by(user_id=user_id).count()}
+    UserAnswer.query.filter_by(user_id=user_id).delete(synchronize_session=False)
+    UserProgress.query.filter_by(user_id=user_id).delete(synchronize_session=False)
+    UserLessonProgress.query.filter_by(user_id=user_id).delete(synchronize_session=False)
+    HistoricalAttempt.query.filter_by(user_id=user_id).delete(synchronize_session=False)
+    MistakeRecord.query.filter_by(user_id=user_id).delete(synchronize_session=False)
+    HistoricalImport.query.filter_by(user_id=user_id).delete(synchronize_session=False)
+    db.session.add(AuditLog(actor_id=g.user_id,action="reset_user_progress",target_type="profile",target_id=user_id,
+        old_value={"deleted_counts":counts},new_value={"progress_records":0},reason=reason.strip()[:500]))
+    db.session.commit()
+    return jsonify(reset=counts,preserved=["экзамены","XP","достижения","питомец","настройки"])
+
+
+@api.post("/admin/users/<user_id>/soft-delete")
+@require_permission("users.delete")
+def admin_soft_delete_user(user_id):
+    user=Profile.query.get_or_404(user_id);data=request.get_json(silent=True) or {};reason=data.get("reason")
+    if user_id==g.user_id:return jsonify(error="Нельзя удалить собственный аккаунт через CRM"),403
+    if not isinstance(reason,str) or not reason.strip():return jsonify(error="Укажите причину удаления"),400
+    if user.deleted_at is not None:return jsonify(error="Аккаунт уже помечен удалённым"),409
+    if user.role in {"admin","super_admin"} and g.crm_role!="super_admin":return jsonify(error="Только супер-администратор может удалить аккаунт администратора"),403
+    if user.role in {"admin","super_admin"} and user.is_active:
+        admins=Profile.query.filter(Profile.role.in_(["admin","super_admin"]),Profile.is_active.is_(True),Profile.deleted_at.is_(None)).with_for_update().all()
+        if len(admins)<=1:return jsonify(error="Нельзя удалить последнего активного администратора"),409
+    old={"is_active":user.is_active,"deleted_at":user.deleted_at.isoformat() if user.deleted_at else None,"block_reason":user.block_reason}
+    user.is_active=False;user.deleted_at=datetime.now(timezone.utc);user.block_reason=reason.strip()[:500]
+    db.session.add(AuditLog(actor_id=g.user_id,action="soft_delete_user",target_type="profile",target_id=user_id,old_value=old,
+        new_value={"is_active":False,"deleted_at":user.deleted_at.isoformat()},reason=reason.strip()[:500]))
+    db.session.commit();return jsonify(id=user.id,deleted=True)
+
+
+@api.post("/admin/users/<user_id>/restore")
+@require_permission("users.restore")
+def admin_restore_user(user_id):
+    user=Profile.query.get_or_404(user_id);data=request.get_json(silent=True) or {};reason=data.get("reason")
+    if not isinstance(reason,str) or not reason.strip():return jsonify(error="Укажите причину восстановления"),400
+    if user.deleted_at is None:return jsonify(error="Аккаунт не находится в удалённых"),409
+    old={"is_active":user.is_active,"deleted_at":user.deleted_at.isoformat() if user.deleted_at else None,"block_reason":user.block_reason}
+    user.is_active=True;user.deleted_at=None;user.block_reason=None
+    db.session.add(AuditLog(actor_id=g.user_id,action="restore_user",target_type="profile",target_id=user_id,old_value=old,
+        new_value={"is_active":True,"deleted_at":None},reason=reason.strip()[:500]))
+    db.session.commit();return jsonify(id=user.id,restored=True)
+
+
+@api.get("/admin/audit")
+@require_permission("audit.read")
+def admin_audit_log():
+    before=request.args.get("before",type=int);query=AuditLog.query
+    if before:query=query.filter(AuditLog.id<before)
+    rows=query.order_by(AuditLog.id.desc()).limit(min(100,max(1,request.args.get("limit",50,type=int)))).all()
+    return jsonify(items=[dict(id=x.id,actor_id=x.actor_id,target_type=x.target_type,target_id=x.target_id,action=x.action,
+        old_value=x.old_value,new_value=x.new_value,reason=x.reason,result=x.result,created_at=x.created_at.isoformat()) for x in rows],
+        next_before=rows[-1].id if rows else None)
 
 def valid_material_image(value):
     if not isinstance(value,str):return False

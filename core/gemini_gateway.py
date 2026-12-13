@@ -170,24 +170,24 @@ def _safe_error(exc, api_key):
     text = re.sub(r"gemini", "ИИ", text, flags=re.IGNORECASE)
     lowered=text.casefold()
     if "proxy" in lowered and any(token in lowered for token in ("tunnel", "connect", "ssl", "error")):
-        return "Ошибка сетевого proxy при подключении к сервису ИИ. Проверьте системную proxy-конфигурацию и доступ к Google API."
+        return "Ошибка сетевого прокси при подключении к сервису ИИ. Проверьте настройки сети и доступ к провайдеру."
     if isinstance(exc, ssl.SSLError) or "wrong_version_number" in lowered or "ssl:" in lowered:
-        return "Ошибка TLS при подключении к сервису ИИ. Проверьте HTTPS, доступ к Google API и сетевой proxy."
+        return "Не удалось защитить соединение с сервисом ИИ. Проверьте адрес и настройки сети."
     if any(token in lowered for token in ("service_unavailable", "503", "high demand", "temporarily unavailable")):
-        return "ИИ временно перегружен (503). Сервис не принял запрос после нескольких попыток. Повторите отправку через несколько минут."
+        return "ИИ временно перегружен и не принял запрос после нескольких попыток. Повторите отправку через несколько минут."
     if any(token in lowered for token in ("resource_exhausted", "quota", "429")):
-        return "Достигнут лимит запросов ИИ (429). Проверьте доступ или повторите позже."
+        return "Достигнут лимит запросов ИИ. Проверьте доступ или повторите позже."
     if any(token in lowered for token in ("unauthorized", "permission_denied", " 401", " 403")):
-        return "ИИ отклонил доступ (401/403). Проверьте локальную настройку ключа и доступа к модели."
+        return "ИИ отклонил доступ. Проверьте локальную настройку ключа и доступ к модели."
     if "400" in lowered and any(token in lowered for token in (
         "invalid_argument", "unexpected model name format", "model name", "model id",
     )):
-        return "Gemini API отклонил формат имени модели (400). Укажите API ID, например gemini-3.8-flash, без кавычек и префикса models/."
+        return "Сервис ИИ отклонил формат имени модели. Укажите точный идентификатор модели без кавычек и префикса models/."
     if any(token in lowered for token in ("404", "not_found", "model not found", "not supported")):
         return "Выбранная модель недоступна для этого ключа или проекта. Выберите доступную модель в настройках ИИ."
     if any(token in lowered for token in ("504", "deadline_exceeded", "deadline expired")):
-        return "Запрос превысил время обработки сервиса (504). Уменьшите размер задания или повторите позже."
-    return f"{type(exc).__name__}: {text[:500]}"
+        return "Истекло время обработки запроса. Уменьшите размер задания или повторите позже."
+    return "Не удалось получить ответ от ИИ. Проверьте подключение и настройки модели, затем попробуйте ещё раз."
 
 
 def _status_code(exc):

@@ -106,12 +106,12 @@ def test_website_renders_structured_lesson():
 import assert from 'node:assert/strict';
 import {renderLesson} from './website/static/js/content-ui.js';
 class Element {
-  constructor(tag, text = '') { this.tag = tag; this.textContent = text; this.children = []; }
+  constructor(tag, text = '') { this.tag = tag; this.textContent = text; this.children = []; this.classList = {add: name => ((this.classes ||= new Set()).add(name))}; }
   append(...nodes) { this.children.push(...nodes); }
   replaceChildren(...nodes) { this.children = [...nodes]; }
   setAttribute(name, value) { (this.attributes ||= {})[name] = value; }
 }
-globalThis.document = {createElement: tag => new Element(tag), createElementNS: (_, tag) => new Element(tag)};
+globalThis.document = {createElement: tag => new Element(tag), createElementNS: (_, tag) => new Element(tag), createTextNode: text => new Element('#text', text)};
 globalThis.window = {};
 const lesson = JSON.parse(process.argv[2]);
 const root = new Element('main');

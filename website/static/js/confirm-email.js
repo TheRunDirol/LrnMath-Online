@@ -7,7 +7,7 @@
   let countdown=0;
   const show=(text,error=false)=>{const n=$("#confirm-status");n.textContent=text||"";n.classList.toggle("error",error);};
   function log(stage,error){const message=String(error?.message||error||"Error").replace(/\b(?:sb_secret_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_.-]+)\b/g,"[REDACTED]").slice(0,220);console.error("[LrnMath email confirmation]",{stage,status:error?.status||null,code:error?.code||null,message});}
-  if(!cfg.authConfigured||!window.supabase){show("Подтверждение пока недоступно: сервер не передал публичную конфигурацию Supabase.",true);submit.disabled=true;resend.disabled=true;return;}
+  if(!cfg.authConfigured||!window.supabase){show("Подтверждение временно недоступно. Попробуйте позже.",true);submit.disabled=true;resend.disabled=true;return;}
   const client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   function timer(seconds=60){countdown=seconds;resend.disabled=true;const tick=()=>{if(countdown<=0){$("#resend-timer").textContent="";resend.disabled=false;return;}$("#resend-timer").textContent=`Повторный код можно запросить через ${countdown} сек.`;countdown-=1;setTimeout(tick,1000);};tick();}
   fields.forEach((field,index)=>{
@@ -24,8 +24,8 @@
       if(!data?.user?.id)throw new Error("Supabase не подтвердил пользователя.");
       if(!data.session){show("Email подтверждён. Теперь войди, чтобы продолжить настройку профиля.");setTimeout(()=>location.replace("/login"),1500);return;}
       sessionStorage.removeItem("lrnmath_pending_email");show("Email подтверждён. Переходим к настройке профиля…");location.replace("/login#account");
-    }catch(error){log("verify_otp",error);const raw=String(error.message||"").toLowerCase();show(/expired|token has expired/.test(raw)?"Срок действия кода истёк. Запроси новый.":/invalid|otp|token/.test(raw)?"Код неверный или уже использован. Проверь письмо или запроси новый.":error.message||"Не удалось подтвердить код. Попробуй ещё раз.",true);submit.disabled=false;}
+    }catch(error){log("verify_otp",error);const raw=String(error.message||"").toLowerCase();show(/expired|token has expired/.test(raw)?"Срок действия кода истёк. Запроси новый.":/invalid|otp|token/.test(raw)?"Код неверный или уже использован. Проверь письмо или запроси новый.":window.LrnMathErrors.message(error,"Не удалось подтвердить код. Проверьте его и попробуйте снова."),true);submit.disabled=false;}
   });
-  resend.addEventListener("click",async()=>{const email=emailField.value.trim();if(!emailField.reportValidity())return;resend.disabled=true;show("Отправляем новый код…");try{const {error}=await client.auth.resend({type:"signup",email});if(error)throw error;show("Новый код отправлен. Проверь входящие и папку «Спам».");timer(60);}catch(error){log("resend_otp",error);const raw=String(error.message||"").toLowerCase();show(/rate|too many|429/.test(raw)?"Слишком много запросов. Подожди немного и попробуй снова.":error.message||"Не удалось отправить код. Проверь email и настройки почты.",true);resend.disabled=false;}});
+  resend.addEventListener("click",async()=>{const email=emailField.value.trim();if(!emailField.reportValidity())return;resend.disabled=true;show("Отправляем новый код…");try{const {error}=await client.auth.resend({type:"signup",email});if(error)throw error;show("Новый код отправлен. Проверь входящие и папку «Спам».");timer(60);}catch(error){log("resend_otp",error);const raw=String(error.message||"").toLowerCase();show(/rate|too many|429/.test(raw)?"Слишком много запросов. Подожди немного и попробуй снова.":window.LrnMathErrors.message(error,"Не удалось отправить код. Проверьте Email и попробуйте позже."),true);resend.disabled=false;}});
   timer(0);
 })();

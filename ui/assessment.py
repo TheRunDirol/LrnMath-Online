@@ -253,13 +253,14 @@ class AssessmentSessionWidget(QWidget):
 
     def __init__(self, db, questions, *, mode, subject, topic=None, on_complete=None,
                  on_mistakes=None, on_history=None, on_topics=None, on_xp_changed=None,
+                 on_session_finished=None,
                  question_count=None, sound_manager=None, source="standard", shuffle=True,
                  duration_minutes=None, server_graded=False, parent=None):
         super().__init__(parent)
         self.db = db; self.store = AssessmentStore(db); self.mode = mode; self.source=source
         self.subject = subject; self.topic = topic; self.on_complete = on_complete
         self.on_mistakes = on_mistakes; self.on_history = on_history
-        self.on_topics = on_topics; self.on_xp_changed = on_xp_changed
+        self.on_topics = on_topics; self.on_xp_changed = on_xp_changed; self.on_session_finished=on_session_finished
         self.sound_manager=sound_manager
         self.server_graded=server_graded
         self._submitting=False
@@ -625,7 +626,9 @@ class AssessmentSessionWidget(QWidget):
             self.store.save_result(result)
         else:
             record=result; self.store.save_result(result)
-        self.result=result; self.display_result(record)
+        self.result=result
+        if self.on_session_finished:self.on_session_finished(record or result)
+        self.display_result(record)
         self._finishing=False
         return result
 
@@ -640,6 +643,7 @@ class AssessmentSessionWidget(QWidget):
         self.store.clear_session(self.mode,self.subject,self.topic,self.source)
         self.store.save_result(result)
         self.result=result
+        if self.on_session_finished:self.on_session_finished(result)
         self.display_result(result)
 
     def display_result(self,record,*,return_to=None,historical=False):

@@ -12,6 +12,7 @@ from core.expert_system import (
     ALTERNATIVES, CRITERIA, apply_expert_rules, calculate_weighted_ranking,
     learning_analytics, timestamp_label,
 )
+from core.user_messages import user_error_message
 
 
 class ExpertEvaluationWidget(QWidget):
@@ -150,12 +151,12 @@ class ExpertEvaluationWidget(QWidget):
             self.db.save_expert_evaluation(self.subject.currentText(), self.topic.currentText(), criteria, analytics,
                                            ratings, ranking, decision)
             self._render_result(criteria, ranking, analytics, decision)
-            self.status.setText("Расчёт выполнен и сохранён в SQLite.")
+            self.status.setText("Расчёт выполнен и сохранён.")
             self._refresh_history()
         except (ValueError, TypeError) as exc:
-            QMessageBox.warning(self, "Не удалось рассчитать оценку", str(exc))
+            QMessageBox.warning(self, "Не удалось рассчитать оценку", user_error_message(exc,"Проверьте введённые данные и попробуйте ещё раз."))
         except Exception as exc:
-            QMessageBox.critical(self, "Ошибка экспертной оценки", f"Не удалось сохранить результат: {str(exc)[:400]}")
+            QMessageBox.critical(self, "Ошибка экспертной оценки", f"Не удалось сохранить результат. {user_error_message(exc,'Проверьте доступность базы и повторите попытку.')}")
 
     def _render_result(self, criteria, ranking, analytics, decision):
         criterion_order = [item["criterion_id"] for item in criteria]

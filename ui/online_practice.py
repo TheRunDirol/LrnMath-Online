@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushB
                                QLineEdit, QCheckBox, QComboBox, QProgressBar)
 
 from core.lesson_ids import stable_id
+from core.user_messages import user_error_message
 
 log = logging.getLogger("lrnmath.questions")
 _active_requests = set()
@@ -57,7 +58,7 @@ class PracticeRequest(QThread):
             log.warning("practice_api_failed topic_id=%s question_id=%s status=%s reason=%s",
                         self.topic_id, self.question.get("id") if self.question else None,
                         getattr(error, "status_code", None), type(error).__name__)
-            self.failed.emit(str(error)[:280])
+            self.failed.emit(user_error_message(error,"Не удалось загрузить задание или отправить ответ. Проверьте соединение."))
 
 
 class OnlinePracticeWidget(QWidget):
@@ -158,7 +159,7 @@ class OnlinePracticeWidget(QWidget):
 
     def _failed(self, message):
         if self._disposed:return
-        self.status.setText(f"Не удалось получить ответ API: {message}. Локальная практика доступна ниже.")
+        self.status.setText(f"Не удалось проверить ответ на сервере: {message}. Локальная практика доступна ниже.")
         self.awaiting_grade=False
 
     def _clear_answers(self):

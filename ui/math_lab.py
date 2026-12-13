@@ -105,7 +105,7 @@ class MathLabWidget(QWidget):
 
     def _ensure_geometry3d(self,index):
         if index==3 and self.geometry3d is None:
-            widget=Geometry3DWidget(); self.geometry3d=widget
+            widget=Geometry3DWidget(self.db); self.geometry3d=widget
             self.tabs.removeTab(index); self.tabs.insertTab(index,widget,"⬡  3D Геометрия"); self.tabs.setCurrentIndex(index)
             self.adapt_to_width(self.width())
 
@@ -208,7 +208,8 @@ class MathLabWidget(QWidget):
             figure.tight_layout(pad=1.4); viewport.set_axes(axis); canvas.draw_idle(); canvas._lrnmath_signature=signature
             status.setText("График построен. Масштаб меняется внутри области просмотра."); status.setStyleSheet("color:#65dfb1")
         except Exception as exc:
-            status.setText(str(exc)); status.setStyleSheet("color:#ff9b88")
+            from core.user_messages import user_error_message
+            status.setText(user_error_message(exc,"Не удалось выполнить вычисление. Проверьте выражение.")); status.setStyleSheet("color:#ff9b88")
 
     def _solver_tab(self):
         page=QWidget(); outer=QVBoxLayout(page); outer.setContentsMargins(0,10,0,0)
@@ -283,7 +284,8 @@ class MathLabWidget(QWidget):
                            direction=self.direction.currentText())
         except Exception as exc:
             self.solution_heading.setText("Не удалось решить задачу")
-            self._solver_show_message(str(exc), error=True); self.copy_button.setEnabled(False); return
+            from core.user_messages import user_error_message
+            self._solver_show_message(user_error_message(exc,"Не удалось выполнить вычисление. Проверьте выражение."), error=True); self.copy_button.setEnabled(False); return
         self.current_solution=solution; self.solution_heading.setText(solution.operation)
         self._render_solution(solution); self.copy_button.setEnabled(True)
         self._store_history(solution)

@@ -52,7 +52,7 @@
     },
     {
       "id": "obratnye_matritsy_formula_2",
-      "latex": "A^{-1}=(1/(ad-bc))*[[d,-b],[-c,a]]",
+      "latex": "A^{-1}=\\frac{1}{ad-bc}\\begin{pmatrix}d&-b\\\\-c&a\\end{pmatrix}",
       "plain_text": "A⁻¹ = 1/(ad−bc) [[d,−b],[−c,a]]",
       "description": "Формула обратной матрицы 2×2; знаменатель не должен быть нулём.",
       "variables": [

@@ -4,6 +4,10 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,
     QPushButton,QMessageBox)
 from core.online_client import OnlineNetworkError, OnlineSessionExpiredError, OnlineAPIError
+from core.user_messages import user_error_message
+import logging
+
+logger=logging.getLogger(__name__)
 
 
 class SignInWorker(QThread):
@@ -94,17 +98,9 @@ class OnlineAuthDialog(QDialog):
         self.recover.setEnabled(False);self.status.setText("Отправляем ссылку восстановления…")
         self.recovery_worker=RecoverWorker(self.client,email,self)
         self.recovery_worker.completed.connect(lambda:self.status.setText("Если адрес зарегистрирован, инструкция для восстановления придёт на почту."))
-        self.recovery_worker.failed.connect(lambda error:self.status.setText(str(error)[:350]))
+        self.recovery_worker.failed.connect(lambda error:self.status.setText(user_error_message(error,"Не удалось отправить письмо. Проверьте Email и попробуйте снова.")))
         self.recovery_worker.finished.connect(lambda:self.recover.setEnabled(True))
         self.recovery_worker.start()
-
-    @staticmethod
-    def _diagnostic_text(error):
-        details=getattr(error,"diagnostics",None)
-        if not isinstance(details,dict):return ""
-        return (f"\nЭтап: {details.get('stage') or 'не указан'} · "
-                f"HTTP: {details.get('http_status') if details.get('http_status') is not None else 'нет ответа'} · "
-                f"код: {details.get('code') or 'нет'} · адрес: {details.get('endpoint') or 'не указан'}")
 
     def _login(self):
         email=self.email.text().strip();password=self.password.text()
@@ -139,14 +135,15 @@ class OnlineAuthDialog(QDialog):
         self._fade.start()
 
     def _sign_in_failed(self,error):
-        if isinstance(error,OnlineNetworkError):
-            message=str(error)
-        elif isinstance(error,OnlineSessionExpiredError):
-            message=f"{error} Введите email и пароль ещё раз."
-        elif isinstance(error,OnlineAPIError):
-            message=str(error) if error.status_code in (400,401,403) else "Сервис входа временно недоступен. Попробуйте позже."
-        else:message="Не удалось завершить вход. Проверьте подключение и повторите попытку."
-        self.status.setText(message+self._diagnostic_text(error))
+        diagnostics=getattr(error,"diagnostics",{})
+        logger.warning("Desktop sign-in failed type=%s status=%s code=%s stage=%s",
+            type(error).__name__,getattr(error,"status_code",None),getattr(error,"code",None),
+            diagnostics.get("stage") if isinstance(diagnostics,dict) else None)
+        fallback="Не удалось войти. Проверьте Email и пароль, затем попробуйте снова."
+        if isinstance(error,OnlineNetworkError):fallback="Нет соединения с сервером. Проверьте интернет; локальный прогресс сохранён."
+        elif isinstance(error,OnlineSessionExpiredError):fallback="Сессия входа истекла. Введите Email и пароль ещё раз."
+        elif isinstance(error,OnlineAPIError):fallback="Сервис входа временно недоступен. Попробуйте позже."
+        self.status.setText(user_error_message(error,fallback))
 
     def reject(self):
         if (self.worker and self.worker.isRunning()) or (self.recovery_worker and self.recovery_worker.isRunning()) or (self._fade and self._fade.state()==QAbstractAnimation.State.Running):

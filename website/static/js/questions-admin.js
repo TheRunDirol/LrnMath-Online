@@ -299,10 +299,10 @@ boot(async (api, catalog, subjects) => {
           const published=await api("/topics/"+encodeURIComponent(prepared.topic_id)+"/questions");
           const visible=(published.items||[]).some(question=>question.id===saved.id);
           feedback("status",visible
-            ? `Вопрос ${saved.id} сохранён и доступен через API темы ${prepared.topic_id}.`
-            : `Вопрос ${saved.id} сохранён, но API темы ${prepared.topic_id} его не возвращает. Проверьте активность дисциплины и темы.`);
+            ? `Вопрос ${saved.id} сохранён и доступен ученикам по выбранной теме.`
+            : `Вопрос ${saved.id} сохранён, но пока не отображается ученикам. Проверьте публикацию дисциплины и темы.`);
         } catch (error) {
-          feedback("status",`Вопрос ${saved.id} сохранён; проверка публичного API не удалась: ${error.message}`);
+          feedback("status",`Вопрос ${saved.id} сохранён, но не удалось проверить, виден ли он ученикам: ${window.LrnMathErrors.message(error)}`);
         }
       }
     }, "editor-error")().finally(() => { if (submit) submit.disabled = false; });
@@ -347,7 +347,7 @@ boot(async (api, catalog, subjects) => {
     report.replaceChildren(element("p", response.valid ? "Готово к импорту · " + response.items.length : "Исправьте ошибки, затем проверьте файл снова."));
     const list = element("ul");
     const lines = response.valid ? response.items.map(item => item.id + " · " + (item.title || item.question_text.slice(0,120)))
-      : response.errors.map(error => "Вопрос " + error.index + (error.id ? " (" + error.id + ")" : "") + " · " + error.field + " · " + error.error);
+      : response.errors.map(error => "Вопрос " + error.index + (error.id ? " (" + error.id + ")" : "") + " · " + (error.field === "question_text" ? "текст задания" : error.field === "answer_key" ? "правильный ответ" : error.field === "options" ? "варианты ответа" : error.field === "topic_id" ? "тема" : error.field === "question_type" ? "тип задания" : "данные") + " · " + window.LrnMathErrors.message({message:error.error}, "Проверьте это поле и исправьте значение."));
     list.append(...lines.map(line => element("li",line)));
     report.append(list);
   }

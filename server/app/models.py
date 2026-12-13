@@ -17,9 +17,14 @@ class Profile(db.Model):
     # the public/admin API exposes non-admin accounts uniformly as `user`.
     role = db.Column(db.String(16), nullable=False, default="student")
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    block_reason = db.Column(db.String(500), nullable=True)
+    deleted_at = db.Column(db.DateTime(timezone=True), nullable=True)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
     updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
-    __table_args__ = (db.Index("uq_profiles_username_lower", db.func.lower(username), unique=True),)
+    __table_args__ = (
+        db.Index("uq_profiles_username_lower", db.func.lower(username), unique=True),
+        db.CheckConstraint("role IN ('student','teacher','user','admin','super_admin','moderator','analyst')", name="profiles_role_check"),
+    )
 
 class XpEvent(db.Model):
     __tablename__ = "xp_events"
@@ -70,7 +75,19 @@ class AuditLog(db.Model):
     action = db.Column(db.String(120), nullable=False)
     target_type = db.Column(db.String(80))
     target_id = db.Column(db.String(160))
+    old_value = db.Column(db.JSON, nullable=True)
+    new_value = db.Column(db.JSON, nullable=True)
+    reason = db.Column(db.String(500), nullable=True)
+    result = db.Column(db.String(24), nullable=False, default="success", server_default="success")
+    request_key = db.Column(db.String(128), nullable=True)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+    __table_args__ = (db.Index("uq_audit_logs_request_key", "request_key", unique=True),)
+
+
+@sa.event.listens_for(AuditLog, "before_update")
+@sa.event.listens_for(AuditLog, "before_delete")
+def _audit_log_is_append_only(_mapper, _connection, _target):
+    raise ValueError("AuditLog entries are append-only")
 
 class Subject(db.Model):
     __tablename__ = "subjects"

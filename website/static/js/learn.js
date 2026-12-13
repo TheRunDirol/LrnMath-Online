@@ -2,7 +2,7 @@ import {authenticatedApi, byId as $, element, renderLesson, renderQuestion, rend
 
 let api, items = [], selection = 0, userId, pendingExam, refreshId = 0, topicProgress=[];
 const status = $("learn-status");
-const result = error => { status.textContent = error?.message || ""; };
+const result = error => { status.textContent = error ? window.LrnMathErrors.message(error) : ""; };
 const segment = value => encodeURIComponent(value);
 const storageKey = () => "lrnmath.catalog-exam." + userId;
 function saveExam() {
@@ -45,7 +45,7 @@ function showItem() {
   if (!item) { root.append(element("p", "В этой теме пока нет опубликованных материалов.")); return; }
   const currentTopic=topicProgress.find(value=>String(value.topic_id)===String(item.topic_id));
   const summary=currentTopic?element("section"):null;
-  if(summary){summary.className="content-block topic-progress-detail";summary.append(element("strong",`Прогресс темы: ${Math.round(Number(currentTopic.progress)||0)}%`),element("p",`${currentTopic.answered||0} из ${currentTopic.total||0} уникальных заданий · верно ${currentTopic.correct||0} · неверно ${currentTopic.incorrect||0} · ${currentTopic.completed?"тема завершена":currentTopic.answered?"тема изучается":"не начата"}`));if(!currentTopic.completed){const complete=element("button","Завершить тему при результате от 70%");const note=element("small");complete.onclick=async()=>{complete.disabled=true;try{await api(`/me/topics/${segment(currentTopic.topic_id)}/complete`,{method:"POST"});await loadMaterials();}catch(error){note.textContent=error.message;complete.disabled=false;}};summary.append(complete,note);}}
+  if(summary){summary.className="content-block topic-progress-detail";summary.append(element("strong",`Прогресс темы: ${Math.round(Number(currentTopic.progress)||0)}%`),element("p",`${currentTopic.answered||0} из ${currentTopic.total||0} уникальных заданий · верно ${currentTopic.correct||0} · неверно ${currentTopic.incorrect||0} · ${currentTopic.completed?"тема завершена":currentTopic.answered?"тема изучается":"не начата"}`));if(!currentTopic.completed){const complete=element("button","Завершить тему при результате от 70%");const note=element("small");complete.onclick=async()=>{complete.disabled=true;try{await api(`/me/topics/${segment(currentTopic.topic_id)}/complete`,{method:"POST"});await loadMaterials();}catch(error){note.textContent=window.LrnMathErrors.message(error);complete.disabled=false;}};summary.append(complete,note);}}
   if (item.kind === "lesson") {
     renderLesson(root, item.content);
     root.prepend(element("h2", item.title));
@@ -80,7 +80,7 @@ function showItem() {
       localStorage.removeItem(attemptKey);
       message.replaceChildren(element("strong",`${reply.is_correct ? "Верно" : "Ответ неверный"} · ${reply.xp_awarded} XP.`));
       if(reply.explanation){const explanation=element("div");explanation.className="rich-content";renderMarkdown(explanation,reply.explanation);message.append(explanation);}
-    } catch (error) { submit.disabled = false; message.textContent = error.message; }
+    } catch (error) { submit.disabled = false; message.textContent = window.LrnMathErrors.message(error); }
   };
   root.append(submit, message);
 }

@@ -64,7 +64,7 @@
       setStep(currentStep()); status("");
     } catch (error) {
       section.hidden = false;
-      status(error.message + " Проверьте соединение и нажмите «Повторить загрузку».");
+      status(window.LrnMathErrors.message(error,"Не удалось загрузить настройки. Проверьте соединение и повторите попытку."));
       const retry = $("#onboarding-retry"); if (retry) retry.hidden = false;
     } finally { busy(false); }
   }
@@ -72,7 +72,7 @@
     if (working) return;
     busy(true); status("Сохраняем…");
     try { await action(); await refresh(); if (next) setStep(next); }
-    catch (error) { status(error.message); }
+    catch (error) { status(window.LrnMathErrors.message(error,"Не удалось сохранить настройки. Попробуйте ещё раз.")); }
     finally { busy(false); }
   }
   $("#onboarding-profile")?.addEventListener("submit", (event) => {

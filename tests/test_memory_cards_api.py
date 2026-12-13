@@ -23,6 +23,9 @@ def memory_cards_api(monkeypatch, tmp_path):
         "token-user-a": ("user-a", "student"),
         "token-user-b": ("user-b", "student"),
         "token-admin": ("admin-user", "admin"),
+        "token-moderator": ("moderator-user", "moderator"),
+        "token-analyst": ("analyst-user", "analyst"),
+        "token-super-admin": ("super-admin-user", "super_admin"),
     }
     app.extensions["supabase_jwks"] = type("TestJwks", (), {
         "get_signing_key_from_jwt": staticmethod(lambda token: type("Key", (), {"key": "test"})())
@@ -77,6 +80,149 @@ def _headers(token):
 
 def _review(event_id, card_id="published-card", result="known", **extra):
     return {"event_id": event_id, "card_id": card_id, "result": result, **extra}
+
+
+def test_desktop_notification_activity_is_account_scoped_and_idempotent(memory_cards_api):
+    app = memory_cards_api
+    event = {"id":"notification:achievement-one", "type":"activity", "payload":{"notification":{
+        "id":"achievement-one", "type":"achievement", "title":"Получено достижение",
+        "body":"Первый шаг", "created_at":"2026-12-13T10:00:00+00:00"}}}
+    with app.test_client() as client:
+        first = client.post("/api/v1/sync/push", json={"events":[event]}, headers=_headers("token-user-a"))
+        duplicate = client.post("/api/v1/sync/push", json={"events":[event]}, headers=_headers("token-user-a"))
+        pulled_a = client.get("/api/v1/sync/pull", headers=_headers("token-user-a"))
+        pulled_b = client.get("/api/v1/sync/pull", headers=_headers("token-user-b"))
+    assert first.status_code == 200
+    assert first.json["applied"] == ["notification:achievement-one"]
+    assert duplicate.status_code == 200
+    assert duplicate.json["applied"] == ["notification:achievement-one"]
+    assert any(row["payload"].get("notification",{}).get("id")=="achievement-one" for row in pulled_a.json["activities"])
+    assert not any(row["payload"].get("notification",{}).get("id")=="achievement-one" for row in pulled_b.json["activities"])
+
+
+def test_admin_user_views_report_real_xp_activity_and_history(memory_cards_api):
+    from datetime import datetime, timezone
+    from server.app.extensions import db
+    from server.app.models import UserActivity, XpEvent
+    app=memory_cards_api
+    stamp=datetime(2026,12,13,9,30,tzinfo=timezone.utc)
+    with app.app_context():
+        db.session.add(XpEvent(user_id="user-a",amount=25,reason="practice",idempotency_key="test-xp",created_at=stamp))
+        db.session.add(UserActivity(user_id="user-a",event_key="test-activity",event_type="practice",payload={},occurred_at=stamp))
+        db.session.commit()
+    with app.test_client() as client:
+        listing=client.get("/api/v1/admin/users?q=user",headers=_headers("token-admin"))
+        detail=client.get("/api/v1/admin/users/user-a",headers=_headers("token-admin"))
+    assert listing.status_code==200
+    user=next(row for row in listing.json["items"] if row["id"]=="user-a")
+    assert user["xp"]==25 and user["level"]==1
+    assert user["last_activity"]==stamp.isoformat().replace("+00:00","")
+    other=next(row for row in listing.json["items"] if row["id"]=="user-b")
+    assert other["xp"]==0 and other["last_activity"] is None
+    assert detail.status_code==200
+    xp_event=detail.json["xp_history"][0]
+    assert xp_event["amount"]==25 and xp_event["reason"]=="practice"
+    assert xp_event["created_at"]==stamp.isoformat().replace("+00:00","")
+    assert xp_event["is_historical"] is False
+
+
+def test_crm_roles_are_checked_on_each_api_request_and_self_promotion_is_denied(memory_cards_api):
+    app=memory_cards_api
+    with app.test_client() as client:
+        analyst_read=client.get("/api/v1/admin/users",headers=_headers("token-analyst"))
+        analyst_write=client.patch("/api/v1/admin/users/user-a",json={"username":"changed.name"},headers=_headers("token-analyst"))
+        moderator_read=client.get("/api/v1/admin/users",headers=_headers("token-moderator"))
+        moderator_role=client.patch("/api/v1/admin/users/user-a",json={"role":"admin","reason":"test"},headers=_headers("token-moderator"))
+        self_promote=client.patch("/api/v1/admin/users/admin-user",json={"role":"super_admin","reason":"test"},headers=_headers("token-admin"))
+        non_super_promote=client.patch("/api/v1/admin/users/user-a",json={"role":"super_admin","reason":"test"},headers=_headers("token-admin"))
+    assert analyst_read.status_code==200
+    assert analyst_write.status_code==403
+    assert moderator_read.status_code==200
+    assert moderator_role.status_code==403
+    assert self_promote.status_code==403
+    assert non_super_promote.status_code==403
+
+
+def test_crm_block_xp_soft_delete_restore_and_audit_are_reasoned_and_idempotent(memory_cards_api):
+    from server.app.extensions import db
+    from server.app.models import AuditLog, XpEvent
+    app=memory_cards_api
+    with app.test_client() as client:
+        blocked=client.patch("/api/v1/admin/users/user-a/status",json={"is_active":False,"reason":"Проверка"},headers=_headers("token-moderator"))
+        denied=client.get("/api/v1/admin/users/user-a",headers=_headers("token-user-a"))
+        award=client.post("/api/v1/admin/users/user-b/xp",json={"amount":20,"reason":"Исправление","idempotency_key":"xp-test-1"},headers=_headers("token-admin"))
+        duplicate=client.post("/api/v1/admin/users/user-b/xp",json={"amount":20,"reason":"Исправление","idempotency_key":"xp-test-1"},headers=_headers("token-admin"))
+        conflict=client.post("/api/v1/admin/users/user-b/xp",json={"amount":30,"reason":"Другая причина","idempotency_key":"xp-test-1"},headers=_headers("token-admin"))
+        deleted=client.post("/api/v1/admin/users/user-b/soft-delete",json={"reason":"Запрос владельца"},headers=_headers("token-admin"))
+        hidden=client.get("/api/v1/admin/users/user-b",headers=_headers("token-moderator"))
+        restore=client.post("/api/v1/admin/users/user-b/restore",json={"reason":"Проверка завершена"},headers=_headers("token-admin"))
+        audit=client.get("/api/v1/admin/audit",headers=_headers("token-analyst"))
+    assert blocked.status_code==200 and blocked.json["block_reason"]=="Проверка"
+    assert denied.status_code==403
+    assert award.status_code==201 and award.json["xp"]==20
+    assert duplicate.status_code==200 and duplicate.json["duplicate"] is True
+    assert conflict.status_code==409
+    assert deleted.status_code==200 and hidden.status_code==404
+    assert restore.status_code==200
+    assert audit.status_code==200
+    actions=[x["action"] for x in audit.json["items"]]
+    assert "block_user" in actions and "adjust_user_xp" in actions and "soft_delete_user" in actions and "restore_user" in actions
+    with app.app_context():
+        assert XpEvent.query.filter_by(user_id="user-b",idempotency_key="crm:user-b:xp-test-1").count()==1
+        row=AuditLog.query.filter_by(action="block_user",target_id="user-a").one()
+        assert row.reason=="Проверка" and row.old_value["is_active"] is True and row.new_value["is_active"] is False
+        rejected=AuditLog.query.filter_by(action="admin_mutation_rejected",result="rejected").first()
+        assert rejected is not None and rejected.target_id=="user-b"
+        row.reason="tampered"
+        with pytest.raises(ValueError,match="append-only"):
+            db.session.commit()
+        db.session.rollback()
+
+
+def test_crm_progress_reset_requires_explicit_user_confirmation_and_preserves_other_history(memory_cards_api):
+    from server.app.extensions import db
+    from server.app.models import ExamResult, HistoricalAttempt, UserAnswer, UserProgress
+    app=memory_cards_api
+    with app.app_context():
+        db.session.add(UserAnswer(user_id="user-a",question_id="nonexistent-in-sqlite",selected_answer="x",is_correct=False))
+        db.session.add(UserProgress(user_id="user-a",subject_id="subject-x",topic_id="topic-x",progress=10))
+        db.session.add(HistoricalAttempt(user_id="user-a",source_id="old-attempt",subject="s",topic="t",prompt="p",answer="a",expected="e"))
+        db.session.add(ExamResult(user_id="user-a",score=50,total_questions=2,correct_answers=1,details=[]))
+        db.session.commit()
+    with app.test_client() as client:
+        rejected=client.post("/api/v1/admin/users/user-a/progress-reset",json={"confirm_user_id":"wrong","reason":"test"},headers=_headers("token-admin"))
+        reset=client.post("/api/v1/admin/users/user-a/progress-reset",json={"confirm_user_id":"user-a","reason":"Запрос владельца"},headers=_headers("token-admin"))
+    assert rejected.status_code==400
+    assert reset.status_code==200
+    assert reset.json["reset"]=={"answers":1,"topics":1,"lessons":0,"attempts":1,"mistakes":0,"imports":0}
+    assert "экзамены" in reset.json["preserved"]
+    with app.app_context():
+        assert UserAnswer.query.filter_by(user_id="user-a").count()==0
+        assert UserProgress.query.filter_by(user_id="user-a").count()==0
+        assert HistoricalAttempt.query.filter_by(user_id="user-a").count()==0
+        assert ExamResult.query.filter_by(user_id="user-a").count()==1
+
+
+def test_website_profile_and_pet_settings_persist_without_cross_account_leak(memory_cards_api):
+    app=memory_cards_api
+    with app.test_client() as client:
+        changed=client.patch("/api/v1/me",json={
+            "username":"student.a","birth_date":"2008-05-14",
+            "education":"Бакалавриат","study_course":"2 курс",
+        },headers=_headers("token-user-a"))
+        pet=client.patch("/api/v1/me/settings",json={"pet":"Пиксель","preferences":{"math_level":"Начальный"}},
+                         headers=_headers("token-user-a"))
+        reloaded=client.get("/api/v1/me",headers=_headers("token-user-a"))
+        settings=client.get("/api/v1/me/settings",headers=_headers("token-user-a"))
+        other=client.get("/api/v1/me",headers=_headers("token-user-b"))
+        other_settings=client.get("/api/v1/me/settings",headers=_headers("token-user-b"))
+    assert changed.status_code==200 and pet.status_code==200
+    assert reloaded.json["username"]=="student.a"
+    assert reloaded.json["birth_date"]=="2008-05-14"
+    assert reloaded.json["education"]=="Бакалавриат" and reloaded.json["study_course"]=="2 курс"
+    assert settings.json["pet"]=="Пиксель"
+    assert other.json["username"] is None
+    assert other_settings.json["pet"]!="Пиксель"
 
 
 def test_each_user_reads_only_their_own_review_history(memory_cards_api):

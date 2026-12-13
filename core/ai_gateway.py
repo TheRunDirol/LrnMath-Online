@@ -144,11 +144,11 @@ def create_ai_gateway():
     model = get_provider_model(provider)
     base_url = os.getenv(config["base_env"], config["default_url"]).strip() if config["base_env"] else ""
     if not api_key:
-        raise RuntimeError(f"Для {config['label']} не задан API-ключ. Откройте настройки ИИ.")
+        raise RuntimeError(f"Для {config['label']} не настроен ключ доступа. Откройте настройки ИИ.")
     if not model:
-        raise RuntimeError("Укажите API ID модели в настройках ИИ.")
+        raise RuntimeError("Укажите точный идентификатор модели в настройках ИИ.")
     if not base_url:
-        raise RuntimeError("Укажите API URL OpenAI-compatible сервиса в настройках ИИ.")
+        raise RuntimeError("Укажите адрес совместимого сервиса в настройках ИИ.")
     timeout_ms = _timeout_ms()
     return OpenAICompatibleGateway(api_key, model, base_url, timeout_ms, provider)
 
@@ -212,11 +212,11 @@ class OpenAICompatibleGateway:
             target = urlsplit(self.endpoint)
             port = target.port
         except ValueError as exc:
-            raise RuntimeError("Некорректный API URL: проверьте адрес и порт.") from exc
+            raise RuntimeError("Адрес сервиса ИИ указан неверно. Проверьте его в настройках.") from exc
         if (target.scheme not in {"http", "https"} or not target.hostname or
                 target.username is not None or target.password is not None or
                 any(char.isspace() for char in self.endpoint)):
-            raise RuntimeError("Некорректный API URL")
+            raise RuntimeError("Адрес сервиса ИИ указан неверно. Проверьте его в настройках.")
         connection_type = _CancelableHTTPSConnection if target.scheme == "https" else _CancelableHTTPConnection
         connection = connection_type(target.hostname,port,timeout=self.timeout,cancel_event=self._cancel_event)
         request_path = target.path or "/"
@@ -503,19 +503,21 @@ def _safe_compatible_error(exc, api_key):
     lowered = text.casefold()
     status = _http_status(exc)
     if "proxy" in lowered and any(token in lowered for token in ("tunnel", "connect", "ssl", "error")):
-        return "Ошибка сетевого proxy при соединении с API. Этот HTTP-клиент использует прямое соединение и не читает proxy-переменные среды."
-    if status in (401, 403): return "API отклонил ключ или запретил доступ. Проверьте провайдера и API-ключ в настройках ИИ."
-    if status == 402: return "Провайдер сообщил о проблеме с оплатой или балансом аккаунта API."
-    if status == 404: return "API не нашёл адрес или модель. Проверьте API URL и точный ID модели."
-    if status == 429: return "Провайдер ограничил частоту запросов или исчерпан лимит. Повторите позже или проверьте квоту."
-    if status in (500, 502, 503, 504): return f"Сервис ИИ временно недоступен ({status}). Попробуйте повторить запрос позже."
+        return "Ошибка сетевого прокси при соединении с сервисом ИИ. Этот клиент использует прямое соединение и не читает системные настройки прокси."
+    if status in (401, 403): return "ИИ отклонил доступ. Проверьте ключ и выбранную модель в настройках."
+    if status == 402: return "Провайдер сообщил о проблеме с оплатой или балансом аккаунта."
+    if status == 404: return "Не удалось найти сервис или модель. Проверьте подключение и выбранную модель."
+    if status == 429: return "Провайдер ограничил число запросов. Повторите позже или проверьте доступный лимит."
+    if status in (500, 502, 503, 504): return "Сервис ИИ временно недоступен. Попробуйте повторить запрос позже."
     if isinstance(exc, (ssl.SSLError,)) or "wrong_version_number" in lowered or "ssl:" in lowered:
-        return "Ошибка TLS при подключении к API. Проверьте схему HTTPS/HTTP, порт и адрес сервиса; сетевой proxy этого клиента не используется."
-    if isinstance(exc, socket.gaierror): return "Не удалось найти сервер API по адресу. Проверьте hostname и подключение к интернету."
+        return "Не удалось защитить соединение с сервисом ИИ. Проверьте адрес и тип защищённого соединения."
+    if isinstance(exc, socket.gaierror): return "Не удалось найти сервер по указанному адресу. Проверьте адрес и подключение к интернету."
     if isinstance(exc, (http.client.InvalidURL, http.client.RemoteDisconnected)):
-        return "Некорректный API URL или сервер закрыл соединение до ответа. Проверьте endpoint и порт."
+        return "Не удалось связаться с сервисом ИИ. Проверьте адрес подключения и повторите попытку."
     if isinstance(exc, (ConnectionError, OSError)):
-        return "Не удалось установить сетевое соединение с API. Проверьте интернет, hostname и порт."
-    if "timed out" in lowered or "timeout" in lowered: return "Время ожидания API истекло. Проверьте соединение или увеличьте тайм-аут."
+        return "Не удалось установить соединение с сервисом ИИ. Проверьте подключение и настройки сети."
+    if "timed out" in lowered or "timeout" in lowered: return "Истекло время ожидания ответа ИИ. Проверьте соединение или повторите запрос позже."
     if isinstance(exc, json.JSONDecodeError): return "Модель вернула ответ, который не удалось разобрать как JSON. Повторите запрос или выберите другую модель."
-    return f"{type(exc).__name__}: {text[:500]}"
+    if isinstance(exc, json.JSONDecodeError):
+        return "Не удалось обработать ответ ИИ. Повторите запрос или выберите другую модель."
+    return "Не удалось получить ответ от ИИ. Проверьте подключение и настройки модели, затем попробуйте ещё раз."

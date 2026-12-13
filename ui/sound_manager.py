@@ -53,7 +53,9 @@ class SoundManager(QObject):
 
     def play(self, name):
         prefs = self.db.get_json_setting("ui_preferences", {}) or {}
-        if not prefs.get("sound_enabled", True) or not (prefs.get("sound_effects", {}).get(name, True)):
+        # One global setting controls every app sound. Older per-effect
+        # preferences remain readable but no longer silently mute effects.
+        if not prefs.get("sound_enabled", True):
             return False
         effect = self._effects.get(name)
         if effect is None:

@@ -5,7 +5,7 @@ import random
 import time
 from pathlib import Path
 from datetime import datetime, timezone
-from PySide6.QtCore import Qt, QTimer, QEvent, QPropertyAnimation, QParallelAnimationGroup, QEasingCurve, QSize, QAbstractAnimation, Signal, QThread, QObject, Slot, QByteArray
+from PySide6.QtCore import Qt, QTimer, QEvent, QPropertyAnimation, QParallelAnimationGroup, QEasingCurve, QSize, QPoint, QAbstractAnimation, Signal, QThread, QObject, Slot, QByteArray
 from PySide6.QtGui import QColor, QPalette, QTextCursor, QPixmap, QIcon, QFontMetrics
 from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QFrame,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,
     QTreeWidget,QTreeWidgetItem,QStackedWidget,QTabWidget,QLineEdit,QTextEdit,QComboBox,QMessageBox,
@@ -36,6 +36,9 @@ from ui.expert_evaluation import ExpertEvaluationWidget
 from ui.loading_overlay import PageLoadingManager
 from core.catalog import CatalogStore
 from core.date_format import format_ru_datetime, format_ru_date
+from core.user_messages import user_error_message
+from core.notifications import NotificationStore
+from ui.notification_center import NotificationCenterDialog
 from ui.ai_wave_panel import AiWavePanel
 from ui.pet_assets import pet_pixmap
 from ui.style import build_stylesheet, adapt_inline_stylesheet
@@ -140,13 +143,14 @@ def clear_layout(layout):
 class MainWindow(QMainWindow):
     logoutRequested = Signal()
     def __init__(self, db:Database, online_client=None):
-        super().__init__(); self.db=db; self.online_client=online_client or OnlineClient(db); self.catalog=CatalogStore(db.conn); self.online_sync_worker=None; self.current=None; self.lesson_loader=LessonLoader(ROOT); self.preferences=load_preferences(db); self.sound_manager=SoundManager(db); self.sound_manager.install(QApplication.instance()); self.setWindowTitle("LrnMath — высшая математика"); self.setWindowIcon(QIcon(str(ROOT/"assets/lrnmath.svg"))); self.resize(1440,900); self.setMinimumSize(760,560)
+        super().__init__(); self.db=db; self.online_client=online_client or OnlineClient(db); self.notification_store=NotificationStore(db); self.catalog=CatalogStore(db.conn); self.online_sync_worker=None; self.current=None; self.lesson_loader=LessonLoader(ROOT); self.preferences=load_preferences(db); self.sound_manager=SoundManager(db); self.sound_manager.install(QApplication.instance()); self.setWindowTitle("LrnMath — высшая математика"); self.setWindowIcon(QIcon(str(ROOT/"assets/lrnmath.svg"))); self.resize(1440,900); self.setMinimumSize(760,560)
         self._pet_action_buttons=[]
         from core.ai_diagnostics import set_event_sink
         self._ai_diagnostic_bridge=_AIDiagnosticBridge(db,self);set_event_sink(self._ai_diagnostic_bridge.received.emit)
         self.online_sync_timer=QTimer(self);self.online_sync_timer.setInterval(45000);self.online_sync_timer.timeout.connect(self._request_online_sync)
         self._last_online_sync_request=0.0
         self._shutdown_prepared=False; self._shutdown_requested=False; self._shutdown_escalated=False; self._shutdown_deadline=0.0;self._shutdown_overlay=None
+        self._notification_dialog=None;self._notification_toast=None;self._notification_animation=None;self._notification_toast_timer=QTimer(self);self._notification_toast_timer.setSingleShot(True);self._notification_toast_timer.timeout.connect(self._hide_notification_toast)
         self._shutdown_timer=QTimer(self); self._shutdown_timer.setInterval(100); self._shutdown_timer.timeout.connect(self._poll_shutdown)
         self._window_state_timer=QTimer(self);self._window_state_timer.setSingleShot(True);self._window_state_timer.setInterval(300);self._window_state_timer.timeout.connect(self._persist_window_state)
         self._restore_window_state()
@@ -159,6 +163,8 @@ class MainWindow(QMainWindow):
         brand_name=QLabel("LrnMath");brand_name.setStyleSheet("font-size:16px;font-weight:750;color:#eaf5fb");brand_l.addWidget(brand_name);top_l.addWidget(brand,0)
         search_holder=QWidget(top);search_l=QHBoxLayout(search_holder);search_l.setContentsMargins(8,0,8,0);search_l.addStretch(1)
         self.topic_search=QLineEdit();self.topic_search.setObjectName("TopSearch");self.topic_search.setPlaceholderText("Поиск по темам…   Ctrl+K");self.topic_search.addAction(icon("search",17),QLineEdit.ActionPosition.LeadingPosition);self.topic_search.setMaximumWidth(560);self.topic_search.setMinimumWidth(150);search_l.addWidget(self.topic_search,1);search_l.addStretch(1);top_l.addWidget(search_holder,1)
+        self.notifications_button=QPushButton(top);self.notifications_button.setObjectName("NotificationButton");self.notifications_button.setIcon(icon("bell",18,"#00dce9"));self.notifications_button.setMinimumSize(38,32);self.notifications_button.clicked.connect(self.open_notification_center);top_l.addWidget(self.notifications_button,0)
+        self._refresh_notification_badge()
         self.ai_toggle=QPushButton("ИИ чат",top);self.ai_toggle.setObjectName("AiRestore");self.ai_toggle.setIcon(icon("brain",18,"#00dce9"));self.ai_toggle.setToolTip("Открыть ИИ-помощника");self.ai_toggle.setMinimumSize(102,32);self.ai_toggle.clicked.connect(self.toggle_ai_panel);top_l.addWidget(self.ai_toggle,0)
         topic_names=[topic for subject in SUBJECTS for topic in subject["topics"]]
         completer=QCompleter(topic_names,self); completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive); completer.setFilterMode(Qt.MatchFlag.MatchContains); self.topic_search.setCompleter(completer)
@@ -166,6 +172,7 @@ class MainWindow(QMainWindow):
         from PySide6.QtGui import QShortcut, QKeySequence
         self.search_shortcut=QShortcut(QKeySequence("Ctrl+K"),self); self.search_shortcut.activated.connect(lambda:(self.topic_search.setFocus(),self.topic_search.selectAll()))
         shell.addWidget(top)
+        self._refresh_notification_badge()
         lower=QWidget(); lower.setMinimumHeight(0); lower.setMaximumHeight(16777215); lower.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding); row=QHBoxLayout(lower); row.setContentsMargins(0,0,0,0); row.setSpacing(0); shell.addWidget(lower,1); shell.setStretch(3,1)
         self.workspace=lower
         self.columns=QSplitter(Qt.Orientation.Horizontal); self.columns.setChildrenCollapsible(False); self.columns.setObjectName("WorkspaceColumns"); row.addWidget(self.columns,1)
@@ -370,7 +377,7 @@ class MainWindow(QMainWindow):
                 if after:after()
                 self.page_loading.complete(request_id)
             except Exception as exc:
-                self.page_loading.fail(request_id,f"Не удалось открыть раздел: {str(exc)[:240]}")
+                self.page_loading.fail(request_id,f"Не удалось открыть раздел. {user_error_message(exc,'Попробуйте ещё раз.')}")
         QTimer.singleShot(0,build)
 
     def _open_named_page(self,key):
@@ -387,7 +394,12 @@ class MainWindow(QMainWindow):
             self.notes_refresh()
 
     def _adapt_lab_workspace(self):
-        current=self.stack.currentWidget()
+        try:
+            current=self.stack.currentWidget()
+        except RuntimeError:
+            # A zero-delay resize callback may run while Qt is tearing down
+            # this window. There is no workspace left to adapt at that point.
+            return
         workspace=current.widget().findChild(MathLabWidget) if isinstance(current,QScrollArea) and current.widget() else None
         if workspace: workspace.adapt_to_width(self.stack.width())
 
@@ -401,6 +413,9 @@ class MainWindow(QMainWindow):
             names=", ".join(item.get("name","Новое достижение") for item in unlocked[:3])
             self.sound_manager.play("achievement")
             self.statusBar().showMessage(f"Новое достижение: {names}",7000)
+        for item in unlocked:
+            stamp=item.get("earned_at") or datetime.now(timezone.utc).isoformat(timespec="seconds")
+            self._notify(f"achievement:{item.get('id')}:{stamp}","achievement","Получено достижение",item.get("name","Новое достижение"),details=item.get("description", ""),created_at=stamp)
         if unlocked:self.refresh_profile_page()
         self._request_online_sync()
 
@@ -426,8 +441,11 @@ class MainWindow(QMainWindow):
         old_xp=getattr(self,"_last_displayed_xp",p["xp"]); old_level=getattr(self,"_last_displayed_level",level["level"])
         if p["xp"]>old_xp:
             self.sound_manager.play("xp")
+            self._notify(f"xp:{p['xp']}","xp","Получен опыт",f"Ваш баланс: {p['xp']} XP.",sync=True)
             if self.preferences.get("reward_animations",True): self._animate_reward()
-        if level["level"]>old_level: self.sound_manager.play("level_up")
+        if level["level"]>old_level:
+            self.sound_manager.play("level_up")
+            self._notify(f"level:{level['level']}","level_up","Новый уровень",f"Вы достигли {level['level']} уровня.",sync=True)
         self._last_displayed_xp=p["xp"]; self._last_displayed_level=level["level"]
         online_profile=self.db.get_json_setting("online:profile",{}) or {}
         display_name=online_profile.get("username") or p["name"] or p["pet"]
@@ -443,6 +461,97 @@ class MainWindow(QMainWindow):
         self._refresh_topic_navigation()
         if hasattr(self,"profile_page_pet") and self.stack.currentWidget()==self.pages.get("profile"):
             self.refresh_profile_page()
+
+    def _notify(self,event_id,kind,title,body,*,details="",sync=True,toast=True,created_at=None):
+        try:item,created=self.notification_store.add(event_id,kind,title,body,details=details,created_at=created_at)
+        except (ValueError,TypeError) as error:
+            import logging;logging.getLogger(__name__).warning("notification_rejected type=%s",type(error).__name__);return None
+        if not created:return item
+        if sync and self.online_client.has_session() and self.online_client.link_consent_granted():
+            try:self.online_client.queue_event("activity",{"notification":item},event_id="notification:"+item["id"])
+            except Exception as error:
+                import logging;logging.getLogger(__name__).warning("notification_queue_failed type=%s",type(error).__name__)
+        self._refresh_notification_badge()
+        if toast and self.preferences.get("notifications_enabled",False):self._show_notification_toast(item)
+        return item
+
+    def _refresh_notification_badge(self):
+        button=getattr(self,"notifications_button",None)
+        if button is None:return
+        count=self.notification_store.unread_count()
+        button.setText(str(count) if count else "")
+        button.setMinimumWidth(48 if count else 38)
+        button.setStyleSheet("QPushButton#NotificationButton{background:#102532;border:1px solid #1c6672;border-radius:9px;color:#ff9b9b;font-weight:800;padding:4px 7px} QPushButton#NotificationButton:hover{background:#173b45;border-color:#23c5d0} QPushButton#NotificationButton:pressed{background:#0b2028}")
+        button.setToolTip(f"Уведомления · непрочитанных: {count}")
+        button.setAccessibleName(f"Уведомления, непрочитанных: {count}")
+
+    def open_notification_center(self):
+        dialog=NotificationCenterDialog(self.notification_store,self)
+        dialog.stateChanged.connect(self._notification_read_changed)
+        dialog.finished.connect(lambda _result:self._refresh_notification_badge())
+        self._notification_dialog=dialog
+        point=self.notifications_button.mapToGlobal(QPoint(0,self.notifications_button.height()))
+        dialog.move(point);dialog.exec()
+        self._notification_dialog=None
+
+    def _notification_read_changed(self,change):
+        self._refresh_notification_badge()
+        if not isinstance(change,dict) or not (self.online_client.has_session() and self.online_client.link_consent_granted()):return
+        try:
+            if isinstance(change.get("read"),str):
+                event_id=change["read"]
+                self.online_client.queue_event("activity",{"notification_read":event_id},event_id="notification-read:"+event_id)
+            elif isinstance(change.get("read_all"),list):
+                ids=sorted(str(value) for value in change["read_all"])
+                import hashlib
+                digest=hashlib.sha256("\n".join(ids).encode("utf-8")).hexdigest()[:24]
+                self.online_client.queue_event("activity",{"notification_read_ids":ids},event_id="notifications-read-all:"+digest)
+        except Exception as error:
+            import logging;logging.getLogger(__name__).warning("notification_read_receipt_queue_failed type=%s",type(error).__name__)
+
+    def _session_finished_notification(self,result):
+        if not isinstance(result,dict):return
+        mode=result.get("mode") or ("exam" if result.get("grade") is not None else "practice")
+        session_id=str(result.get("session_id") or result.get("id") or "")
+        if not session_id:return
+        correct=int(result.get("correct",result.get("correct_answers",0)) or 0)
+        total=int(result.get("total",result.get("total_questions",0)) or 0)
+        score=result.get("percent",result.get("score"))
+        summary=f"Верно: {correct} из {total}"+(f" · результат {score}%" if score is not None else "")
+        is_exam=mode=="exam"
+        self._notify(f"{'exam' if is_exam else 'practice'}:{session_id}",
+            "exam_complete" if is_exam else "practice_complete",
+            "Экзамен завершён" if is_exam else "Практика завершена",summary,
+            details=f"Дисциплина: {result.get('subject') or '—'}\nТема: {result.get('topic') or '—'}",sync=True)
+        self._notify(f"result-saved:{session_id}","result_saved","Результат сохранён",summary,
+            details="Результат записан в историю прохождений.",sync=True,toast=False)
+
+    def _show_notification_toast(self,item):
+        from PySide6.QtWidgets import QFrame, QHBoxLayout, QVBoxLayout, QGraphicsOpacityEffect
+        if self._notification_toast is not None:
+            self._notification_toast.hide();self._notification_toast.deleteLater()
+        frame=QFrame(self);frame.setObjectName("NotificationToast");frame.setStyleSheet("QFrame#NotificationToast{background:#102432;border:1px solid #1bbecb;border-radius:12px} QFrame#NotificationToast QLabel{color:#f2fbff}")
+        layout=QVBoxLayout(frame);layout.setContentsMargins(14,10,12,10);layout.setSpacing(4)
+        row=QHBoxLayout();heading=QLabel(item.get("title","Уведомление"));heading.setStyleSheet("font-weight:800;font-size:13px");row.addWidget(heading,1)
+        details=QPushButton("Подробнее");details.setObjectName("Ghost");details.clicked.connect(self._open_toast_details);row.addWidget(details)
+        close=QPushButton("×");close.setFixedSize(26,26);close.setAccessibleName("Закрыть уведомление");close.clicked.connect(self._hide_notification_toast);row.addWidget(close);layout.addLayout(row)
+        body=QLabel(item.get("body",""));body.setWordWrap(True);body.setMaximumHeight(64);layout.addWidget(body)
+        self._notification_toast=frame;effect=QGraphicsOpacityEffect(frame);frame.setGraphicsEffect(effect);effect.setOpacity(0)
+        frame.adjustSize();frame.setFixedWidth(min(390,max(300,self.width()-32)));frame.adjustSize();frame.move(max(16,(self.width()-frame.width())//2),54);frame.show();frame.raise_()
+        animation=QPropertyAnimation(effect,b"opacity",frame);animation.setDuration(180);animation.setStartValue(0);animation.setEndValue(1);animation.start();self._notification_animation=animation
+        self._notification_toast_timer.start(6500)
+
+    def _open_toast_details(self):
+        self._hide_notification_toast()
+        QTimer.singleShot(180,self.open_notification_center)
+
+    def _hide_notification_toast(self):
+        frame=self._notification_toast
+        if frame is None:return
+        self._notification_toast_timer.stop()
+        effect=frame.graphicsEffect()
+        if effect is None:frame.hide();return
+        animation=QPropertyAnimation(effect,b"opacity",frame);animation.setDuration(160);animation.setStartValue(effect.opacity());animation.setEndValue(0);animation.finished.connect(frame.hide);animation.start();self._notification_animation=animation
 
     def _pet_action_button(self,template,*,icon_name="message",icon_color="#a8b8c8"):
         button=QPushButton();button.setIcon(icon(icon_name,18,icon_color));button.clicked.connect(self.open_pet)
@@ -692,6 +801,7 @@ class MainWindow(QMainWindow):
 
     def _online_sync_finished(self,result):
         if result.get("catalog") is not None:self._refresh_catalog_views()
+        was_offline=self.db.get_json_setting("online:connection_state") == "offline"
         online=result.get("status") in {"online","consent_required"}
         self.db.set_json_setting("online:connection_state","online" if online else "offline")
         self.db.set_json_setting("online:catalog_state","current" if result.get("catalog") is not None else "unavailable")
@@ -700,6 +810,7 @@ class MainWindow(QMainWindow):
             self.db.set_json_setting("online:last_sync_at",stamp)
             if result.get("catalog") is not None:
                 self.db.set_json_setting("online:last_catalog_sync_at",stamp)
+            if was_offline:self._notify(f"system:restored:{stamp}","system","Соединение восстановлено","Синхронизация снова доступна.",sync=False,toast=False,created_at=stamp)
         if hasattr(self,"profile_account_panel"):
             self.profile_account_panel.refresh()
             if result.get("status")=="consent_required":
@@ -708,6 +819,19 @@ class MainWindow(QMainWindow):
             self.apply_ui_preferences()
             if hasattr(self, "settings_workspace"):
                 self.settings_workspace.reload_preferences()
+        cloud=result.get("cloud") if isinstance(result.get("cloud"),dict) else {}
+        self.notification_store.import_activity(cloud.get("activities",[]))
+        awards={item.get("id"):item for item in cloud.get("achievements",[]) if isinstance(item,dict)}
+        for achievement_id in result.get("new_achievement_ids",[]):
+            award=awards.get(achievement_id,{})
+            stamp=award.get("earned_at") or datetime.now(timezone.utc).isoformat(timespec="seconds")
+            self._notify(f"achievement:{achievement_id}:{stamp}","achievement","Получено достижение",award.get("name","Новое достижение"),created_at=stamp)
+        self._refresh_notification_badge()
+        synced_ids=result.get("synced_event_ids",[])
+        if result.get("status")=="online" and synced_ids:
+            import hashlib
+            batch=hashlib.sha256("\n".join(sorted(synced_ids)).encode("utf-8")).hexdigest()[:24]
+            self._notify(f"sync:{batch}","sync_success","Синхронизация завершена",f"Сохранено на сервере событий: {len(synced_ids)}.",sync=False,toast=False)
         if result.get("new_achievements") and self.preferences["notifications_enabled"]:
             self.statusBar().showMessage("Получено достижение. Подробнее в профиле LrnMath.", 6500)
         if result.get("status") == "online" and (result.get("more_activity") or result.get("pending") and result.get("synced")):
@@ -743,13 +867,15 @@ class MainWindow(QMainWindow):
                 old_memory=memory["layout"].itemAt(0).widget() if memory["layout"].count() else None
                 index=getattr(getattr(old_memory,"memory_state",None),"get",lambda *_:0)("index",0) if old_memory else 0
                 if old_memory:memory["layout"].removeWidget(old_memory);old_memory.hide();old_memory.deleteLater()
-                lesson=self.lesson_loader.load(topic)
-                memory["layout"].addWidget(self._memory_widget(topic,lesson,index))
+                lesson=self.lesson_loader.load(subject,topic)
+                memory["layout"].addWidget(self._memory_widget(topic,lesson,index,subject=subject))
         for exam in self.exam_pages.values():exam.refresh_gate()
 
     def _online_sync_failed(self,message):
+        was_offline=self.db.get_json_setting("online:connection_state") == "offline"
         self.db.set_json_setting("online:connection_state","offline")
         self.db.set_json_setting("online:catalog_state","unavailable")
+        if not was_offline:self._notify(f"system:offline:{int(time.time())}","system","Синхронизация приостановлена","Нет соединения с сервером. Локальный прогресс сохранён; приложение повторит синхронизацию позже.",sync=True,toast=False)
         self.statusBar().showMessage("Нет подключения — локальные уроки и прогресс доступны офлайн.",6500)
         if hasattr(self,"profile_account_panel"):
             self.profile_account_panel._failed(message)
@@ -1149,8 +1275,8 @@ class MainWindow(QMainWindow):
         return page
 
     def _add_local_topic_tabs(self, add_lazy_tab, subject, topic, lesson):
-        add_lazy_tab("Запоминание","layers",lambda:self._memory_widget(topic,lesson))
-        add_lazy_tab("AI-практика","brain",lambda:AiPracticeWidget(
+        add_lazy_tab("Запоминание","layers",lambda:self._memory_widget(topic,lesson,subject=subject))
+        add_lazy_tab("ИИ-практика","brain",lambda:AiPracticeWidget(
             self.db,SUBJECTS,subject,topic,sound_manager=self.sound_manager,
             on_mistakes=lambda session_id:self.show_mistakes(session_id=session_id),
             on_topics=lambda:self.show_subject(subject),on_xp_changed=self.learning_changed,
@@ -1161,6 +1287,7 @@ class MainWindow(QMainWindow):
                 self.exam_pages[cache_key]=ExamPage(
                     self.db,subject,on_xp_changed=self.learning_changed,online_client=self.online_client,
                     sound_manager=self.sound_manager,
+                    on_session_finished=getattr(self,"_session_finished_notification",None),
                     on_mistakes=lambda session_id:self.show_mistakes(session_id=session_id),
                     on_topics=lambda:self.show_subject(subject))
             return self._page_scroll(self.exam_pages[cache_key])
@@ -1176,7 +1303,7 @@ class MainWindow(QMainWindow):
                 widget=state["builder"](); self._apply_page_preferences(widget)
                 state["layout"].addWidget(widget); state["loaded"]=True
                 self.page_loading.complete(request_id)
-            except Exception as exc:self.page_loading.fail(request_id,f"Не удалось загрузить вкладку: {str(exc)[:240]}")
+            except Exception as exc:self.page_loading.fail(request_id,f"Не удалось загрузить вкладку. {user_error_message(exc,'Попробуйте ещё раз.')}")
         QTimer.singleShot(0,build)
 
     def show_exam(self,subject):
@@ -1184,6 +1311,7 @@ class MainWindow(QMainWindow):
         def build():
             exam=ExamPage(self.db,subject,on_xp_changed=self.learning_changed,sound_manager=self.sound_manager,
                 online_client=self.online_client,
+                on_session_finished=getattr(self,"_session_finished_notification",None),
                 on_mistakes=lambda session_id:self.show_mistakes(session_id=session_id),
                 on_topics=lambda:self.show_subject(subject))
             self.exam_pages[subject]=exam; page=self._page_scroll(exam); self.exam_page_scrolls[subject]=page; created[0]=True
@@ -1462,7 +1590,7 @@ class MainWindow(QMainWindow):
             title=QLabel("Для этой темы ещё не добавлено игровое задание."); title.setWordWrap(True); layout.addWidget(title); layout.addWidget(QLabel("Откройте практику: там доступны задания дисциплины и проверка ответов."))
         layout.addStretch(); outer.addWidget(frame,0); outer.addStretch(); return page
 
-    def _memory_widget(self,topic,lesson,start_index=0):
+    def _memory_widget(self,topic,lesson,start_index=0,*,subject=None):
         page=QWidget(); layout=QVBoxLayout(page); layout.setContentsMargins(0,12,0,0); layout.setSpacing(12)
         cards=[]
         if lesson:
@@ -1470,7 +1598,8 @@ class MainWindow(QMainWindow):
             for formula in lesson.get("formulas",[]): cards.append({"kind":"ФОРМУЛА","front":formula["description"],"back":formula["plain_text"]+"\n\n"+"\n".join(f"{v['symbol']} — {v['meaning']}" for v in formula.get("variables",[])),"id":None})
             for example in lesson.get("examples",[]): cards.append({"kind":"РАЗОБРАННЫЙ ПРИМЕР","front":example["problem"],"back":"\n".join(example["solution_steps"])+"\nОтвет: "+example.get("answer",""),"id":None})
             for check in lesson.get("self_check",[]): cards.append({"kind":"САМОПРОВЕРКА","front":check["question"],"back":check["answer"]+(("\n\n"+check["explanation"]) if check.get("explanation") else ""),"id":None})
-        for remote in self.catalog.flashcards_for_topic(*self.current) if self.current else []:
+        catalog_subject=subject or (self.current[0] if self.current and len(self.current)==2 and self.current[1]==topic else None)
+        for remote in self.catalog.flashcards_for_topic(catalog_subject,topic) if catalog_subject and topic else []:
             formula_text="\n\n".join("$$\n"+str(value)+"\n$$" for value in remote.get("formulas",[]))
             back=remote.get("back","")+("\n\n"+formula_text if formula_text else "")
             cards.append({"kind":"КАРТОЧКА","front":remote.get("front",""),"back":back,
@@ -1649,7 +1778,7 @@ class MainWindow(QMainWindow):
         try:
             pool=mixed_practice_questions(self.catalog.questions_for_topic(subject,topic))
         except (OSError,ValueError,json.JSONDecodeError) as exc:
-            return self._assessment_message(f"Не удалось загрузить задания темы «{topic}»: {exc}")
+            return self._assessment_message(f"Не удалось загрузить задания темы «{topic}». {user_error_message(exc,'Проверьте подключение и попробуйте ещё раз.')}")
         if not pool:
             return self._assessment_message(f"Для темы «{topic}» пока нет банка заданий.")
 
@@ -1660,7 +1789,8 @@ class MainWindow(QMainWindow):
             question_count=count,
             on_mistakes=lambda session_id:self.show_mistakes(session_id=session_id),
             on_topics=lambda:self.show_subject(subject),
-            on_xp_changed=self.learning_changed,sound_manager=self.sound_manager,
+            on_xp_changed=self.learning_changed,on_session_finished=getattr(self,"_session_finished_notification",None),
+            sound_manager=self.sound_manager,
         )
         session.source_questions=pool
         if count<15:
@@ -1740,9 +1870,16 @@ class MainWindow(QMainWindow):
         else:
             message="Эта тема уже завершена."
         unlocked=self.db.consume_new_achievements() if result["completed"] else []
+        if result["completed"]:
+            row=self.db.conn.execute("SELECT completed_at FROM progress WHERE subject=? AND topic=?",(s,t)).fetchone()
+            stamp=row["completed_at"] if row else datetime.now(timezone.utc).isoformat(timespec="seconds")
+            self._notify(f"topic:{stable_id(s)}:{stable_id(t)}:{stamp}","topic_complete","Тема завершена",f"«{t}» · освоено {result.get('accuracy',0)}% уникальных заданий.",details=f"Дисциплина: {s}",created_at=stamp)
         if unlocked and self.preferences.get("notifications_enabled",True):
             self.sound_manager.play("achievement")
             self.statusBar().showMessage("Достижение получено: "+", ".join(item.get("name","Награда") for item in unlocked[:3]),8000)
+        for item in unlocked:
+            stamp=item.get("earned_at") or datetime.now(timezone.utc).isoformat(timespec="seconds")
+            self._notify(f"achievement:{item.get('id')}:{stamp}","achievement","Получено достижение",item.get("name","Новое достижение"),details=item.get("description", ""),created_at=stamp)
         QMessageBox.information(self,"Тема завершена",message);self._refresh_topic_gate(s,t);self.refresh_home();self._request_online_sync()
 
     def _refresh_topic_gate(self,subject,topic):

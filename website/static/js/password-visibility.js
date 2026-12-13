@@ -41,9 +41,20 @@
   };
   const scan = root => root.querySelectorAll?.('input[type="password"]').forEach(attach);
   scan(document);
-  new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
-    if (node.nodeType !== Node.ELEMENT_NODE) return;
-    if (node.matches?.('input[type="password"]')) attach(node);
-    scan(node);
-  }))).observe(document.documentElement, {childList:true,subtree:true});
+  new MutationObserver(records => records.forEach(record => {
+    if (record.type === "attributes") {
+      if (record.target?.matches?.('input[type="password"]')) attach(record.target);
+      return;
+    }
+    record.addedNodes.forEach(node => {
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      if (node.matches?.('input[type="password"]')) attach(node);
+      scan(node);
+    });
+  })).observe(document.documentElement, {
+    childList:true,
+    subtree:true,
+    attributes:true,
+    attributeFilter:["type"],
+  });
 })();

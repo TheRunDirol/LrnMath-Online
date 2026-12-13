@@ -441,8 +441,18 @@ class OnlineClient:
         self.database.set_json_setting(key,bool(granted))
 
     def queue_event(self, event_type, payload, event_id=None):
-        event_id = event_id or str(uuid.uuid4())
         owner=self.database.get_json_setting("online:active_user_id")
+        original_id = str(event_id or uuid.uuid4())[:160]
+        event_id = original_id[:128]
+        existing=self.conn.execute("SELECT owner_user_id FROM online_outbox WHERE event_id=?",(event_id,)).fetchone()
+        if existing and str(existing["owner_user_id"] or "")!=str(owner or ""):
+            # Event keys are unique in this local outbox; namespace a collision
+            # across accounts so one user's pending event cannot shadow another's.
+            scoped_key=hashlib.sha256(f"{owner or 'local'}\0{original_id}".encode("utf-8")).hexdigest()[:48]
+            event_id=f"acct:{scoped_key}"
+            scoped=self.conn.execute("SELECT owner_user_id FROM online_outbox WHERE event_id=?",(event_id,)).fetchone()
+            if scoped and str(scoped["owner_user_id"] or "")!=str(owner or ""):
+                raise RuntimeError("Не удалось выделить уникальный ключ события аккаунта")
         self.conn.execute("INSERT OR IGNORE INTO online_outbox(event_id,event_type,payload,created_at,owner_user_id) VALUES(?,?,?,?,?)",
             (event_id, event_type, json.dumps(payload, ensure_ascii=False), datetime.now(timezone.utc).isoformat(),owner))
         self.conn.commit()
@@ -494,6 +504,7 @@ class OnlineClient:
         # Preserve local transaction order when several events share a timestamp.
         # In particular, a topic reset must arrive after that topic's queued work.
         rows = self.conn.execute("SELECT * FROM online_outbox WHERE synced_at IS NULL AND owner_user_id=? AND event_type<>'lesson_complete' ORDER BY rowid LIMIT 5",(user_id,)).fetchall()
+        accepted=set()
         if rows:
             events=[]
             for row in rows:
@@ -537,12 +548,14 @@ class OnlineClient:
                     [(str(error)[:500], row["event_id"]) for row in rows])
                 self.conn.commit()
                 return {"synced": 0, "pending": self.pending_count(), "status": "offline"}
-        cursor = self.conn.execute("SELECT value FROM online_sync_state WHERE key='activity_cursor'").fetchone()
+        cursor_key=f"activity_cursor:{user_id}"
+        cursor = self.conn.execute("SELECT value FROM online_sync_state WHERE key=?",(cursor_key,)).fetchone()
         cursor_value = int(cursor[0]) if cursor else 0
         cloud = self.api_request("GET", "/sync/pull", params={"after": cursor_value})
         known_awards = {item["id"] for item in self.database.get_json_setting("online:verified_achievements", [])}
-        new_achievements = sum(item["id"] not in known_awards for item in cloud.get("achievements", []))
-        self._apply_cloud_changes(cloud)
+        new_achievement_ids=[item["id"] for item in cloud.get("achievements", []) if item.get("id") not in known_awards]
+        new_achievements=len(new_achievement_ids)
+        self._apply_cloud_changes(cloud,user_id=user_id)
         try:self._refresh_avatar_cache()
         except (OnlineNetworkError, OnlineAPIError) as error:
             _logger.warning("avatar_cache_refresh_failed status=%s code=%s",getattr(error,"status_code",None),getattr(error,"code",None))
@@ -555,7 +568,8 @@ class OnlineClient:
         return {"sent": len(rows), "synced": len(accepted) if rows else 0, "pending": self.pending_count(),
                 "status": "online", "catalog":catalog_result,
                 "more_activity": len(cloud.get("activities", [])) == 500,
-                "new_achievements": new_achievements, "cloud": cloud}
+                "new_achievements": new_achievements, "new_achievement_ids":new_achievement_ids,
+                "synced_event_ids":sorted(accepted), "cloud": cloud}
 
     def _fetch_catalog(self):
         """Fetch every page before replacing the offline snapshot."""
@@ -675,7 +689,9 @@ class OnlineClient:
             except (requests.RequestException,ValueError,OSError,binascii.Error) as error:
                 _logger.warning("catalog_image_unavailable reason=%s",type(error).__name__)
 
-    def _apply_cloud_changes(self, cloud):
+    def _apply_cloud_changes(self, cloud, user_id=None):
+        user_id=str(user_id or self.database.get_json_setting("online:active_user_id") or "local")
+        cursor_key=f"activity_cursor:{user_id}"
         cursor = int(cloud.get("next_cursor", 0))
         subjects = {}
         topics = {}
@@ -815,7 +831,7 @@ class OnlineClient:
                     (event_id, datetime.now(timezone.utc).isoformat()))
             if isinstance(cloud.get("settings"), dict):
                 self._apply_settings_snapshot(cloud["settings"])
-            self.conn.execute("INSERT OR REPLACE INTO online_sync_state(key,value) VALUES('activity_cursor',?)", (str(cursor),))
+            self.conn.execute("INSERT OR REPLACE INTO online_sync_state(key,value) VALUES(?,?)", (cursor_key,str(cursor)))
 
     def _apply_settings_snapshot(self, settings):
         from core.preferences import normalize_preferences

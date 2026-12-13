@@ -12,6 +12,7 @@ from ui.math_text import MathTextWidget
 from ui.pet_assets import pet_pixmap
 from core.ai_config import active_ai_configured, active_provider_label
 from core.ai_cancellation import AICancellableWorker
+from core.user_messages import user_error_message
 
 
 class GeminiWorker(QThread, AICancellableWorker):
@@ -41,7 +42,7 @@ class GeminiWorker(QThread, AICancellableWorker):
             self.succeeded.emit(answer,history)
         except Exception as exc:
             if not self.ai_request_cancelled():
-                self.failed.emit(str(exc)[:500])
+                self.failed.emit(user_error_message(exc,"Не удалось получить ответ. Проверьте соединение и повторите попытку."))
         finally:
             self.close_ai_gateway()
 
@@ -257,7 +258,7 @@ class PetChatDialog(QDialog):
             return
         if not active_ai_configured():
             self.settings_link.setVisible(True)
-            self.status.setText(f"Настройте {active_provider_label()}: введите API-ключ в разделе настроек ИИ.")
+            self.status.setText(f"Настройте {active_provider_label()}: укажите ключ доступа в разделе настроек ИИ.")
             return
         if self.worker and self.worker.isRunning():
             return
@@ -300,7 +301,7 @@ class PetChatDialog(QDialog):
         self._finish_request()
 
     def on_error(self, error):
-        self.status.setText(error if error.startswith(("ИИ ", "Достигнут лимит")) else f"Не удалось получить ответ: {error}")
+        self.status.setText(f"Не удалось получить ответ: {user_error_message(error,'Проверьте соединение и повторите попытку.')}")
         if self.pending_prompt:
             self.input.setPlainText(self.pending_prompt)
             cursor=self.input.textCursor(); cursor.movePosition(cursor.MoveOperation.End); self.input.setTextCursor(cursor)

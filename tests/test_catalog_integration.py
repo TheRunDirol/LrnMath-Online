@@ -590,7 +590,7 @@ def test_admin_publish_desktop_practice_archive_and_offline(monkeypatch,tmp_path
             return response.json
         monkeypatch.setattr(online,"api_request",api_request)
         first=online.sync()
-        assert calls==["/desktop/catalog"]
+        assert calls==["/desktop/catalog","/desktop/flashcards"]
         assert (first["catalog"]["created"],first["catalog"]["questions"])==(1,1)
         assert desktop_db.conn.execute("SELECT COUNT(*) FROM desktop_catalog_questions").fetchone()[0]==1
         stub=SimpleNamespace(db=desktop_db,catalog=online.catalog,sound_manager=None,
@@ -638,7 +638,8 @@ def test_catalog_pagination_rejects_incomplete_snapshot():
     client=OnlineClient.__new__(OnlineClient)
     pages={1:{"questions":[question(qid="new")],"exams":[],"page":1,"pages":2,"total":2},
            2:{"questions":[question(qid="another")],"exams":[],"page":2,"pages":2,"total":2}}
-    client.api_request=lambda *a,**k:pages[k["params"]["page"]]
+    client.api_request=lambda _method,path,**kwargs: ({"items":[],"page":1,"pages":1,"total":0}
+        if path=="/desktop/flashcards" else pages[kwargs["params"]["page"]])
     complete=client._fetch_catalog()
     assert {row["id"] for row in complete["questions"]}=={"new","another"}
     pages[2]={**pages[2],"page":1}
@@ -654,6 +655,7 @@ def test_catalog_http_log_excludes_access_token(monkeypatch,caplog):
     client=OnlineClient.__new__(OnlineClient)
     client.api_base="https://example.invalid/api/v1"
     client._cancel_requests=threading.Event()
+    client._missing_route_until={}
     client.access_token=lambda force_refresh=False:"test-secret-jwt"
     class Response:
         status_code=200
@@ -675,7 +677,7 @@ def test_catalog_failure_does_not_block_outbox(monkeypatch):
     monkeypatch.setattr(client,"access_token",lambda:"student-token")
     monkeypatch.setattr(client,"get_profile",lambda cache=False:{"id":"student-id"})
     monkeypatch.setattr(client,"link_consent_granted",lambda:True)
-    monkeypatch.setattr(client,"_apply_cloud_changes",lambda cloud:None)
+    monkeypatch.setattr(client,"_apply_cloud_changes",lambda cloud,**kwargs:None)
     monkeypatch.setattr(client,"_refresh_avatar_cache",lambda:None)
     event_id=client.queue_event("note",{"title":"test","body":"test"})
     calls=[]
@@ -692,6 +694,28 @@ def test_catalog_failure_does_not_block_outbox(monkeypatch):
     assert result["status"]=="online" and result["synced"]==1 and result["pending"]==0
     assert result["catalog"] is None
     assert calls[:4]==["/desktop/catalog","/flashcards/progress","/sync/push","/sync/pull"]
+    db.conn.close()
+
+
+def test_desktop_outbox_and_activity_cursor_are_isolated_per_account():
+    from core.online_client import OnlineClient
+    from database.db import Database
+    db=Database(":memory:")
+    client=OnlineClient(db,api_base="https://example.invalid/api/v1",
+                        supabase_url="https://example.invalid",anon_key="sb_publishable_test")
+    db.set_json_setting("online:active_user_id","account-a")
+    first=client.queue_event("activity",{"test":"A"},event_id="shared-key")
+    client._apply_cloud_changes({"next_cursor":100,"activities":[]},user_id="account-a")
+    db.set_json_setting("online:active_user_id","account-b")
+    second=client.queue_event("activity",{"test":"B"},event_id="shared-key")
+    client._apply_cloud_changes({"next_cursor":7,"activities":[]},user_id="account-b")
+    rows=db.conn.execute("SELECT event_id,owner_user_id,payload FROM online_outbox ORDER BY rowid").fetchall()
+    cursor_a=db.conn.execute("SELECT value FROM online_sync_state WHERE key='activity_cursor:account-a'").fetchone()[0]
+    cursor_b=db.conn.execute("SELECT value FROM online_sync_state WHERE key='activity_cursor:account-b'").fetchone()[0]
+    assert first=="shared-key" and second!=first and len(second)<=128
+    assert len(rows)==2 and {row["owner_user_id"] for row in rows}=={"account-a","account-b"}
+    assert json.loads(rows[0]["payload"])["test"]=="A" and json.loads(rows[1]["payload"])["test"]=="B"
+    assert cursor_a=="100" and cursor_b=="7"
     db.conn.close()
 
 

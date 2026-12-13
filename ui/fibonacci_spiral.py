@@ -5,7 +5,7 @@ from matplotlib.figure import Figure
 from matplotlib.patches import Arc, Rectangle
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
-    QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QSizePolicy,
+    QApplication, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QSizePolicy,
     QSlider, QSpinBox, QSplitter, QVBoxLayout, QWidget,
 )
 
@@ -117,7 +117,10 @@ class FibonacciGoldenWidget(QWidget):
 
     def draw(self,*_):
         self.count=self.count_box.value() if hasattr(self,"count_box") else self.count
-        self.figure.clear(); ax=self.figure.add_subplot(111); ax.set_facecolor("#11141c")
+        light=QApplication.instance() is not None and QApplication.instance().property("_lrnmath_theme")=="light"
+        background="#f4f6fa" if light else "#11141c"
+        foreground="#273447" if light else "#aeb8ca"
+        self.figure.clear(); self.figure.set_facecolor(background); ax=self.figure.add_subplot(111); ax.set_facecolor(background)
         if self.visible_count:
             squares=fibonacci_squares(self.visible_count); bounds=fibonacci_rectangle(self.visible_count)
             for square in squares:
@@ -145,7 +148,7 @@ class FibonacciGoldenWidget(QWidget):
         else:
             ax.set_xlim(-1,1); ax.set_ylim(-1,1); ax.set_aspect("equal",adjustable="box"); ax.axis("off")
             self.ratio_value.setText(f"φ = (1 + √5) / 2 ≈ {self.PHI:.10f}")
-        ax.set_title("Прямоугольник Фибоначчи",color="#aeb8ca",fontsize=10,pad=8)
+        ax.set_title("Прямоугольник Фибоначчи",color=foreground,fontsize=10,pad=8)
         self.figure.tight_layout(pad=1.1); self.viewport.set_axes(ax); self.canvas.draw_idle()
 
     def resizeEvent(self,event):

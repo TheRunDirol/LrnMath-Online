@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from uuid import uuid4
 
-from flask import g, jsonify, request
+from flask import current_app, g, jsonify, request
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 
@@ -245,7 +245,8 @@ def upload_question_illustration():
     except ValueError as error:
         return jsonify(error=str(error), field="image"), 400
     except QuestionStorageError as error:
-        return jsonify(error=str(error)), 503
+        current_app.logger.warning("Question image upload failed type=%s", type(error).__name__)
+        return jsonify(error="Не удалось загрузить изображение. Проверьте соединение и попробуйте позже."), 503
     return jsonify(image_url=image_url, image_preview_url=question_image_download_url(image_url)), 201
 
 

@@ -3,6 +3,7 @@
 import html
 import re
 import base64
+from html.parser import HTMLParser
 
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import QApplication, QFrame, QLabel, QSizePolicy, QTextBrowser, QTextEdit, QVBoxLayout, QWidget
@@ -43,6 +44,30 @@ class _RichTextBlock(QTextBrowser):
 
     def set_html(self,value):
         self.setHtml(value); self._fit_document()
+
+    def createMimeDataFromSelection(self):
+        """Keep rendered formulas copyable as their original LaTeX source."""
+        mime = super().createMimeDataFromSelection()
+        if not mime or not mime.hasText() or "\ufffc" not in mime.text():
+            return mime
+
+        class ImageAltParser(HTMLParser):
+            def __init__(self):
+                super().__init__(); self.alts=[]
+            def handle_starttag(self,tag,attrs):
+                if tag.lower()=="img": self.alts.append(dict(attrs).get("alt", ""))
+
+        parser=ImageAltParser()
+        parser.feed(mime.html() or "")
+        alts=iter(parser.alts)
+        plain=mime.text()
+        # Consume image alt text in document order.
+        output=[]
+        for character in plain:
+            if character=="\ufffc": output.append(next(alts,""))
+            else: output.append(character)
+        mime.setText("".join(output))
+        return mime
 
     def _fit_document(self):
         width=max(80,self.viewport().width()); self.document().setTextWidth(width)
@@ -179,12 +204,15 @@ class MathTextWidget(QWidget):
                 if parts:
                     _env, rows, _separators, left, right, prefix, suffix = parts
                     rendered_rows=[]
+                    first_matrix_cell=True
                     for row in rows:
                         rendered_cells=[]
                         for cell in row:
                             data=formula_data_uri(cell,False,self._theme)
                             if data:
-                                rendered_cells.append(f'<img alt="{html.escape(cell,quote=True)}" src="{data}" style="vertical-align:middle;max-width:100%;max-height:240px;object-fit:contain">')
+                                alt=token if first_matrix_cell else ""
+                                first_matrix_cell=False
+                                rendered_cells.append(f'<img alt="{html.escape(alt,quote=True)}" src="{data}" style="vertical-align:middle;max-width:100%;max-height:240px;object-fit:contain">')
                             else:
                                 rendered_cells.append('<span>'+_fallback_math(cell)+'</span>')
                         rendered_rows.append('<span style="white-space:nowrap">'+'&nbsp;&nbsp;'.join(rendered_cells)+'</span>')

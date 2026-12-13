@@ -20,7 +20,7 @@ function action(text, fn) {
   button.type = "button"; button.className = "button-ghost";
   button.addEventListener("click", async () => {
     button.disabled = true;
-    try { await fn(); } catch (error) { notice(error.message); }
+    try { await fn(); } catch (error) { notice(window.LrnMathErrors.message(error)); }
     finally { button.disabled = false; }
   });
   return button;
@@ -68,7 +68,7 @@ async function runBatch(entries, transform) {
       const snapshot = transform(entry,existing.snapshot);
       await api(url,{method:"POST",body:{action:"draft",snapshot,base_version:existing.version}});
       success++;
-    } catch (error) { failures.push(`${entry.id}: ${error.message}`); }
+    } catch (error) { failures.push(`${entry.id}: ${window.LrnMathErrors.message(error)}`); }
   }
   batch.textContent = `Сохранено ${success} из ${entries.length}.` + (failures.length ? " " + failures.join(" · ") : "");
   await refreshList();
@@ -141,7 +141,7 @@ $("catalog-form").onsubmit = async event => {
     refreshTopics();
     $("catalog-dialog").close();
     $("catalog-status").textContent = "Структура сохранена.";
-  } catch (error) { $("catalog-form-status").textContent = error.message; }
+  } catch (error) { $("catalog-form-status").textContent = window.LrnMathErrors.message(error); }
   finally { save.disabled = false; }
 };
 async function refreshList() { materials = (await api("/admin/content")).items; drawList(); }
@@ -209,7 +209,7 @@ function photoInput(onPhoto) {
       const source = canvas.toDataURL("image/jpeg", .82);
       if (source.length > 600000) throw Error("Изображение слишком большое после сжатия");
       onPhoto(source);
-    } catch (error) { notice(error.message); }
+    } catch (error) { notice(window.LrnMathErrors.message(error)); }
   };
   return field("Загрузить изображение", file);
 }
@@ -379,10 +379,10 @@ $("filter-subject").onchange = refreshTopics;
 for (const id of ["filter-topic","filter-kind","search-material"]) $(id).oninput = drawList;
 $("new-lesson").onclick = () => start("lesson");
 $("new-question").onclick = () => start("question");
-$("material-editor").onsubmit = event => { event.preventDefault(); write("draft").catch(error => notice(error.message)); };
-$("material-publish").onclick = () => write("publish").catch(error => notice(error.message));
-$("material-unpublish").onclick = () => write("unpublish").catch(error => notice(error.message));
-$("audit-more").onclick = () => audit().catch(error => { $("content-status").textContent = error.message; });
+$("material-editor").onsubmit = event => { event.preventDefault(); write("draft").catch(error => notice(window.LrnMathErrors.message(error))); };
+$("material-publish").onclick = () => write("publish").catch(error => notice(window.LrnMathErrors.message(error)));
+$("material-unpublish").onclick = () => write("unpublish").catch(error => notice(window.LrnMathErrors.message(error)));
+$("audit-more").onclick = () => audit().catch(error => { $("content-status").textContent = window.LrnMathErrors.message(error); });
 $("preview-local-import").onclick = async () => {
   const output = $("local-import-report");
   output.textContent = "Проверяются файлы и совпадения в базе…";
@@ -394,9 +394,9 @@ $("preview-local-import").onclick = async () => {
       element("p", `Уже существуют в базе: ${report.existing.subjects} дисциплин, ${report.existing.topics} тем, ${report.existing.lessons} уроков, ${report.existing.questions} вопросов и ${report.existing.drafts} черновиков. Импорт не меняет опубликованные версии.`),
       element("p", `Статусы уроков: полных ${report.statuses.complete}, частичных ${report.statuses.partial}, отсутствуют ${report.statuses.missing}.`),
       element("p", `Требуют проверки изображения или серверного валидатора до публикации: ${report.questions_requiring_media_or_validator_review.length} вопросов.`),
-      ...report.errors.map(problem => element("p", problem)));
+      ...(report.errors.length ? [element("p", `Локальные материалы требуют исправления: ${report.errors.length}. Подробная техническая диагностика сохранена в журнале сервера.`)] : []));
     $("apply-local-import").hidden = report.errors.length > 0;
-  } catch (error) { output.textContent = error.message; }
+  } catch (error) { output.textContent = window.LrnMathErrors.message(error); }
 };
 $("apply-local-import").onclick = async () => {
   if (!confirm("Импортировать новые материалы как закрытые черновики? Опубликованные версии не изменятся.")) return;
@@ -407,7 +407,7 @@ $("apply-local-import").onclick = async () => {
     output.textContent = `Новые черновики: дисциплин ${result.counts.subjects}, тем ${result.counts.topics}, уроков ${result.counts.lessons}, вопросов ${result.counts.questions}. Пропущено совпадений: ${result.counts.skipped}.`;
     await refreshList();
     await audit(true);
-  } catch (error) { output.textContent = error.message; }
+  } catch (error) { output.textContent = window.LrnMathErrors.message(error); }
   finally { button.disabled = false; }
 };
 $("export-questions").onclick = async () => {
@@ -423,7 +423,7 @@ $("export-questions").onclick = async () => {
     link.href = URL.createObjectURL(new Blob([JSON.stringify({questions},null,2)],{type:"application/json"}));
     link.download = "lrnmath-questions.json"; link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  } catch (error) { $("batch-status").textContent = error.message; }
+  } catch (error) { $("batch-status").textContent = window.LrnMathErrors.message(error); }
 };
 $("import-questions").onchange = async event => {
   try {
@@ -437,7 +437,7 @@ $("import-questions").onchange = async event => {
       throw Error("Файл должен содержать до 100 вопросов с уникальными ID и содержимым");
     }
     if (confirm(`Сохранить черновики для ${entries.length} вопросов?`)) await runBatch(entries, entry => entry.snapshot);
-  } catch (error) { $("batch-status").textContent = error.message; }
+  } catch (error) { $("batch-status").textContent = window.LrnMathErrors.message(error); }
 };
 $("batch-difficulty").onclick = async () => {
   try {
@@ -449,7 +449,7 @@ $("batch-difficulty").onclick = async () => {
     if (confirm(`Сохранить изменение сложности для ${rows.length} вопросов в черновиках?`)) {
       await runBatch(rows, (_, snapshot) => ({...snapshot, difficulty}));
     }
-  } catch (error) { $("batch-status").textContent = error.message; }
+  } catch (error) { $("batch-status").textContent = window.LrnMathErrors.message(error); }
 };
 function showPreview(snapshot) {
   const preview = $("preview-content");
@@ -463,4 +463,4 @@ function showPreview(snapshot) {
   }
 }
 $("material-preview").onclick = () => showPreview(collect());
-init().catch(error => { $("content-status").textContent = error.message; });
+init().catch(error => { $("content-status").textContent = window.LrnMathErrors.message(error); });

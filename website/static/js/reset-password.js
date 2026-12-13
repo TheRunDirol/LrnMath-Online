@@ -24,7 +24,7 @@ form.addEventListener("submit",async event=>{
     const {error}=await supabaseClient.auth.updateUser({password});
     if(error)throw error;
     form.reset();form.hidden=true;status("Пароль изменён. Теперь можно войти с новым паролем.");
-  }catch(error){status(error.message||"Не удалось изменить пароль.",true);}
+  }catch(error){status(window.LrnMathErrors.message(error,"Не удалось изменить пароль. Проверьте данные и попробуйте снова."),true);}
   finally{button.disabled=false;}
 });
 boot().catch(()=>status("Не удалось проверить ссылку. Запросите восстановление ещё раз.",true));

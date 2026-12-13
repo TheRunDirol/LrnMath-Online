@@ -10,6 +10,7 @@ from core.ai_models import GeneratedExplanation, GeneratedLessonContent
 from core.ai_prompts import EXPLANATION_SCHEMA, LESSON_CONTENT_SCHEMA, additional_content_prompt, lesson_context_prompt
 from ui.math_text import MathTextWidget
 from core.ai_cancellation import AICancellableWorker
+from core.user_messages import user_error_message
 
 
 class AIStudyWorker(QThread, AICancellableWorker):
@@ -34,7 +35,7 @@ class AIStudyWorker(QThread, AICancellableWorker):
             result=GeneratedLessonContent.from_dict(payload) if self.content else GeneratedExplanation.from_dict(payload)
             if not self.ai_request_cancelled():self.succeeded.emit(result,"content" if self.content else "explanation")
         except Exception as exc:
-            if not self.ai_request_cancelled():self.failed.emit(str(exc)[:500])
+            if not self.ai_request_cancelled():self.failed.emit(user_error_message(exc,"Не удалось получить объяснение. Проверьте соединение и попробуйте ещё раз."))
         finally:self.close_ai_gateway()
 
 

@@ -4,7 +4,7 @@ import math
 import re
 from urllib.parse import urlsplit
 
-from flask import g, jsonify, request
+from flask import current_app, g, jsonify, request
 from sqlalchemy import and_, or_, text
 from core.lesson_ids import stable_id
 
@@ -202,7 +202,8 @@ def cms_local_import_preview():
         report = inventory(validate_lessons=False)
         subjects, lessons, questions, _, _ = build_plan()
     except (OSError, ValueError, TypeError, SyntaxError) as error:
-        return jsonify(error=f"Локальные источники недоступны: {type(error).__name__}"), 503
+        current_app.logger.warning("CMS local import preview failed type=%s details=%s", type(error).__name__, str(error)[:500])
+        return jsonify(error="Не удалось проверить локальные материалы. Проверьте файлы проекта и повторите попытку."), 503
     local_subjects = {stable_id(row["name"]) for row in subjects}
     local_topics = {stable_id(topic) for subject in subjects for topic in subject["topics"]}
     report["existing"] = {
@@ -235,12 +236,15 @@ def cms_local_import_apply():
     try:
         report = inventory(validate_lessons=False)
         if report["errors"]:
-            return jsonify(error="Ошибка в исходных материалах", issues=report["errors"]), 422
+            for detail in report["errors"][:20]:
+                current_app.logger.warning("CMS local source validation failed detail=%s", str(detail)[:500])
+            return jsonify(error=f"Некоторые локальные материалы не прошли проверку ({len(report['errors'])}). Исправьте их перед импортом."), 422
         subjects, lessons, questions, _, _ = build_plan()
         counts = apply_import(subjects, lessons, questions, actor_id=g.user_id,
                               update_existing=body.get("update_existing") is True)
     except (OSError, ValueError, TypeError, SyntaxError) as error:
-        return jsonify(error=str(error)), 422
+        current_app.logger.warning("CMS local import failed type=%s details=%s", type(error).__name__, str(error)[:500])
+        return jsonify(error="Не удалось подготовить локальные материалы. Проверьте исходные файлы и повторите попытку."), 422
     return jsonify(counts=counts), 201
 
 

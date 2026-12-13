@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from core.preferences import load_preferences, save_preferences
+from core.user_messages import user_error_message
 from core.gemini_settings import ENV_PATH, update_local_env
 from core.ai_gateway import PROVIDERS, create_ai_gateway, get_active_provider, get_provider_model
 from core.ai_cancellation import AICancellableWorker
@@ -45,7 +46,7 @@ class OnlineSyncWorker(QThread):
         except OnlineRequestCancelled:
             return
         except Exception as error:
-            if not self.isInterruptionRequested():self.failedSync.emit(str(error)[:400])
+            if not self.isInterruptionRequested():self.failedSync.emit(user_error_message(error,"Не удалось выполнить синхронизацию. Локальные изменения сохранены; повторите позже."))
 
 
 class AIConnectionCheckWorker(QThread, AICancellableWorker):
@@ -62,7 +63,7 @@ class AIConnectionCheckWorker(QThread, AICancellableWorker):
             gateway.check_connection()
             if not self.ai_request_cancelled():self.succeeded.emit()
         except Exception as exc:
-            if not self.ai_request_cancelled():self.failed.emit(str(exc)[:500])
+            if not self.ai_request_cancelled():self.failed.emit(user_error_message(exc,"Не удалось подключиться к ИИ. Проверьте настройки и соединение."))
         finally:self.close_ai_gateway()
 
 
@@ -100,16 +101,16 @@ class SettingsPage(QWidget):
         self.provider_input=QComboBox()
         for provider_id, config in PROVIDERS.items(): self.provider_input.addItem(config["label"],provider_id)
         selected_provider=get_active_provider(); self.provider_input.setCurrentIndex(max(0,self.provider_input.findData(selected_provider)))
-        self._row(ai_box,"Провайдер / API",self.provider_input)
+        self._row(ai_box,"Провайдер ИИ",self.provider_input)
         self.model_input=QComboBox(); self.model_input.setEditable(True); self.model_input.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
-        self._row(ai_box,"Модель (API ID)",self.model_input)
+        self._row(ai_box,"Идентификатор модели",self.model_input)
         self.base_url_row=QWidget(); base_layout=QHBoxLayout(self.base_url_row); base_layout.setContentsMargins(0,0,0,0)
-        base_label=QLabel("API URL"); base_label.setMinimumWidth(210); base_layout.addWidget(base_label)
+        base_label=QLabel("Адрес подключения"); base_label.setMinimumWidth(210); base_layout.addWidget(base_label)
         self.base_url_input=QLineEdit(); self.base_url_input.setPlaceholderText("Например, https://api.openai.com/v1"); base_layout.addWidget(self.base_url_input,1); ai_box.addWidget(self.base_url_row)
-        self.ai_api_hint=QLabel("OpenAI, DeepSeek и другие сервисы должны поддерживать OpenAI-compatible Chat Completions API.")
+        self.ai_api_hint=QLabel("OpenAI, DeepSeek и другие сервисы должны поддерживать совместимый формат диалога.")
         self.ai_api_hint.setObjectName("Muted"); self.ai_api_hint.setWordWrap(True); ai_box.addWidget(self.ai_api_hint)
         self.key_input=QLineEdit(); self.key_input.setEchoMode(QLineEdit.EchoMode.Password); self.key_input.setPlaceholderText("Введите новый ключ; сохранённый не отображается")
-        self._row(ai_box,"API-ключ",self.key_input)
+        self._row(ai_box,"Ключ доступа",self.key_input)
         key_actions=QHBoxLayout(); self.key_visibility=QPushButton("Показать ключ"); self.key_visibility.setCheckable(True); self.key_visibility.toggled.connect(self._toggle_key_visibility); key_actions.addWidget(self.key_visibility)
         self.save_ai=QPushButton("Сохранить подключение"); self.save_ai.setObjectName("Accent"); self.save_ai.clicked.connect(self._save_ai_settings); key_actions.addWidget(self.save_ai)
         self.remove_key=QPushButton("Удалить сохранённый ключ"); self.remove_key.clicked.connect(self._remove_ai_key); key_actions.addWidget(self.remove_key); ai_box.addLayout(key_actions)
@@ -128,11 +129,11 @@ class SettingsPage(QWidget):
         sound,sl=self._card("Звуки")
         self.sound_enabled=QCheckBox("Включить звуковые эффекты"); self.sound_enabled.setChecked(self.prefs["sound_enabled"]); sl.addWidget(self.sound_enabled)
         volume_row=QHBoxLayout(); volume_row.addWidget(QLabel("Громкость")); self.volume=QSlider(Qt.Orientation.Horizontal); self.volume.setRange(0,100); self.volume.setValue(self.prefs["sound_volume"]); volume_row.addWidget(self.volume,1); self.volume_value=QLabel(f"{self.volume.value()}%"); volume_row.addWidget(self.volume_value); sl.addLayout(volume_row)
-        self.effect_checks={}; self.preview_buttons={}
+        self.preview_buttons={}
         for key,label in self.SOUND_LABELS.items():
-            row=QHBoxLayout(); check=QCheckBox(label); check.setChecked(self.prefs["sound_effects"].get(key,True)); row.addWidget(check,1)
+            row=QHBoxLayout(); caption=QLabel(label); row.addWidget(caption,1)
             preview=QPushButton("Прослушать"); preview.setFixedWidth(112); preview.clicked.connect(lambda _=False,sound_key=key:self.sound_manager.play(sound_key)); row.addWidget(preview)
-            sl.addLayout(row); self.effect_checks[key]=check; self.preview_buttons[key]=preview
+            sl.addLayout(row); self.preview_buttons[key]=preview
         outer.addWidget(sound)
 
         outer.addStretch(1)
@@ -141,7 +142,6 @@ class SettingsPage(QWidget):
         self.text_size.valueChanged.connect(self._changed); self.transition.toggled.connect(self._changed); self.rewards.toggled.connect(self._changed)
         self.sound_enabled.toggled.connect(self._changed); self.volume.valueChanged.connect(self._volume_changed)
         self.notifications.toggled.connect(self._changed)
-        for check in self.effect_checks.values(): check.toggled.connect(self._changed)
 
     @staticmethod
     def _card(title):
@@ -189,12 +189,12 @@ class SettingsPage(QWidget):
         provider=self.provider_input.currentData(); config=PROVIDERS[provider]
         model=self.model_input.currentText().strip()
         if not model:
-            self.ai_check_status.setText("Укажите точный API ID модели."); return
+            self.ai_check_status.setText("Укажите точный идентификатор модели."); return
         updates={"AI_PROVIDER":provider,config["model_env"]:model,"AI_TIMEOUT_MS":str(self.timeout.value()*1000)}
         if config["base_env"]:
             base_url=self.base_url_input.text().strip() or config["default_url"]
             if provider=="custom" and not base_url:
-                self.ai_check_status.setText("Для собственного API укажите базовый API URL."); return
+                self.ai_check_status.setText("Для собственного сервиса укажите основной адрес подключения."); return
             updates[config["base_env"]]=base_url
         if provider=="gemini":updates["GEMINI_TIMEOUT_MS"]=str(self.timeout.value()*1000)
         typed_key=self.key_input.text().strip()
@@ -227,9 +227,9 @@ class SettingsPage(QWidget):
             saved_url=os.getenv(config["base_env"],config["default_url"]).strip().rstrip("/")
             entered_url=(self.base_url_input.text().strip() or config["default_url"]).rstrip("/")
             if saved_url!=entered_url:
-                self.ai_check_status.setText("Сначала сохраните API URL, затем запустите проверку."); return
+                self.ai_check_status.setText("Сначала сохраните адрес подключения, затем запустите проверку."); return
         if not os.getenv(config["key_env"],""):
-            self.ai_check_status.setText(f"Для {config['label']} нет API-ключа. Сохраните его перед проверкой."); return
+            self.ai_check_status.setText(f"Для {config['label']} не указан ключ доступа. Сохраните его перед проверкой."); return
         self.check_ai.setEnabled(False); self.ai_check_status.setText("Проверяем выбранную модель одним коротким запросом…")
         self.ai_worker=AIConnectionCheckWorker(self); self.ai_worker.succeeded.connect(self._ai_check_succeeded)
         self.ai_worker.failed.connect(self._ai_check_failed); self.ai_worker.finished.connect(self._ai_check_finished); self.ai_worker.start()
@@ -264,9 +264,6 @@ class SettingsPage(QWidget):
             with QSignalBlocker(widget):
                 apply()
         self.volume_value.setText(f"{self.volume.value()}%")
-        for name, checkbox in self.effect_checks.items():
-            with QSignalBlocker(checkbox):
-                checkbox.setChecked(self.prefs["sound_effects"][name])
 
     def _changed(self,*_):
         self.prefs.update({
@@ -274,7 +271,6 @@ class SettingsPage(QWidget):
             "transition_animations":self.transition.isChecked(), "reward_animations":self.rewards.isChecked(),
             "notifications_enabled":self.notifications.isChecked(),
             "sound_enabled":self.sound_enabled.isChecked(), "sound_volume":self.volume.value(),
-            "sound_effects":{key:check.isChecked() for key,check in self.effect_checks.items()},
         })
         self.prefs=save_preferences(self.db,self.prefs)
         self.preferencesChanged.emit(dict(self.prefs))

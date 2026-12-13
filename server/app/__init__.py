@@ -44,7 +44,7 @@ def create_app(test_config=None):
     if uri.startswith("postgresql"):
         # Keep per-function connection use small; the shared pooler is the
         # connection manager across independently scaled Vercel instances.
-        engine_options={"pool_pre_ping":True,"pool_size":1,"max_overflow":0,"pool_recycle":1800,
+        engine_options={"pool_pre_ping":True,"pool_size":1,"max_overflow":0,"pool_timeout":5,"pool_recycle":1800,
                         "connect_args":{"connect_timeout":5},"hide_parameters":True}
     supabase_url=os.getenv("SUPABASE_URL", "").strip().rstrip("/")
     publishable_key=public_supabase_key((os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY") or "").strip())
@@ -207,6 +207,54 @@ def create_app(test_config=None):
                                 secure=request.is_secure or request.headers.get("X-Forwarded-Proto","").split(",",1)[0].strip()=="https",
                                 samesite="Lax",path="/")
         return response
+
+    @app.get("/api/v1/desktop/release")
+    @limiter.limit("30 per minute")
+    def desktop_release():
+        """Return verified public GitHub release metadata; never proxy binaries."""
+        import json
+        import re
+        import time
+        from urllib.request import Request, urlopen
+
+        repository = os.getenv("LRNMATH_GITHUB_RELEASE_REPOSITORY", "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}", repository):
+            return jsonify(available=False, message="Релиз приложения пока не опубликован."), 200
+
+        cached = app.extensions.get("lrnmath_desktop_release_cache")
+        now = time.monotonic()
+        if cached and now - cached[0] < 300:
+            return jsonify(cached[1]), 200, {"Cache-Control": "public, max-age=300"}
+        url = f"https://api.github.com/repos/{repository}/releases/latest"
+        try:
+            request = Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "LrnMath-Website"})
+            with urlopen(request, timeout=4) as response:
+                release = json.loads(response.read(1_000_000).decode("utf-8"))
+            assets = release.get("assets") if isinstance(release, dict) else None
+            if not isinstance(assets, list):
+                raise ValueError("invalid release payload")
+            matched = {}
+            for asset in assets:
+                if not isinstance(asset, dict):
+                    continue
+                name = asset.get("name")
+                kind = {"LrnMath-Setup.exe": "installer", "LrnMath-Portable.zip": "portable"}.get(name)
+                digest = asset.get("digest")
+                download_url = asset.get("browser_download_url")
+                if (kind and isinstance(download_url, str) and download_url.startswith("https://github.com/")
+                        and isinstance(digest, str) and re.fullmatch(r"sha256:[0-9a-fA-F]{64}", digest)
+                        and isinstance(asset.get("size"), int) and asset["size"] > 0):
+                    matched[kind] = {"name": name, "url": download_url, "size": asset["size"],
+                                     "sha256": digest.partition(":")[2].lower()}
+            payload = {"available": bool(matched), "version": release.get("tag_name"),
+                       "published_at": release.get("published_at"), "assets": matched}
+            if not matched:
+                payload = {"available": False, "message": "Релиз пока не содержит проверенных файлов для Windows."}
+            app.extensions["lrnmath_desktop_release_cache"] = (now, payload)
+            return jsonify(payload), 200, {"Cache-Control": "public, max-age=300"}
+        except Exception as error:
+            app.logger.warning("desktop release metadata unavailable exception=%s", type(error).__name__)
+            return jsonify(available=False, message="Не удалось загрузить сведения о выпуске. Попробуйте позже."), 503
     @app.get("/config.js")
     @limiter.exempt
     def website_config():
@@ -389,4 +437,37 @@ def create_app(test_config=None):
         profile.role="admin"
         db.session.commit()
         click.echo("Роль администратора назначена.")
+
+    @app.cli.command("promote-super-admin")
+    @click.argument("email")
+    def promote_super_admin_command(email):
+        """Bootstrap a Super Admin from a trusted local/server CLI only."""
+        from .models import Profile, AuditLog
+        from .routes import _supabase_auth_users
+        email=(email or "").strip().casefold()
+        auth_users=_supabase_auth_users()
+        if auth_users is None:
+            click.echo("Не удалось подтвердить Email через Supabase Auth Admin API.")
+            raise click.exceptions.Exit(1)
+        auth_user=next((u for u in auth_users.values() if str(u.get("email","")).casefold()==email),None)
+        if not auth_user or not auth_user.get("email_confirmed_at"):
+            click.echo("Аккаунт не найден или Email не подтверждён.")
+            raise click.exceptions.Exit(1)
+        profile=Profile.query.filter(db.func.lower(Profile.email)==email).with_for_update().first()
+        if profile is None or not profile.is_active or profile.deleted_at is not None:
+            click.echo("Активный профиль не найден. Пользователь должен войти после подтверждения Email.")
+            raise click.exceptions.Exit(1)
+        if profile.role=="super_admin":
+            click.echo("У этого пользователя уже есть роль супер-администратора.")
+            return
+        if not click.confirm(f"Назначить {profile.email} супер-администратором LrnMath?",default=False):
+            click.echo("Отменено.")
+            return
+        old_role=profile.role
+        profile.role="super_admin"
+        db.session.add(AuditLog(
+            actor_id=profile.id,action="bootstrap_super_admin",target_type="profile",target_id=profile.id,
+            old_value={"role":old_role},new_value={"role":"super_admin"},reason="Назначение из доверенной CLI"))
+        db.session.commit()
+        click.echo("Роль супер-администратора назначена.")
     return app

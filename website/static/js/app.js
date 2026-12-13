@@ -31,21 +31,12 @@
       } else location.replace("/dashboard");
     } catch (error) {
       log("profile_load", error);
-      const message = error.code === "database_schema_outdated"
-        ? "Профиль не загрузился: схема облачной базы требует обновления. Обратитесь к администратору."
-        : error.code === "jwt_key_service_unavailable"
-          ? "Сервер временно не может проверить сессию. Попробуй ещё раз через минуту."
-          : error.message || "Не удалось загрузить профиль. Проверь соединение.";
-      status(message, true);
+      const userMessage = window.LrnMathErrors?.message(error, "Не удалось загрузить профиль. Проверьте соединение.") || "Не удалось загрузить профиль. Проверьте соединение.";
+      status(userMessage, true);
     } finally { $("#login").disabled = false; loading = false; }
   }
-  document.querySelectorAll("[data-toggle]").forEach((button) => button.addEventListener("click", () => {
-    const field = document.getElementById(button.dataset.toggle); if (!field) return;
-    field.type = field.type === "password" ? "text" : "password";
-    button.setAttribute("aria-label", field.type === "password" ? "Показать пароль" : "Скрыть пароль");
-  }));
   if (!config.authConfigured || !config.supabaseUrl || !config.supabasePublishableKey || !window.supabase) {
-    status("Авторизация пока недоступна: проверь конфигурацию Supabase.", true); $("#login").disabled = true; return;
+    status("Вход временно недоступен. Попробуйте позже.", true); $("#login").disabled = true; return;
   }
   const projectRef = new URL(config.supabaseUrl).hostname.split(".")[0], storageKey = `sb-${projectRef}-auth-token`;
   const localStore = window.localStorage, tabStore = window.sessionStorage;
@@ -68,7 +59,7 @@
       if (!data.session) throw new Error("Supabase не вернул сессию.");
       fetch("/api/v1/analytics/event", {method:"POST",headers:{Authorization:`Bearer ${data.session.access_token}`,"Content-Type":"application/json"},body:JSON.stringify({event_type:"login",event_key:crypto.randomUUID()}),keepalive:true}).catch(()=>{});
       await loadSession(data.session);
-    } catch (error) { log("sign_in", error); status(error.message || "Не удалось войти. Проверь email и пароль.", true); }
+    } catch (error) { log("sign_in", error); status(window.LrnMathErrors?.message(error, "Не удалось войти. Проверьте Email и пароль.") || "Не удалось войти. Проверьте Email и пароль.", true); }
     finally { $("#login").disabled = false; }
   });
   client.auth.onAuthStateChange((event, current) => {
