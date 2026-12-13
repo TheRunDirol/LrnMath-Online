@@ -8,6 +8,7 @@ from core.runtime_environment import load_runtime_environment
 # Read the repository environment before importing app modules or creating routes.
 load_runtime_environment()
 from .extensions import db, migrate, limiter
+from .pool_diagnostics import install_pool_diagnostics
 from . import models
 from .routes import api, require_admin
 from . import cms, question_admin, exam_admin, site_analytics, desktop_catalog, flashcard_admin
@@ -80,6 +81,8 @@ def create_app(test_config=None):
         app.config["SQLALCHEMY_ENGINE_OPTIONS"]={k:v for k,v in app.config["SQLALCHEMY_ENGINE_OPTIONS"].items()
             if k not in {"pool_size","max_overflow","pool_timeout","connect_args"}}
     db.init_app(app)
+    with app.app_context():
+        install_pool_diagnostics(app, db.engine)
     migrate.init_app(app, db, directory=str(Path(__file__).resolve().parents[1]/"flask_migrations"))
     limiter.init_app(app)
     if "static" in app.view_functions:

@@ -25,6 +25,7 @@ from jwt.exceptions import PyJWKClientConnectionError, PyJWKClientError
 from core.lesson_ids import stable_id
 from core.preferences import normalize_shared_preferences
 from .extensions import db, limiter
+from .pool_diagnostics import measure_session_connection
 from .models import (Profile, Note, UserProgress, UserSetting, XpEvent,
                      Subject, Topic, Lesson, Question, QuestionOption,
                      UserAnswer, ExamResult, Achievement, UserAchievement,
@@ -233,6 +234,7 @@ def require_user(fn):
             if not confirmed:
                 return jsonify(error="Подтвердите адрес электронной почты перед использованием аккаунта",code="email_not_confirmed"),403
             g.user_id, g.user_email = claims["sub"], claims.get("email")
+            measure_session_connection(db.session, endpoint=request.endpoint)
             account=Profile.query.get(g.user_id)
             if account is not None and (not account.is_active or account.deleted_at is not None):
                 return jsonify(error="Аккаунт заблокирован"),403
