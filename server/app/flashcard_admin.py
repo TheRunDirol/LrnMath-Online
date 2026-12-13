@@ -90,9 +90,16 @@ def _serialize(card):
     topic=db.session.get(Topic,card.topic_id)
     return {"id":card.id,"topic_id":card.topic_id,"subject_id":topic.subject_id,
             "front":card.front,"back":card.back,"description":card.description,
-            "image_url":card.image_url,"image_preview_url":question_image_download_url(card.image_url),"formulas":card.formulas or [],
+            "image_url":card.image_url,"formulas":card.formulas or [],
             "is_published":card.is_published,"is_archived":card.is_archived,
             "version":card.version,"updated_at":card.updated_at.isoformat() if card.updated_at else None}
+
+
+def _add_image_preview(item):
+    # Serialize all ORM-backed data before releasing the session for Storage I/O.
+    db.session.remove()
+    item["image_preview_url"]=question_image_download_url(item.get("image_url"))
+    return item
 
 
 @api.get("/admin/flashcards")
@@ -109,14 +116,20 @@ def list_flashcards():
     elif request.args.get("status")=="archived":query=query.filter_by(is_archived=True)
     query=query.order_by(MemoryCard.updated_at.desc(),MemoryCard.id)
     total=query.order_by(None).count();size=30;pages=max(1,(total+size-1)//size);page=max(1,min(pages,request.args.get("page",1,type=int)))
-    return jsonify(items=[_serialize(card) for card in query.offset((page-1)*size).limit(size)],page=page,pages=pages,total=total)
+    cards=query.offset((page-1)*size).limit(size).all()
+    items=[_serialize(card) for card in cards]
+    db.session.remove()
+    for item in items:item["image_preview_url"]=question_image_download_url(item.get("image_url"))
+    return jsonify(items=items,page=page,pages=pages,total=total)
 
 
 @api.get("/admin/flashcards/<card_id>")
 @require_admin
 def get_flashcard(card_id):
     card=db.session.get(MemoryCard,card_id)
-    return (jsonify(item=_serialize(card)),200) if card else (jsonify(error="Карточка не найдена"),404)
+    if not card:return jsonify(error="Карточка не найдена"),404
+    item=_serialize(card)
+    return jsonify(item=_add_image_preview(item)),200
 
 
 @api.post("/admin/flashcards")
@@ -128,7 +141,8 @@ def create_flashcard():
     ensure_topic(item["topic_id"])
     card=MemoryCard(id=item["id"],topic_id=item["topic_id"],front=item["front"],back=item["back"],description=item["description"],image_url=item["image_url"],formulas=item["formulas"],is_published=item["is_published"],is_archived=item["is_archived"],created_by=g.user_id)
     db.session.add(card);db.session.add(AuditLog(actor_id=g.user_id,action="create_memory_card",target_type="memory_card",target_id=card.id))
-    db.session.commit();return jsonify(item=_serialize(card)),201
+    db.session.commit();item=_serialize(card)
+    return jsonify(item=_add_image_preview(item)),201
 
 
 @api.patch("/admin/flashcards/<card_id>")
@@ -142,7 +156,8 @@ def update_flashcard(card_id):
     for name in ("topic_id","front","back","description","image_url","formulas","is_published","is_archived"):setattr(card,name,item[name])
     card.version+=1;card.updated_at=datetime.now(timezone.utc)
     db.session.add(AuditLog(actor_id=g.user_id,action="update_memory_card",target_type="memory_card",target_id=card.id))
-    db.session.commit();return jsonify(item=_serialize(card))
+    db.session.commit();item=_serialize(card)
+    return jsonify(item=_add_image_preview(item))
 
 
 @api.delete("/admin/flashcards/<card_id>")

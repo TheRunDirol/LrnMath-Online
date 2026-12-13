@@ -10,6 +10,7 @@ from flask import g, jsonify, request
 from .extensions import db, limiter
 from .models import AuditLog, ExamDefinition, ExamQuestion, Question, QuestionAnswerKey, SyncEvent
 from .question_admin import Invalid, bounded_text, error_response, identifier, topic_subject
+from .question_storage import question_image_download_url
 from .routes import api, public_question, published_questions, require_admin, require_user
 
 FIELDS = ("title", "description", "subject_id", "topic_ids", "question_count",
@@ -30,7 +31,12 @@ def exam_public_version(exam, ids=None):
     by_id={row.id:row for row in Question.query.filter(Question.id.in_(ids)).all()}
     snapshot={"definition":dict(id=exam.id,archived=exam.archived,question_ids=ids,
                                  **{field:getattr(exam,field) for field in FIELDS}),
-              "questions":[public_question(by_id[qid]) if qid in by_id else None for qid in ids]}
+              "questions":[public_question(by_id[qid],resolve_image=False) if qid in by_id else None for qid in ids]}
+    if any(row and row.get("image_url") for row in snapshot["questions"]):
+        db.session.remove()
+    for row in snapshot["questions"]:
+        if row:
+            row["image_url"]=question_image_download_url(row.get("image_url"))
     encoded=json.dumps(snapshot,ensure_ascii=False,sort_keys=True,separators=(",",":"))
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
@@ -134,19 +140,28 @@ def start_defined_exam(definition_id):
     if len(by_id) != len(ids):
         return jsonify(error="Состав экзамена изменился. Обратитесь к администратору"), 409
     selected = SystemRandom().sample(ids, exam.question_count) if exam.shuffle else ids[:exam.question_count]
-    public = [public_question(by_id[qid][0]) for qid in selected]
-    if len(json.dumps(public, ensure_ascii=True).encode()) > 3500000:
-        return jsonify(error="Иллюстрации экзамена слишком велики"), 409
+    # Snapshot all ORM values while the rows are locked; then release the DB
+    # connection before signing any private Storage URLs.
+    public = [public_question(by_id[qid][0],resolve_image=False) for qid in selected]
     grading = {row["id"]: {**row, "answer": by_id[row["id"]][1].answer,
                            "validator": by_id[row["id"]][1].validator,
                            "explanation": by_id[row["id"]][0].explanation} for row in public}
     attempt_id = str(uuid4())
     deadline = (datetime.now(timezone.utc) + timedelta(minutes=exam.duration_minutes)).isoformat()
     settings = {field: getattr(exam, field) for field in FIELDS}
+    subject_name=exam.title
+    exam_id=exam.id
+    version=exam_public_version(exam,ids)
+    db.session.remove()
+    for row in public:
+        row["image_url"]=question_image_download_url(row.get("image_url"))
+        grading[row["id"]]["image_url"]=row["image_url"]
+    if len(json.dumps(public, ensure_ascii=True).encode()) > 3500000:
+        return jsonify(error="Иллюстрации экзамена слишком велики"), 409
     db.session.add(SyncEvent(user_id=g.user_id, event_key="exam-start:" + attempt_id,
                              event_type="exam_started",
-                             payload=dict(subject=exam.title, definition_id=exam.id, settings=settings,
+                             payload=dict(subject=subject_name, definition_id=exam_id, settings=settings,
                                           deadline=deadline, grading=grading)))
     db.session.commit()
     return jsonify(id=attempt_id, questions=public, deadline=deadline, settings=settings,
-                   version=exam_public_version(exam,ids)), 201
+                   version=version), 201
