@@ -30,7 +30,7 @@ def exam_public_version(exam, ids=None):
     by_id={row.id:row for row in Question.query.filter(Question.id.in_(ids)).all()}
     snapshot={"definition":dict(id=exam.id,archived=exam.archived,question_ids=ids,
                                  **{field:getattr(exam,field) for field in FIELDS}),
-              "questions":[public_question(by_id[qid]) if qid in by_id else None for qid in ids]}
+              "questions":[public_question(by_id[qid],release_before_image=True) if qid in by_id else None for qid in ids]}
     encoded=json.dumps(snapshot,ensure_ascii=False,sort_keys=True,separators=(",",":"))
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
@@ -134,6 +134,7 @@ def start_defined_exam(definition_id):
     if len(by_id) != len(ids):
         return jsonify(error="Состав экзамена изменился. Обратитесь к администратору"), 409
     selected = SystemRandom().sample(ids, exam.question_count) if exam.shuffle else ids[:exam.question_count]
+    # Keep the read lock through construction of the persisted grading snapshot.
     public = [public_question(by_id[qid][0]) for qid in selected]
     if len(json.dumps(public, ensure_ascii=True).encode()) > 3500000:
         return jsonify(error="Иллюстрации экзамена слишком велики"), 409

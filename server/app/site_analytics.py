@@ -2,7 +2,7 @@ from datetime import datetime, time, timedelta, timezone
 from uuid import UUID, uuid4
 
 from flask import current_app, g, jsonify, request
-from sqlalchemy import Integer, case, cast, func, inspect
+from sqlalchemy import Integer, Numeric, String, and_, case, cast, func, inspect
 from sqlalchemy.exc import SQLAlchemyError
 
 from .extensions import db, limiter
@@ -100,16 +100,64 @@ def record_learning_time():
 def my_learning_time():
     now=datetime.now(timezone.utc);today=datetime.combine(now.date(),time.min,tzinfo=timezone.utc)
     week=now-timedelta(days=7);month=now-timedelta(days=30)
-    rows=UserActivity.query.filter_by(user_id=g.user_id,event_type="learning_time").all()
-    totals={"today":0,"week":0,"month":0,"all":0}
-    for row in rows:
-        try:seconds=max(0,min(30,int((row.payload or {}).get("seconds",0))))
-        except (TypeError,ValueError):continue
-        totals["all"]+=seconds
-        if row.occurred_at>=today:totals["today"]+=seconds
-        if row.occurred_at>=week:totals["week"]+=seconds
-        if row.occurred_at>=month:totals["month"]+=seconds
-    return jsonify(seconds=totals,has_data=bool(rows),updated_at=now.isoformat(),timezone="UTC")
+    dialect=db.engine.dialect.name
+    raw=UserActivity.payload["seconds"].as_string()
+    if dialect=="postgresql":
+        value_type=func.json_typeof(UserActivity.payload["seconds"])
+        valid_integer_text=raw.op("~")(r"^[[:space:]]*[+-]?[0-9]+[[:space:]]*$")
+        numeric_value=cast(raw,Numeric())
+        string_value=case((valid_integer_text,numeric_value),else_=0)
+        value=case(
+            (value_type=="boolean",case((raw=="true",1),else_=0)),
+            (value_type=="number",numeric_value),
+            (value_type=="string",string_value),
+            else_=0,
+        )
+    elif dialect=="sqlite":
+        value_type=func.json_type(UserActivity.payload,"$.seconds")
+        raw=cast(func.json_extract(UserActivity.payload,"$.seconds"),String())
+        trimmed=func.trim(raw)
+        unsigned=case((func.substr(trimmed,1,1).in_(("+","-")),func.substr(trimmed,2)),else_=trimmed)
+        valid_integer_text=and_(func.length(unsigned)>0,unsigned.op("NOT GLOB")("*[^0-9]*"))
+        numeric_value=cast(raw,Numeric())
+        string_value=case((valid_integer_text,numeric_value),else_=0)
+        value=case(
+            (value_type=="true",1),
+            (value_type=="false",0),
+            (value_type.in_(("integer","real")),numeric_value),
+            (value_type=="text",string_value),
+            else_=0,
+        )
+    else:
+        # Keep the endpoint portable for uncommon development dialects; deployed
+        # PostgreSQL and the SQLite test database both aggregate in SQL above.
+        rows=UserActivity.query.with_entities(UserActivity.occurred_at,UserActivity.payload).filter_by(
+            user_id=g.user_id,event_type="learning_time").all()
+        totals={"today":0,"week":0,"month":0,"all":0}
+        for occurred_at,payload in rows:
+            try:seconds=max(0,min(30,int((payload or {}).get("seconds",0))))
+            except (TypeError,ValueError):continue
+            totals["all"]+=seconds
+            if occurred_at>=today:totals["today"]+=seconds
+            if occurred_at>=week:totals["week"]+=seconds
+            if occurred_at>=month:totals["month"]+=seconds
+        return jsonify(seconds=totals,has_data=bool(rows),updated_at=now.isoformat(),timezone="UTC")
+
+    # Match the prior Python rule: int() truncates fractional JSON numbers toward
+    # zero, then each event is clamped to [0, 30]. Clamp before integer conversion
+    # to avoid overflow on unusually large but valid JSON numbers.
+    seconds=cast(case((value<=0,0),(value>=30,30),else_=cast(value,Integer())),Integer())
+    base=UserActivity.query.filter_by(user_id=g.user_id,event_type="learning_time")
+    rows=base.with_entities(
+        func.count(UserActivity.id),
+        func.coalesce(func.sum(case((UserActivity.occurred_at>=today,seconds),else_=0)),0),
+        func.coalesce(func.sum(case((UserActivity.occurred_at>=week,seconds),else_=0)),0),
+        func.coalesce(func.sum(case((UserActivity.occurred_at>=month,seconds),else_=0)),0),
+        func.coalesce(func.sum(seconds),0),
+    ).one()
+    count,today_total,week_total,month_total,all_total=rows
+    totals={"today":int(today_total),"week":int(week_total),"month":int(month_total),"all":int(all_total)}
+    return jsonify(seconds=totals,has_data=bool(count),updated_at=now.isoformat(),timezone="UTC")
 
 
 @api.get("/me/ai-analytics")

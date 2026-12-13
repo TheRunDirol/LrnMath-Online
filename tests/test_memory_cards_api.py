@@ -1,6 +1,7 @@
 """Memory Cards API authorization and idempotency tests (SQLite only)."""
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -225,6 +226,139 @@ def test_website_profile_and_pet_settings_persist_without_cross_account_leak(mem
     assert other_settings.json["pet"]!="Пиксель"
 
 
+def _prepare_avatar_profile(app,monkeypatch):
+    from server.app import routes
+    from server.app.extensions import db
+    from server.app.models import Profile
+
+    user_id="11111111-1111-4111-8111-111111111111"
+    old_object="a"*32+".jpg"
+    old_url=f"storage:lrnmath-avatars/{user_id}/{old_object}"
+    monkeypatch.setattr(routes.jwt,"decode",lambda *args,**kwargs:{
+        "sub":user_id,"email":"avatar@example.invalid","iss":"test-issuer","aud":"authenticated"})
+    with app.app_context():
+        db.session.add(Profile(id=user_id,email="avatar@example.invalid",role="student",avatar_url=old_url))
+        db.session.commit()
+    return user_id,old_url,f"{user_id}/{old_object}"
+
+
+def test_avatar_upload_cleans_only_new_storage_object_when_profile_reload_fails(memory_cards_api,monkeypatch):
+    from sqlalchemy.exc import SQLAlchemyError
+    from sqlalchemy.orm import Session
+    from server.app import routes
+    from server.app.extensions import db
+    from server.app.models import Profile
+    from io import BytesIO
+
+    app=memory_cards_api
+    user_id,old_url,old_path=_prepare_avatar_profile(app,monkeypatch)
+    calls=[]
+    monkeypatch.setattr(routes,"process_image",lambda _raw:b"processed-jpeg")
+    monkeypatch.setattr(routes,"storage_request",lambda method,path,data=None:calls.append((method,path,data)) or b"")
+    original_get=Session.get
+    profile_reads=0
+
+    def fail_second_profile_read(session,entity,ident,*args,**kwargs):
+        nonlocal profile_reads
+        if entity is Profile and ident==user_id:
+            profile_reads+=1
+            if profile_reads==2:
+                raise SQLAlchemyError("injected profile reload failure")
+        return original_get(session,entity,ident,*args,**kwargs)
+
+    monkeypatch.setattr(Session,"get",fail_second_profile_read)
+    with app.test_client() as client:
+        response=client.post("/api/v1/me/avatar",headers=_headers("token-user-a"),
+            data={"avatar":(BytesIO(b"image-bytes"),"avatar.jpg")},content_type="multipart/form-data")
+
+    assert response.status_code==503
+    assert response.json["code"]=="database_unavailable"
+    assert len(calls)==2
+    assert calls[0][0]=="POST"
+    new_path=calls[0][1]
+    assert new_path.startswith(user_id+"/") and new_path!=old_path
+    assert calls[0][2]==b"processed-jpeg"
+    assert calls[1]==("DELETE",new_path,None)
+    assert all(path!=old_path for _method,path,_data in calls)
+    with app.app_context():
+        assert db.session.get(Profile,user_id).avatar_url==old_url
+
+
+def test_avatar_cleanup_failure_preserves_database_error_and_logs_safely(memory_cards_api,monkeypatch,caplog):
+    import logging
+    from io import BytesIO
+    from sqlalchemy.exc import SQLAlchemyError
+    from sqlalchemy.orm import Session
+    from server.app import routes
+    from server.app.avatar_storage import AvatarStorageError
+    from server.app.extensions import db
+    from server.app.models import Profile
+
+    app=memory_cards_api
+    user_id,old_url,old_path=_prepare_avatar_profile(app,monkeypatch)
+    calls=[]
+    monkeypatch.setattr(routes,"process_image",lambda _raw:b"processed-jpeg")
+
+    def storage(method,path,data=None):
+        calls.append((method,path,data))
+        if method=="DELETE":raise AvatarStorageError("cleanup failed")
+        return b""
+
+    monkeypatch.setattr(routes,"storage_request",storage)
+    original_get=Session.get
+    profile_reads=0
+
+    def fail_second_profile_read(session,entity,ident,*args,**kwargs):
+        nonlocal profile_reads
+        if entity is Profile and ident==user_id:
+            profile_reads+=1
+            if profile_reads==2:
+                raise SQLAlchemyError("injected profile reload failure")
+        return original_get(session,entity,ident,*args,**kwargs)
+
+    monkeypatch.setattr(Session,"get",fail_second_profile_read)
+    with caplog.at_level(logging.WARNING),app.test_client() as client:
+        response=client.post("/api/v1/me/avatar",headers=_headers("token-user-a"),
+            data={"avatar":(BytesIO(b"image-bytes"),"avatar.jpg")},content_type="multipart/form-data")
+
+    assert response.status_code==503
+    assert response.json["code"]=="database_unavailable"
+    assert [method for method,_,_ in calls]==["POST","DELETE"]
+    new_path=calls[0][1]
+    assert calls[1]==("DELETE",new_path,None)
+    assert all(path!=old_path for _method,path,_data in calls)
+    assert "New avatar cleanup failed after profile reload failure" in caplog.text
+    assert "AvatarStorageError" in caplog.text
+    assert "injected profile reload failure" not in caplog.text
+    assert "token-user-a" not in caplog.text and user_id not in caplog.text
+    with app.app_context():
+        assert db.session.get(Profile,user_id).avatar_url==old_url
+
+
+def test_avatar_upload_success_replaces_photo_and_keeps_existing_flow(memory_cards_api,monkeypatch):
+    from io import BytesIO
+    from server.app import routes
+    from server.app.extensions import db
+    from server.app.models import Profile
+
+    app=memory_cards_api
+    user_id,old_url,old_path=_prepare_avatar_profile(app,monkeypatch)
+    calls=[]
+    monkeypatch.setattr(routes,"process_image",lambda _raw:b"processed-jpeg")
+    monkeypatch.setattr(routes,"storage_request",lambda method,path,data=None:calls.append((method,path,data)) or b"")
+    with app.test_client() as client:
+        response=client.post("/api/v1/me/avatar",headers=_headers("token-user-a"),
+            data={"avatar":(BytesIO(b"image-bytes"),"avatar.jpg")},content_type="multipart/form-data")
+
+    assert response.status_code==200
+    assert response.json["avatar_url"].startswith(f"storage:lrnmath-avatars/{user_id}/")
+    new_path=calls[0][1]
+    assert calls[0]==("POST",new_path,b"processed-jpeg")
+    assert calls[1]==("DELETE",old_path,None)
+    with app.app_context():
+        assert db.session.get(Profile,user_id).avatar_url==response.json["avatar_url"]
+
+
 def test_each_user_reads_only_their_own_review_history(memory_cards_api):
     app = memory_cards_api
     with app.test_client() as client:
@@ -242,6 +376,58 @@ def test_each_user_reads_only_their_own_review_history(memory_cards_api):
 
     assert {item["event_id"] for item in history_a.json["events"]} == {"event-a"}
     assert {item["event_id"] for item in history_b.json["events"]} == {"event-b"}
+
+
+def test_learning_time_aggregation_preserves_clamping_and_period_semantics(memory_cards_api):
+    from server.app.extensions import db
+    from server.app.models import UserActivity
+
+    now=datetime.now(timezone.utc)
+    values=[25,50,-5,"9","invalid",True,3.7]
+    with memory_cards_api.app_context():
+        for index,value in enumerate(values):
+            db.session.add(UserActivity(user_id="user-a",event_key=f"learning-{index}",
+                event_type="learning_time",payload={"seconds":value},occurred_at=now-timedelta(minutes=index)))
+        db.session.add_all([
+            UserActivity(user_id="user-a",event_key="learning-month",event_type="learning_time",
+                         payload={"seconds":10},occurred_at=now-timedelta(days=12)),
+            UserActivity(user_id="user-a",event_key="learning-all",event_type="learning_time",
+                         payload={"seconds":20},occurred_at=now-timedelta(days=40)),
+            UserActivity(user_id="user-b",event_key="learning-other-user",event_type="learning_time",
+                         payload={"seconds":100},occurred_at=now),
+        ])
+        db.session.commit()
+
+    with memory_cards_api.test_client() as client:
+        response=client.get("/api/v1/me/learning-time",headers=_headers("token-user-a"))
+
+    assert response.status_code==200
+    assert response.json["seconds"]=={"today":68,"week":68,"month":78,"all":98}
+    assert response.json["has_data"] is True
+    assert response.json["timezone"]=="UTC"
+
+
+def test_dashboard_reads_handle_parallel_requests_and_return_connections(memory_cards_api):
+    from server.app.extensions import db
+
+    paths=["/api/v1/me/history","/api/v1/me/settings","/api/v1/me/activity-days",
+           "/api/v1/me/learning-time"]*3
+    barrier=Barrier(len(paths))
+
+    def request_path(path):
+        barrier.wait(timeout=5)
+        with memory_cards_api.test_client() as client:
+            return client.get(path,headers=_headers("token-user-a"))
+
+    with ThreadPoolExecutor(max_workers=len(paths)) as executor:
+        responses=list(executor.map(request_path,paths))
+
+    assert [response.status_code for response in responses]==[200]*len(paths)
+    with memory_cards_api.app_context():
+        db.session.remove()
+        checked_out=getattr(db.engine.pool,"checkedout",None)
+        if callable(checked_out):
+            assert checked_out()==0
 
 
 def test_user_cannot_change_another_users_event(memory_cards_api):

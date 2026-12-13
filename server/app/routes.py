@@ -705,18 +705,39 @@ def upload_my_avatar():
     upload=request.files.get("avatar")
     if upload is None:
         return jsonify(error="Выберите фотографию"),400
-    user=db.session.get(Profile,g.user_id)
-    if user is None:return jsonify(error="Профиль не найден"),404
-    previous_path=storage_path(user.avatar_url,g.user_id) if user.avatar_url else None
     try:
         image=process_image(upload.stream.read(4*1024*1024+1))
-        path=f"{g.user_id}/{uuid4().hex}.jpg"
+    except ValueError as error:
+        return jsonify(error=str(error)),400
+    path=f"{g.user_id}/{uuid4().hex}.jpg"
+    user=db.session.get(Profile,g.user_id)
+    if user is None:return jsonify(error="Профиль не найден"),404
+    # The upload is an external HTTP call; release the read transaction first.
+    db.session.remove()
+    try:
         storage_request("POST",path,image)
     except ValueError as error:
         return jsonify(error=str(error)),400
     except AvatarStorageError as error:
         current_app.logger.warning("Avatar upload failed type=%s", type(error).__name__)
         return jsonify(error="Не удалось сохранить фотографию. Проверьте соединение и попробуйте позже."),503
+    try:
+        user=db.session.get(Profile,g.user_id)
+    except SQLAlchemyError:
+        db.session.rollback()
+        try:
+            storage_request("DELETE",path)
+        except AvatarStorageError as cleanup_error:
+            current_app.logger.warning(
+                "New avatar cleanup failed after profile reload failure type=%s",
+                type(cleanup_error).__name__,
+            )
+        raise
+    if user is None:
+        try:storage_request("DELETE",path)
+        except AvatarStorageError:current_app.logger.warning("New avatar cleanup deferred after missing profile")
+        return jsonify(error="Профиль не найден"),404
+    previous_path=storage_path(user.avatar_url,g.user_id) if user.avatar_url else None
     user.avatar_url=f"storage:{avatar_bucket()}/{path}"
     db.session.add(UserActivity(user_id=g.user_id,event_key=str(uuid4()),event_type="profile",
                                 payload={"avatar_url":user.avatar_url}))
@@ -737,21 +758,24 @@ def upload_my_avatar():
 def get_my_avatar():
     user=db.session.get(Profile,g.user_id)
     if user is None or not user.avatar_url:return jsonify(error="Фотография не установлена"),404
-    try:
-        path=storage_path(user.avatar_url,g.user_id)
-        if path is None:return jsonify(error="Старый внешний аватар не доступен через приватное хранилище"),404
-        version=hashlib.sha256(user.avatar_url.encode("utf-8")).hexdigest()
-        if request.headers.get("If-None-Match", "").strip('"')==version:
-            response=make_response("",304)
-        else:
+    avatar_url=user.avatar_url
+    path=storage_path(avatar_url,g.user_id)
+    if path is None:return jsonify(error="Старый внешний аватар не доступен через приватное хранилище"),404
+    version=hashlib.sha256(avatar_url.encode("utf-8")).hexdigest()
+    if request.headers.get("If-None-Match", "").strip('"')==version:
+        response=make_response("",304)
+    else:
+        # Do not keep a DB connection checked out while Storage serves the file.
+        db.session.remove()
+        try:
             response=make_response(storage_request("GET",path))
-            response.headers["Content-Type"]="image/jpeg"
-        response.headers["ETag"]=f'"{version}"'
-        response.headers["Cache-Control"]="private, max-age=300"
-        return response
-    except AvatarStorageError as error:
-        current_app.logger.warning("Avatar download failed type=%s", type(error).__name__)
-        return jsonify(error="Не удалось загрузить фотографию. Проверьте соединение и попробуйте позже."),503
+        except AvatarStorageError as error:
+            current_app.logger.warning("Avatar download failed type=%s", type(error).__name__)
+            return jsonify(error="Не удалось загрузить фотографию. Проверьте соединение и попробуйте позже."),503
+        response.headers["Content-Type"]="image/jpeg"
+    response.headers["ETag"]=f'"{version}"'
+    response.headers["Cache-Control"]="private, max-age=300"
+    return response
 
 
 @api.delete("/me/avatar")
@@ -760,12 +784,19 @@ def get_my_avatar():
 def delete_my_avatar():
     user=db.session.get(Profile,g.user_id)
     if user is None:return jsonify(error="Профиль не найден"),404
+    previous_url=user.avatar_url
+    path=storage_path(previous_url,g.user_id) if previous_url else None
+    db.session.remove()
     try:
-        path=storage_path(user.avatar_url,g.user_id)
         if path:storage_request("DELETE",path)
     except AvatarStorageError as error:
         current_app.logger.warning("Avatar delete failed type=%s", type(error).__name__)
         return jsonify(error="Не удалось удалить фотографию. Попробуйте позже."),503
+    user=db.session.get(Profile,g.user_id)
+    if user is None:return "",204
+    # A concurrent upload may have replaced the photo while Storage was deleting
+    # the old object. Preserve that newer profile value.
+    if user.avatar_url!=previous_url:return "",204
     user.avatar_url=None
     db.session.add(UserActivity(user_id=g.user_id,event_key=str(uuid4()),event_type="profile",
                                 payload={"avatar_url":None}))
@@ -879,7 +910,7 @@ def topic_detail(topic_id):
 @api.get("/topics/<topic_id>/questions")
 def topic_questions(topic_id):
     rows = published_questions().filter(Question.topic_id == topic_id).order_by(Question.id).all()
-    return catalog_response(dict(items=[public_question(q) for q in rows]))
+    return catalog_response(dict(items=[public_question(q,release_before_image=True) for q in rows]))
 
 
 def catalog_response(payload):
@@ -893,14 +924,17 @@ def matching_choices(key):
     return sorted(set(key.answer.values())) if key and isinstance(key.answer, dict) else []
 
 
-def public_question(question):
+def public_question(question, *, release_before_image=False):
     options = QuestionOption.query.filter_by(question_id=question.id).order_by(QuestionOption.position).all()
     right = matching_choices(db.session.get(QuestionAnswerKey, question.id)) if question.question_type == "matching" else []
     key = db.session.get(QuestionAnswerKey, question.id) if question.question_type == "matching" else None
+    image_url=question.image_url
+    if release_before_image and image_url:
+        db.session.remove()  # URL signing may make an outbound Storage request.
     return dict(id=question.id, topic_id=question.topic_id, question_text=question.question_text,
                 match_prompts=sorted(key.answer) if key and isinstance(key.answer, dict) else [],
                 question_type=question.question_type, difficulty=question.difficulty, points=question.points,
-                hint=question.hint, image_url=question_image_download_url(question.image_url), formulas=question.formulas,
+                hint=question.hint, image_url=question_image_download_url(image_url), formulas=question.formulas,
                 options=[dict(id=option.id, text=option.option_text) for option in options], match_choices=right)
 
 @api.post("/catalog/changes")
@@ -923,7 +957,7 @@ def catalog_changes():
     for model, published in ((Lesson,Lesson.is_published),(Question,Question.is_active)):
         rows = db.session.query(model, Topic, Subject).select_from(model).join(Topic,model.topic_id==Topic.id).join(
             Subject,Topic.subject_id==Subject.id).filter(published.is_(True),Topic.is_active.is_(True),Subject.is_active.is_(True)).order_by(
-                Subject.position, Topic.position, Lesson.position if model is Lesson else Question.id, model.id)
+                Subject.position, Topic.position, Lesson.position if model is Lesson else Question.id, model.id).all()
         for item,topic,subject in rows:
             key=model.__tablename__+":"+item.id
             live.add(key)
@@ -943,9 +977,13 @@ def catalog_changes():
                 more=True
                 continue
             size+=len(encoded)
-            if model is Question:
-                record["image"]=question_image_download_url(item.image_url)
             changes[key]=dict(version=version,record=record)
+    if any(change["record"].get("image") for change in changes.values()):
+        db.session.remove()
+        for change in changes.values():
+            record=change["record"]
+            if "image" in record:
+                record["image"]=question_image_download_url(record["image"])
     return jsonify(changes=changes,removed=sorted(set(known)-live),more=more)
 
 
@@ -1099,6 +1137,7 @@ def start_catalog_exam():
     exam_id = str(uuid4())
     questions, grading = [], {}
     for question, key in picked:
+        # Keep the read lock through construction of the persisted exam snapshot.
         public = public_question(question)
         questions.append(public)
         grading[question.id] = {**public, "answer": key.answer, "validator": key.validator,
@@ -1250,7 +1289,6 @@ def admin_users():
     order = column.asc() if request.args.get("direction") == "asc" else column.desc()
     total = query.count()
     rows = query.order_by(order, Profile.id).offset((page - 1) * page_size).limit(page_size).all()
-    auth_users=_supabase_auth_users()
     ids=[row.id for row in rows]
     pets={p.user_id:p for p in UserPet.query.filter(UserPet.user_id.in_(ids)).all()} if ids else {}
     settings={s.user_id:s for s in UserSetting.query.filter(UserSetting.user_id.in_(ids)).all()} if ids else {}
@@ -1258,6 +1296,9 @@ def admin_users():
         .filter(XpEvent.user_id.in_(ids)).group_by(XpEvent.user_id).all()) if ids else {}
     activity_by_user=dict(db.session.query(UserActivity.user_id,db.func.max(UserActivity.occurred_at))
         .filter(UserActivity.user_id.in_(ids)).group_by(UserActivity.user_id).all()) if ids else {}
+    # All DB results needed below are materialized; release the connection before Auth HTTP.
+    db.session.remove()
+    auth_users=_supabase_auth_users()
     return jsonify(items=[dict(id=x.id,email=x.email,username=x.username,role=_public_role(x.role),is_active=x.is_active,deleted_at=x.deleted_at.isoformat() if x.deleted_at else None,
         created_at=x.created_at.isoformat() if x.created_at else None,onboarding_completed=x.onboarding_completed,
         email_confirmed_at=(auth_users.get(x.id) or {}).get("email_confirmed_at") if auth_users is not None else None,
@@ -1276,8 +1317,6 @@ def admin_overview():
     registrations=Profile.query.filter(Profile.created_at>=now-timedelta(days=7)).count()
     active_users=db.session.query(db.func.count(db.distinct(UserActivity.user_id))).filter(UserActivity.occurred_at>=now-timedelta(days=30)).scalar()
     xp=int(db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount),0)).scalar() or 0)
-    auth_users=_supabase_auth_users()
-    confirmed=sum(1 for item in auth_users.values() if item.get("email_confirmed_at")) if auth_users is not None else None
     drafts=None
     if sa_inspect(db.engine).has_table("content_revisions"):
         latest_revisions=(db.session.query(db.func.max(ContentRevision.id).label("revision_id"))
@@ -1285,6 +1324,10 @@ def admin_overview():
         drafts=(db.session.query(db.func.count(ContentRevision.id))
                 .join(latest_revisions,ContentRevision.id==latest_revisions.c.revision_id)
                 .filter(ContentRevision.action=="draft").scalar() or 0)
+    # Counts and draft metrics are materialized before the external Auth lookup.
+    db.session.remove()
+    auth_users=_supabase_auth_users()
+    confirmed=sum(1 for item in auth_users.values() if item.get("email_confirmed_at")) if auth_users is not None else None
     verified_total=len(auth_users) if auth_users is not None else None
     practice_answers=UserAnswer.query.count()
     practice_correct=UserAnswer.query.filter_by(is_correct=True).count()
@@ -1312,8 +1355,6 @@ def admin_user_detail(user_id):
     user=Profile.query.get_or_404(user_id)
     if user.deleted_at is not None and "users.restore" not in _CRM_PERMISSIONS.get(g.crm_role, set()):
         return jsonify(error="Пользователь не найден"),404
-    auth_users=_supabase_auth_users()
-    auth_metadata=(auth_users or {}).get(user_id) if auth_users is not None else None
     xp=int(db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount),0)).filter_by(user_id=user_id).scalar())
     xp_events=XpEvent.query.filter_by(user_id=user_id).order_by(XpEvent.created_at.desc(),XpEvent.id.desc()).limit(200).all()
     progress=UserProgress.query.filter_by(user_id=user_id).all()
@@ -1326,6 +1367,9 @@ def admin_user_detail(user_id):
     notes=Note.query.filter_by(user_id=user_id).order_by(Note.updated_at.desc()).limit(100).all()
     pet=UserPet.query.get(user_id)
     answers=UserAnswer.query.filter_by(user_id=user_id).order_by(UserAnswer.created_at.desc()).limit(200).all()
+    db.session.remove()
+    auth_users=_supabase_auth_users()
+    auth_metadata=(auth_users or {}).get(user_id) if auth_users is not None else None
     earned=UserAchievement.query.filter_by(user_id=user_id).order_by(UserAchievement.earned_at.desc()).all()
     activity_count=UserActivity.query.filter_by(user_id=user_id).count()
     return jsonify(profile=dict(id=user.id,email=user.email,username=user.username,role=_public_role(user.role),is_active=user.is_active,block_reason=user.block_reason,deleted_at=user.deleted_at.isoformat() if user.deleted_at else None,created_at=user.created_at.isoformat() if user.created_at else None,onboarding_completed=user.onboarding_completed,email_confirmed_at=(auth_metadata or {}).get("email_confirmed_at") if auth_users is not None else None,email_verification_available=auth_users is not None),

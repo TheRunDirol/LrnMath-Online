@@ -241,6 +241,8 @@ def upload_question_illustration():
     if upload is None:
         return jsonify(error="Выберите файл изображения"), 400
     try:
+        # The admin guard loaded a Profile; release that read session before Storage I/O.
+        db.session.remove()
         image_url = upload_question_image(upload.stream.read(4 * 1024 * 1024 + 1))
     except ValueError as error:
         return jsonify(error=str(error), field="image"), 400
@@ -324,6 +326,7 @@ def list_questions():
     pages = max(1, (total + size - 1) // size)
     page = max(1, min(pages, request.args.get("page", 1, type=int)))
     items=[snapshot(row) for row in query.offset((page - 1) * size).limit(size)]
+    db.session.remove()
     for item in items:item["image_preview_url"]=question_image_download_url(item["image_url"])
     return jsonify(items=items,
                    page=page, pages=pages, total=total, per_page=size)

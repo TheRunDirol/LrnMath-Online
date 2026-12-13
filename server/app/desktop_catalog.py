@@ -41,6 +41,19 @@ def desktop_catalog():
         for row in (QuestionOption.query.filter(QuestionOption.question_id.in_([q.id for q,_,_,_ in rows]))
                     .order_by(QuestionOption.question_id,QuestionOption.position)):
             options.setdefault(row.question_id,[]).append({"id":row.id,"text":row.option_text})
+    exams=[]
+    if page==1:
+        for exam in ExamDefinition.query.filter_by(archived=False).order_by(ExamDefinition.id).all():
+            ids=[link.question_id for link in ExamQuestion.query.filter_by(exam_id=exam.id).order_by(ExamQuestion.position)]
+            exams.append(dict(id=exam.id,title=exam.title,description=exam.description,
+                subject_id=exam.subject_id,topic_ids=exam.topic_ids,question_ids=ids,
+                question_count=exam.question_count,duration_minutes=exam.duration_minutes,
+                pass_points=exam.pass_points,max_points=exam.max_points,shuffle=exam.shuffle,
+                version=exam_public_version(exam,ids)))
+    # Materialize all catalog rows first; signing private image URLs performs
+    # outbound Storage requests and must not hold the ORM connection open.
+    if any(q.image_url for q,_,_,_ in rows):
+        db.session.remove()
     questions=[dict(id=q.id,subject_id=s.id,subject=s.name,topic_id=t.id,topic=t.name,
         prompt=q.question_text,answer_type=q.question_type,answer_key=key.answer,
         validator=key.validator,explanation=q.explanation,difficulty=q.difficulty,
@@ -48,15 +61,6 @@ def desktop_catalog():
         image_download_url=question_image_download_url(q.image_url),formulas=q.formulas or [],
         options=options.get(q.id,[]),points=q.points)
         for q,t,s,key in rows]
-    exams=[]
-    if page==1:
-        for exam in ExamDefinition.query.filter_by(archived=False).order_by(ExamDefinition.id):
-            ids=[link.question_id for link in ExamQuestion.query.filter_by(exam_id=exam.id).order_by(ExamQuestion.position)]
-            exams.append(dict(id=exam.id,title=exam.title,description=exam.description,
-                subject_id=exam.subject_id,topic_ids=exam.topic_ids,question_ids=ids,
-                question_count=exam.question_count,duration_minutes=exam.duration_minutes,
-                pass_points=exam.pass_points,max_points=exam.max_points,shuffle=exam.shuffle,
-                version=exam_public_version(exam,ids)))
     current_app.logger.info("desktop_catalog_page page=%s pages=%s total=%s returned=%s",page,pages,total,len(questions))
     response=make_response(jsonify(questions=questions,exams=exams,page=page,pages=pages,total=total))
     response.headers["Cache-Control"]="private, no-store"
@@ -76,6 +80,8 @@ def desktop_flashcards():
     total=query.count();pages=max(1,(total+per_page-1)//per_page)
     if page>pages:return jsonify(error="Страница каталога карточек не существует"),400
     rows=query.order_by(MemoryCard.id).offset((page-1)*per_page).limit(per_page).all()
+    if any(card.image_url for card,_,_ in rows):
+        db.session.remove()
     items=[dict(id=card.id,subject_id=subject.id,subject=subject.name,topic_id=topic.id,topic=topic.name,
         front=card.front,back=card.back,description=card.description,image_url=card.image_url,
         image_download_url=question_image_download_url(card.image_url),formulas=card.formulas or [],
