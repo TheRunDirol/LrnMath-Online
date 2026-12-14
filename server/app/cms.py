@@ -338,10 +338,10 @@ def cms_audit():
     query = AuditLog.query
     if before:
         query = query.filter(AuditLog.id < before)
-    rows = query.order_by(AuditLog.id.desc()).limit(51).all()
+    rows = query.order_by(AuditLog.id.desc()).limit(11).all()
     return jsonify(items=[dict(id=row.id, actor_id=row.actor_id, action=row.action, target_id=row.target_id,
-                               target_type=row.target_type, created_at=row.created_at.isoformat()) for row in rows[:50]],
-                   next=rows[49].id if len(rows) > 50 else None)
+                               target_type=row.target_type, created_at=row.created_at.isoformat()) for row in rows[:10]],
+                   next=rows[9].id if len(rows) > 10 else None)
 
 
 @api.get("/admin/platform")

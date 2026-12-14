@@ -11,7 +11,7 @@
   let activityDays = [];
   let session = null, profile = null, settings = {}, historyRows = [], progressRows = [], refreshHandle = null, selectedPet="Луми";
   let avatarVersion = null, avatarObjectUrl = null, previewObjectUrl = null, cropSource = null;
-  let dashboardReady = false, historyVisible = 5, dashboardLoadPromise = null, dashboardReloadRequested = false;
+  let dashboardReady = false, historyVisible = 5, dashboardLoadPromise = null, dashboardReloadRequested = false, attemptsCursor = null;
   const clean = (value) => String(value || "").replace(/\b(?:sb_secret_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_.-]+)\b/g, "[REDACTED]").slice(0, 240);
   function log(stage, error) { console.error("[LrnMath dashboard]", { stage, status: error?.status || null, code: error?.code || null, message: clean(error?.message || error) }); }
   function message(node, text, error = false) { if (node) { node.textContent = text || ""; node.classList.toggle("error", error); } }
@@ -124,7 +124,7 @@
         ["stats","/me/stats"], ["progress","/me/progress"], ["exams","/me/exams"],
         ["achievements","/me/achievements"], ["history","/me/history"], ["prefs","/me/settings"],
         ["activity","/me/activity-days"], ["discipline","/me/subject-stats"],
-        ["attempts","/me/attempts"], ["learningTime","/me/learning-time"],
+        ["attempts","/me/attempts-page"], ["learningTime","/me/learning-time"],
       ]);
       const {stats,progress,exams,achievements,history,prefs,activity,discipline,attempts,learningTime}=dashboard;
       if (!me.onboarding_completed) { location.replace("/login"); return; }
@@ -176,14 +176,15 @@
       renderList($("#subject-performance"), (discipline.items || []).filter(item => item.completed_topics || item.verified_answers),
         item => simpleRow(item.name, `Изучено тем: ${item.completed_topics} · Верных: ${item.verified_correct} из ${item.verified_answers} проверенных`),
         "Статистика появится после прохождения темы или проверки ответов.");
-      renderList($("#recent-attempts"), (attempts.items || []).slice(0, 12),
-        item => simpleRow(item.prompt || "Задание", `${item.verified ? (item.is_correct ? "Верно" : "Неверно") : "Без серверной проверки"} · ${LrnDates.formatDateTime(item.created_at)}`),
+      attemptsCursor=attempts.next||null;$("#attempts-more").hidden=!attemptsCursor;
+      renderList($("#recent-attempts"), attempts.items || [],
+        attemptRow,
         "Выполненных заданий пока нет.");
       const awards = new Map((achievements.catalog || []).map(x=>[x.id,x]));
       for(const earned of achievements.items || []) awards.set(earned.id,{...awards.get(earned.id),...earned});
       renderList($("#achievement-list"), [...awards.values()], x=>{const el=document.createElement("article");el.className="achievement-item";const icon=document.createElement("i");icon.textContent=x.icon||"✦";const b=document.createElement("b");b.textContent=x.name;const small=document.createElement("small");small.textContent=x.description+" · "+(x.earned_at?LrnDates.formatDate(x.earned_at):x.progress+" / "+x.target);el.append(icon,b,small);return el;}, "Полученных достижений пока нет.");
       const enriched=await enrichTopics(progressRows);
-      renderList($("#topic-list"), enriched, x=>{const el=document.createElement("article");el.className="topic-row";const head=document.createElement("div");head.className="topic-row-head";const name=document.createElement("b");name.textContent=x.name;const val=document.createElement("span");val.textContent=`${x.completed?"Завершено · ":""}${Math.round(Number(x.progress)||0)}%`;head.append(name,val);const bar=document.createElement("div");bar.className="topic-bar";const fill=document.createElement("span");fill.style.width=`${Math.max(0,Math.min(100,Number(x.progress)||0))}%`;bar.append(fill);const status=document.createElement("small");status.className="muted";status.textContent=`Статус: ${x.completed?"завершена":x.answered?"изучается":"не начата"} · Последняя активность: ${x.last_activity?LrnDates.formatDateTime(x.last_activity):"нет"}`;const detail=document.createElement("small");detail.className="muted";detail.textContent=`Уникальных заданий: ${x.answered||0} из ${x.total||0} · Верно: ${x.correct||0} · Неверно: ${x.incorrect||0}`;const resume=document.createElement("a");resume.className="topic-continue";resume.textContent=x.answered||x.completed?"Продолжить обучение":"Начать тему";resume.href="/learn.html?"+new URLSearchParams({subject:x.subject_id,topic:x.topic_id});el.append(head,bar,status,detail,resume);return el;}, "Темы пока недоступны.");
+      renderList($("#topic-list"), enriched, x=>{const el=document.createElement("article");el.className="topic-row";const head=document.createElement("div");head.className="topic-row-head";const name=document.createElement("b");name.textContent=x.name;const val=document.createElement("span");val.textContent=`${x.completed?"Завершено · ":""}${Math.round(Number(x.progress)||0)}%`;head.append(name,val);const bar=document.createElement("div");bar.className="topic-bar";const fill=document.createElement("span");fill.style.width=`${Math.max(0,Math.min(100,Number(x.progress)||0))}%`;bar.append(fill);const status=document.createElement("small");status.className="muted";status.textContent=`Статус: ${x.completed?"завершена":x.answered?"изучается":"не начата"} · Последняя активность: ${x.last_activity?LrnDates.formatDateTime(x.last_activity):"нет"}`;const detail=document.createElement("small");detail.className="muted";detail.textContent=`Уникальных заданий: ${x.answered||0} из ${x.total||0} · Верно: ${x.correct||0} · Неверно: ${x.incorrect||0}`;const resume=document.createElement("a");resume.className="topic-continue";resume.textContent="Открыть тему";resume.href="/learn.html?"+new URLSearchParams({subject:x.subject_id,topic:x.topic_id});el.append(head,bar,status,detail,resume);return el;}, "Темы пока недоступны.");
       const sortedHistory=[...historyRows].sort((a,b)=>new Date(b.occurred_at)-new Date(a.occurred_at));
       historyRows=sortedHistory; historyVisible=5; renderList($("#history-list"), sortedHistory.slice(0,historyVisible), x=>{const title=({attempt:"Практическая попытка",exam:"Экзамен",progress:"Обновлён прогресс темы",lesson_complete:"Завершён урок",topic_reset:"Сброшен прогресс темы",mistake:"Работа над ошибкой"})[x.type]||"Событие аккаунта";return simpleRow(title,LrnDates.formatDateTime(x.occurred_at));}, "История появится после активности в LrnMath Desktop."); $("#history-more").hidden=historyRows.length<=historyVisible;
       renderChart(Number($("#activity-range").value)); message($("#dashboard-status"), "");
@@ -243,6 +244,13 @@
   window.addEventListener("popstate",showPage);
   showPage();
   $("#notification-bell").onclick=()=>openPage("?page=notifications");
+  function attemptRow(item){return simpleRow(item.prompt||"Задание",`${item.verified?(item.is_correct?"Верно":"Неверно"):"Без серверной проверки"} · ${LrnDates.formatDateTime(item.created_at)}`);}
+  $("#attempts-more").onclick=async event=>{
+    const button=event.currentTarget;if(!attemptsCursor)return;button.disabled=true;
+    try{const result=await api(`/me/attempts-page?before=${encodeURIComponent(attemptsCursor)}`);
+      $("#recent-attempts").append(...(result.items||[]).map(attemptRow));attemptsCursor=result.next||null;button.hidden=!attemptsCursor;
+    }catch(error){message($("#dashboard-status"),error.message,true);}finally{button.disabled=false;}
+  };
   $("#notifications-read-all").onclick=async event=>{
     const button=event.currentTarget;button.disabled=true;
     try{await api("/me/notifications/read-all",{method:"POST"});await loadNotifications();}

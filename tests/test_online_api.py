@@ -316,6 +316,103 @@ def test_admin_analytics_schema_checks_reuse_authenticated_session_connection(ap
     assert len(checked)==2
 
 
+def test_postgres_analytics_grouping_uses_one_literal_timezone():
+    from sqlalchemy import func, select
+    from sqlalchemy.dialects import postgresql
+    from server.app.models import SiteEvent
+    from server.app.site_analytics import _local_date, _local_hour
+
+    for expression in (_local_date(SiteEvent.created_at,"postgresql"),
+                       _local_hour(SiteEvent.created_at,"postgresql")):
+        statement=(select(expression,func.count(SiteEvent.id))
+                   .group_by(expression).order_by(expression.desc()))
+        compiled=statement.compile(dialect=postgresql.dialect(paramstyle="numeric"))
+        sql=str(compiled)
+        assert "timezone('Asia/Almaty'," in sql
+        assert sql.count("timezone('Asia/Almaty',") == 3
+        assert "Asia/Almaty" not in compiled.params.values()
+
+
+def test_admin_audit_and_ai_diagnostics_page_ten_records(app):
+    from datetime import datetime, timedelta, timezone
+    from flask import g
+    from inspect import unwrap
+    from server.app.cms import cms_audit
+    from server.app.models import AuditLog, Profile, UserActivity
+    from server.app.site_analytics import admin_ai_analytics
+
+    stamp=datetime.now(timezone.utc)
+    with app.app_context():
+        db.session.add(Profile(id="paging-admin",email="paging@example.test",role="admin"))
+        db.session.flush()
+        for index in range(12):
+            db.session.add(AuditLog(actor_id="paging-admin",action="view",target_type="page",
+                                    target_id=str(index),created_at=stamp+timedelta(seconds=index)))
+            db.session.add(UserActivity(user_id="paging-admin",event_key=f"ai-{index}",
+                event_type="ai_diagnostic",payload={"operation":"generate","status":"success","duration_ms":10},
+                occurred_at=stamp+timedelta(seconds=index)))
+        db.session.commit()
+    with app.test_request_context("/api/v1/admin/audit"):
+        g.user_id="paging-admin";first=unwrap(cms_audit)().json
+    with app.test_request_context(f"/api/v1/admin/audit?before={first['next']}"):
+        g.user_id="paging-admin";second=unwrap(cms_audit)().json
+    assert len(first["items"])==10 and len(second["items"])==2
+    assert {item["id"] for item in first["items"]}.isdisjoint(item["id"] for item in second["items"])
+    with app.test_request_context("/api/v1/admin/ai-analytics?period=all"):
+        g.user_id="paging-admin";first_ai=unwrap(admin_ai_analytics)().json
+    with app.test_request_context(f"/api/v1/admin/ai-analytics?period=all&before={first_ai['next']}"):
+        g.user_id="paging-admin";second_ai=unwrap(admin_ai_analytics)().json
+    assert first_ai["total"]==second_ai["total"]==12
+    assert len(first_ai["items"])==10 and len(second_ai["items"])==2
+
+
+def test_xp_and_attempt_pages_preserve_account_isolation_and_question_text(app):
+    from datetime import datetime, timedelta, timezone
+    from flask import g
+    from inspect import unwrap
+    from server.app.models import (HistoricalAttempt, Profile, Question, Subject, Topic,
+                                   UserAnswer, XpEvent)
+    from server.app.routes import admin_xp_ledger, admin_user_xp_history, my_attempts_page
+
+    stamp=datetime.now(timezone.utc)
+    with app.app_context():
+        db.session.add_all([Profile(id="paging-user",email="user@example.test"),
+                            Profile(id="other-user",email="other@example.test")])
+        db.session.add(Subject(id="paging-subject",name="Алгебра"))
+        db.session.add(Topic(id="paging-topic",subject_id="paging-subject",name="Матрицы"))
+        db.session.add(Question(id="paging-question",topic_id="paging-topic",question_text="Найдите определитель"))
+        db.session.flush()
+        for index in range(12):
+            db.session.add(XpEvent(user_id="paging-user",amount=1,reason="practice",
+                                   idempotency_key=f"xp-{index}",created_at=stamp+timedelta(seconds=index)))
+            if index%2:
+                db.session.add(UserAnswer(user_id="paging-user",question_id="paging-question",
+                    selected_answer=index,is_correct=True,created_at=stamp+timedelta(seconds=index)))
+            else:
+                db.session.add(HistoricalAttempt(user_id="paging-user",source_id=f"old-{index}",
+                    prompt=f"Импорт {index}",answer="1",created_at=stamp+timedelta(seconds=index)))
+        db.session.add(HistoricalAttempt(user_id="other-user",source_id="private",
+            prompt="Чужое задание",answer="2",created_at=stamp+timedelta(seconds=30)))
+        db.session.commit()
+    with app.test_request_context("/api/v1/admin/xp"):
+        g.user_id="paging-user";first_xp=unwrap(admin_xp_ledger)().json
+    with app.test_request_context("/api/v1/admin/xp?events_before="+first_xp["events_next"]):
+        g.user_id="paging-user";second_xp=unwrap(admin_xp_ledger)().json
+    assert len(first_xp["events"])==10 and len(second_xp["events"])==2
+    with app.test_request_context("/api/v1/admin/users/paging-user/xp-history"):
+        g.user_id="paging-user";user_xp=unwrap(admin_user_xp_history)("paging-user").json
+    with app.test_request_context("/api/v1/admin/users/paging-user/xp-history?before="+user_xp["next"]):
+        g.user_id="paging-user";more_xp=unwrap(admin_user_xp_history)("paging-user").json
+    assert len(user_xp["items"])==10 and len(more_xp["items"])==2
+    with app.test_request_context("/api/v1/me/attempts-page"):
+        g.user_id="paging-user";first=unwrap(my_attempts_page)().json
+    with app.test_request_context("/api/v1/me/attempts-page?before="+first["next"]):
+        g.user_id="paging-user";second=unwrap(my_attempts_page)().json
+    assert len(first["items"])==10 and len(second["items"])==2
+    assert all(item["prompt"]!="Чужое задание" for item in first["items"]+second["items"])
+    assert any(item["prompt"]=="Найдите определитель" for item in first["items"]+second["items"])
+
+
 def test_admin_site_analytics_compares_equal_utc_periods(app):
     from datetime import datetime, timedelta, timezone
     from inspect import unwrap

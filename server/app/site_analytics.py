@@ -3,13 +3,30 @@ from zoneinfo import ZoneInfo
 from uuid import UUID, uuid4
 
 from flask import current_app, g, jsonify, request
-from sqlalchemy import Integer, Numeric, String, and_, case, cast, func, inspect, or_
+from sqlalchemy import Integer, Numeric, String, and_, case, cast, func, inspect, literal_column, or_
 from sqlalchemy.exc import SQLAlchemyError
 
 from .extensions import db, limiter
 from .models import (ExamResult, Profile, Question, SiteEvent, Subject, Topic, UserActivity,
                      UserAnswer)
 from .routes import api, require_admin, require_user
+
+
+# A bound zone gets different PostgreSQL parameter positions in SELECT and
+# GROUP BY, yielding SQLSTATE 42803. This trusted constant compiles identically.
+_ALMATY_SQL_ZONE=literal_column("'Asia/Almaty'")
+
+
+def _local_date(column, dialect):
+    if dialect=="postgresql":
+        return func.date(func.timezone(_ALMATY_SQL_ZONE,column))
+    return func.date(func.datetime(column,"+5 hours"))
+
+
+def _local_hour(column, dialect):
+    if dialect=="postgresql":
+        return func.extract("hour",func.timezone(_ALMATY_SQL_ZONE,column))
+    return func.strftime("%H",func.datetime(column,"+5 hours"))
 
 
 def _learning_seconds_expressions():
@@ -241,6 +258,17 @@ def admin_ai_analytics():
     duration_expr=cast(UserActivity.payload["duration_ms"].as_string(),Integer)
     if operation:query=query.filter(operation_expr==operation)
     if status:query=query.filter(status_expr==status)
+    before=request.args.get("before")
+    rows_query=query
+    if before:
+        try:
+            stamp_text,event_id=before.rsplit("|",1)
+            stamp=datetime.fromisoformat(stamp_text.replace("Z","+00:00"));event_id=int(event_id)
+            if event_id<1:raise ValueError()
+            if stamp.tzinfo is None:stamp=stamp.replace(tzinfo=timezone.utc)
+        except (TypeError,ValueError):return jsonify(error="Некорректный курсор диагностики"),400
+        rows_query=query.filter(or_(UserActivity.occurred_at<stamp,
+            and_(UserActivity.occurred_at==stamp,UserActivity.id<event_id)))
     try:
         count,successes,failures,average=(query.with_entities(
             func.count(UserActivity.id),
@@ -249,14 +277,14 @@ def admin_ai_analytics():
             func.avg(duration_expr)).one())
         operations=(UserActivity.query.filter_by(event_type="ai_diagnostic")
                     .with_entities(operation_expr).distinct().order_by(operation_expr).all())
-        rows=(query.with_entities(UserActivity.occurred_at,UserActivity.payload)
-              .order_by(UserActivity.occurred_at.desc(),UserActivity.id.desc()).limit(100).all())
+        rows=(rows_query.with_entities(UserActivity.id,UserActivity.occurred_at,UserActivity.payload)
+              .order_by(UserActivity.occurred_at.desc(),UserActivity.id.desc()).limit(11).all())
     except SQLAlchemyError:
         db.session.rollback()
         current_app.logger.warning("Admin AI diagnostics query failed",exc_info=True)
         return jsonify(error="Не удалось загрузить диагностику из базы данных",code="admin_ai_analytics_unavailable"),503
     items=[]
-    for occurred_at,payload in rows:
+    for _,occurred_at,payload in rows[:10]:
         item=dict(payload or {})
         item["occurred_at"]=occurred_at.isoformat() if occurred_at else None
         items.append(item)
@@ -264,6 +292,7 @@ def admin_ai_analytics():
         successes=int(successes or 0),failures=int(failures or 0),
         average_duration_ms=round(float(average)) if average is not None else None,
         operations=[row[0] for row in operations if row[0]],items=items,has_data=bool(count),
+        next=f"{rows[9][1].isoformat()}|{rows[9][0]}" if len(rows)>10 else None,
         refreshed_at=now.isoformat(),timezone="UTC")
 
 
@@ -276,14 +305,9 @@ def site_analytics():
     reporting_zone="Asia/Almaty"
     today_start=datetime.combine(now.astimezone(ZoneInfo(reporting_zone)).date(),time.min,
                                  tzinfo=ZoneInfo(reporting_zone)).astimezone(timezone.utc)
-    def local_date(column):
-        if db.engine.dialect.name=="postgresql":
-            return func.date(func.timezone(reporting_zone,column))
-        return func.date(func.datetime(column,"+5 hours"))
-    def local_hour(column):
-        if db.engine.dialect.name=="postgresql":
-            return func.extract("hour",func.timezone(reporting_zone,column))
-        return func.strftime("%H",func.datetime(column,"+5 hours"))
+    dialect=db.engine.dialect.name
+    def local_date(column):return _local_date(column,dialect)
+    def local_hour(column):return _local_hour(column,dialect)
     cutoffs = {"today": today_start, "7": now - timedelta(days=7), "30": now - timedelta(days=30),
                "90": now - timedelta(days=90)}
     if period not in {"today", "7", "30", "90", "all"}:

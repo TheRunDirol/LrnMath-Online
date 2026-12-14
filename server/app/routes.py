@@ -18,7 +18,7 @@ from uuid import uuid4
 from core.exam_rules import grade_for
 from flask import Blueprint, current_app, g, jsonify, request, make_response
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-from sqlalchemy import Integer, case, cast, inspect as sa_inspect
+from sqlalchemy import Integer, case, cast, inspect as sa_inspect, literal
 from sqlalchemy.orm import load_only
 import jwt
 from jwt import PyJWKClient
@@ -565,6 +565,46 @@ def my_attempts():
         verified=False,is_historical=x.is_historical,created_at=x.created_at.isoformat()) for x in legacy)
     items.sort(key=lambda x:x["created_at"],reverse=True)
     return jsonify(items=items[:500])
+
+
+@api.get("/me/attempts-page")
+@require_user
+def my_attempts_page():
+    """Page verified and imported attempts together without loading their full history."""
+    active=(db.session.query(UserAnswer.id.label("row_id"),UserAnswer.created_at.label("created_at"),
+                             literal(1).label("kind")).filter(UserAnswer.user_id==g.user_id))
+    imported=(db.session.query(HistoricalAttempt.id.label("row_id"),HistoricalAttempt.created_at.label("created_at"),
+                               literal(0).label("kind")).filter(HistoricalAttempt.user_id==g.user_id))
+    combined=active.union_all(imported).subquery()
+    query=db.session.query(combined.c.row_id,combined.c.created_at,combined.c.kind)
+    before=request.args.get("before")
+    if before:
+        try:
+            stamp_text,kind_text,id_text=before.rsplit("|",2)
+            stamp=_legacy_datetime(stamp_text);kind=int(kind_text);row_id=int(id_text)
+            if stamp is None or kind not in (0,1) or row_id<1:raise ValueError()
+        except (ValueError,TypeError):return jsonify(error="Некорректный курсор попыток"),400
+        query=query.filter(db.or_(combined.c.created_at<stamp,
+            db.and_(combined.c.created_at==stamp,combined.c.kind<kind),
+            db.and_(combined.c.created_at==stamp,combined.c.kind==kind,combined.c.row_id<row_id)))
+    page=(query.order_by(combined.c.created_at.desc(),combined.c.kind.desc(),combined.c.row_id.desc())
+          .limit(11).all())
+    active_ids=[row.row_id for row in page[:10] if row.kind==1]
+    imported_ids=[row.row_id for row in page[:10] if row.kind==0]
+    active_rows=(db.session.query(UserAnswer,Question.question_text).outerjoin(
+        Question,Question.id==UserAnswer.question_id).filter(UserAnswer.user_id==g.user_id,
+        UserAnswer.id.in_(active_ids)).all()) if active_ids else []
+    imported_rows=(HistoricalAttempt.query.filter(HistoricalAttempt.user_id==g.user_id,
+        HistoricalAttempt.id.in_(imported_ids)).all()) if imported_ids else []
+    details={(1,item.id):dict(id=item.id,question_id=item.question_id,prompt=prompt or "",
+        answer=item.selected_answer,is_correct=item.is_correct,verified=True,is_historical=False,
+        created_at=item.created_at.isoformat()) for item,prompt in active_rows}
+    details.update({(0,item.id):dict(id=item.source_id,question_id=item.question_id,prompt=item.prompt,
+        answer=item.answer,is_correct=None,verified=False,is_historical=item.is_historical,
+        created_at=item.created_at.isoformat()) for item in imported_rows})
+    last=page[9] if len(page)>10 else None
+    return jsonify(items=[details[(row.kind,row.row_id)] for row in page[:10]],
+                   next=f"{last.created_at.isoformat()}|{last.kind}|{last.row_id}" if last else None)
 
 @api.get("/me/mistakes")
 @require_user
@@ -1439,20 +1479,31 @@ def admin_xp_ledger():
     total=users.count();ranked=users.order_by(db.desc("xp"),Profile.id).offset((page-1)*page_size).limit(page_size).all()
     overall=int(db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount),0)).scalar() or 0)
     user_count=Profile.query.count();average=round(overall/user_count,1) if user_count else None
-    events=(db.session.query(XpEvent,Profile.username,Profile.email)
-            .join(Profile,Profile.id==XpEvent.user_id).order_by(XpEvent.created_at.desc(),XpEvent.id.desc()).limit(100).all())
+    events_before=request.args.get("events_before")
+    events_query=(db.session.query(XpEvent,Profile.username,Profile.email)
+                  .join(Profile,Profile.id==XpEvent.user_id))
+    if events_before:
+        try:
+            stamp_text,event_id=events_before.rsplit("|",1)
+            stamp=_legacy_datetime(stamp_text);event_id=int(event_id)
+            if stamp is None or event_id<1:raise ValueError()
+        except (ValueError,TypeError):return jsonify(error="Некорректный курсор XP"),400
+        events_query=events_query.filter(db.or_(XpEvent.created_at<stamp,
+            db.and_(XpEvent.created_at==stamp,XpEvent.id<event_id)))
+    events=events_query.order_by(XpEvent.created_at.desc(),XpEvent.id.desc()).limit(11).all()
     return jsonify(total_xp=overall,average_xp=average,leaders=[dict(user_id=user.id,name=user.username or user.email,
         email=user.email,xp=int(xp or 0),level=max(0,int(xp or 0))//100+1) for user,xp in ranked],
         page=page,page_size=page_size,total=total,
         events=[dict(user_id=event.user_id,name=username or email,amount=event.amount,reason=event.reason,
-                     historical=event.is_historical,created_at=event.created_at.isoformat()) for event,username,email in events])
+                     historical=event.is_historical,created_at=event.created_at.isoformat()) for event,username,email in events[:10]],
+        events_next=f"{events[9][0].created_at.isoformat()}|{events[9][0].id}" if len(events)>10 else None)
 
 @api.get("/admin/users/<user_id>")
 @require_admin
 def admin_user_detail(user_id):
     user=Profile.query.get_or_404(user_id)
     xp=int(db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount),0)).filter_by(user_id=user_id).scalar())
-    xp_history=XpEvent.query.filter_by(user_id=user_id).order_by(XpEvent.created_at.desc()).limit(200).all()
+    xp_history=XpEvent.query.filter_by(user_id=user_id).order_by(XpEvent.created_at.desc(),XpEvent.id.desc()).limit(11).all()
     answer_count,correct_count=db.session.query(
         db.func.count(UserAnswer.id),
         db.func.coalesce(db.func.sum(case((UserAnswer.is_correct.is_(True),1),else_=0)),0),
@@ -1480,7 +1531,8 @@ def admin_user_detail(user_id):
         xp=xp,level=xp//100+1,
         solved_answers=int(answer_count or 0),correct_answers=int(correct_count or 0),
         xp_history=[dict(id=row.id,amount=row.amount,reason=row.reason,is_historical=row.is_historical,
-                         created_at=row.created_at.isoformat()) for row in xp_history],
+                         created_at=row.created_at.isoformat()) for row in xp_history[:10]],
+        xp_history_next=f"{xp_history[9].created_at.isoformat()}|{xp_history[9].id}" if len(xp_history)>10 else None,
         pet=dict(type=pet.pet_type,name=pet.display_name,state=pet.state) if pet else
             dict(type=settings.pet if settings else "Луми",name="Луми",state={}),
         progress=[dict(subject_id=row.subject_id,topic_id=row.topic_id,progress=row.progress,
@@ -1511,6 +1563,27 @@ def admin_user_detail(user_id):
     profile_data.update(email_confirmed_at=(auth_metadata or {}).get("email_confirmed_at") if auth_users is not None else None,
                         email_verification_available=auth_users is not None)
     return jsonify(profile=profile_data,**response_data)
+
+
+@api.get("/admin/users/<user_id>/xp-history")
+@require_admin
+def admin_user_xp_history(user_id):
+    if db.session.query(Profile.id).filter_by(id=user_id).first() is None:
+        return jsonify(error="Пользователь не найден"),404
+    query=XpEvent.query.filter_by(user_id=user_id)
+    before=request.args.get("before")
+    if before:
+        try:
+            stamp_text,event_id=before.rsplit("|",1)
+            stamp=_legacy_datetime(stamp_text);event_id=int(event_id)
+            if stamp is None or event_id<1:raise ValueError()
+        except (ValueError,TypeError):return jsonify(error="Некорректный курсор XP"),400
+        query=query.filter(db.or_(XpEvent.created_at<stamp,
+            db.and_(XpEvent.created_at==stamp,XpEvent.id<event_id)))
+    rows=query.order_by(XpEvent.created_at.desc(),XpEvent.id.desc()).limit(11).all()
+    return jsonify(items=[dict(id=row.id,amount=row.amount,reason=row.reason,is_historical=row.is_historical,
+                              created_at=row.created_at.isoformat()) for row in rows[:10]],
+                   next=f"{rows[9].created_at.isoformat()}|{rows[9].id}" if len(rows)>10 else None)
 
 @api.get("/admin/users/<user_id>/avatar")
 @require_admin

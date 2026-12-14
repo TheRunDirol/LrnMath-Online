@@ -58,7 +58,14 @@ async function load(){
     ...d.attempts.map(x=>`${LrnDates.formatDateTime(x.created_at)} · ${x.subject} / ${x.topic} · ${x.prompt} · ${x.answer}`),
   ]));
   root.append(section("Достижения",d.achievements.map(x=>`${x.icon||"✦"} ${x.name} · ${LrnDates.formatDate(x.earned_at)}`)));
-  root.append(section("История XP",d.xp_history.map(x=>`${LrnDates.formatDateTime(x.created_at)} · ${x.amount>0?"+":""}${x.amount} XP · ${x.reason}${x.is_historical?" · историческая запись":""}`)));
+  const xpText=x=>`${LrnDates.formatDateTime(x.created_at)} · ${x.amount>0?"+":""}${x.amount} XP · ${x.reason}${x.is_historical?" · историческая запись":""}`;
+  const xpSection=section("История XP",d.xp_history.map(xpText));
+  let xpCursor=d.xp_history_next||null;
+  const xpMore=node("button","Показать ещё");xpMore.type="button";xpMore.className="button-ghost";xpMore.hidden=!xpCursor;
+  xpMore.onclick=async()=>{xpMore.disabled=true;try{const {body}=await api(`/admin/users/${encodeURIComponent(userId)}/xp-history?before=${encodeURIComponent(xpCursor)}`);
+    xpSection.querySelector(".admin-profile-list").append(...body.items.map(item=>node("p",xpText(item))));xpCursor=body.next||null;xpMore.hidden=!xpCursor;
+  }catch(error){pageStatus.textContent=error.message;}finally{xpMore.disabled=false;}};
+  xpSection.append(xpMore);root.append(xpSection);
   root.append(section("Работа над ошибками",d.mistakes.map(x=>`${x.subject} / ${x.topic} · ${x.prompt} · ${x.status} · пропусков ${x.times_missed||1}`)));
   root.append(section("Заметки",d.notes.map(x=>`${x.title} · ${LrnDates.formatDateTime(x.updated_at)} · ${x.content}`)));
   const activity=section("Последняя активность",d.activity.map(x=>`${LrnDates.formatDateTime(x.occurred_at)} · ${x.type}`));
