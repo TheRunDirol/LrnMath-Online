@@ -193,9 +193,20 @@ class GeminiStudyIntegrationTests(unittest.TestCase):
                 calls.append((count,args,kwargs))
                 batch=outer.matrix_payload(5)
                 batch["questions"]=batch["questions"][start:start+count]
+                prompt_templates=(
+                    "Вычислите det(A), если A = {matrix}.",
+                    "Определите детерминант заданной матрицы A = {matrix}.",
+                    "Найдите значение выражения ad − bc для матрицы {matrix}.",
+                    "Рассчитайте определитель матрицы A, записанной как {matrix}.",
+                    "Какое число получится при вычислении det(A) для A = {matrix}?",
+                )
+                for offset,question in enumerate(batch["questions"]):
+                    matrix=question["verification"]["matrix"]
+                    question["prompt"]=prompt_templates[start+offset].format(matrix=matrix)
                 return batch
         widget=AiPracticeWidget(db,SUBJECTS,self.SUBJECT,self.TOPIC,gateway_factory=MockGateway)
         widget.count_box.setCurrentText("5")
+        widget.difficulty_box.setCurrentText("Средняя")
         widget.type_box.setCurrentIndex(widget.type_box.findData("numeric"))
         widget.generate()
         self.assertIsNotNone(widget.worker); self.assertTrue(widget.generate_button.isEnabled() is False)
@@ -634,7 +645,8 @@ class UiStabilityTests(unittest.TestCase):
         practice.answers[practice.questions[0].id]="неверный ответ"
         practice.finish_session()
         practice.findChild(AssessmentResultWidget).show_detail(0)
-        self.assertTrue(any("Объяснение:" in widget._source for widget in practice.findChildren(MathTextWidget)))
+        explanation=practice.result["items"][0]["explanation"].strip()
+        self.assertTrue(explanation and any(explanation in widget._source for widget in practice.findChildren(MathTextWidget)))
 
     def test_wrong_and_skipped_practice_items_are_saved_for_targeted_review(self):
         subject, topic = "Линейная и высшая алгебра", "Матрицы и определители"
@@ -986,7 +998,8 @@ class UiStabilityTests(unittest.TestCase):
         result_text=" ".join(label.text() for label in exam.findChildren(QLabel))
         self.assertIn("Ошибки",result_text)
         exam.findChild(AssessmentResultWidget).show_detail(0)
-        self.assertTrue(any("Объяснение:" in widget._source for widget in exam.findChildren(MathTextWidget)))
+        explanation=exam.session_widget.result["items"][0]["explanation"].strip()
+        self.assertTrue(explanation and any(explanation in widget._source for widget in exam.findChildren(MathTextWidget)))
         self.assertIn("Следующая попытка",result_text)
         exam.session_widget.timer.stop(); exam.session_widget.autosave_timer.stop()
         exam.refresh_gate()
@@ -1057,10 +1070,12 @@ class UiStabilityTests(unittest.TestCase):
         session=AssessmentSessionWidget(self.db,questions_for_topic(subject,topic)[:1],mode="practice",subject=subject,topic=topic)
         session.answers[session.questions[0].id]="wrong"; result=session.finish_session()
         store=AssessmentStore(self.db)
-        self.assertEqual(store.history(mode="practice",subject=subject)[0]["session_id"],result["session_id"])
-        history=AssessmentResultWidget(store.history(mode="practice",subject=subject)[0])
+        history_record=store.history(mode="practice",subject=subject)[0]
+        self.assertEqual(history_record["session_id"],result["session_id"])
+        history=AssessmentResultWidget(history_record)
         history.show_detail(0)
-        self.assertTrue(any(widget._source.startswith("Объяснение:") for widget in history.findChildren(MathTextWidget)))
+        explanation=history_record["items"][0].get("explanation","").strip()
+        self.assertTrue(explanation and any(explanation in widget._source for widget in history.findChildren(MathTextWidget)))
         mistakes=MistakesWidget(self.db,subject=subject,topic=topic,session_id=result["session_id"])
         item=next(widget for widget in mistakes.findChildren(QWidget) if widget.__class__.__name__=="MistakeReviewItem")
         question=item.question

@@ -2,10 +2,13 @@
 import json
 import math
 import re
+from time import perf_counter
+from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
-from flask import g, jsonify, request
+from flask import current_app, g, jsonify, request
 from sqlalchemy import and_, or_, text
+from sqlalchemy.exc import SQLAlchemyError
 from core.lesson_ids import stable_id
 
 from .extensions import db
@@ -360,3 +363,27 @@ def cms_platform():
         settings={"email_auth": bool(current_app.config.get("SUPABASE_AUTH_CONFIGURED")),
                   "shared_rate_limits": str(current_app.config.get("RATELIMIT_STORAGE_URI", "")).startswith(("rediss:", "redis:"))},
     )
+
+
+@api.get("/admin/system-health")
+@require_admin
+def cms_system_health():
+    started=perf_counter()
+    try:
+        db.session.execute(text("SELECT 1")).scalar_one()
+    except SQLAlchemyError as error:
+        db.session.rollback()
+        original=getattr(error,"orig",None)
+        sqlstate=getattr(original,"sqlstate",None) or getattr(original,"pgcode",None)
+        current_app.logger.error("Admin database health check failed (sqlstate=%s exception=%s)",
+                                 sqlstate or "unknown",type(error).__name__)
+        return jsonify(api="available",database="unavailable",supabase_auth="not_checked",
+                       error="Проверка подключения к базе данных не прошла"),503
+    finally:
+        db.session.remove()
+    pool=db.engine.pool
+    checked_out=getattr(pool,"checkedout",None)
+    return jsonify(api="available",database="available",supabase_auth="not_checked",
+                   database_latency_ms=round((perf_counter()-started)*1000),
+                   checked_out_connections=int(checked_out()) if callable(checked_out) else None,
+                   checked_at=datetime.now(timezone.utc).isoformat())

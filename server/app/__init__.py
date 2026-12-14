@@ -10,7 +10,7 @@ load_runtime_environment()
 from .extensions import db, migrate, limiter
 from . import models
 from .routes import api, require_admin
-from . import cms, question_admin, exam_admin, site_analytics, desktop_catalog, flashcard_admin
+from . import cms, question_admin, exam_admin, site_analytics, desktop_catalog, flashcard_admin, admin_notifications
 
 WEBSITE_DIR=Path(__file__).resolve().parents[2]/"website"
 
@@ -93,6 +93,12 @@ def create_app(test_config=None):
     @limiter.exempt
     def admin_home():
         return send_from_directory(WEBSITE_DIR, "admin.html")
+    @app.get("/admin/users/<user_id>")
+    @limiter.exempt
+    def admin_user_home(user_id):
+        # This only serves a static shell; all profile data remains behind the
+        # bearer-authenticated, server-side admin API.
+        return send_from_directory(WEBSITE_DIR, "admin-user.html")
     @app.get("/admin/content")
     @limiter.exempt
     def content_editor():

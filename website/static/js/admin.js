@@ -17,11 +17,10 @@ const api = async (path, options = {}) => {
 const el=(tag,text="")=>{const n=document.createElement(tag);n.textContent=text??"";return n;};
 const button=(text,fn,kind="secondary")=>{const n=el("button",text);n.type="button";n.className=kind;n.onclick=()=>Promise.resolve(fn()).catch(fail);return n;};
 const fail=e=>status.textContent=e.message||String(e);
-const replace=(root,items,render)=>root.replaceChildren(...items.map(render));
 let subjects=[],topics=[];
 
 let usersPage = 1;
-let usersRequest = 0;
+let usersRequest = 0, usersSearchTimer = null;
 async function loadUsers() {
   const requestId = ++usersRequest;
   const role = document.querySelector("#role-filter").value;
@@ -33,7 +32,7 @@ async function loadUsers() {
   if (requestId !== usersRequest) return;
   const table = el("table"); table.className = "user-admin-table";
   const head = el("thead"), headings = el("tr");
-  for (const name of ["Пользователь","Почта","Дата","Роль","Статус","Действия"]) headings.append(el("th",name));
+  for (const name of ["Пользователь","Email","Регистрация","Подтверждение","XP / уровень","Активность","Роль","Статус","Действия"]) headings.append(el("th",name));
   head.append(headings); table.append(head);
   const rows = el("tbody"); table.append(rows);
   const statusText = document.querySelector("#users-note");
@@ -41,6 +40,10 @@ async function loadUsers() {
   for (const user of result.items) {
     const row = el("tr"), name = el("input");
     name.value = user.username || ""; name.maxLength = 32; name.setAttribute("aria-label","Никнейм");
+    const userCell=el("td"),userInfo=el("div"),avatar=el("span",(user.username||user.email||"?").slice(0,1).toUpperCase());
+    userInfo.className="admin-user-cell";avatar.className="admin-user-avatar";
+    if(typeof user.avatar_url==="string"&&/^https:\/\//i.test(user.avatar_url)){const image=document.createElement("img");image.src=user.avatar_url;image.alt="";avatar.replaceChildren(image);}
+    userInfo.append(avatar,name);userCell.append(userInfo);
     const role = el("select");
     role.setAttribute("aria-label","Роль");
     role.append(new Option("Пользователь","user"),new Option("Администратор","admin")); role.value = user.role;
@@ -54,11 +57,17 @@ async function loadUsers() {
       const body = {role:role.value,is_active:active};
       if (name.value !== (user.username || "")) body.username = name.value;
       await api(`/admin/users/${encodeURIComponent(user.id)}`,{method:"PATCH",body:JSON.stringify(body)});
-      await Promise.all([loadUsers(),loadOverview()]);
-    }),button("Профиль", () => loadUserDetail(user.id),"button-ghost"));
-    for (const content of [name, user.email || "—", user.created_at ? LrnDates.formatDateTime(user.created_at) : "—", role,state]){
-      const cell=el("td"); if (typeof content === "string") cell.textContent = content; else cell.append(content); row.append(cell);
-    }
+      await loadUsers();
+      await loadOverview();
+    }),button("Профиль", () => window.location.assign(`/admin/users/${encodeURIComponent(user.id)}`),"button-ghost"));
+    row.append(userCell);
+    const emailCell=el("td"),email=el("span",user.email||"—");
+    emailCell.append(email);row.append(emailCell);
+    row.append(el("td",user.created_at?LrnDates.formatDateTime(user.created_at):"—"));
+    row.append(el("td",result.email_verification_available?(user.email_confirmed_at?"Подтверждён":"Не подтверждён"):"Недоступно"));
+    row.append(el("td",`${Number(user.xp||0).toLocaleString("ru-RU")} XP · ур. ${user.level||1}`));
+    row.append(el("td",LrnDates.formatDateTime(user.last_activity,"Нет данных")));
+    for(const content of [role,state]){const cell=el("td");cell.append(content);row.append(cell);}
     row.append(actions); rows.append(row);
   }
   document.querySelector("#users").replaceChildren(table);
@@ -74,14 +83,52 @@ async function loadPlatform() {
     root.replaceChildren(...(rows.length ? rows.map(row => el("p",format(row))) : [el("p","Нет данных")]));
   };
   list("#admin-exams",data.exams,row => `${LrnDates.formatDateTime(row.completed_at)} · ${row.profile} · ${row.verified ? row.score + "%" : "Требуется проверка"}`);
-  list("#admin-awards",data.achievements,row => `${row.name} · получено: ${row.count}`);
   list("#admin-pets",data.pets,row => `${row.name} · выбрали: ${row.count}`);
   list("#admin-platform",[data.settings],row => `Email Auth: ${row.email_auth ? "настроен" : "не настроен"} · общее хранилище лимитов: ${row.shared_rate_limits ? "Redis" : "не настроено"}`);
+  await loadSystemHealth();
+}
+async function loadSystemHealth(){
+  const root=document.querySelector("#admin-system-health"),note=document.querySelector("#system-health-note");
+  note.textContent="Выполняется read-only проверка подключения к базе…";
+  try{
+    const health=await api("/admin/system-health");
+    const cards=[
+      ["API",health.api==="available"?"Доступен":"Недоступен"],
+      ["PostgreSQL",health.database==="available"?`Подключена · ${health.database_latency_ms} мс`:"Недоступна"],
+      ["Подключения пула",health.checked_out_connections==null?"Не сообщаются":`Занято сейчас: ${health.checked_out_connections}`],
+      ["Supabase Auth",health.supabase_auth==="not_checked"?"Связь отдельно не проверялась":"Недоступен"],
+    ];
+    root.replaceChildren(...cards.map(([title,value])=>{const card=el("article");card.append(el("b",title),el("span",value));return card;}));
+    note.textContent=`Состояние получено реальной проверкой ${LrnDates.formatDateTime(health.checked_at)}.`;
+  }catch(error){
+    root.replaceChildren();note.textContent=error.message||"Не удалось проверить подключение к базе данных.";throw error;
+  }
+}
+let auditCursor=null,auditLoading=false;
+async function loadAudit(reset=true){
+  if(auditLoading)return;
+  auditLoading=true;
+  const note=document.querySelector("#audit-note"),root=document.querySelector("#audit-rows"),more=document.querySelector("#audit-more");
+  if(reset){auditCursor=null;root.replaceChildren();}
+  const params=new URLSearchParams();if(auditCursor)params.set("before",auditCursor);
+  try{
+    const result=await api(`/admin/audit?${params}`);
+    const actionNames={change_user_role:"Изменение роли",block_user:"Блокировка пользователя",unblock_user:"Разблокировка пользователя",update_user_name:"Изменение имени",create_subject:"Создание дисциплины",update_subject:"Изменение дисциплины",deactivate_subject:"Отключение дисциплины",create_topic:"Создание темы",update_topic:"Изменение темы",deactivate_topic:"Отключение темы",create_lesson:"Создание урока",update_lesson:"Изменение урока",unpublish_lesson:"Снятие урока с публикации"};
+    for(const item of result.items||[]){
+      const row=el("article");row.className="admin-audit-row";
+      row.append(el("span",LrnDates.formatDateTime(item.created_at)),el("span",actionNames[item.action]||item.action),el("small",`${item.target_type||"Объект"}: ${item.target_id||"—"} · администратор ${item.actor_id}`));
+      root.append(row);
+    }
+    auditCursor=result.next||null;more.hidden=!auditCursor;
+    if(reset)note.textContent=result.items?.length?`Загружено записей: ${result.items.length}`:"Записей журнала пока нет.";
+    else note.textContent=`Загружено записей: ${root.children.length}`;
+  }catch(error){note.textContent=error.message||"Не удалось загрузить журнал действий.";throw error;}
+  finally{auditLoading=false;}
 }
 async function loadOverview(){
   const d=await api("/admin/overview");
   for(const [selector,value] of [["#ov-users",d.users_total],["#ov-active",d.users_active],["#ov-onboarded",d.users_onboarded],["#ov-confirmed",d.users_confirmed],["#ov-learners",d.active_learners],["#ov-registrations",d.registrations_recent],["#ov-xp",d.total_xp],["#ov-exams",d.exam_count]])document.querySelector(selector).textContent=value===null||value===undefined?"Нет данных":Number(value).toLocaleString("ru-RU");
-  const extra=[["Дисциплины",d.subjects_count],["Вопросы",d.questions_count],["Активные вопросы",d.questions_published],["Архивированные вопросы",d.questions_archived],["Экзамены",d.exam_definitions_count],["Активные экзамены",d.exam_definitions_active],["Ответы на задания",d.practice_attempts],["Точность проверенных ответов",d.practice_accuracy===null?null:`${d.practice_accuracy}%`]];
+  const extra=[["Активные сегодня",d.users_active_today],["Активные за 7 дней",d.users_active_7d],["Регистрации сегодня",d.registrations_today],["Регистрации за 30 дней",d.registrations_30d],["Средний результат экзаменов",d.average_exam_score==null?null:`${d.average_exam_score}%`],["Дисциплины",d.subjects_count],["Вопросы",d.questions_count],["Активные вопросы",d.questions_published],["Архивированные вопросы",d.questions_archived],["Экзамены",d.exam_definitions_count],["Активные экзамены",d.exam_definitions_active],["Ответы на задания",d.practice_attempts],["Точность проверенных ответов",d.practice_accuracy==null?null:`${d.practice_accuracy}%`],...(d.xp_distribution||[]).map(item=>[`Пользователей · ${item.range} XP`,item.users]),...(d.level_distribution||[]).slice(0,8).map(item=>[`Пользователей · уровень ${item.level}`,item.users])];
   let root=document.querySelector("#overview-extra");
   if(!root){root=el("section");root.id="overview-extra";root.className="admin-overview";document.querySelector("#overview-note").before(root);}
   root.replaceChildren(...extra.map(([label,value])=>{const card=el("article");card.className="metric";card.append(el("span",label),el("strong",value===null||value===undefined?"Нет данных":typeof value==="number"?value.toLocaleString("ru-RU"):value));return card;}));
@@ -93,7 +140,7 @@ const analyticsMetricIds={page_views:"#analytics-views",unique_visitors:"#analyt
 function renderAnalyticsChart(rows){
   const root=document.querySelector("#analytics-chart");root.replaceChildren();
   if(!rows?.length){root.append(el("p","История аналитики пока не накоплена."));return;}
-  for(const [field,title,color] of [["page_views","Просмотры страниц","#12d8f4"],["registrations","Регистрации","#8b7bff"],["downloads","Загрузки установщика","#42e5ad"],["learning_events","Учебные события","#ffbd59"],["learning_seconds","Время обучения, секунды","#42e5ad"]]){
+  for(const [field,title,color] of [["page_views","Просмотры страниц","#12d8f4"],["registrations","Регистрации","#8b7bff"],["active_users","Активные пользователи","#42e5ad"],["exams","Экзамены","#ffbd59"],["downloads","Загрузки установщика","#42e5ad"],["learning_events","Учебные события","#ffbd59"],["learning_seconds","Время обучения, секунды","#42e5ad"]]){
     const figure=el("figure"),caption=el("figcaption",title),svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox",`0 0 ${Math.max(500,rows.length*44)} 220`);svg.setAttribute("role","img");svg.setAttribute("aria-label",title+" по дням");
     const max=Math.max(1,...rows.map(x=>Number(x[field])||0));
     for(let i=0;i<rows.length;i++){
@@ -113,8 +160,17 @@ async function loadSiteAnalytics(){
     if(!extra){extra=el("section");extra.id="analytics-extra";extra.className="admin-overview";document.querySelector("#analytics-chart").closest(".admin-analytics-grid").before(extra);}
     const formatDuration=seconds=>{const mins=Math.floor((Number(seconds)||0)/60),hours=Math.floor(mins/60);return hours?`${hours} ч ${mins%60} мин`:`${mins} мин`;};
     extra.replaceChildren(...[["Входы",d.metrics?.logins],["Проверенные ответы",d.metrics?.learning_answers],["Верно",d.metrics?.correct_answers],["Неверно",d.metrics?.incorrect_answers],["Завершённые экзамены",d.metrics?.completed_exams],["Средний результат экзамена",d.metrics?.average_exam_score==null?null:`${d.metrics.average_exam_score}%`],["Время обучения",d.metrics?.learning_seconds==null?null:formatDuration(d.metrics.learning_seconds)],["Среднее время на активного ученика",d.metrics?.average_learning_seconds==null?null:formatDuration(d.metrics.average_learning_seconds)]].map(([label,value])=>{const card=el("article");card.className="metric";card.append(el("span",label),el("strong",value===null||value===undefined?"Нет данных":typeof value==="number"?value.toLocaleString("ru-RU"):value));return card;}));
+    let comparison=document.querySelector("#analytics-comparison");if(!comparison){comparison=el("section");comparison.id="analytics-comparison";comparison.className="admin-overview";document.querySelector("#analytics-note").after(comparison);}
+    comparison.replaceChildren(...(d.comparison?Object.entries(d.comparison).map(([key,item])=>{const labels={page_views:"Просмотры",unique_visitors:"Посетители",active_users:"Активные",registrations:"Регистрации",learning_answers:"Ответы",completed_exams:"Экзамены",downloads:"Загрузки"};const card=el("article");card.className="metric";const delta=item.previous?`${item.delta>0?"+":""}${item.delta} · ${item.change_percent>0?"+":""}${item.change_percent}%`: `${item.delta>0?"+":""}${item.delta} · нет базы сравнения`;card.append(el("span",`${labels[key]||key} · ${d.comparison_window}`),el("strong",`${item.current} / ${item.previous}`),el("small",delta));return card;}):[el("p","Для периода «Всё время» равный предыдущий интервал не определён.")]));
     let popular=document.querySelector("#analytics-popular");if(!popular){popular=el("section");popular.id="analytics-popular";popular.className="analytics-list";document.querySelector("#analytics-chart").after(popular);}
     popular.replaceChildren(el("h3","Популярные темы по числу ответов"),...(d.popular_topics?.length?d.popular_topics.map(item=>el("p",`${item.topic} · ${item.attempts} ответов`)):[el("p","За выбранный период нет данных по активным вопросам.")]));
+    let extraLists=document.querySelector("#analytics-site-details");if(!extraLists){extraLists=el("div");extraLists.id="analytics-site-details";extraLists.className="admin-analytics-grid";popular.after(extraLists);}
+    const pageList=el("article"),pageTitle=el("h3","Популярные страницы"),hourList=el("div"),eventList=el("div");
+    hourList.append(el("h3","Просмотры по времени суток"));
+    if(d.hourly_activity?.length)for(const item of d.hourly_activity)hourList.append(el("p",`${String(item.hour).padStart(2,"0")}:00 · ${Number(item.events).toLocaleString("ru-RU")} просмотров`));else hourList.append(el("p","Нет данных по просмотрам."));
+    pageList.append(pageTitle);if(d.popular_pages?.length)for(const item of d.popular_pages)pageList.append(el("p",`${item.path} · ${Number(item.views).toLocaleString("ru-RU")}`));else pageList.append(el("p","Данные о просмотрах страниц ещё не накоплены."));
+    eventList.append(el("h3","Последние события сайта"));if(d.latest_events?.length)for(const item of d.latest_events)eventList.append(el("p",`${item.event_type} · ${item.path||"без страницы"} · ${LrnDates.formatDateTime(item.created_at)}`));else eventList.append(el("p","Событий сайта пока нет."));
+    const hourCard=el("article");hourCard.append(hourList);const eventCard=el("article");eventCard.append(eventList);extraLists.replaceChildren(pageList,hourCard,eventCard);
     document.querySelector("#analytics-note").textContent=(d.has_history?"Показаны реальные события сайта и учебные записи аккаунтов.":"История просмотров ещё не накоплена; учебные метрики рассчитываются по сохранённым ответам и активности.")+` Время учитывается только при активной вкладке Website. Обновлено: ${LrnDates.formatDateTime(d.refreshed_at)}`;
     renderAnalyticsChart(d.days||[]);
     const renderRows=(selector,items,format,empty)=>{const root=document.querySelector(selector);root.replaceChildren(...(items?.length?items.map(x=>el("p",format(x))):[el("p",empty)]));};
@@ -148,26 +204,55 @@ async function loadAiDiagnostics(){
     note.textContent=`Показаны синхронизированные записи Desktop · последние ${data.items?.length||0} событий · обновлено ${LrnDates.formatDateTime(data.refreshed_at)}`;
   }catch(error){note.textContent=error.message||"Не удалось загрузить диагностику.";for(const id of ["#ai-total","#ai-success","#ai-failure","#ai-duration"])document.querySelector(id).textContent="Нет данных";document.querySelector("#ai-diagnostic-rows").replaceChildren();throw error;}
 }
-async function loadUserDetail(id){
-  const d=await api(`/admin/users/${encodeURIComponent(id)}`),root=document.querySelector("#user-detail");root.hidden=false;root.replaceChildren();
-  root.append(el("h3",`Профиль: ${d.profile.username||d.profile.email}`),el("p",`${d.profile.email} · роль: ${d.profile.role} · ${d.profile.is_active?"активен":"заблокирован"} · регистрация ${LrnDates.formatDateTime(d.profile.created_at,"не указана")}`),el("p",`${d.profile.email_verification_available?(d.profile.email_confirmed_at?"Email подтверждён":"Email не подтверждён"):"Статус подтверждения Email недоступен"} · onboarding ${d.profile.onboarding_completed?"завершён":"не завершён"}`),el("p",`Последняя активность: ${LrnDates.formatDateTime(d.last_activity,"нет данных")}`),el("p",`Синхронизация: последнее принятое событие ${LrnDates.formatDateTime(d.sync_status.last_server_event,"отсутствует")} · облачных событий ${d.sync_status.accepted_event_count}`),el("p",`Опыт: ${d.xp} XP · уровень ${d.level} · питомец: ${d.pet.name} (${d.pet.type})`),el("h4","Прогресс по дисциплинам и темам"));
-  for(const p of d.progress)root.append(el("p",`${p.subject_id} / ${p.topic_id}: ${p.progress}%${p.completed?" · завершено":""}`));
-  root.append(el("h4","Завершённые уроки"));for(const x of d.completed_lessons)root.append(el("p",`${x.lesson_id} · ${LrnDates.formatDateTime(x.completed_at)}${x.is_historical?" · перенесено":""}`));
-  root.append(el("h4","Экзамены"));for(const x of d.exams)root.append(el("p",`${LrnDates.formatDateTime(x.completed_at)}: ${x.correct_answers}/${x.total_questions}, результат ${x.score}`));
-  root.append(el("h4","История попыток"));for(const x of d.attempts)root.append(el("p",`${LrnDates.formatDateTime(x.created_at)}: ${x.subject} / ${x.topic} · ${x.prompt} · ответ: ${x.answer}${x.verified?"":" · не проверено сервером"}`));
-  root.append(el("h4","Подтверждённые ответы"));for(const x of d.answers)root.append(el("p",`${LrnDates.formatDateTime(x.created_at)}: вопрос ${x.question_id} · ответ ${JSON.stringify(x.answer)} · ${x.is_correct?"верно":"ошибка"}`));
-  root.append(el("h4","Работа над ошибками"));for(const x of d.mistakes)root.append(el("p",`${x.subject} / ${x.topic}: ${x.prompt} · ${x.status==="resolved"?"разобрано":x.status==="later"?"отложено":"требует повторения"} · пропусков: ${x.times_missed||1}`));
-  root.append(el("h4","Достижения"));for(const x of d.achievements)root.append(el("p",`${x.id} · получено ${LrnDates.formatDate(x.earned_at)}`));
-  root.append(el("h4","Заметки"));for(const x of d.notes)root.append(el("p",`${x.title}: ${x.content}`));
-  const filters=document.createElement("div");filters.className="inline-form";const type=document.createElement("select");for(const value of ["","profile","settings","progress","lesson_complete","attempt","exam","note","mistake","topic_reset","xp","achievement"]){const o=el("option",value||"Все события");o.value=value;type.append(o);}const after=document.createElement("input");after.type="datetime-local";const before=document.createElement("input");before.type="datetime-local";const events=el("div");
-  const refresh=async()=>{const params=new URLSearchParams();if(type.value)params.set("type",type.value);if(after.value)params.set("after",new Date(after.value).toISOString());if(before.value)params.set("before",new Date(before.value).toISOString());const result=await api(`/admin/users/${encodeURIComponent(id)}/activity?${params}`);replace(events,result.items,x=>el("p",`${LrnDates.formatDateTime(x.occurred_at)} · ${x.type}`));};
-  filters.append(type,after,before,button("Фильтровать историю",refresh));root.append(el("h4","Фильтр истории активности"),filters,events);await refresh();
+async function loadAchievements(){
+  const data=await api("/admin/achievements"),root=document.querySelector("#admin-achievements");
+  document.querySelector("#achievements-note").textContent=`Загружено достижений: ${data.items.length}. Получения существующими пользователями сохраняются.`;
+  root.replaceChildren(...data.items.map(item=>{
+    const row=el("article");row.className="exam-row";
+    const title=el("b",`${item.icon||"✦"} ${item.name}`),description=el("p",item.description||"Без описания"),meta=el("small",`ID: ${item.id} · награда ${item.xp_reward} XP · получили ${item.earned_count}`);
+    const actions=el("div");actions.className="dashboard-actions";
+    actions.append(button("Редактировать",()=>{
+      const form=el("form");form.className="admin-inline-edit";
+      const fields=[];
+      for(const [key,label,type,value] of [["name","Название","text",item.name],["description","Описание","text",item.description],["icon","Иконка","text",item.icon],["xp_reward","XP","number",item.xp_reward]]){
+        const wrap=el("label",label),input=el("input");input.name=key;input.type=type;input.value=value??"";if(key==="xp_reward"){input.min="0";input.max="10000";}wrap.append(input);form.append(wrap);fields.push(input);
+      }
+      const save=el("button","Сохранить");save.type="submit";const cancel=button("Отмена",loadAchievements,"button-ghost");form.append(save,cancel);form.onsubmit=async event=>{event.preventDefault();save.disabled=true;try{const body=Object.fromEntries(new FormData(form));body.xp_reward=Number(body.xp_reward);await api(`/admin/achievements/${encodeURIComponent(item.id)}`,{method:"PATCH",body:JSON.stringify(body)});await loadAchievements();}catch(error){document.querySelector("#achievements-note").textContent=error.message;}finally{save.disabled=false;}};row.replaceChildren(form);
+    }),button("Удалить",async()=>{if(!confirm("Удалить это достижение? История уже получивших пользователей защищена."))return;await api(`/admin/achievements/${encodeURIComponent(item.id)}`,{method:"DELETE"});await loadAchievements();},"button-ghost"));
+    row.append(title,description,meta,actions);return row;
+  }));
 }
-async function start(){if(!config.authConfigured||!config.supabaseUrl||!config.supabasePublishableKey||!window.supabase)throw new Error("Панель управления временно недоступна.");authClient=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey);const {data,error}=await authClient.auth.getSession();if(error)throw error;session=data.session;if(!session)throw new Error("Войдите в аккаунт с правами администратора.");const profile=await api("/me");if(profile.role!=="admin"){document.querySelector("main").replaceChildren(el("section","Доступ запрещён. Панель доступна только администраторам."));throw new Error("Недостаточно прав для просмотра панели.");}status.textContent="Администратор · права проверяются сервером при каждой операции.";await Promise.all([loadOverview(),loadUsers(),loadPlatform(),loadSiteAnalytics(),loadAiDiagnostics()]);}
-document.querySelector("#reload").onclick=()=>Promise.all([loadOverview(),loadUsers(),loadPlatform(),loadSiteAnalytics(),loadAiDiagnostics()]).catch(fail);document.querySelector("#search").oninput=()=>loadUsers().catch(fail);document.querySelector("#role-filter").onchange=()=>loadUsers().catch(fail);document.querySelector("#status-filter").onchange=()=>loadUsers().catch(fail);
+async function loadXp(){
+  const params=new URLSearchParams({q:document.querySelector("#xp-search").value.trim(),page:"1",page_size:"25"});
+  const data=await api(`/admin/xp?${params}`);
+  document.querySelector("#xp-summary").replaceChildren(...[["Всего начислено XP",data.total_xp], ["Средний XP на аккаунт",data.average_xp]].map(([label,value])=>{const card=el("article");card.className="metric";card.append(el("span",label),el("strong",value==null?"Нет данных":Number(value).toLocaleString("ru-RU")));return card;}));
+  const leaders=document.querySelector("#xp-leaders");leaders.replaceChildren(...(data.leaders.length?data.leaders.map((item,index)=>el("p",`${index+1}. ${item.name} · ${Number(item.xp).toLocaleString("ru-RU")} XP · уровень ${item.level}`)):[el("p","Пользователи не найдены.")]));
+  const events=document.querySelector("#xp-events");events.replaceChildren(...(data.events.length?data.events.map(item=>el("p",`${LrnDates.formatDateTime(item.created_at)} · ${item.name} · ${item.amount>0?"+":""}${item.amount} XP · ${item.reason}`)):[el("p","Начислений XP пока нет.")]));
+  document.querySelector("#xp-note").textContent=`Рейтинг отфильтрован: ${data.total} пользователей. История показывает последние ${data.events.length} событий.`;
+}
+async function loadAdminNotifications(){
+  const data=await api("/admin/notifications"),root=document.querySelector("#admin-notification-history");
+  root.replaceChildren(...(data.items.length?data.items.map(item=>{const row=el("article");row.className="exam-row";row.append(el("b",item.title),el("p",item.body),el("small",`${LrnDates.formatDateTime(item.created_at)} · получателей: ${item.recipient_count} · администратор ${item.actor_id}`));return row;}):[el("p","Отправленных уведомлений пока нет.")]));
+}
+async function loadAdminSections(){
+  const tasks=[loadOverview,loadUsers,loadPlatform,loadSiteAnalytics,loadAiDiagnostics,loadAchievements,loadXp,loadAdminNotifications,loadAudit];
+  let firstError=null;
+  for(const task of tasks){try{await task();}catch(error){if(!firstError)firstError=error;}}
+  if(firstError)throw firstError;
+}
+async function start(){if(!config.authConfigured||!config.supabaseUrl||!config.supabasePublishableKey||!window.supabase)throw new Error("Панель управления временно недоступна.");authClient=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey);const {data,error}=await authClient.auth.getSession();if(error)throw error;session=data.session;if(!session)throw new Error("Войдите в аккаунт с правами администратора.");const profile=await api("/me");if(profile.role!=="admin"){document.querySelector("main").replaceChildren(el("section","Доступ запрещён. Панель доступна только администраторам."));throw new Error("Недостаточно прав для просмотра панели.");}status.textContent="Администратор · права проверяются сервером при каждой операции.";await loadAdminSections();}
+document.querySelector("#reload").onclick=()=>loadAdminSections().catch(fail);document.querySelector("#search").oninput=()=>{clearTimeout(usersSearchTimer);usersSearchTimer=setTimeout(()=>{usersPage=1;loadUsers().catch(fail);},250);};document.querySelector("#role-filter").onchange=()=>{usersPage=1;loadUsers().catch(fail);};document.querySelector("#status-filter").onchange=()=>{usersPage=1;loadUsers().catch(fail);};
 document.querySelector("#analytics-period").onchange=()=>loadSiteAnalytics().catch(fail);document.querySelector("#analytics-reload").onclick=()=>loadSiteAnalytics().catch(fail);
 for(const id of ["#ai-period","#ai-operation","#ai-status-filter"])document.querySelector(id).onchange=()=>loadAiDiagnostics().catch(fail);document.querySelector("#ai-diagnostics-reload").onclick=()=>loadAiDiagnostics().catch(fail);
-for (const id of ["role-filter","status-filter","users-sort","search"]) document.getElementById(id).oninput = () => { usersPage = 1; loadUsers().catch(fail); };
+document.querySelector("#users-sort").onchange=()=>{usersPage=1;loadUsers().catch(fail);};
+document.querySelector("#audit-more").onclick=()=>loadAudit(false).catch(fail);
+document.querySelector("#system-health-reload").onclick=()=>loadSystemHealth().catch(fail);
+document.querySelector("#achievement-form").onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector("button[type=submit]");button.disabled=true;try{const body=Object.fromEntries(new FormData(form));body.xp_reward=Number(body.xp_reward);await api("/admin/achievements",{method:"POST",body:JSON.stringify(body)});form.reset();form.elements.xp_reward.value="0";await loadAchievements();}catch(error){document.querySelector("#achievements-note").textContent=error.message;}finally{button.disabled=false;}};
+let xpSearchTimer;document.querySelector("#xp-search").oninput=()=>{clearTimeout(xpSearchTimer);xpSearchTimer=setTimeout(()=>loadXp().catch(fail),250);};
+const notificationMode=document.querySelector("#notification-recipient-mode"),userSearch=document.querySelector("#notification-user-search"),userSelect=document.querySelector("#notification-user-select");
+notificationMode.onchange=()=>{const specific=notificationMode.value==="user";document.querySelector("#notification-user-search-wrap").hidden=!specific;document.querySelector("#notification-user-select-wrap").hidden=!specific;};
+let recipientSearchTimer;userSearch.oninput=()=>{clearTimeout(recipientSearchTimer);recipientSearchTimer=setTimeout(async()=>{try{const result=await api(`/admin/users?q=${encodeURIComponent(userSearch.value.trim())}&page_size=25`);userSelect.replaceChildren(...(result.items||[]).map(item=>new Option(`${item.username||"Без имени"} · ${item.email||item.id}`,item.id)));}catch(error){document.querySelector("#notification-admin-status").textContent=error.message;}},250);};
+document.querySelector("#notification-form").onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,submit=form.querySelector("button[type=submit]"),status=document.querySelector("#notification-admin-status");if(notificationMode.value==="user"&&!userSelect.value){status.textContent="Выберите пользователя из результатов поиска.";return;}submit.disabled=true;try{const body=Object.fromEntries(new FormData(form));body.recipient=notificationMode.value==="all"?"all":userSelect.value;const result=await api("/admin/notifications",{method:"POST",body:JSON.stringify(body)});status.textContent=`Уведомление сохранено и отправлено ${result.recipient_count} получателям.`;form.reset();notificationMode.dispatchEvent(new Event("change"));userSelect.replaceChildren(new Option("Сначала выполните поиск",""));await loadAdminNotifications();}catch(error){status.textContent=error.message||"Не удалось отправить уведомление.";}finally{submit.disabled=false;}};
 document.querySelector("#users-prev").onclick = () => { usersPage = Math.max(1,usersPage-1); loadUsers().catch(fail); };
 document.querySelector("#users-next").onclick = () => { usersPage++; loadUsers().catch(fail); };
 start().catch(fail);

@@ -17,7 +17,7 @@ from uuid import uuid4
 from core.exam_rules import grade_for
 from flask import Blueprint, current_app, g, jsonify, request, make_response
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-from sqlalchemy import Integer, cast, inspect as sa_inspect
+from sqlalchemy import Integer, case, cast, inspect as sa_inspect
 from sqlalchemy.orm import load_only
 import jwt
 from jwt import PyJWKClient
@@ -213,9 +213,12 @@ def require_user(fn):
                 if not _valid_username(candidate):candidate=None
                 db.session.add(Profile(id=g.user_id,email=g.user_email,username=candidate,role="student"))
                 db.session.commit()
-            elif g.user_email and account.email != g.user_email:
-                account.email=g.user_email
-                db.session.commit()
+                g.user_role, g.user_is_active = "student", True
+            else:
+                g.user_role, g.user_is_active = account.role, account.is_active
+                if g.user_email and account.email != g.user_email:
+                    account.email=g.user_email
+                    db.session.commit()
         except PyJWKClientConnectionError:
             current_app.logger.error("JWT signing-key service unavailable category=jwks_network_error")
             return jsonify(error="Не удалось проверить сессию. Проверьте соединение сервера с Supabase и повторите вход.",code="jwt_key_service_unavailable"),503
@@ -320,10 +323,14 @@ def progress():
     rows=(db.session.query(Topic,Subject).join(Subject,Topic.subject_id==Subject.id)
           .filter(Topic.is_active.is_(True),Subject.is_active.is_(True))
           .order_by(Subject.position,Topic.position).all())
+    published_counts=dict(db.session.query(Question.topic_id,db.func.count(Question.id))
+          .join(Topic,Question.topic_id==Topic.id).join(Subject,Topic.subject_id==Subject.id)
+          .filter(Question.is_active.is_(True),Topic.is_active.is_(True),Subject.is_active.is_(True))
+          .group_by(Question.topic_id).all())
     items=[]
     for topic,subject in rows:
         answered,correct=counts.get(topic.id,(0,0))
-        available=published_questions().filter(Question.topic_id==topic.id).count()
+        available=published_counts.get(topic.id,0)
         row=saved.get((subject.id,topic.id))
         if row and (topic.id not in last_activity or row.updated_at>last_activity[topic.id]):last_activity[topic.id]=row.updated_at
         percent=round(100*correct/available,2) if available else (100 if row and row.completed else 0)
@@ -498,21 +505,28 @@ def learning_awards():
         ("discipline-master","Мастер дисциплины","Завершить все темы одной дисциплины","♜",mastered,1,100),
         ("veteran","Ветеран","Накопить 500 XP","✦",xp_total,500,75),
     )
+    db.session.execute(insert(Achievement).values([
+        dict(id=key,name=name,description=condition,icon=icon,xp_reward=reward)
+        for key,name,condition,icon,progress,target,reward in milestones
+    ]).on_conflict_do_nothing(index_elements=["id"]))
+    milestone_ids=[row[0] for row in milestones]
+    definitions={item.id:item for item in Achievement.query.filter(Achievement.id.in_(milestone_ids)).all()}
+    existing_ids={key for (key,) in db.session.query(UserAchievement.achievement_id).filter(
+        UserAchievement.user_id==g.user_id,UserAchievement.achievement_id.in_(milestone_ids)).all()}
     catalog = []
     for key, name, condition, icon, progress, target, reward in milestones:
-        db.session.execute(insert(Achievement).values(id=key,name=name,description=condition,icon=icon,xp_reward=reward)
-            .on_conflict_do_nothing(index_elements=["id"]))
-        existing=UserAchievement.query.filter_by(user_id=g.user_id,achievement_id=key).first()
+        existing=key in existing_ids
         if progress >= target:
-            if existing is None:
+            if not existing:
                 db.session.execute(insert(UserAchievement).values(user_id=g.user_id,achievement_id=key)
                     .on_conflict_do_nothing(index_elements=["user_id","achievement_id"]))
                 db.session.flush()
-                if UserAchievement.query.filter_by(user_id=g.user_id,achievement_id=key).count():
+                if db.session.query(UserAchievement.achievement_id).filter_by(user_id=g.user_id,achievement_id=key).first():
+                    existing_ids.add(key)
                     reward_key=f"achievement:{key}"[:128]
                     if not XpEvent.query.filter_by(user_id=g.user_id,idempotency_key=reward_key).first():
                         db.session.add(XpEvent(user_id=g.user_id,amount=reward,reason=f"achievement:{key}",idempotency_key=reward_key))
-        definition=db.session.get(Achievement,key)
+        definition=definitions.get(key)
         catalog.append(dict(id=key,name=definition.name if definition else name,
                             description=definition.description if definition else condition,
                             icon=definition.icon if definition else icon,progress=min(progress,target),
@@ -526,21 +540,23 @@ def my_achievements():
     catalog = learning_awards()
     db.session.commit()
     catalog_by_id={row["id"]:row for row in catalog}
-    rows=UserAchievement.query.filter_by(user_id=g.user_id).all()
-    items=[]
-    for earned in rows:
-        item=Achievement.query.get(earned.achievement_id)
-        if item:items.append(dict(id=item.id,name=item.name,description=item.description,icon=item.icon,
-                                  xp_reward=catalog_by_id.get(item.id,{}).get("xp_reward",item.xp_reward),earned_at=earned.earned_at.isoformat()))
+    rows=(db.session.query(UserAchievement,Achievement)
+          .join(Achievement,Achievement.id==UserAchievement.achievement_id)
+          .filter(UserAchievement.user_id==g.user_id).all())
+    items=[dict(id=item.id,name=item.name,description=item.description,icon=item.icon,
+                xp_reward=catalog_by_id.get(item.id,{}).get("xp_reward",item.xp_reward),
+                earned_at=earned.earned_at.isoformat()) for earned,item in rows]
     return jsonify(items=items,catalog=catalog)
 
 @api.get("/me/attempts")
 @require_user
 def my_attempts():
-    rows=UserAnswer.query.filter_by(user_id=g.user_id).order_by(UserAnswer.created_at.desc()).limit(500).all()
+    rows=(db.session.query(UserAnswer,Question.question_text)
+          .outerjoin(Question,Question.id==UserAnswer.question_id)
+          .filter(UserAnswer.user_id==g.user_id)
+          .order_by(UserAnswer.created_at.desc()).limit(500).all())
     items=[]
-    for row in rows:
-        prompt=db.session.query(Question.question_text).filter(Question.id==row.question_id).scalar()
+    for row,prompt in rows:
         items.append(dict(id=row.id,question_id=row.question_id,prompt=prompt or "",
             answer=row.selected_answer,is_correct=row.is_correct,verified=True,is_historical=False,created_at=row.created_at.isoformat()))
     legacy=HistoricalAttempt.query.filter_by(user_id=g.user_id).order_by(HistoricalAttempt.created_at.desc()).limit(500).all()
@@ -584,8 +600,7 @@ def require_admin(fn):
     @wraps(fn)
     @require_user
     def wrapped(*args, **kwargs):
-        user = Profile.query.get(g.user_id)
-        if user is None or user.role != "admin" or not user.is_active:
+        if getattr(g,"user_role",None) != "admin" or not getattr(g,"user_is_active",False):
             return jsonify(error="Недостаточно прав"), 403
         return fn(*args, **kwargs)
     return wrapped
@@ -1233,8 +1248,21 @@ def admin_users():
                                   Profile.username.ilike(pattern)))
     page=max(1,request.args.get("page",1,type=int))
     page_size=min(100,max(10,request.args.get("page_size",25,type=int)))
+    sort=request.args.get("sort","created")
     sort_fields={"created":Profile.created_at,"username":Profile.username,"email":Profile.email}
-    column=sort_fields.get(request.args.get("sort"),Profile.created_at)
+    if sort=="xp":
+        xp_sort=(db.session.query(XpEvent.user_id.label("user_id"),db.func.sum(XpEvent.amount).label("total_xp"))
+                 .group_by(XpEvent.user_id).subquery())
+        query=query.outerjoin(xp_sort,xp_sort.c.user_id==Profile.id)
+        column=db.func.coalesce(xp_sort.c.total_xp,0)
+    elif sort=="activity":
+        activity_sort=(db.session.query(UserActivity.user_id.label("user_id"),
+                       db.func.max(UserActivity.occurred_at).label("last_activity"))
+                       .group_by(UserActivity.user_id).subquery())
+        query=query.outerjoin(activity_sort,activity_sort.c.user_id==Profile.id)
+        column=activity_sort.c.last_activity
+    else:
+        column=sort_fields.get(sort,Profile.created_at)
     order=column.asc() if request.args.get("direction")=="asc" else column.desc()
     total=query.count()
     rows=query.order_by(order,Profile.id).offset((page-1)*page_size).limit(page_size).all()
@@ -1245,7 +1273,7 @@ def admin_users():
         .filter(XpEvent.user_id.in_(ids)).group_by(XpEvent.user_id).all()) if ids else {}
     activity_by_user=dict(db.session.query(UserActivity.user_id,db.func.max(UserActivity.occurred_at))
         .filter(UserActivity.user_id.in_(ids)).group_by(UserActivity.user_id).all()) if ids else {}
-    items=[dict(id=row.id,email=row.email,username=row.username,role=_public_role(row.role),is_active=row.is_active,
+    items=[dict(id=row.id,email=row.email,username=row.username,avatar_url=row.avatar_url,role=_public_role(row.role),is_active=row.is_active,
         created_at=row.created_at.isoformat() if row.created_at else None,
         onboarding_completed=row.onboarding_completed,
         pet=(pets.get(row.id).display_name if pets.get(row.id) else
@@ -1265,12 +1293,35 @@ def admin_users():
 @require_admin
 def admin_overview():
     now=datetime.now(timezone.utc)
-    total=Profile.query.count()
-    onboarded=Profile.query.filter_by(onboarding_completed=True).count()
-    active=Profile.query.filter_by(is_active=True).count()
-    registrations=Profile.query.filter(Profile.created_at>=now-timedelta(days=7)).count()
-    active_users=db.session.query(db.func.count(db.distinct(UserActivity.user_id))).filter(UserActivity.occurred_at>=now-timedelta(days=30)).scalar()
+    today_start=now.replace(hour=0,minute=0,second=0,microsecond=0)
+    total,onboarded,active,registrations_today,registrations_7d,registrations_30d=db.session.query(
+        db.func.count(Profile.id),
+        db.func.coalesce(db.func.sum(case((Profile.onboarding_completed.is_(True),1),else_=0)),0),
+        db.func.coalesce(db.func.sum(case((Profile.is_active.is_(True),1),else_=0)),0),
+        db.func.coalesce(db.func.sum(case((Profile.created_at>=today_start,1),else_=0)),0),
+        db.func.coalesce(db.func.sum(case((Profile.created_at>=now-timedelta(days=7),1),else_=0)),0),
+        db.func.coalesce(db.func.sum(case((Profile.created_at>=now-timedelta(days=30),1),else_=0)),0),
+    ).one()
+    active_row=db.session.query(
+        db.func.count(db.distinct(case((UserActivity.occurred_at>=today_start,UserActivity.user_id),else_=None))),
+        db.func.count(db.distinct(case((UserActivity.occurred_at>=now-timedelta(days=7),UserActivity.user_id),else_=None))),
+        db.func.count(db.distinct(case((UserActivity.occurred_at>=now-timedelta(days=30),UserActivity.user_id),else_=None))),
+    ).one()
+    active_today,active_7d,active_30d=(int(value or 0) for value in active_row)
     xp=int(db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount),0)).scalar() or 0)
+    xp_by_profile=(db.session.query(Profile.id.label("user_id"),
+        db.func.coalesce(db.func.sum(XpEvent.amount),0).label("total_xp"))
+        .outerjoin(XpEvent,XpEvent.user_id==Profile.id).group_by(Profile.id).subquery())
+    xp_distribution_row=db.session.query(
+        db.func.coalesce(db.func.sum(case((xp_by_profile.c.total_xp<100,1),else_=0)),0),
+        db.func.coalesce(db.func.sum(case((xp_by_profile.c.total_xp.between(100,499),1),else_=0)),0),
+        db.func.coalesce(db.func.sum(case((xp_by_profile.c.total_xp.between(500,999),1),else_=0)),0),
+        db.func.coalesce(db.func.sum(case((xp_by_profile.c.total_xp>=1000,1),else_=0)),0),
+    ).one()
+    computed_level=cast(xp_by_profile.c.total_xp/100,Integer)+1
+    level_expr=case((computed_level<1,1),else_=computed_level)
+    level_distribution=[dict(level=int(level),users=int(count)) for level,count in db.session.query(
+        level_expr.label("level"),db.func.count(xp_by_profile.c.user_id)).group_by(level_expr).order_by(level_expr).limit(100).all()]
     drafts=None
     if sa_inspect(db.engine).has_table("content_revisions"):
         latest_revisions=(db.session.query(db.func.max(ContentRevision.id).label("revision_id"))
@@ -1283,14 +1334,25 @@ def admin_overview():
     auth_users=_supabase_auth_users()
     confirmed=sum(1 for item in auth_users.values() if item.get("email_confirmed_at")) if auth_users is not None else None
     verified_total=len(auth_users) if auth_users is not None else None
-    practice_answers=UserAnswer.query.count()
-    practice_correct=UserAnswer.query.filter_by(is_correct=True).count()
-    return jsonify(users_total=verified_total if verified_total is not None else total,
+    practice_answers,practice_correct=db.session.query(
+        db.func.count(UserAnswer.id),
+        db.func.coalesce(db.func.sum(case((UserAnswer.is_correct.is_(True),1),else_=0)),0),
+    ).one()
+    practice_answers,practice_correct=int(practice_answers or 0),int(practice_correct or 0)
+    exam_count,average_exam_score=db.session.query(
+        db.func.count(ExamResult.id),db.func.avg(ExamResult.score)
+    ).one()
+    return jsonify(users_total=verified_total if verified_total is not None else int(total or 0),
         users_source="supabase_auth" if auth_users is not None else "profiles_only",
-        users_active=active,users_onboarded=onboarded,
+        users_active=int(active or 0),users_active_today=active_today,users_active_7d=active_7d,users_active_30d=active_30d,
+        users_onboarded=int(onboarded or 0),
         users_unconfirmed=(verified_total-confirmed if confirmed is not None else None),users_confirmed=confirmed,
-        registrations_recent=registrations,active_learners=active_users or 0,total_xp=xp,
-        completed_topics=UserProgress.query.filter_by(completed=True).count(),exam_count=ExamResult.query.count(),
+        registrations_today=int(registrations_today or 0),registrations_7d=int(registrations_7d or 0),registrations_30d=int(registrations_30d or 0),
+        registrations_recent=int(registrations_7d or 0),active_learners=active_30d,total_xp=xp,
+        xp_distribution=[dict(range=label,users=int(value or 0)) for label,value in zip(("0–99","100–499","500–999","1000+"),xp_distribution_row)],
+        level_distribution=level_distribution,
+        completed_topics=UserProgress.query.filter_by(completed=True).count(),exam_count=int(exam_count or 0),
+        average_exam_score=round(float(average_exam_score),1) if average_exam_score is not None else None,
         subjects_count=Subject.query.count(),topics_count=Topic.query.count(),
         lessons_published=Lesson.query.filter_by(is_published=True).count(),
         questions_count=Question.query.count(),questions_published=Question.query.filter_by(is_active=True).count(),
@@ -1303,11 +1365,93 @@ def admin_overview():
         email_verification_available=auth_users is not None,
         refreshed_at=now.isoformat(),timezone="UTC")
 
+@api.get("/admin/achievements")
+@require_admin
+def admin_achievements():
+    rows=(db.session.query(Achievement,db.func.count(UserAchievement.id))
+          .outerjoin(UserAchievement,UserAchievement.achievement_id==Achievement.id)
+          .group_by(Achievement.id).order_by(Achievement.name,Achievement.id).all())
+    return jsonify(items=[dict(id=item.id,name=item.name,description=item.description,icon=item.icon,
+                               xp_reward=item.xp_reward,earned_count=int(count)) for item,count in rows])
+
+@api.post("/admin/achievements")
+@require_admin
+def admin_create_achievement():
+    data=request.get_json(silent=True) or {}
+    key=data.get("id");name=data.get("name");description=data.get("description","");icon=data.get("icon","");reward=data.get("xp_reward",0)
+    if not isinstance(key,str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,119}",key):return jsonify(error="Укажите корректный идентификатор достижения"),400
+    if not isinstance(name,str) or not name.strip() or len(name.strip())>200:return jsonify(error="Название достижения обязательно (до 200 символов)"),400
+    if not isinstance(description,str) or len(description)>5000:return jsonify(error="Описание не должно превышать 5000 символов"),400
+    if not isinstance(icon,str) or len(icon)>120:return jsonify(error="Иконка не должна превышать 120 символов"),400
+    if type(reward) is not int or not 0<=reward<=10000:return jsonify(error="Награда должна быть целым числом от 0 до 10000 XP"),400
+    if db.session.get(Achievement,key):return jsonify(error="Достижение с таким ID уже существует"),409
+    item=Achievement(id=key,name=name.strip(),description=description.strip(),icon=icon.strip(),xp_reward=reward)
+    db.session.add(item);db.session.add(AuditLog(actor_id=g.user_id,action="create_achievement",target_type="achievement",target_id=key));db.session.commit()
+    return jsonify(id=item.id),201
+
+@api.patch("/admin/achievements/<achievement_id>")
+@require_admin
+def admin_update_achievement(achievement_id):
+    item=db.session.get(Achievement,achievement_id)
+    if item is None:return jsonify(error="Достижение не найдено"),404
+    data=request.get_json(silent=True) or {}
+    if not data or set(data)-{"name","description","icon","xp_reward"}:return jsonify(error="Измените только название, описание, иконку или награду"),400
+    if "name" in data:
+        if not isinstance(data["name"],str) or not data["name"].strip() or len(data["name"].strip())>200:return jsonify(error="Название достижения обязательно (до 200 символов)"),400
+        item.name=data["name"].strip()
+    if "description" in data:
+        if not isinstance(data["description"],str) or len(data["description"])>5000:return jsonify(error="Описание не должно превышать 5000 символов"),400
+        item.description=data["description"].strip()
+    if "icon" in data:
+        if not isinstance(data["icon"],str) or len(data["icon"])>120:return jsonify(error="Иконка не должна превышать 120 символов"),400
+        item.icon=data["icon"].strip()
+    if "xp_reward" in data:
+        if type(data["xp_reward"]) is not int or not 0<=data["xp_reward"]<=10000:return jsonify(error="Награда должна быть целым числом от 0 до 10000 XP"),400
+        item.xp_reward=data["xp_reward"]
+    db.session.add(AuditLog(actor_id=g.user_id,action="update_achievement",target_type="achievement",target_id=item.id));db.session.commit()
+    return jsonify(ok=True)
+
+@api.delete("/admin/achievements/<achievement_id>")
+@require_admin
+def admin_delete_achievement(achievement_id):
+    item=db.session.get(Achievement,achievement_id)
+    if item is None:return jsonify(error="Достижение не найдено"),404
+    earned_count=UserAchievement.query.filter_by(achievement_id=achievement_id).count()
+    if earned_count:return jsonify(error="Нельзя удалить достижение из истории пользователей. Измените его описание или оставьте без изменений."),409
+    db.session.add(AuditLog(actor_id=g.user_id,action="delete_achievement",target_type="achievement",target_id=item.id))
+    db.session.delete(item);db.session.commit();return jsonify(ok=True)
+
+@api.get("/admin/xp")
+@require_admin
+def admin_xp_ledger():
+    query=request.args.get("q","").strip()[:160]
+    page=max(1,request.args.get("page",1,type=int));page_size=min(100,max(10,request.args.get("page_size",25,type=int)))
+    totals=(db.session.query(XpEvent.user_id.label("user_id"),db.func.sum(XpEvent.amount).label("xp"))
+            .group_by(XpEvent.user_id).subquery())
+    users=db.session.query(Profile,db.func.coalesce(totals.c.xp,0).label("xp")).outerjoin(totals,totals.c.user_id==Profile.id)
+    if query:
+        pattern=f"%{query}%";users=users.filter(db.or_(Profile.email.ilike(pattern),Profile.username.ilike(pattern)))
+    total=users.count();ranked=users.order_by(db.desc("xp"),Profile.id).offset((page-1)*page_size).limit(page_size).all()
+    overall=int(db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount),0)).scalar() or 0)
+    user_count=Profile.query.count();average=round(overall/user_count,1) if user_count else None
+    events=(db.session.query(XpEvent,Profile.username,Profile.email)
+            .join(Profile,Profile.id==XpEvent.user_id).order_by(XpEvent.created_at.desc(),XpEvent.id.desc()).limit(100).all())
+    return jsonify(total_xp=overall,average_xp=average,leaders=[dict(user_id=user.id,name=user.username or user.email,
+        email=user.email,xp=int(xp or 0),level=max(0,int(xp or 0))//100+1) for user,xp in ranked],
+        page=page,page_size=page_size,total=total,
+        events=[dict(user_id=event.user_id,name=username or email,amount=event.amount,reason=event.reason,
+                     historical=event.is_historical,created_at=event.created_at.isoformat()) for event,username,email in events])
+
 @api.get("/admin/users/<user_id>")
 @require_admin
 def admin_user_detail(user_id):
     user=Profile.query.get_or_404(user_id)
     xp=int(db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount),0)).filter_by(user_id=user_id).scalar())
+    xp_history=XpEvent.query.filter_by(user_id=user_id).order_by(XpEvent.created_at.desc()).limit(200).all()
+    answer_count,correct_count=db.session.query(
+        db.func.count(UserAnswer.id),
+        db.func.coalesce(db.func.sum(case((UserAnswer.is_correct.is_(True),1),else_=0)),0),
+    ).filter(UserAnswer.user_id==user_id).one()
     progress=UserProgress.query.filter_by(user_id=user_id).all()
     lesson_progress=UserLessonProgress.query.filter_by(user_id=user_id).order_by(UserLessonProgress.completed_at.desc()).all()
     settings=UserSetting.query.get(user_id)
@@ -1318,14 +1462,20 @@ def admin_user_detail(user_id):
     notes=Note.query.filter_by(user_id=user_id).order_by(Note.updated_at.desc()).limit(100).all()
     pet=UserPet.query.get(user_id)
     answers=UserAnswer.query.filter_by(user_id=user_id).order_by(UserAnswer.created_at.desc()).limit(200).all()
-    earned=UserAchievement.query.filter_by(user_id=user_id).order_by(UserAchievement.earned_at.desc()).all()
+    earned=(db.session.query(UserAchievement,Achievement)
+            .join(Achievement,Achievement.id==UserAchievement.achievement_id)
+            .filter(UserAchievement.user_id==user_id)
+            .order_by(UserAchievement.earned_at.desc()).all())
     activity_count=UserActivity.query.filter_by(user_id=user_id).count()
 
-    profile_data=dict(id=user.id,email=user.email,username=user.username,role=_public_role(user.role),
+    profile_data=dict(id=user.id,email=user.email,username=user.username,avatar_url=user.avatar_url,role=_public_role(user.role),
         is_active=user.is_active,created_at=user.created_at.isoformat() if user.created_at else None,
         onboarding_completed=user.onboarding_completed)
     response_data=dict(
         xp=xp,level=xp//100+1,
+        solved_answers=int(answer_count or 0),correct_answers=int(correct_count or 0),
+        xp_history=[dict(id=row.id,amount=row.amount,reason=row.reason,is_historical=row.is_historical,
+                         created_at=row.created_at.isoformat()) for row in xp_history],
         pet=dict(type=pet.pet_type,name=pet.display_name,state=pet.state) if pet else
             dict(type=settings.pet if settings else "Луми",name="Луми",state={}),
         progress=[dict(subject_id=row.subject_id,topic_id=row.topic_id,progress=row.progress,
@@ -1342,7 +1492,9 @@ def admin_user_detail(user_id):
         notes=[dict(id=row.id,title=row.title,content=row.content,updated_at=row.updated_at.isoformat()) for row in notes],
         answers=[dict(id=row.id,question_id=row.question_id,answer=row.selected_answer,is_correct=row.is_correct,
                       created_at=row.created_at.isoformat()) for row in answers],
-        achievements=[dict(id=row.achievement_id,earned_at=row.earned_at.isoformat()) for row in earned],
+        achievements=[dict(id=achievement.id,name=achievement.name,description=achievement.description,
+                           icon=achievement.icon,earned_at=earned_row.earned_at.isoformat())
+                      for earned_row,achievement in earned],
         last_activity=activity[0].occurred_at.isoformat() if activity else None,
         sync_status=dict(last_server_event=activity[0].occurred_at.isoformat() if activity else None,
                          accepted_event_count=activity_count),
@@ -1354,6 +1506,25 @@ def admin_user_detail(user_id):
     profile_data.update(email_confirmed_at=(auth_metadata or {}).get("email_confirmed_at") if auth_users is not None else None,
                         email_verification_available=auth_users is not None)
     return jsonify(profile=profile_data,**response_data)
+
+@api.get("/admin/users/<user_id>/avatar")
+@require_admin
+def admin_user_avatar(user_id):
+    user=db.session.query(Profile.id,Profile.avatar_url).filter(Profile.id==user_id).first()
+    if user is None:return jsonify(error="Пользователь не найден"),404
+    avatar_url=user.avatar_url
+    path=storage_path(avatar_url,user_id) if avatar_url else None
+    if path is None:return jsonify(error="Фотография недоступна"),404
+    db.session.remove()
+    try:
+        content=storage_request("GET",path)
+    except AvatarStorageError as error:
+        current_app.logger.warning("Admin avatar read failed type=%s",type(error).__name__)
+        return jsonify(error="Не удалось загрузить фотографию"),503
+    response=make_response(content)
+    response.headers["Content-Type"]="image/jpeg"
+    response.headers["Cache-Control"]="private, no-store"
+    return response
 
 @api.get("/admin/users/<user_id>/activity")
 @require_admin

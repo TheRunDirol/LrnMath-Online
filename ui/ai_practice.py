@@ -85,6 +85,7 @@ class GeminiGenerationWorker(QThread, AICancellableWorker):
         max_model_calls=max(6,min(16,self.count*2+4))
         model_calls=0
         last_error=""
+        terminal_transport_error=False
         try:
             self.state_changed.emit(self.request_id,PracticeState.REQUESTING.value,"Подключаемся к ИИ")
             if self.gateway_factory:
@@ -192,7 +193,21 @@ class GeminiGenerationWorker(QThread, AICancellableWorker):
                             break
                         if any(token in lowered for token in ("не настроен","401","403","invalid_api_key","permission_denied")):
                             raise RuntimeError(last_error)
-                        if attempt:break
+                        if attempt:
+                            # A failed transport cannot be repaired by asking for another
+                            # batch. Stop after this chunk's bounded retry instead of
+                            # repeating the same failing request until the global quota.
+                            terminal_transport_error=(
+                                isinstance(exc,(OSError,TimeoutError,ConnectionError))
+                                or any(token in lowered for token in (
+                                    "network", "connection", "transport", "offline",
+                                    "timed out", "timeout", "http 429", "http 502",
+                                    "http 503", "http 504", "temporarily unavailable",
+                                ))
+                            )
+                            break
+                if terminal_transport_error:
+                    break
                 if not made_progress and model_calls>=max_model_calls:break
             if len(payload["questions"])<self.count:
                 missing=self.count-len(payload["questions"])

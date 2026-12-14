@@ -590,7 +590,9 @@ def test_admin_publish_desktop_practice_archive_and_offline(monkeypatch,tmp_path
             return response.json
         monkeypatch.setattr(online,"api_request",api_request)
         first=online.sync()
-        assert calls==["/desktop/catalog"]
+        # The offline snapshot includes the independently paginated memory-card
+        # catalog as well as the question/exam catalog.
+        assert calls==["/desktop/catalog","/desktop/flashcards"]
         assert (first["catalog"]["created"],first["catalog"]["questions"])==(1,1)
         assert desktop_db.conn.execute("SELECT COUNT(*) FROM desktop_catalog_questions").fetchone()[0]==1
         stub=SimpleNamespace(db=desktop_db,catalog=online.catalog,sound_manager=None,
@@ -638,7 +640,11 @@ def test_catalog_pagination_rejects_incomplete_snapshot():
     client=OnlineClient.__new__(OnlineClient)
     pages={1:{"questions":[question(qid="new")],"exams":[],"page":1,"pages":2,"total":2},
            2:{"questions":[question(qid="another")],"exams":[],"page":2,"pages":2,"total":2}}
-    client.api_request=lambda *a,**k:pages[k["params"]["page"]]
+    def fetch_catalog(method,path,payload=None,params=None,headers=None):
+        if path=="/desktop/catalog":return pages[params["page"]]
+        if path=="/desktop/flashcards":return {"items":[],"page":1,"pages":1,"total":0}
+        raise AssertionError(f"Unexpected catalog path: {path}")
+    client.api_request=fetch_catalog
     complete=client._fetch_catalog()
     assert {row["id"] for row in complete["questions"]}=={"new","another"}
     pages[2]={**pages[2],"page":1}
@@ -654,6 +660,7 @@ def test_catalog_http_log_excludes_access_token(monkeypatch,caplog):
     client=OnlineClient.__new__(OnlineClient)
     client.api_base="https://example.invalid/api/v1"
     client._cancel_requests=threading.Event()
+    client._missing_route_until={}
     client.access_token=lambda force_refresh=False:"test-secret-jwt"
     class Response:
         status_code=200

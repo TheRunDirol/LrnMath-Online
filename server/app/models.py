@@ -72,6 +72,18 @@ class AuditLog(db.Model):
     target_id = db.Column(db.String(160))
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
 
+class AdminNotification(db.Model):
+    __tablename__ = "admin_notifications"
+    id = db.Column(db.Integer, primary_key=True)
+    campaign_id = db.Column(db.String(36), nullable=False, index=True)
+    actor_id = db.Column(db.String(36), db.ForeignKey("profiles.id"), nullable=False, index=True)
+    user_id = db.Column(db.String(36), db.ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False, index=True)
+    title = db.Column(db.String(140), nullable=False)
+    body = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), server_default=sa.text("CURRENT_TIMESTAMP"))
+    read_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    __table_args__ = (db.Index("ix_admin_notifications_user_created", "user_id", "created_at"),)
+
 class Subject(db.Model):
     __tablename__ = "subjects"
     id = db.Column(db.String(160), primary_key=True)

@@ -32,6 +32,13 @@ def test_health_is_public(client):
     assert response.json == {"status": "ok"}
 
 
+def test_admin_user_profile_route_serves_only_static_shell(client):
+    response=client.get("/admin/users/example-user")
+    assert response.status_code==200
+    assert b"user-profile" in response.data
+    assert b"Bearer" not in response.data
+
+
 def test_profile_requires_a_bearer_token(client):
     assert client.get("/api/v1/me").status_code == 401
 
@@ -48,7 +55,11 @@ def test_protected_route_returns_service_unavailable_without_jwks(client):
 
 def test_admin_and_offline_catalog_reject_unauthenticated_requests(client):
     for path in ("/api/v1/admin/overview", "/api/v1/admin/site-analytics",
-                 "/api/v1/admin/ai-analytics", "/api/v1/admin/questions", "/api/v1/admin/exams", "/api/v1/desktop/catalog"):
+                 "/api/v1/admin/ai-analytics", "/api/v1/admin/system-health",
+                 "/api/v1/admin/achievements", "/api/v1/admin/xp",
+                 "/api/v1/admin/notifications", "/api/v1/me/notifications",
+                 "/api/v1/admin/users/some-user", "/api/v1/admin/users/some-user/avatar",
+                 "/api/v1/admin/questions", "/api/v1/admin/exams", "/api/v1/desktop/catalog"):
         assert client.get(path).status_code == 401
 
 
@@ -223,6 +234,221 @@ def test_admin_metrics_come_from_empty_tables_without_fabricated_activity(app,mo
     assert analytics["metrics"]["page_views"]==0
     assert analytics["metrics"]["active_users"]==0
     assert analytics["metrics"]["desktop_activity"] is None
+
+
+def test_admin_site_analytics_aggregates_real_events_and_ignores_malformed_time(app):
+    from datetime import datetime, timezone
+    from inspect import unwrap
+    from server.app.models import ExamResult, Profile, SiteEvent, UserActivity
+    from server.app.site_analytics import site_analytics
+
+    now=datetime.now(timezone.utc)
+    with app.app_context():
+        db.session.add(Profile(id="analytics-user",email="analytics@example.test",role="admin",created_at=now))
+        db.session.add_all([
+            SiteEvent(event_key="page-view-1",event_type="page_view",visitor_id="visitor-1",
+                      user_id="analytics-user",path="/" ,created_at=now),
+            SiteEvent(event_key="login-1",event_type="login",visitor_id="visitor-1",
+                      user_id="analytics-user",path="/login",created_at=now),
+            UserActivity(user_id="analytics-user",event_key="learning-time-1",event_type="learning_time",
+                         payload={"seconds":45},occurred_at=now),
+            UserActivity(user_id="analytics-user",event_key="learning-time-invalid",event_type="learning_time",
+                         payload={"seconds":"not-a-number"},occurred_at=now),
+            UserActivity(user_id="analytics-user",event_key="learning-time-fractional",event_type="learning_time",
+                         payload={"seconds":1.9},occurred_at=now),
+            ExamResult(user_id="analytics-user",score=80,total_questions=10,correct_answers=8,
+                       completed_at=now,details=[]),
+        ])
+        db.session.commit()
+    with app.test_request_context("/api/v1/admin/site-analytics?period=all"):
+        result=unwrap(site_analytics)().get_json()
+    assert result["metrics"]["page_views"]==1
+    assert result["metrics"]["unique_visitors"]==1
+    assert result["metrics"]["active_users"]==1
+    assert result["metrics"]["learning_seconds"]==31
+    assert result["metrics"]["average_learning_seconds"]==31
+    assert result["metrics"]["completed_exams"]==1
+    assert result["metrics"]["average_exam_score"]==80
+    assert result["days"][-1]["learning_seconds"]==46
+
+
+def test_admin_site_analytics_compares_equal_utc_periods(app):
+    from datetime import datetime, timedelta, timezone
+    from inspect import unwrap
+    from server.app.models import Profile, SiteEvent
+    from server.app.site_analytics import site_analytics
+
+    now=datetime.now(timezone.utc)
+    with app.app_context():
+        db.session.add(Profile(id="comparison-user",email="compare@example.test",role="admin",created_at=now))
+        db.session.add_all([
+            SiteEvent(event_key="page-current",event_type="page_view",visitor_id="visitor-current",path="/",created_at=now),
+            SiteEvent(event_key="page-previous",event_type="page_view",visitor_id="visitor-previous",path="/",created_at=now-timedelta(days=8)),
+        ])
+        db.session.commit()
+    with app.test_request_context("/api/v1/admin/site-analytics?period=7"):
+        result=unwrap(site_analytics)().get_json()
+    assert result["comparison_window"]=="предыдущий равный период"
+    assert result["comparison"]["page_views"]=={"current":1,"previous":1,"delta":0,"change_percent":0.0}
+    assert result["comparison"]["unique_visitors"]["current"]==1
+
+
+def test_admin_users_can_sort_by_xp_and_recent_activity(app):
+    from datetime import datetime, timedelta, timezone
+    from inspect import unwrap
+    from server.app.models import Profile, UserActivity, XpEvent
+    from server.app.routes import admin_users
+
+    now=datetime.now(timezone.utc)
+    with app.app_context():
+        db.session.add_all([
+            Profile(id="admin-sort",email="admin-sort@example.test",role="admin"),
+            Profile(id="user-sort-a",email="a@example.test",role="student"),
+            Profile(id="user-sort-b",email="b@example.test",role="student"),
+        ])
+        db.session.add_all([
+            XpEvent(user_id="user-sort-a",amount=20,reason="test",idempotency_key="xp-a"),
+            XpEvent(user_id="user-sort-b",amount=50,reason="test",idempotency_key="xp-b"),
+            UserActivity(user_id="user-sort-a",event_key="activity-a",event_type="attempt",payload={},occurred_at=now-timedelta(days=2)),
+            UserActivity(user_id="user-sort-b",event_key="activity-b",event_type="attempt",payload={},occurred_at=now),
+        ])
+        db.session.commit()
+    with app.test_request_context("/api/v1/admin/users?role=user&sort=xp&direction=desc"):
+        by_xp=unwrap(admin_users)().get_json()
+    with app.test_request_context("/api/v1/admin/users?role=user&sort=activity&direction=desc"):
+        by_activity=unwrap(admin_users)().get_json()
+    assert [item["id"] for item in by_xp["items"]]==["user-sort-b","user-sort-a"]
+    assert [item["id"] for item in by_activity["items"]]==["user-sort-b","user-sort-a"]
+
+
+def test_admin_system_health_reports_real_database_check(app):
+    from inspect import unwrap
+    from server.app.cms import cms_system_health
+
+    with app.test_request_context("/api/v1/admin/system-health"):
+        response=unwrap(cms_system_health)()
+    assert response.status_code==200
+    assert response.json["api"]=="available"
+    assert response.json["database"]=="available"
+    assert response.json["supabase_auth"]=="not_checked"
+    assert response.json["database_latency_ms"]>=0
+    assert "checked_at" in response.json
+
+
+def test_admin_system_health_returns_controlled_error_when_database_fails(app,monkeypatch):
+    from inspect import unwrap
+    from sqlalchemy.exc import OperationalError
+    from server.app.cms import cms_system_health
+
+    def fail_query(*args,**kwargs):
+        raise OperationalError("SELECT 1",{},RuntimeError("private connection detail"))
+
+    monkeypatch.setattr(db.session,"execute",fail_query)
+    with app.test_request_context("/api/v1/admin/system-health"):
+        response,status=unwrap(cms_system_health)()
+    assert status==503
+    assert response.json["database"]=="unavailable"
+    assert response.json["error"]=="Проверка подключения к базе данных не прошла"
+    assert "private connection detail" not in response.get_data(as_text=True)
+
+
+def test_admin_read_only_user_profile_contains_avatar_xp_and_learning_totals(app):
+    from datetime import datetime, timezone
+    from flask import g
+    from inspect import unwrap
+    from server.app.models import Profile, Question, Subject, Topic, UserAnswer, XpEvent
+    from server.app.routes import admin_user_detail
+
+    with app.app_context():
+        db.session.add_all([Profile(id="profile-admin",email="admin@example.test",role="admin"),
+                            Profile(id="profile-target",email="target@example.test",username="Target",
+                                    avatar_url="https://images.example.test/avatar.jpg",role="student"),
+                            Subject(id="subject-detail",name="Subject"),
+                            Topic(id="topic-detail",subject_id="subject-detail",name="Topic"),
+                            Question(id="question-detail",topic_id="topic-detail",question_text="Question")])
+        db.session.flush()
+        db.session.add(XpEvent(user_id="profile-target",amount=125,reason="lesson",idempotency_key="xp-detail"))
+        db.session.add(UserAnswer(user_id="profile-target",question_id="question-detail",selected_answer="A",
+                                  is_correct=True,created_at=datetime.now(timezone.utc)))
+        db.session.commit()
+    with app.test_request_context("/api/v1/admin/users/profile-target"):
+        g.user_id="profile-admin"
+        result=unwrap(admin_user_detail)("profile-target").get_json()
+    assert result["profile"]["avatar_url"]=="https://images.example.test/avatar.jpg"
+    assert result["xp"]==125 and result["level"]==2
+    assert result["solved_answers"]==1 and result["correct_answers"]==1
+    assert result["xp_history"][0]["reason"]=="lesson"
+
+
+def test_admin_achievement_crud_and_xp_leaderboard_use_real_database_rows(app):
+    from flask import g
+    from inspect import unwrap
+    from server.app.models import Achievement, AuditLog, Profile, XpEvent
+    from server.app.routes import (admin_achievements,admin_create_achievement,admin_overview,
+                                   admin_delete_achievement,admin_update_achievement,admin_xp_ledger)
+
+    with app.app_context():
+        db.session.add_all([Profile(id="crud-admin",email="admin@example.test",role="admin"),
+                            Profile(id="crud-user",email="learner@example.test",username="Learner",role="student")])
+        db.session.add(XpEvent(user_id="crud-user",amount=240,reason="practice",idempotency_key="xp-ledger"))
+        db.session.commit()
+    with app.test_request_context("/api/v1/admin/achievements",method="POST",json={
+        "id":"reviewer","name":"Рецензент","description":"Проверяемое условие","icon":"✦","xp_reward":15}):
+        g.user_id="crud-admin";created,status=unwrap(admin_create_achievement)()
+    assert status==201 and created.json["id"]=="reviewer"
+    with app.test_request_context("/api/v1/admin/achievements/reviewer",method="PATCH",json={"name":"Рецензент 2"}):
+        g.user_id="crud-admin";assert unwrap(admin_update_achievement)("reviewer").json["ok"]
+    with app.test_request_context("/api/v1/admin/achievements"):
+        g.user_id="crud-admin";items=unwrap(admin_achievements)().json["items"]
+    assert next(item for item in items if item["id"]=="reviewer")["name"]=="Рецензент 2"
+    with app.test_request_context("/api/v1/admin/xp?q=Learner"):
+        g.user_id="crud-admin";ledger=unwrap(admin_xp_ledger)().json
+    assert ledger["total"]==1 and ledger["leaders"][0]["xp"]==240
+    assert ledger["events"][0]["reason"]=="practice"
+    with app.test_request_context("/api/v1/admin/overview"):
+        g.user_id="crud-admin";overview=unwrap(admin_overview)().json
+    assert {item["range"]:item["users"] for item in overview["xp_distribution"]}["100–499"]==1
+    assert {item["level"]:item["users"] for item in overview["level_distribution"]}[3]==1
+    with app.test_request_context("/api/v1/admin/achievements/reviewer",method="DELETE"):
+        g.user_id="crud-admin";removed=unwrap(admin_delete_achievement)("reviewer")
+    assert removed.json["ok"]
+    with app.app_context():
+        assert db.session.get(Achievement,"reviewer") is None
+        assert AuditLog.query.filter_by(target_id="reviewer").count()==3
+
+
+def test_admin_notifications_are_persisted_and_isolated_per_recipient(app):
+    from flask import g
+    from inspect import unwrap
+    from server.app.admin_notifications import (admin_notification_history,create_admin_notification,
+        mark_my_notification_read,my_notifications)
+    from server.app.models import AdminNotification,Profile
+
+    with app.app_context():
+        db.session.add_all([Profile(id="notify-admin",email="admin@example.test",role="admin"),
+                            Profile(id="notify-a",email="a@example.test",role="student"),
+                            Profile(id="notify-b",email="b@example.test",role="student")])
+        db.session.commit()
+    with app.test_request_context("/api/v1/admin/notifications",method="POST",json={
+        "title":"Обновление","body":"Новый материал опубликован","recipient":"all"}):
+        g.user_id="notify-admin";sent,status=unwrap(create_admin_notification)()
+    assert status==201 and sent.json["recipient_count"]==3
+    with app.app_context():
+        notifications=AdminNotification.query.order_by(AdminNotification.id).all()
+        assert {row.user_id for row in notifications}=={"notify-admin","notify-a","notify-b"}
+        id_a=next(row.id for row in notifications if row.user_id=="notify-a")
+        id_b=next(row.id for row in notifications if row.user_id=="notify-b")
+    with app.test_request_context("/api/v1/me/notifications"):
+        g.user_id="notify-a";mine=unwrap(my_notifications)().json["items"]
+    assert [row["id"] for row in mine]==[id_a]
+    with app.test_request_context(f"/api/v1/me/notifications/{id_b}/read",method="POST"):
+        g.user_id="notify-a";response,status=unwrap(mark_my_notification_read)(id_b)
+    assert status==404 and "error" in response.json
+    with app.test_request_context(f"/api/v1/me/notifications/{id_a}/read",method="POST"):
+        g.user_id="notify-a";assert unwrap(mark_my_notification_read)(id_a).json["ok"]
+    with app.test_request_context("/api/v1/admin/notifications"):
+        g.user_id="notify-admin";history=unwrap(admin_notification_history)().json["items"]
+    assert len(history)==1 and history[0]["recipient_count"]==3
 
 
 def test_admin_ai_analytics_filters_real_synced_events_and_requires_admin(app):

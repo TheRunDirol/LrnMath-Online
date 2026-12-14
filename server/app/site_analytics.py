@@ -2,13 +2,54 @@ from datetime import datetime, time, timedelta, timezone
 from uuid import UUID, uuid4
 
 from flask import current_app, g, jsonify, request
-from sqlalchemy import Integer, Numeric, String, and_, case, cast, func, inspect
+from sqlalchemy import Integer, Numeric, String, and_, case, cast, func, inspect, or_
 from sqlalchemy.exc import SQLAlchemyError
 
 from .extensions import db, limiter
 from .models import (ExamResult, Profile, Question, SiteEvent, Subject, Topic, UserActivity,
                      UserAnswer)
 from .routes import api, require_admin, require_user
+
+
+def _learning_seconds_expressions():
+    """Return safe SQL expressions matching the per-event learning-time rules."""
+    raw=UserActivity.payload["seconds"].as_string()
+    dialect=db.engine.dialect.name
+    if dialect=="postgresql":
+        value_type=func.json_typeof(UserActivity.payload["seconds"])
+        numeric=cast(raw,Numeric())
+        valid_integer_text=raw.op("~")(r"^[[:space:]]*[+-]?[0-9]+[[:space:]]*$")
+        value=case(
+            (value_type=="boolean",case((raw=="true",1),else_=0)),
+            (value_type=="number",numeric),
+            (value_type=="string",case((valid_integer_text,numeric),else_=0)),
+            else_=0,
+        )
+        valid=or_(value_type.in_(("boolean","number")),and_(value_type=="string",valid_integer_text))
+        integer_value=func.trunc(value)
+        raw_integer=case((value_type=="number",integer_value),else_=value)
+    elif dialect=="sqlite":
+        value_type=func.json_type(UserActivity.payload,"$.seconds")
+        raw=cast(func.json_extract(UserActivity.payload,"$.seconds"),String())
+        trimmed=func.trim(raw)
+        unsigned=case((func.substr(trimmed,1,1).in_(("+","-")),func.substr(trimmed,2)),else_=trimmed)
+        valid_integer_text=and_(func.length(unsigned)>0,unsigned.op("NOT GLOB")("*[^0-9]*"))
+        numeric=cast(raw,Numeric())
+        value=case(
+            (value_type=="true",1),
+            (value_type=="false",0),
+            (value_type.in_(("integer","real")),numeric),
+            (value_type=="text",case((valid_integer_text,numeric),else_=0)),
+            else_=0,
+        )
+        valid=or_(value_type.in_(("true","false","integer","real")),
+                  and_(value_type=="text",valid_integer_text))
+        integer_value=cast(value,Integer())
+        raw_integer=integer_value
+    else:
+        return None
+    clamped=cast(case((value<=0,0),(value>=30,30),else_=integer_value),Integer())
+    return raw_integer,clamped,valid
 
 
 def _visitor_id():
@@ -232,37 +273,43 @@ def site_analytics():
     period = request.args.get("period", "7")
     now = datetime.now(timezone.utc)
     today_start = datetime.combine(now.date(), time.min, tzinfo=timezone.utc)
-    cutoffs = {"today": today_start, "7": now - timedelta(days=7), "30": now - timedelta(days=30)}
-    if period not in {"today", "7", "30", "all"}:
-        return jsonify(error="Период должен быть today, 7, 30 или all"), 400
+    cutoffs = {"today": today_start, "7": now - timedelta(days=7), "30": now - timedelta(days=30),
+               "90": now - timedelta(days=90)}
+    if period not in {"today", "7", "30", "90", "all"}:
+        return jsonify(error="Период должен быть today, 7, 30, 90 или all"), 400
     has_events = inspect(db.engine).has_table("site_events")
     metric = {"page_views": None, "unique_visitors": None, "active_users": None,
               "downloads": None, "logins":None,"registration_events":None,
               "desktop_activity":None,"profiles_total": Profile.query.count()}
-    days, latest_downloads = [], []
+    days, latest_downloads, popular_pages, hourly_activity, latest_events = [], [], [], [], []
     learning_types=("attempt","exam","progress","lesson_complete","learning_time")
-    activity_query = db.session.query(UserActivity.user_id).filter(
+    activity_query = db.session.query(UserActivity.user_id.label("user_id")).filter(
         UserActivity.event_type.in_(learning_types),
+        UserActivity.user_id.isnot(None),
         *((UserActivity.occurred_at >= cutoffs[period],) if period != "all" else ())).distinct()
-    active_ids={row[0] for row in activity_query}
+    active_users_query=activity_query
     if has_events:
         query = SiteEvent.query
         if period != "all":
             query = query.filter(SiteEvent.created_at >= cutoffs[period])
-        metric["page_views"] = query.filter_by(event_type="page_view").count()
+        event_counts=dict(query.with_entities(SiteEvent.event_type,func.count(SiteEvent.id))
+                          .group_by(SiteEvent.event_type).all())
+        metric["page_views"] = int(event_counts.get("page_view",0))
         metric["unique_visitors"] = db.session.query(func.count(func.distinct(SiteEvent.visitor_id))).filter(
             SiteEvent.event_type == "page_view",
             *((SiteEvent.created_at >= cutoffs[period],) if period != "all" else ())).scalar() or 0
-        metric["downloads"] = query.filter_by(event_type="download").count()
-        metric["logins"] = query.filter_by(event_type="login").count()
-        metric["registration_events"] = query.filter_by(event_type="registration").count()
-        active_ids.update(x[0] for x in db.session.query(SiteEvent.user_id).filter(
-            SiteEvent.user_id.isnot(None), SiteEvent.event_type == "login",
-            *((SiteEvent.created_at >= cutoffs[period],) if period != "all" else ())).distinct())
+        metric["downloads"] = int(event_counts.get("download",0))
+        metric["logins"] = int(event_counts.get("login",0))
+        metric["registration_events"] = int(event_counts.get("registration",0))
+        site_active_query=db.session.query(SiteEvent.user_id.label("user_id")).filter(
+            SiteEvent.user_id.isnot(None),SiteEvent.event_type=="login",
+            *((SiteEvent.created_at>=cutoffs[period],) if period!="all" else ())).distinct()
+        active_users_query=active_users_query.union(site_active_query)
         chart_query = db.session.query(func.date(SiteEvent.created_at), SiteEvent.event_type,
                                        func.count(SiteEvent.id)).filter(
             *((SiteEvent.created_at >= cutoffs[period],) if period != "all" else ())).group_by(
-                func.date(SiteEvent.created_at), SiteEvent.event_type).all()
+                func.date(SiteEvent.created_at), SiteEvent.event_type).order_by(
+                func.date(SiteEvent.created_at).desc()).limit(365).all()
         by_day = {}
         for day, kind, count in chart_query:
             key = day.isoformat() if hasattr(day, "isoformat") else str(day)
@@ -273,56 +320,156 @@ def site_analytics():
         days = [by_day[key] for key in sorted(by_day)][-365:]
         latest_downloads = [dict(created_at=row.created_at.isoformat()) for row in
                             SiteEvent.query.filter_by(event_type="download").order_by(SiteEvent.created_at.desc()).limit(8)]
-    registrations_today = Profile.query.filter(Profile.created_at >= today_start).count()
-    registrations_7d = Profile.query.filter(Profile.created_at >= now - timedelta(days=7)).count()
-    registrations_30d = Profile.query.filter(Profile.created_at >= now - timedelta(days=30)).count()
+        popular_pages=[dict(path=path,views=int(count)) for path,count in query.filter(
+            SiteEvent.event_type=="page_view",SiteEvent.path.isnot(None)
+        ).with_entities(SiteEvent.path,func.count(SiteEvent.id)).group_by(SiteEvent.path)
+         .order_by(func.count(SiteEvent.id).desc(),SiteEvent.path).limit(10).all()]
+        hour_expr=func.strftime("%H",SiteEvent.created_at) if db.engine.dialect.name=="sqlite" else func.extract("hour",SiteEvent.created_at)
+        hourly_activity=[dict(hour=int(hour),events=int(count)) for hour,count in db.session.query(
+            hour_expr,func.count(SiteEvent.id)).filter(
+                SiteEvent.event_type=="page_view",
+                *((SiteEvent.created_at>=cutoffs[period],) if period!="all" else ()))
+            .group_by(hour_expr).order_by(hour_expr).all() if hour is not None]
+        latest_events=[dict(event_type=row[0],path=row[1],created_at=row[2].isoformat()) for row in
+            db.session.query(SiteEvent.event_type,SiteEvent.path,SiteEvent.created_at)
+            .order_by(SiteEvent.created_at.desc()).limit(30).all()]
+    registration_counts=db.session.query(
+        func.coalesce(func.sum(case((Profile.created_at>=today_start,1),else_=0)),0),
+        func.coalesce(func.sum(case((Profile.created_at>=now-timedelta(days=7),1),else_=0)),0),
+        func.coalesce(func.sum(case((Profile.created_at>=now-timedelta(days=30),1),else_=0)),0),
+    ).one()
+    registrations_today,registrations_7d,registrations_30d=(int(value) for value in registration_counts)
     latest_registrations = [dict(username=row.username, created_at=row.created_at.isoformat() if row.created_at else None)
                             for row in Profile.query.order_by(Profile.created_at.desc()).limit(8)]
     start_filter=() if period=="all" else (UserActivity.occurred_at>=cutoffs[period],)
-    learning_rows=UserActivity.query.filter(UserActivity.event_type=="learning_time",*start_filter).all()
-    learning_seconds=0
-    seconds_by_user={}
-    for row in learning_rows:
-        try:seconds=max(0,min(30,int((row.payload or {}).get("seconds",0))))
-        except (TypeError,ValueError):continue
-        learning_seconds+=seconds;seconds_by_user[row.user_id]=seconds_by_user.get(row.user_id,0)+seconds
+    learning_query=UserActivity.query.filter(UserActivity.event_type=="learning_time",*start_filter)
+    learning_expressions=_learning_seconds_expressions()
+    if learning_expressions:
+        raw_seconds,clamped_seconds,valid_seconds=learning_expressions
+        learning_row_count,learning_seconds,active_time_users=learning_query.with_entities(
+            func.count(UserActivity.id),func.coalesce(func.sum(clamped_seconds),0),
+            func.count(func.distinct(case((valid_seconds,UserActivity.user_id),else_=None))),
+        ).one()
+        learning_seconds=int(learning_seconds or 0)
+        learning_row_count=int(learning_row_count or 0)
+        active_time_users=int(active_time_users or 0)
+        learning_daily=learning_query.with_entities(func.date(UserActivity.occurred_at),
+            func.coalesce(func.sum(raw_seconds),0)).group_by(func.date(UserActivity.occurred_at)).order_by(
+                func.date(UserActivity.occurred_at).desc()).limit(365).all()
+    else:
+        # Keep support for uncommon development SQL dialects without transferring
+        # full ORM entities or allowing one malformed event to break analytics.
+        rows=learning_query.with_entities(UserActivity.user_id,UserActivity.occurred_at,UserActivity.payload).all()
+        learning_row_count=len(rows);learning_seconds=0;seconds_by_user={};daily_seconds={}
+        for user_id,occurred_at,payload in rows:
+            try:raw=int((payload or {}).get("seconds",0))
+            except (TypeError,ValueError,OverflowError):continue
+            seconds_by_user[user_id]=seconds_by_user.get(user_id,0)+max(0,min(30,raw))
+            learning_seconds+=max(0,min(30,raw))
+            key=occurred_at.date().isoformat();daily_seconds[key]=daily_seconds.get(key,0)+raw
+        active_time_users=len(seconds_by_user)
+        learning_daily=list(daily_seconds.items())
     answer_query=(UserAnswer.query.join(Question,UserAnswer.question_id==Question.id)
         .join(Topic,Question.topic_id==Topic.id).join(Subject,Topic.subject_id==Subject.id)
         .filter(Question.is_active.is_(True),Topic.is_active.is_(True),Subject.is_active.is_(True)))
     if period!="all":answer_query=answer_query.filter(UserAnswer.created_at>=cutoffs[period])
-    learning_answers=answer_query.count()
-    correct_answers=answer_query.filter(UserAnswer.is_correct.is_(True)).count()
+    learning_answers,correct_answers=answer_query.with_entities(
+        func.count(UserAnswer.id),
+        func.coalesce(func.sum(case((UserAnswer.is_correct.is_(True),1),else_=0)),0),
+    ).one()
+    learning_answers,correct_answers=int(learning_answers or 0),int(correct_answers or 0)
     exam_query=ExamResult.query
     if period!="all":exam_query=exam_query.filter(ExamResult.completed_at>=cutoffs[period])
-    exam_rows=exam_query.all()
+    completed_exams,average_exam_score=exam_query.with_entities(
+        func.count(ExamResult.id),func.avg(ExamResult.score)
+    ).one()
     popular_query=(db.session.query(Topic.name,db.func.count(UserAnswer.id).label("attempts"))
         .join(Question,Question.topic_id==Topic.id).join(UserAnswer,UserAnswer.question_id==Question.id)
         .join(Subject,Subject.id==Topic.subject_id)
         .filter(Topic.is_active.is_(True),Subject.is_active.is_(True),Question.is_active.is_(True)))
     if period!="all":popular_query=popular_query.filter(UserAnswer.created_at>=cutoffs[period])
     popular=[dict(topic=name,attempts=int(count)) for name,count in popular_query.group_by(Topic.id,Topic.name).order_by(db.func.count(UserAnswer.id).desc()).limit(8).all()]
+    active_user_count=db.session.query(func.count()).select_from(active_users_query.subquery()).scalar() or 0
     metric.update(registrations_today=registrations_today, registrations_7d=registrations_7d,
-                  registrations_30d=registrations_30d,active_users=len(active_ids),
+                  registrations_30d=registrations_30d,active_users=int(active_user_count),
                   learning_answers=learning_answers,correct_answers=correct_answers,incorrect_answers=learning_answers-correct_answers,
-                  completed_exams=len(exam_rows),average_exam_score=round(sum(float(x.score or 0) for x in exam_rows)/len(exam_rows),1) if exam_rows else None,
-                  learning_seconds=learning_seconds if learning_rows else None,
-                  average_learning_seconds=round(learning_seconds/len(seconds_by_user)) if seconds_by_user else None)
-    for row in Profile.query.filter(*((Profile.created_at>=cutoffs[period],) if period!="all" else ())).with_entities(db.func.date(Profile.created_at),db.func.count(Profile.id)).group_by(db.func.date(Profile.created_at)).all():
+                  completed_exams=int(completed_exams or 0),average_exam_score=round(float(average_exam_score),1) if average_exam_score is not None else None,
+                  learning_seconds=learning_seconds if learning_row_count else None,
+                  average_learning_seconds=round(learning_seconds/active_time_users) if active_time_users else None)
+    for row in Profile.query.filter(*((Profile.created_at>=cutoffs[period],) if period!="all" else ())).with_entities(db.func.date(Profile.created_at),db.func.count(Profile.id)).group_by(db.func.date(Profile.created_at)).order_by(db.func.date(Profile.created_at).desc()).limit(365).all():
         key=row[0].isoformat() if hasattr(row[0],"isoformat") else str(row[0])
         point=next((item for item in days if item["date"]==key),None)
         if point is None:point={"date":key,"page_views":0,"registrations":0,"downloads":0};days.append(point)
         point["registrations"]=int(row[1])
     activity_chart=db.session.query(db.func.date(UserActivity.occurred_at),db.func.count(UserActivity.id)).filter(
         UserActivity.event_type.in_(("attempt","exam","lesson_complete")),
-        *((UserActivity.occurred_at>=cutoffs[period],) if period!="all" else ())).group_by(db.func.date(UserActivity.occurred_at)).all()
+        *((UserActivity.occurred_at>=cutoffs[period],) if period!="all" else ())).group_by(db.func.date(UserActivity.occurred_at)).order_by(db.func.date(UserActivity.occurred_at).desc()).limit(365).all()
     by_date={row["date"]:row for row in days}
     for date_value,count in activity_chart:
         key=date_value.isoformat() if hasattr(date_value,"isoformat") else str(date_value)
         point=by_date.setdefault(key,{"date":key,"page_views":0,"registrations":0,"downloads":0});point["learning_events"]=int(count)
-    for row in learning_rows:
-        key=row.occurred_at.date().isoformat();point=by_date.setdefault(key,{"date":key,"page_views":0,"registrations":0,"downloads":0})
-        point["learning_seconds"]=point.get("learning_seconds",0)+int((row.payload or {}).get("seconds",0))
+    activity_users_chart=db.session.query(db.func.date(UserActivity.occurred_at),
+        db.func.count(db.func.distinct(UserActivity.user_id))).filter(
+            UserActivity.event_type.in_(learning_types),UserActivity.user_id.isnot(None),
+            *((UserActivity.occurred_at>=cutoffs[period],) if period!="all" else ()))\
+        .group_by(db.func.date(UserActivity.occurred_at)).order_by(db.func.date(UserActivity.occurred_at).desc()).limit(365).all()
+    for date_value,count in activity_users_chart:
+        key=date_value.isoformat() if hasattr(date_value,"isoformat") else str(date_value)
+        point=by_date.setdefault(key,{"date":key,"page_views":0,"registrations":0,"downloads":0});point["active_users"]=int(count)
+    exams_by_day=exam_query.with_entities(db.func.date(ExamResult.completed_at),db.func.count(ExamResult.id)).group_by(
+        db.func.date(ExamResult.completed_at)).order_by(db.func.date(ExamResult.completed_at).desc()).limit(365).all()
+    for date_value,count in exams_by_day:
+        key=date_value.isoformat() if hasattr(date_value,"isoformat") else str(date_value)
+        point=by_date.setdefault(key,{"date":key,"page_views":0,"registrations":0,"downloads":0});point["exams"]=int(count)
+    for date_value,seconds in learning_daily:
+        key=date_value.isoformat() if hasattr(date_value,"isoformat") else str(date_value)
+        point=by_date.setdefault(key,{"date":key,"page_views":0,"registrations":0,"downloads":0})
+        point["learning_seconds"]=int(seconds or 0)
     days=sorted(by_date.values())[-365:]
+    comparison=None
+    if period!="all":
+        period_start=cutoffs[period]
+        interval=now-period_start
+        previous_start=period_start-interval
+        previous_end=period_start
+        event_row=db.session.query(
+            func.coalesce(func.sum(case((SiteEvent.event_type=="page_view",1),else_=0)),0),
+            func.count(func.distinct(case((SiteEvent.event_type=="page_view",SiteEvent.visitor_id),else_=None))),
+            func.coalesce(func.sum(case((SiteEvent.event_type=="download",1),else_=0)),0),
+        ).filter(SiteEvent.created_at>=previous_start,SiteEvent.created_at<previous_end).one() if has_events else (0,0,0)
+        registration_previous=Profile.query.filter(Profile.created_at>=previous_start,Profile.created_at<previous_end).count()
+        registration_current=Profile.query.filter(Profile.created_at>=period_start,Profile.created_at<now).count()
+        activity_previous=db.session.query(UserActivity.user_id).filter(
+            UserActivity.occurred_at>=previous_start,UserActivity.occurred_at<previous_end,
+            UserActivity.event_type.in_(learning_types),UserActivity.user_id.isnot(None)).distinct()
+        if has_events:
+            login_previous=db.session.query(SiteEvent.user_id.label("user_id")).filter(
+                SiteEvent.event_type=="login",SiteEvent.user_id.isnot(None),
+                SiteEvent.created_at>=previous_start,SiteEvent.created_at<previous_end).distinct()
+            activity_previous=activity_previous.union(login_previous)
+        active_previous=int(db.session.query(func.count()).select_from(activity_previous.subquery()).scalar() or 0)
+        previous_answers=(UserAnswer.query.join(Question,UserAnswer.question_id==Question.id)
+            .join(Topic,Question.topic_id==Topic.id).join(Subject,Topic.subject_id==Subject.id)
+            .filter(Question.is_active.is_(True),Topic.is_active.is_(True),Subject.is_active.is_(True),
+                    UserAnswer.created_at>=previous_start,UserAnswer.created_at<previous_end))
+        answers_previous=previous_answers.count()
+        exams_previous=ExamResult.query.filter(ExamResult.completed_at>=previous_start,ExamResult.completed_at<previous_end).count()
+        previous_metrics={"page_views":int(event_row[0] or 0),"unique_visitors":int(event_row[1] or 0),
+                          "downloads":int(event_row[2] or 0),"registrations":int(registration_previous),
+                          "active_users":active_previous,"learning_answers":int(answers_previous),
+                          "completed_exams":int(exams_previous)}
+        for key,current_value in (("page_views",metric["page_views"]),("unique_visitors",metric["unique_visitors"]),
+                                  ("downloads",metric["downloads"]),("registrations",registration_current),
+                                  ("active_users",active_user_count),("learning_answers",learning_answers),
+                                  ("completed_exams",completed_exams)):
+            previous_value=previous_metrics[key]
+            current_numeric=int(current_value or 0)
+            comparison_value={"current":current_numeric,"previous":previous_value,"delta":current_numeric-previous_value,
+                              "change_percent":round((current_numeric-previous_value)*100/previous_value,1) if previous_value else None}
+            if comparison is None:comparison={}
+            comparison[key]=comparison_value
     return jsonify(has_history=bool(has_events), period=period, metrics=metric, days=days,popular_topics=popular,
+                   popular_pages=popular_pages,hourly_activity=hourly_activity,latest_events=latest_events,
+                   comparison=comparison,comparison_window="предыдущий равный период" if comparison is not None else None,
                    refreshed_at=now.isoformat(),timezone="UTC",
                    latest_registrations=latest_registrations, latest_downloads=latest_downloads)

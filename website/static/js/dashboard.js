@@ -9,9 +9,9 @@
   };
   const auth = window.supabase.createClient(cfg.supabaseUrl, cfg.supabasePublishableKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: authStorage } });
   let activityDays = [];
-  let session = null, profile = null, settings = {}, historyRows = [], progressRows = [], refreshHandle = null;
-  let avatarVersion = null, avatarObjectUrl = null, previewObjectUrl = null, cropSource = null, croppedAvatar = null, avatarRemovalPending = false;
-  let dashboardReady = false, historyVisible = 5;
+  let session = null, profile = null, settings = {}, historyRows = [], progressRows = [], refreshHandle = null, selectedPet="Луми";
+  let avatarVersion = null, avatarObjectUrl = null, previewObjectUrl = null, cropSource = null;
+  let dashboardReady = false, historyVisible = 5, dashboardLoadPromise = null, dashboardReloadRequested = false;
   const clean = (value) => String(value || "").replace(/\b(?:sb_secret_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_.-]+)\b/g, "[REDACTED]").slice(0, 240);
   function log(stage, error) { console.error("[LrnMath dashboard]", { stage, status: error?.status || null, code: error?.code || null, message: clean(error?.message || error) }); }
   function message(node, text, error = false) { if (node) { node.textContent = text || ""; node.classList.toggle("error", error); } }
@@ -31,6 +31,11 @@
     const body = response.status === 204 ? {} : await response.json().catch(() => ({}));
     if (!response.ok) throw Object.assign(new Error(body.error || `Ошибка сервера (${response.status})`), { status: response.status, code: body.code });
     return body;
+  }
+  async function apiBatch(entries) {
+    const results = Object.create(null);
+    for (const [key, path] of entries) results[key] = await api(path);
+    return results;
   }
   async function renderAvatar(me) {
     const version = me.avatar_url || null;
@@ -57,7 +62,7 @@
       if (avatarObjectUrl) $("#avatar-preview").src=avatarObjectUrl;
       $("#avatar-placeholder").hidden=!!avatarObjectUrl;
     }
-      $("#avatar-delete").disabled=!version?.startsWith("storage:")&&!croppedAvatar;
+      $("#avatar-delete").disabled=!version?.startsWith("storage:");
   }
   function renderChart(days) {
     const svg = $("#activity-chart"), labels = $("#chart-labels");
@@ -92,13 +97,36 @@
     rows.forEach(row => node.append(renderer(row)));
   }
   function simpleRow(title, subtitle) { const el=document.createElement("article"); el.className="exam-row"; const strong=document.createElement("b"); strong.textContent=title; const small=document.createElement("small"); small.className="muted"; small.textContent=subtitle; el.append(strong,document.createElement("br"),small); return el; }
-  async function load() {
+  function load() {
+    if (dashboardLoadPromise) {
+      dashboardReloadRequested = true;
+      return dashboardLoadPromise;
+    }
+    dashboardLoadPromise = (async () => {
+      try {
+        do {
+          dashboardReloadRequested = false;
+          await loadOnce();
+        } while (dashboardReloadRequested);
+      } finally {
+        dashboardLoadPromise = null;
+      }
+    })();
+    return dashboardLoadPromise;
+  }
+  async function loadOnce() {
     message($("#dashboard-status"), "Загружаем профиль и статистику…");
     try {
-      const [me, stats, progress, exams, achievements, history, prefs, activity, discipline, attempts, learningTime] = await Promise.all([
-        api("/me"), api("/me/stats"), api("/me/progress"), api("/me/exams"), api("/me/achievements"), api("/me/history"), api("/me/settings"), api("/me/activity-days"),
-        api("/me/subject-stats"), api("/me/attempts"), api("/me/learning-time"),
+      // Load identity first, then serialize dashboard requests. Each serverless
+      // function instance has a one-connection SQLAlchemy pool with no overflow.
+      const me = await api("/me");
+      const dashboard = await apiBatch([
+        ["stats","/me/stats"], ["progress","/me/progress"], ["exams","/me/exams"],
+        ["achievements","/me/achievements"], ["history","/me/history"], ["prefs","/me/settings"],
+        ["activity","/me/activity-days"], ["discipline","/me/subject-stats"],
+        ["attempts","/me/attempts"], ["learningTime","/me/learning-time"],
       ]);
+      const {stats,progress,exams,achievements,history,prefs,activity,discipline,attempts,learningTime}=dashboard;
       if (!me.onboarding_completed) { location.replace("/login"); return; }
       activityDays=activity.items || []; profile=me; settings=prefs; historyRows=history.items || []; progressRows=progress.items || [];
       $("#website-theme").value=["dark","light","system"].includes(prefs.preferences?.theme)?prefs.preferences.theme:"dark";setWebsiteTheme($("#website-theme").value);
@@ -126,7 +154,7 @@
       for(const period of ["today","week","month","all"]){const node=$("#time-"+period);if(node)node.textContent=learningTime.has_data?formatDuration(learningTime.seconds?.[period]||0):"Нет данных";}
       $("#time-updated").textContent=`Учтено время при открытой вкладке и активности · ${LrnDates.formatDateTime(learningTime.updated_at)}`;
       $("#admin-shortcut").hidden=me.role!=="admin";
-      const petType=prefs.pet||"Луми";
+      const petType=prefs.pet||"Луми";selectedPet=petType;
       const petChoice=document.querySelector(`input[name="account-pet"][value="${CSS.escape(petType)}"]`);if(petChoice)petChoice.checked=true;
       const petImages={"Луми":"lumi.svg","Луна":"luna.svg","Искра":"iskra.svg","Пиксель":"pixel-mascot.svg"};
       $("#pet-name").textContent=prefs.pet_name || petType;
@@ -177,6 +205,19 @@
   $("#website-theme").addEventListener("change",async()=>{const theme=$("#website-theme").value;setWebsiteTheme(theme);try{await api("/me/settings",{method:"PATCH",body:JSON.stringify({preferences:{theme}})});settings.preferences={...(settings.preferences||{}),theme};message($("#settings-status"),"Тема сохранена в аккаунте.");}catch(error){log("theme_update",error);message($("#settings-status"),error.message,true);}});
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>{if($("#website-theme").value==="system")setWebsiteTheme("system");});
   $("#activity-range").addEventListener("change",()=>renderChart(Number($("#activity-range").value)));
+  let notificationsRequest=null;
+  async function loadNotifications(){
+    if(notificationsRequest)return notificationsRequest;
+    notificationsRequest=(async()=>{
+      const status=$("#notifications-status"),root=$("#notification-list");status.textContent="Загружаем уведомления…";
+      try{
+        const result=await api("/me/notifications"),items=result.items||[];
+        root.replaceChildren(...(items.length?items.map(item=>{const card=document.createElement("article");card.className="exam-row";card.append(simpleRow(item.title,item.body),document.createElement("small"));card.lastChild.textContent=LrnDates.formatDateTime(item.created_at);if(!item.read_at){card.classList.add("notification-unread");const button=document.createElement("button");button.type="button";button.className="button-ghost";button.textContent="Отметить прочитанным";button.onclick=async()=>{button.disabled=true;try{await api(`/me/notifications/${item.id}/read`,{method:"POST"});item.read_at=new Date().toISOString();await loadNotifications();}catch(error){status.textContent=error.message;}finally{button.disabled=false;}};card.append(button);}return card;}):[simpleRow("Пока нет уведомлений","Новые сообщения платформы появятся здесь.")]));
+        status.textContent=`Уведомлений: ${items.length} · непрочитанных: ${items.filter(item=>!item.read_at).length}`;
+      }catch(error){status.textContent=error.message||"Не удалось загрузить уведомления.";}
+    })().finally(()=>{notificationsRequest=null;});
+    return notificationsRequest;
+  }
   const links = [...document.querySelectorAll('.dashboard-sidebar a[href^="?page="]')];
   function showPage() {
     const requested = new URL(location.href).searchParams.get("page");
@@ -188,6 +229,7 @@
       link.classList.toggle("active", active);
       if (active) link.setAttribute("aria-current","page"); else link.removeAttribute("aria-current");
     }
+    if(dashboardReady&&page==="notifications")loadNotifications();
   }
   function openPage(url) { history.pushState(null,"",url); showPage(); window.scrollTo(0,0); }
   for (const link of links) link.onclick = e => {
@@ -198,19 +240,43 @@
   showPage();
   document.querySelector("[data-scroll]").onclick=()=>openPage("?page=profile");
   function courseVisibility() { const education=$("#education").value; const relevant=["Средняя школа","Бакалавриат"].includes(education); $("#study-course-label").hidden=!relevant; const caption=$("#study-course-caption");if(caption)caption.textContent=education==="Средняя школа"?"Класс":"Курс"; }
-  function profileEdit(active) { $("#profile-edit").hidden=active; $("#profile-form .profile-edit-actions").hidden=!active; $("#avatar-file").disabled=!active; $("#avatar-pencil").hidden=!active; $(".avatar-editor").hidden=!active; $("#avatar-delete").hidden=!active; $("#avatar-delete").disabled=!avatarObjectUrl&&!croppedAvatar; for(const field of $("#profile-form").querySelectorAll("input,select")) field.disabled=!active; courseVisibility(); }
   $("#education").addEventListener("change",courseVisibility);
-  $("#profile-edit").addEventListener("click",()=>profileEdit(true));
-  $("#profile-cancel").addEventListener("click",()=>{ if(profile){$("#username").value=profile.username||"";$("#birth-date").value=profile.birth_date||"";$("#education").value=profile.education||"";$("#study-course").value=profile.study_course||"";}$("#avatar-file").value="";croppedAvatar=null;avatarRemovalPending=false;if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=null;$("#avatar-preview").src=avatarObjectUrl||"";$("#avatar-preview").hidden=!avatarObjectUrl;$("#avatar-placeholder").hidden=!!avatarObjectUrl;profileEdit(false);message($("#profile-status"),"");});
-  profileEdit(false);
+  const profileFieldSelectors={username:"#username",birth_date:"#birth-date",education:"#education",study_course:"#study-course"};
+  async function saveProfileField(key){
+    const field=$(profileFieldSelectors[key]),button=document.querySelector(`[data-profile-edit="${key}"]`),old=profile?.[key]??"";
+    const value=key==="birth_date"?(field.value||null):field.value.trim();
+    if(value===(old||null)){field.disabled=true;button.disabled=false;return;}
+    button.disabled=true;field.disabled=true;message($("#profile-status"),"Сохраняем…");
+    try{
+      await api("/me",{method:"PATCH",body:JSON.stringify({[key]:value})});
+      profile={...profile,[key]:value};
+      if(key==="username"){$("#profile-name").textContent=value||"Ученик LrnMath";$("#top-username").textContent=value||profile.email||"Ученик";}
+      if(key==="education"){$("#profile-caption").textContent=value?`${value}${profile.study_course?` · ${profile.study_course}`:""}`:"Ученик LrnMath";courseVisibility();}
+      if(key==="study_course"){$("#profile-caption").textContent=profile.education?`${profile.education}${value?` · ${value}`:""}`:"Ученик LrnMath";}
+      message($("#profile-status"),"Сохранено");
+    }catch(error){field.value=old||"";log("profile_field_update",error);message($("#profile-status"),error.message||"Не удалось сохранить профиль.",true);}
+    finally{field.disabled=true;button.disabled=false;}
+  }
+  for(const [key,selector] of Object.entries(profileFieldSelectors)){
+    const field=$(selector),button=document.querySelector(`[data-profile-edit="${key}"]`);
+    button.addEventListener("click",()=>{field.disabled=false;field.focus();if(field.select)field.select();});
+    field.addEventListener("change",()=>{if(!field.disabled)saveProfileField(key);});
+    field.addEventListener("keydown",event=>{if(event.key==="Escape"){field.value=profile?.[key]||"";field.disabled=true;button.disabled=false;}});
+  }
+  $("#profile-form").addEventListener("submit",event=>event.preventDefault());
   $("#history-more").addEventListener("click",()=>{const start=historyVisible;historyVisible+=5;for(const row of historyRows.slice(start,historyVisible)){const title=({attempt:"Практическая попытка",exam:"Экзамен",progress:"Обновлён прогресс темы",lesson_complete:"Завершён урок",topic_reset:"Сброшен прогресс темы",mistake:"Работа над ошибкой"})[row.type]||"Событие аккаунта";$("#history-list").append(simpleRow(title,LrnDates.formatDateTime(row.occurred_at)));}$("#history-more").hidden=historyRows.length<=historyVisible;});
-  $("#profile-form").addEventListener("submit",async e=>{e.preventDefault();const button=e.currentTarget.querySelector("button[type=submit]");button.disabled=true;try{const education=$("#education").value.trim(),showCourse=["Средняя школа","Бакалавриат"].includes(education),previous={username:profile?.username||"",birth_date:profile?.birth_date||null,education:profile?.education||"",study_course:profile?.study_course||""};await api("/me",{method:"PATCH",body:JSON.stringify({username:$("#username").value.trim(),birth_date:$("#birth-date").value||null,education,study_course:showCourse?$("#study-course").value.trim():(profile?.study_course||"")})});try{if(croppedAvatar){const fresh=await auth.auth.getSession();if(fresh.error||!fresh.data.session)throw new Error("Сессия истекла. Войдите снова.");session=fresh.data.session;const form=new FormData();form.append("avatar",croppedAvatar,"profile.jpg");const response=await fetch("/api/v1/me/avatar",{method:"POST",headers:{Authorization:`Bearer ${session.access_token}`},body:form,signal:AbortSignal.timeout(25000)});const body=await response.json().catch(()=>({}));if(!response.ok)throw new Error(body.error||`Ошибка загрузки (${response.status})`);}else if(avatarRemovalPending)await api("/me/avatar",{method:"DELETE"});}catch(photoError){await api("/me",{method:"PATCH",body:JSON.stringify(previous)});throw photoError;}croppedAvatar=null;avatarRemovalPending=false;if(previewObjectUrl){URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=null;}$("#avatar-file").value="";await load();profileEdit(false);message($("#profile-status"),"Изменения профиля сохранены.");}catch(error){log("profile_update",error);message($("#profile-status"),error.message,true);}finally{button.disabled=false;}});
+  async function saveAvatar(file){
+    const button=$("#avatar-pencil");button.setAttribute("aria-busy","true");message($("#profile-status"),"Сохраняем фотографию…");
+    try{const fresh=await auth.auth.getSession();if(fresh.error||!fresh.data.session)throw new Error("Сессия истекла. Войдите снова.");session=fresh.data.session;const form=new FormData();form.append("avatar",file,"profile.jpg");const response=await fetch("/api/v1/me/avatar",{method:"POST",headers:{Authorization:`Bearer ${session.access_token}`},body:form,signal:AbortSignal.timeout(25000)});const body=await response.json().catch(()=>({}));if(!response.ok)throw new Error(body.error||`Не удалось загрузить фотографию (${response.status})`);await load();message($("#profile-status"),"Сохранено");}
+    catch(error){log("avatar_upload",error);message($("#profile-status"),error.message||"Не удалось загрузить фотографию.",true);}
+    finally{button.removeAttribute("aria-busy");$("#avatar-file").value="";const menu=$("#avatar-pencil").closest("details");if(menu)menu.open=false;}
+  }
   const cropDialog=$("#avatar-crop-dialog"), cropCanvas=$("#avatar-crop-canvas"), cropContext=cropCanvas.getContext("2d"), cropZoom=$("#avatar-crop-zoom");
   let cropScale=1,cropX=0,cropY=0,cropDrag=null;
   function drawCrop(){if(!cropSource)return;const size=cropCanvas.width,scale=Math.max(size/cropSource.width,size/cropSource.height)*cropScale,w=cropSource.width*scale,h=cropSource.height*scale;cropContext.clearRect(0,0,size,size);cropContext.fillStyle="#071019";cropContext.fillRect(0,0,size,size);cropContext.drawImage(cropSource,(size-w)/2+cropX,(size-h)/2+cropY,w,h);}
-  $("#avatar-pencil").addEventListener("click",()=>$("#avatar-file").click());
+  $("#avatar-change").addEventListener("click",()=>$("#avatar-file").click());
   $("#avatar-file").addEventListener("change",event=>{
-    const file=event.target.files?.[0];croppedAvatar=null;if(!file)return;
+    const file=event.target.files?.[0];if(!file)return;
     if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>4*1024*1024){message($("#profile-status"),"Выберите JPEG, PNG или WebP размером до 4 МБ.",true);event.target.value="";return;}
     const image=new Image();image.onload=()=>{if(image.naturalWidth<96||image.naturalHeight<96){message($("#profile-status"),"Минимальный размер фотографии — 96×96 пикселей.",true);event.target.value="";return;}cropSource=image;cropScale=Number(cropZoom.value)||1;cropX=0;cropY=0;drawCrop();cropDialog.showModal();};image.onerror=()=>{message($("#profile-status"),"Не удалось прочитать выбранное изображение.",true);event.target.value="";};image.src=URL.createObjectURL(file);if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=image.src;
   });
@@ -218,10 +284,10 @@
   cropCanvas.addEventListener("pointerdown",event=>{cropDrag={x:event.clientX,y:event.clientY,px:cropX,py:cropY};cropCanvas.setPointerCapture(event.pointerId);});
   cropCanvas.addEventListener("pointermove",event=>{if(!cropDrag)return;const bounds=cropCanvas.getBoundingClientRect(),ratio=cropCanvas.width/bounds.width,scale=Math.max(cropCanvas.width/cropSource.width,cropCanvas.height/cropSource.height)*cropScale,w=cropSource.width*scale,h=cropSource.height*scale,maxX=Math.max(0,(w-cropCanvas.width)/2),maxY=Math.max(0,(h-cropCanvas.height)/2);cropX=Math.max(-maxX,Math.min(maxX,cropDrag.px+(event.clientX-cropDrag.x)*ratio));cropY=Math.max(-maxY,Math.min(maxY,cropDrag.py+(event.clientY-cropDrag.y)*ratio));drawCrop();});
   cropCanvas.addEventListener("pointerup",()=>{cropDrag=null;});
-  $("#avatar-crop-cancel").addEventListener("click",()=>{cropDialog.close();$("#avatar-file").value="";if(previewObjectUrl){URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=null;}});
-  $("#avatar-crop-apply").addEventListener("click",()=>{cropCanvas.toBlob(blob=>{if(!blob){message($("#profile-status"),"Не удалось подготовить фотографию.",true);return;}croppedAvatar=new File([blob],"profile.jpg",{type:"image/jpeg"});avatarRemovalPending=false;$("#avatar-delete").disabled=false;if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=URL.createObjectURL(blob);$("#avatar-preview").src=previewObjectUrl;$("#avatar-preview").hidden=false;$("#avatar-placeholder").hidden=true;cropDialog.close();},"image/jpeg",.9);});
-  $("#avatar-delete").addEventListener("click",()=>{avatarRemovalPending=true;croppedAvatar=null;$("#avatar-file").value="";$("#avatar-preview").hidden=true;$("#avatar-placeholder").hidden=false;$("#avatar-delete").disabled=true;message($("#profile-status"),"Фотография будет удалена после принятия изменений.");});
-  $("#account-pet-save").addEventListener("click",async()=>{const pet=document.querySelector('input[name="account-pet"]:checked')?.value;if(!pet)return;const button=$("#account-pet-save");button.disabled=true;message($("#account-pet-status"),"Сохраняем выбор…");try{await api("/me/settings",{method:"PATCH",body:JSON.stringify({pet,pet_name:pet})});await load();message($("#account-pet-status"),"Выбор сохранён и будет синхронизирован с Desktop.");}catch(error){log("pet_update",error);message($("#account-pet-status"),error.message,true);}finally{button.disabled=false;}});
+  $("#avatar-crop-cancel").addEventListener("click",()=>{cropDialog.close();$("#avatar-file").value="";if(previewObjectUrl){URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=null;}const menu=$("#avatar-pencil").closest("details");if(menu)menu.open=false;});
+  $("#avatar-crop-apply").addEventListener("click",()=>{cropCanvas.toBlob(blob=>{if(!blob){message($("#profile-status"),"Не удалось подготовить фотографию.",true);return;}if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=URL.createObjectURL(blob);$("#avatar-preview").src=previewObjectUrl;$("#avatar-preview").hidden=false;$("#avatar-placeholder").hidden=true;cropDialog.close();saveAvatar(new File([blob],"profile.jpg",{type:"image/jpeg"}));},"image/jpeg",.9);});
+  $("#avatar-delete").addEventListener("click",async()=>{const button=$("#avatar-delete");button.disabled=true;message($("#profile-status"),"Удаляем фотографию…");try{await api("/me/avatar",{method:"DELETE"});await load();message($("#profile-status"),"Сохранено");}catch(error){log("avatar_delete",error);message($("#profile-status"),error.message||"Не удалось удалить фотографию.",true);}finally{button.disabled=false;const menu=$("#avatar-pencil").closest("details");if(menu)menu.open=false;}});
+  for(const option of document.querySelectorAll('input[name="account-pet"]'))option.addEventListener("change",async()=>{if(!option.checked)return;const status=$("#account-pet-status"),pet=option.value;message(status,"Сохраняем выбор…");for(const input of document.querySelectorAll('input[name="account-pet"]'))input.disabled=true;try{await api("/me/settings",{method:"PATCH",body:JSON.stringify({pet,pet_name:pet})});selectedPet=pet;const petImages={"Луми":"lumi.svg","Луна":"luna.svg","Искра":"iskra.svg","Пиксель":"pixel-mascot.svg"};$("#pet-name").textContent=pet;$("#pet-image").src="/static/images/"+(petImages[pet]||petImages["Луми"]);$("#pet-image").alt=`${pet} — выбранный ИИ-питомец`;message(status,"Выбранный питомец сохранён и синхронизируется с Desktop.");}catch(error){log("pet_update",error);for(const input of document.querySelectorAll('input[name="account-pet"]'))input.checked=input.value===selectedPet;message(status,error.message||"Не удалось сохранить выбор питомца.",true);}finally{for(const input of document.querySelectorAll('input[name="account-pet"]'))input.disabled=false;}});
   $("#change-password-form").addEventListener("submit",async event=>{event.preventDefault();const form=event.currentTarget,button=$("#change-password-submit"),oldPassword=$("#current-password").value,newPassword=$("#new-password").value;
     if(newPassword.length<8||!/[a-z]/.test(newPassword)||!/[A-Z]/.test(newPassword)||!/[0-9]/.test(newPassword)){message($("#settings-status"),"Пароль должен содержать не менее 8 символов, строчные и заглавные буквы и цифру.",true);return;}
     if(newPassword!==$("#confirm-new-password").value){message($("#settings-status"),"Новые пароли не совпадают.",true);return;}
