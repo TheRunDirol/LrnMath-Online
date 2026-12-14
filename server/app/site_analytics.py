@@ -29,6 +29,12 @@ def _local_hour(column, dialect):
     return func.strftime("%H",func.datetime(column,"+5 hours"))
 
 
+def _local_month(column, dialect):
+    if dialect=="postgresql":
+        return func.date(func.date_trunc(literal_column("'month'"),func.timezone(_ALMATY_SQL_ZONE,column)))
+    return func.strftime("%Y-%m-01",func.datetime(column,"+5 hours"))
+
+
 def _learning_seconds_expressions():
     """Return safe SQL expressions matching the per-event learning-time rules."""
     raw=UserActivity.payload["seconds"].as_string()
@@ -317,6 +323,7 @@ def site_analytics():
               "downloads": None, "logins":None,"registration_events":None,
               "desktop_activity":None,"profiles_total": Profile.query.count()}
     days, latest_downloads, popular_pages, hourly_activity, latest_events = [], [], [], [], []
+    hourly_series = []
     learning_types=("attempt","exam","progress","lesson_complete","learning_time")
     activity_query = db.session.query(UserActivity.user_id.label("user_id")).filter(
         UserActivity.event_type.in_(learning_types),
@@ -461,6 +468,24 @@ def site_analytics():
     for date_value,count in exams_by_day:
         key=date_value.isoformat() if hasattr(date_value,"isoformat") else str(date_value)
         point=by_date.setdefault(key,{"date":key,"page_views":0,"registrations":0,"downloads":0});point["exams"]=int(count)
+    if period=="today":
+        current_hour=now.astimezone(ZoneInfo(reporting_zone)).hour
+        hourly_series=[{"hour":hour,"page_views":0,"unique_visitors":0,
+                        "registrations":0,"exams":0,"downloads":0} for hour in range(current_hour+1)]
+        for item in hourly_activity:
+            if 0<=item["hour"]<=current_hour:
+                hourly_series[item["hour"]].update(page_views=item["events"],unique_visitors=item["unique_visitors"])
+        for hour,count in db.session.query(local_hour(Profile.created_at),func.count(Profile.id)).filter(
+                Profile.created_at>=today_start).group_by(local_hour(Profile.created_at)).all():
+            if 0<=int(hour)<=current_hour:hourly_series[int(hour)]["registrations"]=int(count)
+        for hour,count in exam_query.with_entities(local_hour(ExamResult.completed_at),func.count(ExamResult.id)).group_by(
+                local_hour(ExamResult.completed_at)).all():
+            if 0<=int(hour)<=current_hour:hourly_series[int(hour)]["exams"]=int(count)
+        if has_events:
+            for hour,count in db.session.query(local_hour(SiteEvent.created_at),func.count(SiteEvent.id)).filter(
+                    SiteEvent.event_type=="download",SiteEvent.created_at>=today_start).group_by(
+                    local_hour(SiteEvent.created_at)).all():
+                if 0<=int(hour)<=current_hour:hourly_series[int(hour)]["downloads"]=int(count)
     for date_value,seconds in learning_daily:
         key=date_value.isoformat() if hasattr(date_value,"isoformat") else str(date_value)
         point=by_date.setdefault(key,{"date":key,"page_views":0,"registrations":0,"downloads":0})
@@ -508,8 +533,32 @@ def site_analytics():
                               "change_percent":round((current_numeric-previous_value)*100/previous_value,1) if previous_value else None}
             if comparison is None:comparison={}
             comparison[key]=comparison_value
-    return jsonify(has_history=bool(has_events), period=period, metrics=metric, days=days,popular_topics=popular,
-                   popular_pages=popular_pages,hourly_activity=hourly_activity,latest_events=latest_events,
+    chart_months=[]
+    if period=="all":
+        months={}
+        def month_point(value):
+            key=value.isoformat() if hasattr(value,"isoformat") else str(value)
+            return months.setdefault(key,{"date":key,"page_views":0,"unique_visitors":0,
+                                          "registrations":0,"exams":0,"downloads":0})
+        if has_events:
+            month=_local_month(SiteEvent.created_at,dialect)
+            for date_value,kind,count,visitors in db.session.query(
+                    month,SiteEvent.event_type,func.count(SiteEvent.id),
+                    func.count(func.distinct(SiteEvent.visitor_id))).filter(
+                    SiteEvent.event_type.in_(("page_view","download"))).group_by(month,SiteEvent.event_type).all():
+                point=month_point(date_value)
+                if kind=="page_view":
+                    point["page_views"]=int(count);point["unique_visitors"]=int(visitors)
+                else:point["downloads"]=int(count)
+        month=_local_month(Profile.created_at,dialect)
+        for date_value,count in db.session.query(month,func.count(Profile.id)).group_by(month).all():
+            month_point(date_value)["registrations"]=int(count)
+        month=_local_month(ExamResult.completed_at,dialect)
+        for date_value,count in db.session.query(month,func.count(ExamResult.id)).group_by(month).all():
+            month_point(date_value)["exams"]=int(count)
+        chart_months=[months[key] for key in sorted(months)]
+    return jsonify(has_history=bool(has_events), period=period, metrics=metric, days=days,chart_months=chart_months,popular_topics=popular,
+                   popular_pages=popular_pages,hourly_activity=hourly_activity,hourly_series=hourly_series,latest_events=latest_events,
                    comparison=comparison,comparison_window="предыдущий равный период" if comparison is not None else None,
                    refreshed_at=now.isoformat(),timezone=reporting_zone,
                    latest_registrations=latest_registrations, latest_downloads=latest_downloads)

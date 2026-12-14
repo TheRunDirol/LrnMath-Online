@@ -10,7 +10,7 @@ load_runtime_environment()
 from .extensions import db, migrate, limiter
 from . import models
 from .routes import api, require_admin
-from . import cms, question_admin, exam_admin, site_analytics, desktop_catalog, flashcard_admin, admin_notifications
+from . import cms, question_admin, exam_admin, site_analytics, desktop_catalog, flashcard_admin, admin_notifications, account_deletion
 
 WEBSITE_DIR=Path(__file__).resolve().parents[2]/"website"
 

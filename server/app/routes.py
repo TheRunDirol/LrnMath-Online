@@ -1626,6 +1626,8 @@ def admin_user_activity(user_id):
 @require_admin
 def admin_update_user(user_id):
     user=Profile.query.get_or_404(user_id)
+    if user.deletion_started_at is not None:
+        return jsonify(error="Удаление аккаунта уже начато. Восстановление доступа недоступно"),409
     data=request.get_json(silent=True) or {}
     if "role" in data and data["role"] not in {"user","admin"}:
         return jsonify(error="Недопустимая роль"),400

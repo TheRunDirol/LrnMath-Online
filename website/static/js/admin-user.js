@@ -4,12 +4,12 @@ const pageStatus=document.querySelector("#user-page-status");
 const root=document.querySelector("#user-profile");
 const node=(tag,text="")=>{const value=document.createElement(tag);value.textContent=text??"";return value;};
 let auth,session,userId;
-async function api(path){
+async function api(path,options={}){
   const latest=await auth.auth.getSession();
   if(latest.error)throw latest.error;
   session=latest.data.session;
   if(!session?.access_token)throw new Error("Сессия завершилась. Войдите снова.");
-  const response=await fetch(`/api/v1${path}`,{headers:{Authorization:`Bearer ${session.access_token}`}});
+  const response=await fetch(`/api/v1${path}`,{...options,headers:{Authorization:`Bearer ${session.access_token}`,"Content-Type":"application/json",...options.headers}});
   const body=response.headers.get("content-type")?.includes("application/json")?await response.json():null;
   if(!response.ok)throw new Error(body?.error||"Не удалось загрузить профиль пользователя.");
   return {response,body};
@@ -39,8 +39,18 @@ async function load(){
     if(/^https:\/\//i.test(p.avatar_url)){const image=document.createElement("img");image.src=p.avatar_url;image.alt="Аватар пользователя";avatar.replaceChildren(image);}
     else if(p.avatar_url.startsWith("storage:")){const image=document.createElement("img");image.alt="Аватар пользователя";image.src=`/api/v1/admin/users/${encodeURIComponent(userId)}/avatar`;image.onload=()=>{};avatar.replaceChildren(image);}
   }
-  const identity=node("div");identity.append(node("span",p.role==="admin"?"АДМИНИСТРАТОР":"ПОЛЬЗОВАТЕЛЬ"),node("h1",p.username||"Без имени"),node("p",p.email||"Email не указан"),node("p",`${p.email_verification_available?(p.email_confirmed_at?"Email подтверждён":"Email не подтверждён"):"Статус Email недоступен"} · ${p.is_active?"Активен":"Заблокирован"}`));
+  const identity=node("div");identity.append(node("span",p.role==="admin"?"АДМИНИСТРАТОР":"ПОЛЬЗОВАТЕЛЬ"),node("h1",p.username||(!p.email?"Удалённый пользователь":"Без имени")),node("p",p.email||"Email не указан"),node("p",`${p.email_verification_available?(p.email_confirmed_at?"Email подтверждён":"Email не подтверждён"):"Статус Email недоступен"} · ${p.is_active?"Активен":"Заблокирован"}`));
   hero.append(avatar,identity);root.append(hero);
+  const deletion=section("Удаление аккаунта",["Учебные материалы и журнал действий сохранятся. Личные данные будут удалены без возможности восстановления."]);
+  const remove=node("button","Удалить аккаунт");remove.type="button";remove.className="button-ghost";
+  const dialog=document.createElement("dialog");dialog.className="account-delete-dialog";
+  const form=document.createElement("form");form.method="dialog";form.append(node("h2","Подтвердите удаление аккаунта"),node("p","Профиль, прогресс и личные файлы будут удалены. Введите УДАЛИТЬ и свой пароль администратора."));
+  const confirmation=document.createElement("input");confirmation.placeholder="УДАЛИТЬ";confirmation.required=true;
+  const password=document.createElement("input");password.type="password";password.autocomplete="current-password";password.placeholder="Пароль администратора";password.required=true;
+  const submit=node("button","Подтвердить удаление");submit.type="submit";const cancel=node("button","Отмена");cancel.type="button";cancel.onclick=()=>dialog.close();
+  form.append(confirmation,password,submit,cancel);dialog.append(form);document.body.append(dialog);remove.onclick=()=>dialog.showModal();
+  form.onsubmit=async event=>{event.preventDefault();submit.disabled=true;try{await api(`/admin/users/${encodeURIComponent(userId)}/delete-account`,{method:"POST",body:JSON.stringify({confirmation:confirmation.value,password:password.value})});dialog.close();location.replace("/admin#users");}catch(error){pageStatus.textContent=error.message;dialog.close();}finally{password.value="";submit.disabled=false;}};
+  deletion.append(remove);root.append(deletion);
   root.append(section("Основная информация",[
     `Регистрация: ${LrnDates.formatDateTime(p.created_at,"не указана")}`,
     `Последняя активность: ${LrnDates.formatDateTime(d.last_activity,"нет данных")}`,

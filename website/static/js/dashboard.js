@@ -320,6 +320,21 @@
     }catch(error){log("password_change",error);message($("#settings-status"),error.message||"Не удалось изменить пароль.",true);}finally{button.disabled=false;}
   });
   $("#signout").addEventListener("click",async()=>{const button=$("#signout");button.disabled=true;try{const {error}=await auth.auth.signOut();if(error)throw error;location.replace("/login");}catch(error){log("sign_out",error);message($("#dashboard-status"),"Не удалось завершить сессию. Повтори попытку.",true);button.disabled=false;}});
+  const deleteSection=document.createElement("section");deleteSection.className="account-pet-settings";
+  const deleteTitle=document.createElement("h3");deleteTitle.textContent="Удаление аккаунта";
+  const deleteDescription=document.createElement("p");deleteDescription.className="muted";deleteDescription.textContent="Личные данные и прогресс будут удалены без возможности восстановления.";
+  const deleteButton=document.createElement("button");deleteButton.type="button";deleteButton.className="button-ghost";deleteButton.textContent="Удалить аккаунт";
+  const deleteDialog=document.createElement("dialog");deleteDialog.className="account-delete-dialog";
+  const deleteForm=document.createElement("form");deleteForm.method="dialog";
+  const deleteHeading=document.createElement("h2");deleteHeading.textContent="Подтвердите удаление";
+  const deleteWarning=document.createElement("p");deleteWarning.textContent="Введите УДАЛИТЬ и текущий пароль. Личные данные и файлы нельзя будет восстановить.";
+  const deleteConfirmation=document.createElement("input");deleteConfirmation.placeholder="УДАЛИТЬ";deleteConfirmation.required=true;
+  const deletePassword=document.createElement("input");deletePassword.type="password";deletePassword.autocomplete="current-password";deletePassword.placeholder="Текущий пароль";deletePassword.required=true;
+  const deleteSubmit=document.createElement("button");deleteSubmit.type="submit";deleteSubmit.textContent="Удалить навсегда";
+  const deleteCancel=document.createElement("button");deleteCancel.type="button";deleteCancel.textContent="Отмена";deleteCancel.onclick=()=>deleteDialog.close();
+  deleteForm.append(deleteHeading,deleteWarning,deleteConfirmation,deletePassword,deleteSubmit,deleteCancel);deleteDialog.append(deleteForm);document.body.append(deleteDialog);
+  deleteButton.onclick=()=>deleteDialog.showModal();deleteSection.append(deleteTitle,deleteDescription,deleteButton);$("#settings").append(deleteSection);
+  deleteForm.onsubmit=async event=>{event.preventDefault();deleteSubmit.disabled=true;try{await api("/me/delete-account",{method:"POST",body:JSON.stringify({confirmation:deleteConfirmation.value,password:deletePassword.value})});await auth.auth.signOut();location.replace("/");}catch(error){message($("#settings-status"),error.message,true);deleteDialog.close();}finally{deletePassword.value="";deleteSubmit.disabled=false;}};
   auth.auth.getSession().then(({data,error})=>{if(error)throw error;session=data.session;if(!session){location.replace("/login");return;}load();}).catch(error=>{log("restore_session",error);location.replace("/login");});
   auth.auth.onAuthStateChange((event,current)=>{session=current;if(!current&&event==="SIGNED_OUT")location.replace("/login");});
 })();

@@ -39,15 +39,18 @@ def create_admin_notification():
     campaign=str(uuid4());created_at=func.now()
     recipients=select(Profile.id).where(Profile.is_active.is_(True))
     if recipient!="all":
-        if db.session.get(Profile,recipient) is None:return jsonify(error="Пользователь не найден"),404
-        recipients=select(Profile.id).where(Profile.id==recipient)
+        account=db.session.get(Profile,recipient)
+        if account is None:return jsonify(error="Пользователь не найден"),404
+        if not account.is_active:return jsonify(error="Получатель заблокирован"),409
+        recipients=select(Profile.id).where(Profile.id==recipient,Profile.is_active.is_(True))
     source=select(literal(campaign),literal(g.user_id),Profile.id,literal(title.strip()),literal(body.strip()),created_at).where(
         Profile.id.in_(recipients.with_only_columns(Profile.id)))
     insert_statement=insert(AdminNotification).from_select(
-        ["campaign_id","actor_id","user_id","title","body","created_at"],source)
-    result=db.session.execute(insert_statement)
-    delivered=max(0,int(result.rowcount or 0))
-    if delivered==0:return jsonify(error="Не найдено активных получателей"),409
+        ["campaign_id","actor_id","user_id","title","body","created_at"],source).returning(AdminNotification.id)
+    delivered=len(db.session.execute(insert_statement).all())
+    if delivered==0:
+        db.session.rollback()
+        return jsonify(error="Не найдено активных получателей"),409
     db.session.add(AuditLog(actor_id=g.user_id,action="send_notification",target_type="notification",target_id=campaign))
     db.session.commit()
     return jsonify(campaign_id=campaign,recipient_count=delivered),201

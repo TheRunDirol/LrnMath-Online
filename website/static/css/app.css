@@ -74,6 +74,7 @@ body.theme-light .avatar-crop-dialog{background:#f4faff;color:#10283d}body.theme
 .topic-row{min-width:0;padding:13px 15px}
 .topic-row-head{gap:10px}
 .topic-row-head b{overflow-wrap:anywhere}
+.account-delete-dialog{width:min(440px,calc(100% - 24px));padding:24px;border:1px solid #2d6b91;border-radius:18px;background:#0b2035;color:#e8f5ff;box-shadow:0 25px 80px #000b}.account-delete-dialog::backdrop{background:#020b16bb}.account-delete-dialog form{display:grid;gap:12px}.account-delete-dialog input{width:100%;min-width:0}.account-delete-dialog h2{margin:0;font-size:21px}.account-delete-dialog p{margin:0;color:#a9c4d8}.account-delete-dialog button{min-height:38px}body.theme-light .account-delete-dialog{background:#fff;color:#173244}
 
 /* Keep password visibility controls inside the input without inheriting form submit button sizing. */
 .password-wrap,.password-input-wrap{position:relative;display:block;width:100%;min-width:0}

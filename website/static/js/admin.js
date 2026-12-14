@@ -136,20 +136,36 @@ async function loadOverview(){
   document.querySelector("#overview-note").textContent=`${authNote} Обновлено: ${LrnDates.formatDateTime(d.refreshed_at)}`;
 }
 const analyticsMetricIds={page_views:"#ov-views",unique_visitors:"#ov-visitors",active_users:"#ov-active",registrations_period:"#ov-registrations",downloads:"#ov-downloads"};
+const hiddenChartLines=new Set();
 function renderAnalyticsChart(rows,hourly=false){
   const root=document.querySelector("#analytics-chart");root.replaceChildren();
   if(!rows?.length){root.append(el("p","История аналитики пока не накоплена."));return;}
-  const series=hourly?[["page_views","Просмотры по часам","#12d8f4"],["unique_visitors","Посетители по часам","#8b7bff"]]:[["page_views","Просмотры страниц","#12d8f4"],["unique_visitors","Уникальные посетители","#8b7bff"],["registrations","Регистрации","#a78bfa"],["exams","Экзамены","#ffbd59"],["downloads","Загрузки Desktop","#42e5ad"]];
-  for(const [field,title,color] of series){
-    const figure=el("figure"),caption=el("figcaption",title),svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox",`0 0 ${Math.max(500,rows.length*44)} 220`);svg.style.width=`${Math.max(500,rows.length*44)}px`;svg.setAttribute("role","img");svg.setAttribute("aria-label",title+(hourly?" по часам":" по дням"));
-    const max=Math.max(1,...rows.map(x=>Number(x[field])||0));
-    for(let i=0;i<rows.length;i++){
-      const x=16+i*44,value=Number(rows[i][field])||0,height=value?Math.max(2,150*value/max):0;
-      const bar=document.createElementNS(svg.namespaceURI,"rect");bar.setAttribute("x",x);bar.setAttribute("y",170-height);bar.setAttribute("width",22);bar.setAttribute("height",height);bar.setAttribute("rx",5);bar.setAttribute("fill",color);bar.setAttribute("opacity",".82");svg.append(bar);
-      if(i%Math.max(1,Math.ceil(rows.length/12))===0||i===rows.length-1){const label=document.createElementNS(svg.namespaceURI,"text");label.setAttribute("x",x+11);label.setAttribute("y",195);label.setAttribute("text-anchor","middle");label.textContent=hourly?`${String(rows[i].hour).padStart(2,"0")}:00`:LrnDates.formatPeriod(String(rows[i].date||""));svg.append(label);}
-    }
-    figure.append(caption,svg);root.append(figure);
+  const metrics=[["page_views","Просмотры","#12d8f4"],["unique_visitors","Посетители","#8b7bff"],["registrations","Регистрации","#a78bfa"],["exams","Экзамены","#ffbd59"],["downloads","Загрузки Desktop","#42e5ad"]];
+  const legend=el("div");legend.className="analytics-line-legend";
+  const frame=el("div");frame.className="analytics-line-frame";
+  const tip=el("div");tip.className="analytics-line-tip";tip.hidden=true;
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  const ns=svg.namespaceURI,make=(tag,attrs={})=>{const node=document.createElementNS(ns,tag);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,String(value));return node;};
+  const width=900,height=330,left=52,right=20,top=18,bottom=48,plotWidth=width-left-right,plotHeight=height-top-bottom;
+  svg.setAttribute("viewBox",`0 0 ${width} ${height}`);svg.setAttribute("role","img");svg.setAttribute("aria-label","Динамика показателей платформы");
+  const active=metrics.filter(([key])=>!hiddenChartLines.has(key));
+  const maximum=Math.max(1,...rows.flatMap(row=>active.map(([key])=>Number(row[key])||0)));
+  const ceiling=Math.max(1,Math.ceil(maximum/4)*4);
+  for(let step=0;step<=4;step++){const y=top+plotHeight-step*plotHeight/4;svg.append(make("line",{x1:left,y1:y,x2:width-right,y2:y,class:"chart-grid"}));const label=make("text",{x:left-10,y:y+4,"text-anchor":"end",class:"chart-axis-label"});label.textContent=String(Math.round(ceiling*step/4));svg.append(label);}
+  const x=index=>left+(rows.length===1?plotWidth/2:index*plotWidth/(rows.length-1));
+  const y=value=>top+plotHeight-(Number(value)||0)*plotHeight/ceiling;
+  svg.append(make("line",{x1:left,y1:top+plotHeight,x2:width-right,y2:top+plotHeight,class:"chart-axis"}));
+  const labelStep=Math.max(1,Math.ceil(rows.length/7));
+  rows.forEach((row,index)=>{if(index%labelStep&&index!==rows.length-1)return;const label=make("text",{x:x(index),y:height-17,"text-anchor":"middle",class:"chart-axis-label"});label.textContent=hourly?`${String(row.hour).padStart(2,"0")}:00`:LrnDates.formatPeriod(String(row.date||""));svg.append(label);});
+  for(const [key,title,color] of active){
+    const points=rows.map((row,index)=>[x(index),y(row[key])]);
+    const polyline=points.map(([px,py],index)=>`${index?"L":"M"}${px.toFixed(1)} ${py.toFixed(1)}`).join(" ");
+    const fill=polyline+` L${points.at(-1)[0].toFixed(1)} ${(top+plotHeight).toFixed(1)} L${points[0][0].toFixed(1)} ${(top+plotHeight).toFixed(1)} Z`;
+    svg.append(make("path",{d:fill,fill:color,"fill-opacity":"0.12"}),make("path",{d:polyline,fill:"none",stroke:color,"stroke-width":2.5,"stroke-linecap":"round","stroke-linejoin":"round"}));
   }
+  rows.forEach((row,index)=>{const hit=make("rect",{x:Math.max(left,x(index)-plotWidth/Math.max(2,rows.length)/2),y:top,width:Math.max(12,plotWidth/Math.max(1,rows.length-1)),height:plotHeight,fill:"transparent"});hit.addEventListener("pointerenter",()=>{tip.hidden=false;tip.replaceChildren(el("b",hourly?`${String(row.hour).padStart(2,"0")}:00`:LrnDates.formatPeriod(String(row.date||""))),...active.map(([key,title])=>el("span",`${title}: ${Number(row[key]||0).toLocaleString("ru-RU")}`)));tip.style.left=`${Math.min(78,Math.max(2,x(index)/width*100))}%`;});hit.addEventListener("pointerleave",()=>{tip.hidden=true;});svg.append(hit);});
+  for(const [key,title,color] of metrics){const control=el("button",title);control.type="button";control.className="analytics-legend-button";control.style.setProperty("--series-color",color);control.setAttribute("aria-pressed",String(!hiddenChartLines.has(key)));control.onclick=()=>{hiddenChartLines.has(key)?hiddenChartLines.delete(key):hiddenChartLines.add(key);renderAnalyticsChart(rows,hourly);};legend.append(control);}
+  frame.append(svg,tip);root.append(legend,frame);
 }
 async function loadSiteAnalytics(){
   const period=document.querySelector("#analytics-period").value;
@@ -172,8 +188,8 @@ async function loadSiteAnalytics(){
     eventList.append(el("h3","Последние события сайта"));if(d.latest_events?.length)for(const item of d.latest_events)eventList.append(el("p",`${item.event_type} · ${item.path||"без страницы"} · ${LrnDates.formatDateTime(item.created_at)}`));else eventList.append(el("p","Событий сайта пока нет."));
     const hourCard=el("article");hourCard.append(hourList);const eventCard=el("article");eventCard.append(eventList);extraLists.replaceChildren(pageList,hourCard,eventCard);
     document.querySelector("#analytics-note").textContent=(d.has_history?"Показаны реальные события сайта и учебные записи аккаунтов.":"История просмотров ещё не накоплена; учебные метрики рассчитываются по сохранённым ответам и активности.")+` Периоды и часы графика: ${d.timezone||"UTC"}. Время обучения учитывается только при активной вкладке Website. Обновлено: ${LrnDates.formatDateTime(d.refreshed_at)}`;
-    const hourlyRows=period==="today"?Array.from({length:24},(_,hour)=>{const value=(d.hourly_activity||[]).find(item=>item.hour===hour);return {hour,page_views:value?.events||0,unique_visitors:value?.unique_visitors||0};}):null;
-    renderAnalyticsChart(hourlyRows||d.days||[],Boolean(hourlyRows));
+    const hourlyRows=period==="today"?d.hourly_series:null;
+    renderAnalyticsChart(hourlyRows||(period==="all"?d.chart_months:d.days)||[],Boolean(hourlyRows));
     const renderRows=(selector,items,format,empty)=>{const root=document.querySelector(selector);root.replaceChildren(...(items?.length?items.map(x=>el("p",format(x))):[el("p",empty)]));};
     renderRows("#analytics-registrations",d.latest_registrations,x=>`${x.username||"Ученик"} · ${LrnDates.formatDateTime(x.created_at)}`,"Регистраций пока нет.");
     renderRows("#analytics-download-list",d.latest_downloads,x=>LrnDates.formatDateTime(x.created_at),"Загрузок установщика пока нет.");

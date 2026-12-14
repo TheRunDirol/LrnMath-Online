@@ -39,11 +39,6 @@
       status(message, true);
     } finally { $("#login").disabled = false; loading = false; }
   }
-  document.querySelectorAll("[data-toggle]").forEach((button) => button.addEventListener("click", () => {
-    const field = document.getElementById(button.dataset.toggle); if (!field) return;
-    field.type = field.type === "password" ? "text" : "password";
-    button.setAttribute("aria-label", field.type === "password" ? "Показать пароль" : "Скрыть пароль");
-  }));
   if (!config.authConfigured || !config.supabaseUrl || !config.supabasePublishableKey || !window.supabase) {
     status("Авторизация пока недоступна: проверь конфигурацию Supabase.", true); $("#login").disabled = true; return;
   }
