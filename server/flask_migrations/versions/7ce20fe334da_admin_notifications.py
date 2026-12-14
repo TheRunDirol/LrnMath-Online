@@ -28,6 +28,26 @@ def upgrade():
     op.create_index("ix_admin_notifications_actor_id", "admin_notifications", ["actor_id"])
     op.create_index("ix_admin_notifications_user_id", "admin_notifications", ["user_id"])
     op.create_index("ix_admin_notifications_user_created", "admin_notifications", ["user_id", "created_at"])
+    if op.get_bind().dialect.name == "postgresql":
+        # Supabase grants new public tables and sequences to API roles by default.
+        # Notifications are served only by the authenticated Flask API, whose
+        # database role has BYPASSRLS; deny direct anon/authenticated access.
+        op.execute("ALTER TABLE public.admin_notifications ENABLE ROW LEVEL SECURITY")
+        op.execute("REVOKE ALL ON TABLE public.admin_notifications FROM PUBLIC, anon, authenticated")
+        op.execute("""
+            DO $$
+            DECLARE sequence_name text;
+            BEGIN
+              sequence_name := pg_get_serial_sequence('public.admin_notifications', 'id');
+              IF sequence_name IS NOT NULL THEN
+                EXECUTE format(
+                  'REVOKE ALL ON SEQUENCE %s FROM PUBLIC, anon, authenticated',
+                  sequence_name::regclass
+                );
+              END IF;
+            END
+            $$
+        """)
 
 
 def downgrade():
