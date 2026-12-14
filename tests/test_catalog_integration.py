@@ -592,7 +592,7 @@ def test_admin_publish_desktop_practice_archive_and_offline(monkeypatch,tmp_path
         first=online.sync()
         # The offline snapshot includes the independently paginated memory-card
         # catalog as well as the question/exam catalog.
-        assert calls==["/desktop/catalog","/desktop/flashcards"]
+        assert calls==["/desktop/catalog","/desktop/flashcards","/me/notifications"]
         assert (first["catalog"]["created"],first["catalog"]["questions"])==(1,1)
         assert desktop_db.conn.execute("SELECT COUNT(*) FROM desktop_catalog_questions").fetchone()[0]==1
         stub=SimpleNamespace(db=desktop_db,catalog=online.catalog,sound_manager=None,
@@ -693,12 +693,13 @@ def test_catalog_failure_does_not_block_outbox(monkeypatch):
         if path=="/sync/push":return {"applied":[event_id],"receipts":{}}
         if path=="/sync/pull":return {"activities":[],"achievements":[]}
         if path=="/me/achievements":return {}
+        if path=="/me/notifications":return {"items":[]}
         raise AssertionError(path)
     monkeypatch.setattr(client,"api_request",request)
     result=client.sync()
     assert result["status"]=="online" and result["synced"]==1 and result["pending"]==0
     assert result["catalog"] is None
-    assert calls[:4]==["/desktop/catalog","/flashcards/progress","/sync/push","/sync/pull"]
+    assert calls==["/desktop/catalog","/me/notifications","/flashcards/progress","/sync/push","/sync/pull","/me/achievements"]
     db.conn.close()
 
 

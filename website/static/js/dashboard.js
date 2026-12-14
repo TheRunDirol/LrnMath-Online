@@ -132,6 +132,7 @@
       $("#website-theme").value=["dark","light","system"].includes(prefs.preferences?.theme)?prefs.preferences.theme:"dark";setWebsiteTheme($("#website-theme").value);
       dashboardReady = true;
       showPage();
+      loadNotifications();
       $("#top-username").textContent=me.username || me.email || "Ученик";
       $("#profile-name").textContent=me.username || "Ученик LrnMath";
       $("#profile-caption").textContent=me.education ? `${me.education}${me.study_course ? ` · ${me.study_course}` : ""}` : "Ученик LrnMath";
@@ -214,6 +215,9 @@
         const result=await api("/me/notifications"),items=result.items||[];
         root.replaceChildren(...(items.length?items.map(item=>{const card=document.createElement("article");card.className="exam-row";card.append(simpleRow(item.title,item.body),document.createElement("small"));card.lastChild.textContent=LrnDates.formatDateTime(item.created_at);if(!item.read_at){card.classList.add("notification-unread");const button=document.createElement("button");button.type="button";button.className="button-ghost";button.textContent="Отметить прочитанным";button.onclick=async()=>{button.disabled=true;try{await api(`/me/notifications/${item.id}/read`,{method:"POST"});item.read_at=new Date().toISOString();await loadNotifications();}catch(error){status.textContent=error.message;}finally{button.disabled=false;}};card.append(button);}return card;}):[simpleRow("Пока нет уведомлений","Новые сообщения платформы появятся здесь.")]));
         status.textContent=`Уведомлений: ${items.length} · непрочитанных: ${items.filter(item=>!item.read_at).length}`;
+        const unread=items.filter(item=>!item.read_at).length,badge=$("#notification-count");
+        badge.hidden=unread===0;badge.textContent=String(unread);
+        $("#notification-bell").setAttribute("aria-label",`Уведомления, непрочитанных: ${unread}`);
       }catch(error){status.textContent=error.message||"Не удалось загрузить уведомления.";}
     })().finally(()=>{notificationsRequest=null;});
     return notificationsRequest;
@@ -238,7 +242,14 @@
   };
   window.addEventListener("popstate",showPage);
   showPage();
-  document.querySelector("[data-scroll]").onclick=()=>openPage("?page=profile");
+  $("#notification-bell").onclick=()=>openPage("?page=notifications");
+  $("#notifications-read-all").onclick=async event=>{
+    const button=event.currentTarget;button.disabled=true;
+    try{await api("/me/notifications/read-all",{method:"POST"});await loadNotifications();}
+    catch(error){$("#notifications-status").textContent=error.message||"Не удалось отметить уведомления прочитанными.";}
+    finally{button.disabled=false;}
+  };
+
   function courseVisibility() { const education=$("#education").value; const relevant=["Средняя школа","Бакалавриат"].includes(education); $("#study-course-label").hidden=!relevant; const caption=$("#study-course-caption");if(caption)caption.textContent=education==="Средняя школа"?"Класс":"Курс"; }
   $("#education").addEventListener("change",courseVisibility);
   const profileFieldSelectors={username:"#username",birth_date:"#birth-date",education:"#education",study_course:"#study-course"};

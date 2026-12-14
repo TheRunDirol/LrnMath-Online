@@ -10,7 +10,7 @@ from PySide6.QtGui import QColor, QPalette, QTextCursor, QPixmap, QIcon, QFontMe
 from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QFrame,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,
     QTreeWidget,QTreeWidgetItem,QStackedWidget,QTabWidget,QLineEdit,QTextEdit,QComboBox,QMessageBox,
     QScrollArea,QGridLayout,QListWidget,QListWidgetItem,QInputDialog,QProgressBar,QSizePolicy,
-    QRadioButton,QCheckBox,QButtonGroup,QGraphicsDropShadowEffect,QGraphicsOpacityEffect,QSpacerItem,QSlider,QToolButton,QSplitter,QCompleter,QDialog)
+    QRadioButton,QCheckBox,QButtonGroup,QGraphicsDropShadowEffect,QGraphicsOpacityEffect,QSpacerItem,QSlider,QToolButton,QSplitter,QCompleter,QDialog,QMenu)
 from database.db import Database
 from ui.fibonacci_game import FibonacciGame
 from core.questions import TASKS, check_question_answer, mixed_practice_questions, questions_for_topic, select_practice_questions, tasks_for_topic
@@ -36,6 +36,7 @@ from ui.expert_evaluation import ExpertEvaluationWidget
 from ui.loading_overlay import PageLoadingManager
 from core.catalog import CatalogStore
 from core.date_format import format_ru_datetime, format_ru_date
+from core import notifications as desktop_notifications
 from ui.ai_wave_panel import AiWavePanel
 from ui.pet_assets import pet_pixmap
 from ui.style import build_stylesheet, adapt_inline_stylesheet
@@ -159,6 +160,8 @@ class MainWindow(QMainWindow):
         brand_name=QLabel("LrnMath");brand_name.setStyleSheet("font-size:16px;font-weight:750;color:#eaf5fb");brand_l.addWidget(brand_name);top_l.addWidget(brand,0)
         search_holder=QWidget(top);search_l=QHBoxLayout(search_holder);search_l.setContentsMargins(8,0,8,0);search_l.addStretch(1)
         self.topic_search=QLineEdit();self.topic_search.setObjectName("TopSearch");self.topic_search.setPlaceholderText("Поиск по темам…   Ctrl+K");self.topic_search.addAction(icon("search",17),QLineEdit.ActionPosition.LeadingPosition);self.topic_search.setMaximumWidth(560);self.topic_search.setMinimumWidth(150);search_l.addWidget(self.topic_search,1);search_l.addStretch(1);top_l.addWidget(search_holder,1)
+        self.notification_button=QToolButton(top);self.notification_button.setObjectName("Ghost");self.notification_button.setIcon(icon("bell",20));self.notification_button.setToolTip("Уведомления");self.notification_button.setAccessibleName("Уведомления");self.notification_button.setMinimumSize(40,34)
+        self.notification_menu=QMenu(self.notification_button);self.notification_menu.aboutToShow.connect(self._populate_notification_menu);self.notification_button.setMenu(self.notification_menu);self.notification_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup);top_l.addWidget(self.notification_button,0)
         self.ai_toggle=QPushButton("ИИ чат",top);self.ai_toggle.setObjectName("AiRestore");self.ai_toggle.setIcon(icon("brain",18,"#00dce9"));self.ai_toggle.setToolTip("Открыть ИИ-помощника");self.ai_toggle.setMinimumSize(102,32);self.ai_toggle.clicked.connect(self.toggle_ai_panel);top_l.addWidget(self.ai_toggle,0)
         topic_names=[topic for subject in SUBJECTS for topic in subject["topics"]]
         completer=QCompleter(topic_names,self); completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive); completer.setFilterMode(Qt.MatchFlag.MatchContains); self.topic_search.setCompleter(completer)
@@ -427,7 +430,13 @@ class MainWindow(QMainWindow):
         if p["xp"]>old_xp:
             self.sound_manager.play("xp")
             if self.preferences.get("reward_animations",True): self._animate_reward()
+            if hasattr(self,"notification_button"):
+                self._notify({"id":f"xp:{p['xp']}","title":"Получено XP!",
+                              "body":f"Награда: {p['xp']-old_xp} XP.","icon":"bell"})
         if level["level"]>old_level: self.sound_manager.play("level_up")
+        if level["level"]>old_level and hasattr(self,"notification_button"):
+            self._notify({"id":f"level:{level['level']}","title":"Новый уровень!",
+                          "body":f"Вы достигли уровня {level['level']}.","icon":"bell"})
         self._last_displayed_xp=p["xp"]; self._last_displayed_level=level["level"]
         online_profile=self.db.get_json_setting("online:profile",{}) or {}
         display_name=online_profile.get("username") or p["name"] or p["pet"]
@@ -443,6 +452,7 @@ class MainWindow(QMainWindow):
         self._refresh_topic_navigation()
         if hasattr(self,"profile_page_pet") and self.stack.currentWidget()==self.pages.get("profile"):
             self.refresh_profile_page()
+        if hasattr(self,"notification_button"):self._refresh_notification_button()
 
     def _pet_action_button(self,template,*,icon_name="message",icon_color="#a8b8c8"):
         button=QPushButton();button.setIcon(icon(icon_name,18,icon_color));button.clicked.connect(self.open_pet)
@@ -690,7 +700,84 @@ class MainWindow(QMainWindow):
         if worker is self.online_sync_worker:self.online_sync_worker=None
         if worker is not None:worker.deleteLater()
 
+    def _notification_owner(self):
+        return self.db.get_json_setting("online:active_user_id") or "local"
+
+    def _refresh_notification_button(self):
+        owner=self._notification_owner()
+        if getattr(self,"_notification_display_owner",owner)!=owner and getattr(self,"_notification_toast",None):
+            self._dismiss_notification_toast(self._notification_toast)
+        self._notification_display_owner=owner
+        unread=sum(not row.get("read_at") for row in desktop_notifications.items(self.db,owner))
+        self.notification_button.setText(str(unread) if unread else "")
+        self.notification_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.notification_button.setToolTip(f"Уведомления · непрочитанных: {unread}")
+
+    def _notify(self, notification):
+        if desktop_notifications.add(self.db,self._notification_owner(),notification):
+            self._refresh_notification_button()
+            self._show_notification_toast(notification)
+
+    def _show_notification_toast(self, notification):
+        if self.preferences.get("notifications_enabled",True):
+            if getattr(self,"_notification_toast",None):self._dismiss_notification_toast(self._notification_toast)
+            toast=QLabel(f"{notification.get('title','Уведомление')}\n{notification.get('body','')}",self.centralWidget())
+            toast.setObjectName("Card");toast.setWordWrap(True)
+            light=getattr(self,"_effective_theme","dark")=="light"
+            background="#ffffff" if light else "#102536";foreground="#173244" if light else "#eaf5fb"
+            toast.setStyleSheet(f"padding:12px;border:1px solid #18d7db;border-radius:10px;background:{background};color:{foreground}")
+            toast.setFixedWidth(min(330,max(230,self.width()//3)));toast.adjustSize()
+            toast.move(max(0,self.centralWidget().width()-toast.width()-18),48)
+            fade_effect=QGraphicsOpacityEffect(toast);toast.setGraphicsEffect(fade_effect)
+            fade=QPropertyAnimation(fade_effect,b"opacity",toast);fade.setDuration(220);fade.setStartValue(0.0);fade.setEndValue(1.0)
+            toast._notification_fade=fade;self._notification_toast=toast;toast.show();toast.raise_();fade.start()
+            QTimer.singleShot(4500,lambda item=toast:self._dismiss_notification_toast(item))
+
+    def _dismiss_notification_toast(self,toast):
+        if getattr(self,"_notification_toast",None) is toast:self._notification_toast=None
+        try:toast.deleteLater()
+        except RuntimeError:pass
+
+    def _mark_notification_read(self, notification_id=None):
+        desktop_notifications.mark_read(self.db,self._notification_owner(),notification_id)
+        self._refresh_notification_button();self._request_online_sync()
+
+    def _populate_notification_menu(self):
+        menu=self.notification_menu;menu.clear()
+        rows=desktop_notifications.items(self.db,self._notification_owner())
+        if any(not item.get("read_at") for item in rows):
+            menu.addAction("✓ Прочитать все",lambda _=False:self._mark_notification_read())
+            menu.addSeparator()
+        if not rows:menu.addAction("Уведомлений пока нет").setEnabled(False)
+        for item in rows[:30]:
+            text=f"{'● ' if not item.get('read_at') else ''}{item.get('title','Уведомление')}\n{item.get('body','')[:130]}\n{format_ru_datetime(item.get('created_at'))}"
+            action=menu.addAction(text,lambda checked=False,key=item.get("id"):self._mark_notification_read(key))
+            action.setIcon(icon(item.get("icon") or "bell",16))
+
     def _online_sync_finished(self,result):
+        owner=self._notification_owner()
+        for notification in desktop_notifications.merge_server(self.db,owner,result.get("notifications",[])):
+            self._show_notification_toast(notification)
+        cloud=result.get("cloud") or {}
+        for award in cloud.get("achievements",[]):
+            if isinstance(award,dict) and award.get("id"):
+                self._notify({"id":f"achievement:{award['id']}","title":"Новое достижение!",
+                    "body":f"Вы получили достижение «{award.get('name','Новое достижение')}».",
+                    "icon":"bell","created_at":award.get("earned_at")})
+        for event in cloud.get("activities",[]):
+            if not isinstance(event,dict):continue
+            payload=event.get("payload") or {};kind=event.get("type")
+            if not isinstance(payload,dict) or not event.get("id"):continue
+            if kind=="progress" and payload.get("completed") is True and payload.get("verification")=="server_checked":
+                title,body="Тема изучена!", "Успешное завершение темы подтверждено сервером."
+            elif kind=="exam" and payload.get("verification")=="server_checked":
+                title,body="Экзамен завершён!",f"Результат: {payload.get('score',0)}%."
+            elif kind=="attempt" and payload.get("verification")=="server_checked" and payload.get("xp_approved",0)>0:
+                title,body="Верный ответ!",f"Получено {payload['xp_approved']} XP."
+            else:continue
+            self._notify({"id":f"activity:{event['id']}","title":title,"body":body,
+                          "icon":"bell","created_at":event.get("occurred_at")})
+        self._refresh_notification_button()
         if result.get("catalog") is not None:self._refresh_catalog_views()
         online=result.get("status") in {"online","consent_required"}
         self.db.set_json_setting("online:connection_state","online" if online else "offline")
@@ -743,7 +830,7 @@ class MainWindow(QMainWindow):
                 old_memory=memory["layout"].itemAt(0).widget() if memory["layout"].count() else None
                 index=getattr(getattr(old_memory,"memory_state",None),"get",lambda *_:0)("index",0) if old_memory else 0
                 if old_memory:memory["layout"].removeWidget(old_memory);old_memory.hide();old_memory.deleteLater()
-                lesson=self.lesson_loader.load(topic)
+                lesson=self.lesson_loader.load(subject,topic)
                 memory["layout"].addWidget(self._memory_widget(topic,lesson,index))
         for exam in self.exam_pages.values():exam.refresh_gate()
 
@@ -777,6 +864,8 @@ class MainWindow(QMainWindow):
         self.preferences=load_preferences(self.db)
         effective=resolve_theme(self.preferences["theme"],system_dark=self._system_uses_dark_theme())
         self._effective_theme=effective
+        if hasattr(self,"notification_button"):
+            self.notification_button.setIcon(icon("bell",20,"#52627a" if effective=="light" else "#a8b2c3"))
         app=QApplication.instance()
         if app:
             app.setProperty("_lrnmath_theme",effective)

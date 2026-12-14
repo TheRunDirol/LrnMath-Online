@@ -265,11 +265,55 @@ def test_admin_site_analytics_aggregates_real_events_and_ignores_malformed_time(
     assert result["metrics"]["page_views"]==1
     assert result["metrics"]["unique_visitors"]==1
     assert result["metrics"]["active_users"]==1
+    assert result["metrics"]["registrations_period"]==1
     assert result["metrics"]["learning_seconds"]==31
     assert result["metrics"]["average_learning_seconds"]==31
     assert result["metrics"]["completed_exams"]==1
     assert result["metrics"]["average_exam_score"]==80
     assert result["days"][-1]["learning_seconds"]==46
+
+
+def test_admin_analytics_groups_utc_events_in_almaty_calendar(app):
+    from datetime import datetime, timezone
+    from flask import g
+    from inspect import unwrap
+    from server.app.models import Profile, SiteEvent
+    from server.app.site_analytics import site_analytics
+
+    with app.app_context():
+        db.session.add(Profile(id="tz-admin",email="tz@example.test",role="admin"))
+        db.session.add(SiteEvent(event_key="tz-view",event_type="page_view",visitor_id="tz-visitor",
+                                 user_id="tz-admin",path="/",created_at=datetime(2026,1,1,20,30,tzinfo=timezone.utc)))
+        db.session.commit()
+    with app.test_request_context("/api/v1/admin/site-analytics?period=all"):
+        g.user_id="tz-admin"
+        result=unwrap(site_analytics)().get_json()
+    assert result["timezone"]=="Asia/Almaty"
+    assert next(row for row in result["days"] if row["page_views"]==1)["date"]=="2026-01-02"
+    assert next(row for row in result["hourly_activity"] if row["events"]==1)["hour"]==1
+
+
+def test_admin_analytics_schema_checks_reuse_authenticated_session_connection(app, monkeypatch):
+    from inspect import unwrap
+    from sqlalchemy import inspect as sqlalchemy_inspect
+    from server.app import routes, site_analytics as analytics_module
+
+    checked=[]
+    def inspect_connection(connection):
+        assert connection is db.session.connection()
+        checked.append(connection)
+        return sqlalchemy_inspect(connection)
+
+    monkeypatch.setattr(routes, "sa_inspect", inspect_connection)
+    monkeypatch.setattr(routes, "_supabase_auth_users", lambda: None)
+    monkeypatch.setattr(analytics_module, "inspect", inspect_connection)
+    with app.test_request_context("/api/v1/admin/overview"):
+        db.session.connection()  # require_user has already checked out the pool's only connection.
+        assert unwrap(routes.admin_overview)().status_code==200
+    with app.test_request_context("/api/v1/admin/site-analytics?period=7"):
+        db.session.connection()
+        assert unwrap(analytics_module.site_analytics)().status_code==200
+    assert len(checked)==2
 
 
 def test_admin_site_analytics_compares_equal_utc_periods(app):
@@ -421,7 +465,7 @@ def test_admin_notifications_are_persisted_and_isolated_per_recipient(app):
     from flask import g
     from inspect import unwrap
     from server.app.admin_notifications import (admin_notification_history,create_admin_notification,
-        mark_my_notification_read,my_notifications)
+        mark_all_my_notifications_read,mark_my_notification_read,my_notifications)
     from server.app.models import AdminNotification,Profile
 
     with app.app_context():
@@ -446,6 +490,12 @@ def test_admin_notifications_are_persisted_and_isolated_per_recipient(app):
     assert status==404 and "error" in response.json
     with app.test_request_context(f"/api/v1/me/notifications/{id_a}/read",method="POST"):
         g.user_id="notify-a";assert unwrap(mark_my_notification_read)(id_a).json["ok"]
+    with app.test_request_context("/api/v1/me/notifications/read-all",method="POST"):
+        g.user_id="notify-b";assert unwrap(mark_all_my_notifications_read)().json["updated"]==1
+    with app.app_context():
+        assert AdminNotification.query.filter_by(user_id="notify-a").one().read_at is not None
+        assert AdminNotification.query.filter_by(user_id="notify-b").one().read_at is not None
+        assert AdminNotification.query.filter_by(user_id="notify-admin").one().read_at is None
     with app.test_request_context("/api/v1/admin/notifications"):
         g.user_id="notify-admin";history=unwrap(admin_notification_history)().json["items"]
     assert len(history)==1 and history[0]["recipient_count"]==3

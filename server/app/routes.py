@@ -2,6 +2,7 @@ from functools import wraps
 from fractions import Fraction
 import math
 from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
 import json
 import re
 import json as _json
@@ -1296,7 +1297,8 @@ def admin_users():
 @require_admin
 def admin_overview():
     now=datetime.now(timezone.utc)
-    today_start=now.replace(hour=0,minute=0,second=0,microsecond=0)
+    reporting_zone=ZoneInfo("Asia/Almaty")
+    today_start=now.astimezone(reporting_zone).replace(hour=0,minute=0,second=0,microsecond=0).astimezone(timezone.utc)
     total,onboarded,active,registrations_today,registrations_7d,registrations_30d=db.session.query(
         db.func.count(Profile.id),
         db.func.coalesce(db.func.sum(case((Profile.onboarding_completed.is_(True),1),else_=0)),0),
@@ -1326,7 +1328,7 @@ def admin_overview():
     level_distribution=[dict(level=int(level),users=int(count)) for level,count in db.session.query(
         level_expr.label("level"),db.func.count(xp_by_profile.c.user_id)).group_by(level_expr).order_by(level_expr).limit(100).all()]
     drafts=None
-    if sa_inspect(db.engine).has_table("content_revisions"):
+    if sa_inspect(db.session.connection()).has_table("content_revisions"):
         latest_revisions=(db.session.query(db.func.max(ContentRevision.id).label("revision_id"))
                           .group_by(ContentRevision.kind,ContentRevision.material_id).subquery())
         drafts=(db.session.query(db.func.count(ContentRevision.id))
@@ -1366,7 +1368,7 @@ def admin_overview():
         practice_accuracy=round(100*practice_correct/practice_answers,1) if practice_answers else None,
         content_drafts=drafts,
         email_verification_available=auth_users is not None,
-        refreshed_at=now.isoformat(),timezone="UTC")
+        refreshed_at=now.isoformat(),timezone="Asia/Almaty")
 
 @api.get("/admin/achievements")
 @require_admin

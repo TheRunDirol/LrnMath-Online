@@ -74,3 +74,13 @@ def mark_my_notification_read(notification_id):
         if not exists:return jsonify(error="Уведомление не найдено"),404
     db.session.commit()
     return jsonify(ok=True)
+
+
+@api.post("/me/notifications/read-all")
+@require_user
+def mark_all_my_notifications_read():
+    result=db.session.execute(update(AdminNotification).where(
+        AdminNotification.user_id==g.user_id,AdminNotification.read_at.is_(None)
+    ).values(read_at=func.now()))
+    db.session.commit()
+    return jsonify(updated=int(result.rowcount or 0))

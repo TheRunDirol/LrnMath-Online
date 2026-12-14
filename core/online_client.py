@@ -484,8 +484,10 @@ class OnlineClient:
             _logger.warning("catalog_sync_skipped endpoint=%s status=%s code=%s reason=%s",
                 route,
                 getattr(error,"status_code",None),getattr(error,"code",None),type(error).__name__)
+        notifications=self._sync_notifications(user_id)
         if not self.link_consent_granted():
-            return {"synced":0,"pending":self.pending_count(),"status":"consent_required","catalog":catalog_result}
+            return {"synced":0,"pending":self.pending_count(),"status":"consent_required","catalog":catalog_result,
+                    "notifications":notifications}
         try:self._sync_flashcard_reviews()
         except (OnlineAPIError,OnlineNetworkError,requests.RequestException,ValueError) as error:
             route=(getattr(error,"diagnostics",{}) or {}).get("route","/flashcards/progress")
@@ -555,7 +557,28 @@ class OnlineClient:
         return {"sent": len(rows), "synced": len(accepted) if rows else 0, "pending": self.pending_count(),
                 "status": "online", "catalog":catalog_result,
                 "more_activity": len(cloud.get("activities", [])) == 500,
+                "notifications": notifications,
                 "new_achievements": new_achievements, "cloud": cloud}
+
+    def _sync_notifications(self,user_id):
+        notifications=[]
+        try:
+            from core.notifications import pending_reads, confirm_read
+            for notification_id in pending_reads(self.database,user_id):
+                try:
+                    self.api_request("POST",f"/me/notifications/{notification_id}/read")
+                except (OnlineNetworkError,OnlineAPIError,requests.RequestException):
+                    continue
+                confirm_read(self.database,user_id,notification_id)
+            response=self.api_request("GET","/me/notifications")
+            if isinstance(response,dict) and isinstance(response.get("items"),list):
+                notifications=response["items"]
+            else:
+                raise ValueError("Некорректный список уведомлений")
+        except (OnlineNetworkError,OnlineAPIError,ValueError,requests.RequestException) as error:
+            _logger.warning("notification_sync_skipped status=%s code=%s reason=%s",
+                getattr(error,"status_code",None),getattr(error,"code",None),type(error).__name__)
+        return notifications
 
     def _fetch_catalog(self):
         """Fetch every page before replacing the offline snapshot."""
