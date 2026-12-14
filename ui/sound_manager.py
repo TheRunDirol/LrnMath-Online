@@ -63,3 +63,6 @@ class SoundManager(QObject):
         effect.setVolume(max(0, min(100, int(prefs.get("sound_volume", 65)))) / 100)
         effect.play()
         return True
+
+    def stop_all(self):
+        for effect in self._effects.values():effect.stop()

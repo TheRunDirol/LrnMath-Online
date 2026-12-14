@@ -32,6 +32,11 @@ def merge_server(database, owner, remote):
         if not isinstance(entry, dict) or not isinstance(entry.get("id"), int):
             continue
         notification_id = f"admin:{entry['id']}"
+        if entry.get("dismissed_at"):
+            current=items(database,owner)
+            kept=[row for row in current if row.get("id")!=notification_id]
+            if len(kept)!=len(current):database.set_json_setting(_key(owner),kept)
+            continue
         if add(database, owner, {"id": notification_id, "server_id": entry["id"],
             "title": entry.get("title"), "body": entry.get("body"), "icon": "bell",
             "created_at": entry.get("created_at"), "read_at": entry.get("read_at")}):

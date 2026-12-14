@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from core.preferences import load_preferences, save_preferences
+from core.windows_autostart import is_enabled as autostart_enabled, set_enabled as set_autostart
 from core.gemini_settings import ENV_PATH, update_local_env
 from core.ai_gateway import PROVIDERS, create_ai_gateway, get_active_provider, get_provider_model
 from core.ai_cancellation import AICancellableWorker
@@ -95,6 +96,16 @@ class SettingsPage(QWidget):
         box.addWidget(self.notifications)
         outer.addWidget(appearance)
 
+        background,bg=self._card("Фоновый режим")
+        self.minimize_to_tray=QCheckBox("Сворачивать в системный трей при закрытии")
+        self.minimize_to_tray.setChecked(self.prefs["minimize_to_tray"]);bg.addWidget(self.minimize_to_tray)
+        self.background_notifications=QCheckBox("Показывать фоновые уведомления Windows")
+        self.background_notifications.setChecked(self.prefs["background_notifications"]);bg.addWidget(self.background_notifications)
+        self.autostart=QCheckBox("Запускать LrnMath при входе в Windows")
+        self.autostart.setChecked(autostart_enabled());self.autostart.setEnabled(os.name=="nt");bg.addWidget(self.autostart)
+        self.autostart_status=QLabel();self.autostart_status.setObjectName("Muted");bg.addWidget(self.autostart_status)
+        outer.addWidget(background)
+
         ai,ai_box=self._card("Подключение ИИ")
         self.ai_connection=QLabel(); self.ai_connection.setObjectName("Muted"); ai_box.addWidget(self.ai_connection)
         self.provider_input=QComboBox()
@@ -141,6 +152,9 @@ class SettingsPage(QWidget):
         self.text_size.valueChanged.connect(self._changed); self.transition.toggled.connect(self._changed); self.rewards.toggled.connect(self._changed)
         self.sound_enabled.toggled.connect(self._changed); self.volume.valueChanged.connect(self._volume_changed)
         self.notifications.toggled.connect(self._changed)
+        self.minimize_to_tray.toggled.connect(self._changed)
+        self.background_notifications.toggled.connect(self._changed)
+        self.autostart.toggled.connect(self._toggle_autostart)
         for check in self.effect_checks.values(): check.toggled.connect(self._changed)
 
     @staticmethod
@@ -155,6 +169,14 @@ class SettingsPage(QWidget):
 
     def _volume_changed(self,value):
         self.volume_value.setText(f"{value}%"); self._changed()
+
+    def _toggle_autostart(self,enabled):
+        try:
+            set_autostart(enabled)
+            self.autostart_status.setText("Автозапуск включён." if enabled else "Автозапуск выключен.")
+        except OSError:
+            with QSignalBlocker(self.autostart):self.autostart.setChecked(autostart_enabled())
+            self.autostart_status.setText("Не удалось изменить автозапуск Windows.")
 
     def _refresh_ai_configuration(self):
         provider=self.provider_input.currentData(); config=PROVIDERS.get(provider,PROVIDERS["custom"])
@@ -257,6 +279,8 @@ class SettingsPage(QWidget):
             (self.transition, lambda: self.transition.setChecked(self.prefs["transition_animations"])),
             (self.rewards, lambda: self.rewards.setChecked(self.prefs["reward_animations"])),
             (self.notifications, lambda: self.notifications.setChecked(self.prefs["notifications_enabled"])),
+            (self.minimize_to_tray, lambda: self.minimize_to_tray.setChecked(self.prefs["minimize_to_tray"])),
+            (self.background_notifications, lambda: self.background_notifications.setChecked(self.prefs["background_notifications"])),
             (self.sound_enabled, lambda: self.sound_enabled.setChecked(self.prefs["sound_enabled"])),
             (self.volume, lambda: self.volume.setValue(self.prefs["sound_volume"])),
         )
@@ -273,6 +297,8 @@ class SettingsPage(QWidget):
             "theme":self.theme.currentData(), "scale":self.scale.currentData(), "text_size":self.text_size.value(),
             "transition_animations":self.transition.isChecked(), "reward_animations":self.rewards.isChecked(),
             "notifications_enabled":self.notifications.isChecked(),
+            "minimize_to_tray":self.minimize_to_tray.isChecked(),
+            "background_notifications":self.background_notifications.isChecked(),
             "sound_enabled":self.sound_enabled.isChecked(), "sound_volume":self.volume.value(),
             "sound_effects":{key:check.isChecked() for key,check in self.effect_checks.items()},
         })

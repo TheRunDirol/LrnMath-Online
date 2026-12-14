@@ -1,14 +1,13 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_all
 
-datas = [('data', 'data'), ('assets/lrnmath.svg', 'assets')]
+datas = [('data', 'data'), ('assets/lrnmath.svg', 'assets'), ('assets/lrnmath.ico', 'assets')]
 binaries = []
 hiddenimports = []
 tmp_ret = collect_all('matplotlib')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 tmp_ret = collect_all('google.genai')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
-
 
 a = Analysis(
     ['main.py'],

@@ -13,6 +13,7 @@ flask-limiter[redis]>=3.5
 keyring>=25.0
 requests>=2.32
 Pillow>=10.4
+pycountry>=24.6
 resend>=2.0
 
 gunicorn>=23.0

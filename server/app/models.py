@@ -10,6 +10,7 @@ class Profile(db.Model):
     username = db.Column(db.String(80))
     avatar_url = db.Column(db.Text)
     birth_date = db.Column(db.Date, nullable=True)
+    country_code = db.Column(db.String(2), nullable=True, index=True)
     education = db.Column(db.String(120), nullable=False, default="", server_default="")
     study_course = db.Column(db.String(80), nullable=False, default="", server_default="")
     onboarding_completed = db.Column(db.Boolean, nullable=False, default=False, server_default=sa.false())
@@ -77,13 +78,16 @@ class AdminNotification(db.Model):
     __tablename__ = "admin_notifications"
     id = db.Column(db.Integer, primary_key=True)
     campaign_id = db.Column(db.String(36), nullable=False, index=True)
-    actor_id = db.Column(db.String(36), db.ForeignKey("profiles.id"), nullable=False, index=True)
+    actor_id = db.Column(db.String(36), db.ForeignKey("profiles.id"), nullable=True, index=True)
     user_id = db.Column(db.String(36), db.ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True, index=True)
     title = db.Column(db.String(140), nullable=False)
     body = db.Column(db.Text, nullable=False)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), server_default=sa.text("CURRENT_TIMESTAMP"))
     read_at = db.Column(db.DateTime(timezone=True), nullable=True)
-    __table_args__ = (db.Index("ix_admin_notifications_user_created", "user_id", "created_at"),)
+    dismissed_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    event_key = db.Column(db.String(128), nullable=True)
+    __table_args__ = (db.Index("ix_admin_notifications_user_created", "user_id", "created_at"),
+                      db.Index("uq_admin_notifications_event_key", "event_key", unique=True))
 
 class Subject(db.Model):
     __tablename__ = "subjects"
@@ -203,6 +207,9 @@ class Achievement(db.Model):
     description = db.Column(db.Text, nullable=False, default="")
     icon = db.Column(db.String(120), nullable=False, default="")
     xp_reward = db.Column(db.Integer, nullable=False, default=0)
+    condition_type = db.Column(db.String(40), nullable=False, default="solved_questions", server_default="solved_questions")
+    condition_target = db.Column(db.Integer, nullable=False, default=1, server_default="1")
+    is_active = db.Column(db.Boolean, nullable=False, default=True, server_default=sa.true())
 
 class UserAchievement(db.Model):
     __tablename__ = "user_achievements"

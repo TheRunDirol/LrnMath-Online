@@ -34,6 +34,7 @@
   function fillForm() {
     $("#on-username").value = profile.username || "";
     $("#on-birth").value = profile.birth_date || "";
+    window.LrnCountries?.ready.then(() => { $("#on-country").value = profile.country_code || ""; }).catch(() => status("Не удалось загрузить список стран. Повторите загрузку страницы."));
     $("#on-education").value = profile.education || "";
     $("#on-course").value = profile.study_course || "";
     $("#on-math").value = settings.math_level || "";
@@ -45,7 +46,7 @@
     if (modeRadio) modeRadio.checked = true;
   }
   function currentStep() {
-    if (!(profile.username && profile.birth_date && profile.education && profile.study_course && settings.math_level)) return 1;
+    if (!(profile.username && profile.birth_date && profile.country_code && profile.education && profile.study_course && settings.math_level)) return 1;
     if (!settings.pet_saved) return 2;
     if (!settings.mode_saved) return 3;
     return 4;
@@ -80,7 +81,7 @@
     const math = $("#on-math").value;
     if (!allowedMath.has(math)) { status("Выберите уровень математики."); return; }
     run(async () => {
-      const body = { username: $("#on-username").value.trim(), birth_date: $("#on-birth").value || null, education: $("#on-education").value.trim(), study_course: $("#on-course").value.trim() };
+      const body = { username: $("#on-username").value.trim(), birth_date: $("#on-birth").value || null, country_code: $("#on-country").value || null, education: $("#on-education").value.trim(), study_course: $("#on-course").value.trim() };
       await api("/me", { method: "PATCH", body: JSON.stringify(body) });
       await api("/me/settings", { method: "PATCH", body: JSON.stringify({ preferences: { math_level: math } }) });
     }, 2);
@@ -98,7 +99,7 @@
   $("#onboarding-confirm")?.addEventListener("click", () => run(async () => {
     const verified = await api("/me");
     const prefs = await api("/me/settings");
-    if (!(verified.username && verified.birth_date && verified.education && verified.study_course && prefs.pet_saved && prefs.mode_saved && allowedMath.has(prefs.math_level))) throw new Error("Не все настройки сохранены. Вернитесь к незаполненному шагу.");
+    if (!(verified.username && verified.birth_date && verified.country_code && verified.education && verified.study_course && prefs.pet_saved && prefs.mode_saved && allowedMath.has(prefs.math_level))) throw new Error("Не все настройки сохранены. Вернитесь к незаполненному шагу.");
     await api("/me", { method: "PATCH", body: JSON.stringify({ onboarding_completed: true }) });
     location.reload();
   }));

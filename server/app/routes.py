@@ -24,12 +24,13 @@ import jwt
 from jwt import PyJWKClient
 from jwt.exceptions import PyJWKClientConnectionError, PyJWKClientError
 from core.lesson_ids import stable_id
+from core.countries import country_choices, valid_country_code
 from core.preferences import normalize_shared_preferences
 from .extensions import db, limiter
 from .models import (Profile, Note, UserProgress, UserSetting, XpEvent,
                      Subject, Topic, Lesson, Question, QuestionOption,
                      UserAnswer, ExamResult, Achievement, UserAchievement,
-                     AuditLog, ContentRevision, SyncEvent, QuestionAnswerKey)
+                     AuditLog, AdminNotification, ContentRevision, SyncEvent, QuestionAnswerKey)
 from .models import UserActivity, HistoricalAttempt, HistoricalImport, MistakeRecord, UserPet, UserLessonProgress, ExamDefinition, ExamQuestion
 from .avatar_storage import AvatarStorageError, avatar_bucket, process_image, storage_path, storage_request
 from .question_storage import question_image_download_url
@@ -212,7 +213,10 @@ def require_user(fn):
                 metadata=claims.get("user_metadata") or {}
                 candidate=metadata.get("username") if isinstance(metadata,dict) else None
                 if not _valid_username(candidate):candidate=None
-                db.session.add(Profile(id=g.user_id,email=g.user_email,username=candidate,role="student"))
+                country=metadata.get("country_code") if isinstance(metadata,dict) else None
+                if not valid_country_code(country):country=None
+                db.session.add(Profile(id=g.user_id,email=g.user_email,username=candidate,
+                                       country_code=country,role="student"))
                 db.session.commit()
                 g.user_role, g.user_is_active = "student", True
             else:
@@ -272,8 +276,13 @@ def profile():
                    avatar_url=item.avatar_url,role=item.role,is_active=item.is_active,
                    created_at=item.created_at.isoformat() if item.created_at else None,
                    birth_date=item.birth_date.isoformat() if item.birth_date else None,
-                   education=item.education,study_course=item.study_course,
+                   education=item.education,study_course=item.study_course,country_code=item.country_code,
                    onboarding_completed=item.onboarding_completed)
+
+@api.get("/countries")
+def available_countries():
+    return jsonify(items=[dict(code=code,name=name) for code,name in country_choices()])
+
 
 @api.get("/auth/username-availability")
 @limiter.limit("30 per minute")
@@ -493,45 +502,35 @@ def learning_awards():
         UserProgress,db.and_(UserProgress.topic_id==Topic.id,UserProgress.user_id==g.user_id,UserProgress.completed.is_(True)))
         .filter(Topic.is_active.is_(True)).group_by(Topic.subject_id).all())
     mastered=sum(1 for key,count in subject_topic_counts.items() if count and completed_by_subject.get(key,0)>=count)
-    milestones=(
-        ("first-correct","Первое решение","Верно решить проверенное задание","✓",correct_count,1,10),
-        ("first-topic","Первые шаги","Завершить первую тему","▤",completed,1,20),
-        ("ten-answers","Начинающий математик","Решить 10 проверенных заданий","✎",answer_count,10,20),
-        ("fifty-answers","Практик","Решить 50 проверенных заданий","⚡",answer_count,50,50),
-        ("excellent-topic","Отличник","Набрать не менее 90% в теме после 5 проверенных ответов","★",topic_accuracy,90,40),
-        ("perfect-ten","Без ошибок","Правильно ответить на 10 последних заданий подряд","✓",perfect_ten,10,50),
-        ("five-topics","Исследователь","Завершить 5 тем","⌕",completed,5,40),
-        ("three-day-streak","Марафонец","Заниматься 3 дня подряд","♨",streak,3,30),
-        ("exam-pass","Экзаменатор","Сдать экзамен с результатом не ниже 60%","⚑",passed,1,40),
-        ("discipline-master","Мастер дисциплины","Завершить все темы одной дисциплины","♜",mastered,1,100),
-        ("veteran","Ветеран","Накопить 500 XP","✦",xp_total,500,75),
-    )
-    db.session.execute(insert(Achievement).values([
-        dict(id=key,name=name,description=condition,icon=icon,xp_reward=reward)
-        for key,name,condition,icon,progress,target,reward in milestones
-    ]).on_conflict_do_nothing(index_elements=["id"]))
-    milestone_ids=[row[0] for row in milestones]
-    definitions={item.id:item for item in Achievement.query.filter(Achievement.id.in_(milestone_ids)).all()}
+    metrics={"correct_answers":correct_count,"solved_questions":answer_count,"completed_topics":completed,
+             "completed_disciplines":mastered,"passed_exams":passed,
+             "accuracy":int(100*correct_count/answer_count) if answer_count else 0,
+             "learning_streak":streak,"total_xp":xp_total,"account_level":xp_total//100+1,
+             "legacy_topic_accuracy":topic_accuracy,"legacy_perfect_ten":perfect_ten}
+    definitions=Achievement.query.filter_by(is_active=True).order_by(Achievement.name,Achievement.id).all()
     existing_ids={key for (key,) in db.session.query(UserAchievement.achievement_id).filter(
-        UserAchievement.user_id==g.user_id,UserAchievement.achievement_id.in_(milestone_ids)).all()}
+        UserAchievement.user_id==g.user_id).all()}
     catalog = []
-    for key, name, condition, icon, progress, target, reward in milestones:
-        existing=key in existing_ids
-        if progress >= target:
-            if not existing:
-                db.session.execute(insert(UserAchievement).values(user_id=g.user_id,achievement_id=key)
-                    .on_conflict_do_nothing(index_elements=["user_id","achievement_id"]))
-                db.session.flush()
-                if db.session.query(UserAchievement.achievement_id).filter_by(user_id=g.user_id,achievement_id=key).first():
-                    existing_ids.add(key)
-                    reward_key=f"achievement:{key}"[:128]
-                    if not XpEvent.query.filter_by(user_id=g.user_id,idempotency_key=reward_key).first():
-                        db.session.add(XpEvent(user_id=g.user_id,amount=reward,reason=f"achievement:{key}",idempotency_key=reward_key))
-        definition=definitions.get(key)
-        catalog.append(dict(id=key,name=definition.name if definition else name,
-                            description=definition.description if definition else condition,
-                            icon=definition.icon if definition else icon,progress=min(progress,target),
-                            target=target,xp_reward=reward))
+    for definition in definitions:
+        key=definition.id;target=definition.condition_target;progress=metrics.get(definition.condition_type,0)
+        if progress>=target and key not in existing_ids:
+            granted=db.session.execute(insert(UserAchievement).values(user_id=g.user_id,achievement_id=key)
+                .on_conflict_do_nothing(index_elements=["user_id","achievement_id"]).returning(UserAchievement.id)).scalar_one_or_none()
+            if granted is not None:
+                existing_ids.add(key)
+                reward_key=(f"achievement:{key}" if len(key)<=116 else
+                            "achievement:"+hashlib.sha256(key.encode()).hexdigest())
+                if definition.xp_reward:
+                    db.session.execute(insert(XpEvent).values(user_id=g.user_id,amount=definition.xp_reward,
+                        reason=f"achievement:{key}",idempotency_key=reward_key)
+                        .on_conflict_do_nothing(index_elements=["user_id","idempotency_key"]))
+                db.session.execute(insert(AdminNotification).values(campaign_id=str(uuid4()),actor_id=None,
+                    user_id=g.user_id,title="Новое достижение!",body=f"Вы получили достижение «{definition.name}».",
+                    event_key="achievement:"+hashlib.sha256(f"{g.user_id}:{key}".encode()).hexdigest())
+                    .on_conflict_do_nothing(index_elements=["event_key"]))
+        catalog.append(dict(id=key,name=definition.name,description=definition.description,
+                            icon=definition.icon,progress=min(progress,target),target=target,
+                            xp_reward=definition.xp_reward))
     return catalog
 
 
@@ -671,6 +670,11 @@ def update_profile():
             if parsed and (parsed<date(1900,1,1) or parsed>date.today()):raise ValueError
             user.birth_date=parsed
         except ValueError:return jsonify(error="Укажите корректную дату рождения"),400
+    if "country_code" in data:
+        country=data["country_code"]
+        if country is not None and not valid_country_code(country):
+            return jsonify(error="Выберите страну из списка"),400
+        user.country_code=country
     for field,limit in (("education",120),("study_course",80)):
         if field in data:
             value=data[field]
@@ -679,7 +683,7 @@ def update_profile():
     if data.get("onboarding_completed") is True:
         setting=UserSetting.query.get(g.user_id); pet=UserPet.query.get(g.user_id)
         prefs=(setting.preferences or {}) if setting else {}
-        if not (user.username and user.birth_date and user.education and user.study_course and
+        if not (user.username and user.birth_date and user.country_code and user.education and user.study_course and
                 setting and setting.pet in {"Луми","Луна","Искра","Пиксель"} and pet and
                 prefs.get("desktop_mode") in {"Лёгкий режим","Ускоренный курс","Интенсивный вызов"} and
                 prefs.get("math_level") in {"Начальный","Средний","Продвинутый"}):
@@ -693,7 +697,7 @@ def update_profile():
     db.session.commit()
     return jsonify(id=user.id,email=user.email,username=user.username,avatar_url=user.avatar_url,
         role=user.role,is_active=user.is_active,created_at=user.created_at.isoformat() if user.created_at else None,
-        birth_date=user.birth_date.isoformat() if user.birth_date else None,education=user.education,study_course=user.study_course,
+        birth_date=user.birth_date.isoformat() if user.birth_date else None,education=user.education,study_course=user.study_course,country_code=user.country_code,
         onboarding_completed=user.onboarding_completed)
 
 
@@ -1410,6 +1414,31 @@ def admin_overview():
         email_verification_available=auth_users is not None,
         refreshed_at=now.isoformat(),timezone="Asia/Almaty")
 
+@api.get("/admin/audience")
+@require_admin
+def admin_audience():
+    """Aggregate demographics server-side; never return individual records."""
+    base=Profile.query.filter(Profile.deletion_started_at.is_(None))
+    total=base.count()
+    def aggregate(expression,join_settings=False):
+        query=db.session.query(expression,db.func.count(Profile.id)).filter(Profile.deletion_started_at.is_(None))
+        if join_settings:query=query.outerjoin(UserSetting,UserSetting.user_id==Profile.id)
+        return [dict(value=str(value) if value not in (None,"") else "Не указано",
+                     count=int(count),percent=round(count*100/total,1) if total else 0)
+                for value,count in query.group_by(expression).order_by(db.func.count(Profile.id).desc()).all()]
+    if db.engine.dialect.name=="postgresql":
+        age=db.func.extract("year",db.func.age(db.func.current_date(),Profile.birth_date))
+    else:
+        age=(db.cast(db.func.strftime("%Y","now"),Integer)-db.cast(db.func.strftime("%Y",Profile.birth_date),Integer)-
+             case((db.func.strftime("%m-%d","now")<db.func.strftime("%m-%d",Profile.birth_date),1),else_=0))
+    age_group=case((Profile.birth_date.is_(None),"Не указано"),(age<18,"До 18"),
+                   (age<25,"18–24"),(age<35,"25–34"),(age<50,"35–49"),else_="50+")
+    math_level=UserSetting.preferences["math_level"].as_string()
+    return jsonify(total=total,countries=aggregate(Profile.country_code),ages=aggregate(age_group),
+                   education=aggregate(Profile.education),courses=aggregate(Profile.study_course),
+                   math_levels=aggregate(math_level,True))
+
+
 @api.get("/admin/achievements")
 @require_admin
 def admin_achievements():
@@ -1417,20 +1446,41 @@ def admin_achievements():
           .outerjoin(UserAchievement,UserAchievement.achievement_id==Achievement.id)
           .group_by(Achievement.id).order_by(Achievement.name,Achievement.id).all())
     return jsonify(items=[dict(id=item.id,name=item.name,description=item.description,icon=item.icon,
-                               xp_reward=item.xp_reward,earned_count=int(count)) for item,count in rows])
+                               xp_reward=item.xp_reward,condition_type=item.condition_type,
+                               condition_target=item.condition_target,is_active=item.is_active,
+                               earned_count=int(count)) for item,count in rows])
+
+
+_ADMIN_ACHIEVEMENT_CONDITIONS={"correct_answers","solved_questions","completed_topics","completed_disciplines",
+    "passed_exams","accuracy","learning_streak","total_xp","account_level"}
+
+
+def _achievement_rule_error(data,existing=None):
+    kind=data.get("condition_type",existing.condition_type if existing else None)
+    target=data.get("condition_target",existing.condition_target if existing else None)
+    if kind not in _ADMIN_ACHIEVEMENT_CONDITIONS and not (existing and kind==existing.condition_type):
+        return "Выберите допустимый тип условия"
+    if type(target) is not int or not 1<=target<=1000000 or (kind=="accuracy" and target>100):
+        return "Укажите допустимое значение условия"
+    if "is_active" in data and type(data["is_active"]) is not bool:return "Активность должна быть логическим значением"
+    return None
 
 @api.post("/admin/achievements")
 @require_admin
 def admin_create_achievement():
-    data=request.get_json(silent=True) or {}
-    key=data.get("id");name=data.get("name");description=data.get("description","");icon=data.get("icon","");reward=data.get("xp_reward",0)
-    if not isinstance(key,str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,119}",key):return jsonify(error="Укажите корректный идентификатор достижения"),400
+    data=request.get_json(silent=True)
+    if not isinstance(data,dict):return jsonify(error="Передайте данные достижения объектом"),400
+    if set(data)-{"name","description","icon","xp_reward","condition_type","condition_target","is_active"}:
+        return jsonify(error="Укажите только поля достижения"),400
+    key="custom-"+uuid4().hex;name=data.get("name");description=data.get("description","");icon=data.get("icon","");reward=data.get("xp_reward",0)
     if not isinstance(name,str) or not name.strip() or len(name.strip())>200:return jsonify(error="Название достижения обязательно (до 200 символов)"),400
     if not isinstance(description,str) or len(description)>5000:return jsonify(error="Описание не должно превышать 5000 символов"),400
     if not isinstance(icon,str) or len(icon)>120:return jsonify(error="Иконка не должна превышать 120 символов"),400
     if type(reward) is not int or not 0<=reward<=10000:return jsonify(error="Награда должна быть целым числом от 0 до 10000 XP"),400
-    if db.session.get(Achievement,key):return jsonify(error="Достижение с таким ID уже существует"),409
-    item=Achievement(id=key,name=name.strip(),description=description.strip(),icon=icon.strip(),xp_reward=reward)
+    rule_error=_achievement_rule_error(data)
+    if rule_error:return jsonify(error=rule_error),400
+    item=Achievement(id=key,name=name.strip(),description=description.strip(),icon=icon.strip(),xp_reward=reward,
+        condition_type=data["condition_type"],condition_target=data["condition_target"],is_active=data.get("is_active",True))
     db.session.add(item);db.session.add(AuditLog(actor_id=g.user_id,action="create_achievement",target_type="achievement",target_id=key));db.session.commit()
     return jsonify(id=item.id),201
 
@@ -1439,8 +1489,11 @@ def admin_create_achievement():
 def admin_update_achievement(achievement_id):
     item=db.session.get(Achievement,achievement_id)
     if item is None:return jsonify(error="Достижение не найдено"),404
-    data=request.get_json(silent=True) or {}
-    if not data or set(data)-{"name","description","icon","xp_reward"}:return jsonify(error="Измените только название, описание, иконку или награду"),400
+    data=request.get_json(silent=True)
+    if not isinstance(data,dict) or not data or set(data)-{"name","description","icon","xp_reward","condition_type","condition_target","is_active"}:
+        return jsonify(error="Укажите только поля достижения"),400
+    rule_error=_achievement_rule_error(data,item)
+    if rule_error:return jsonify(error=rule_error),400
     if "name" in data:
         if not isinstance(data["name"],str) or not data["name"].strip() or len(data["name"].strip())>200:return jsonify(error="Название достижения обязательно (до 200 символов)"),400
         item.name=data["name"].strip()
@@ -1453,6 +1506,9 @@ def admin_update_achievement(achievement_id):
     if "xp_reward" in data:
         if type(data["xp_reward"]) is not int or not 0<=data["xp_reward"]<=10000:return jsonify(error="Награда должна быть целым числом от 0 до 10000 XP"),400
         item.xp_reward=data["xp_reward"]
+    if "condition_type" in data:item.condition_type=data["condition_type"]
+    if "condition_target" in data:item.condition_target=data["condition_target"]
+    if "is_active" in data:item.is_active=data["is_active"]
     db.session.add(AuditLog(actor_id=g.user_id,action="update_achievement",target_type="achievement",target_id=item.id));db.session.commit()
     return jsonify(ok=True)
 
@@ -1526,6 +1582,9 @@ def admin_user_detail(user_id):
 
     profile_data=dict(id=user.id,email=user.email,username=user.username,avatar_url=user.avatar_url,role=_public_role(user.role),
         is_active=user.is_active,created_at=user.created_at.isoformat() if user.created_at else None,
+        birth_date=user.birth_date.isoformat() if user.birth_date else None,country_code=user.country_code,
+        education=user.education,study_course=user.study_course,
+        math_level=(settings.preferences or {}).get("math_level") if settings else None,
         onboarding_completed=user.onboarding_completed)
     response_data=dict(
         xp=xp,level=xp//100+1,

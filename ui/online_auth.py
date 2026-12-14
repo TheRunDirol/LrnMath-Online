@@ -4,6 +4,7 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,
     QPushButton,QMessageBox)
 from core.online_client import OnlineNetworkError, OnlineSessionExpiredError, OnlineAPIError
+from ui.password_recovery import PasswordRecoveryDialog
 
 
 class SignInWorker(QThread):
@@ -24,26 +25,11 @@ class SignInWorker(QThread):
             self.failed.emit(error)
 
 
-class RecoverWorker(QThread):
-    completed = Signal()
-    failed = Signal(object)
-
-    def __init__(self, client, email, parent=None):
-        super().__init__(parent)
-        self.client, self.email = client, email
-
-    def run(self):
-        try:
-            self.client.reset_password(self.email)
-            self.completed.emit()
-        except Exception as error:self.failed.emit(error)
-
-
 class OnlineAuthDialog(QDialog):
     def __init__(self,client,parent=None):
         super().__init__(parent)
         self.client=client
-        self.worker=None;self.recovery_worker=None;self._pending_profile=None;self._fade=None
+        self.worker=None;self._pending_profile=None;self._fade=None
         self.setWindowTitle("Вход в LrnMath Online")
         self.setObjectName("OnlineAuth")
         self.setMinimumWidth(420);self.resize(480,390)
@@ -87,16 +73,9 @@ class OnlineAuthDialog(QDialog):
         QDesktopServices.openUrl(QUrl(self.client.website_url+"/register?source=desktop"))
 
     def _recover(self):
-        email=self.email.text().strip()
-        if not email:
-            self.status.setText("Введите email, чтобы запросить ссылку для восстановления.");return
-        if (self.recovery_worker and self.recovery_worker.isRunning()) or (self.worker and self.worker.isRunning()):return
-        self.recover.setEnabled(False);self.status.setText("Отправляем ссылку восстановления…")
-        self.recovery_worker=RecoverWorker(self.client,email,self)
-        self.recovery_worker.completed.connect(lambda:self.status.setText("Если адрес зарегистрирован, инструкция для восстановления придёт на почту."))
-        self.recovery_worker.failed.connect(lambda error:self.status.setText(str(error)[:350]))
-        self.recovery_worker.finished.connect(lambda:self.recover.setEnabled(True))
-        self.recovery_worker.start()
+        if self.worker and self.worker.isRunning():return
+        dialog=PasswordRecoveryDialog(self.client,self.email.text().strip(),self)
+        if dialog.exec():self.status.setText("Пароль изменён. Войдите с новым паролем.")
 
     @staticmethod
     def _diagnostic_text(error):
@@ -110,7 +89,7 @@ class OnlineAuthDialog(QDialog):
         email=self.email.text().strip();password=self.password.text()
         if not email or not password:
             self.status.setText("Введите email и пароль.");return
-        if (self.worker and self.worker.isRunning()) or (self.recovery_worker and self.recovery_worker.isRunning()):return
+        if self.worker and self.worker.isRunning():return
         self.login.setEnabled(False);self.login.setText("Входим…");self.status.setText("Выполняется вход…")
         self.worker=SignInWorker(self.client,email,password,self)
         self.password.clear();self.worker.finished_with_profile.connect(self._signed_in)
@@ -149,7 +128,7 @@ class OnlineAuthDialog(QDialog):
         self.status.setText(message+self._diagnostic_text(error))
 
     def reject(self):
-        if (self.worker and self.worker.isRunning()) or (self.recovery_worker and self.recovery_worker.isRunning()) or (self._fade and self._fade.state()==QAbstractAnimation.State.Running):
+        if (self.worker and self.worker.isRunning()) or (self._fade and self._fade.state()==QAbstractAnimation.State.Running):
             self.status.setText("Дождитесь завершения запроса входа.")
             return
         super().reject()

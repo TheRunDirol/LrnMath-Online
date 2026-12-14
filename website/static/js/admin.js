@@ -76,6 +76,18 @@ async function loadUsers() {
   document.querySelector("#users-prev").disabled = result.page <= 1;
   document.querySelector("#users-next").disabled = result.page >= pages;
 }
+async function loadAudience(){
+  const data=await api("/admin/audience");
+  let root=document.querySelector("#audience-statistics");
+  if(!root){root=el("section");root.id="audience-statistics";root.className="admin-panel";document.querySelector("#users-section").prepend(root);}
+  const regionNames=new Intl.DisplayNames(["ru"],{type:"region"});
+  root.replaceChildren(el("h2","Статистика аудитории"),el("p",`Профилей: ${data.total}. Незаполненные поля показаны отдельно.`));
+  for(const [key,label] of [["countries","Страны"],["ages","Возраст"],["education","Образование"],["courses","Курсы"],["math_levels","Уровень математики"]]){
+    const block=el("article");block.append(el("h3",label));
+    for(const item of data[key]||[]){const value=key==="countries"&&item.value!=="Не указано"?regionNames.of(item.value):item.value;block.append(el("p",`${value} — ${item.count} (${item.percent}%)`));}
+    root.append(block);
+  }
+}
 async function loadPlatform() {
   const data = await api("/admin/platform");
   const list = (id, rows, format) => {
@@ -136,6 +148,7 @@ async function loadOverview(){
   document.querySelector("#overview-note").textContent=`${authNote} Обновлено: ${LrnDates.formatDateTime(d.refreshed_at)}`;
 }
 const analyticsMetricIds={page_views:"#ov-views",unique_visitors:"#ov-visitors",active_users:"#ov-active",registrations_period:"#ov-registrations",downloads:"#ov-downloads"};
+const metricHelp={page_views:"Количество открытий страниц за выбранный период. Повторные открытия учитываются.",unique_visitors:"Число разных анонимных идентификаторов посетителей за выбранный период.",registrations_period:"Число новых профилей, созданных за выбранный период."};
 const hiddenChartLines=new Set();
 function renderAnalyticsChart(rows,hourly=false){
   const root=document.querySelector("#analytics-chart");root.replaceChildren();
@@ -171,13 +184,13 @@ async function loadSiteAnalytics(){
   const period=document.querySelector("#analytics-period").value;
   try{
     const d=await api(`/admin/site-analytics?period=${encodeURIComponent(period)}`);
-    for(const [key,selector] of Object.entries(analyticsMetricIds)){const node=document.querySelector(selector),value=d.metrics?.[key];node.textContent=value===null||value===undefined?"Нет данных":Number(value).toLocaleString("ru-RU");}
+    for(const [key,selector] of Object.entries(analyticsMetricIds)){const node=document.querySelector(selector),value=d.metrics?.[key];node.textContent=value===null||value===undefined?"Нет данных":Number(value).toLocaleString("ru-RU");if(metricHelp[key]){node.parentElement.title=metricHelp[key];node.parentElement.setAttribute("aria-label",`${node.parentElement.querySelector("span")?.textContent}: ${metricHelp[key]}`);}}
     let extra=document.querySelector("#analytics-extra");
     if(!extra){extra=el("section");extra.id="analytics-extra";extra.className="admin-overview";document.querySelector("#analytics-chart").closest(".admin-analytics-grid").before(extra);}
     const formatDuration=seconds=>{const mins=Math.floor((Number(seconds)||0)/60),hours=Math.floor(mins/60);return hours?`${hours} ч ${mins%60} мин`:`${mins} мин`;};
     extra.replaceChildren(...[["Входы",d.metrics?.logins],["Проверенные ответы",d.metrics?.learning_answers],["Верно",d.metrics?.correct_answers],["Неверно",d.metrics?.incorrect_answers],["Завершённые экзамены",d.metrics?.completed_exams],["Средний результат экзамена",d.metrics?.average_exam_score==null?null:`${d.metrics.average_exam_score}%`],["Время обучения",d.metrics?.learning_seconds==null?null:formatDuration(d.metrics.learning_seconds)],["Среднее время на активного ученика",d.metrics?.average_learning_seconds==null?null:formatDuration(d.metrics.average_learning_seconds)]].map(([label,value])=>{const card=el("article");card.className="metric";card.append(el("span",label),el("strong",value===null||value===undefined?"Нет данных":typeof value==="number"?value.toLocaleString("ru-RU"):value));return card;}));
     let comparison=document.querySelector("#analytics-comparison");if(!comparison){comparison=el("section");comparison.id="analytics-comparison";comparison.className="admin-overview";document.querySelector("#analytics-note").after(comparison);}
-    comparison.replaceChildren(...(d.comparison?Object.entries(d.comparison).map(([key,item])=>{const labels={page_views:"Просмотры",unique_visitors:"Посетители",active_users:"Активные",registrations:"Регистрации",learning_answers:"Ответы",completed_exams:"Экзамены",downloads:"Загрузки"};const card=el("article");card.className="metric";const delta=item.previous?`${item.delta>0?"+":""}${item.delta} · ${item.change_percent>0?"+":""}${item.change_percent}%`: `${item.delta>0?"+":""}${item.delta} · нет базы сравнения`;card.append(el("span",`${labels[key]||key} · ${d.comparison_window}`),el("strong",`${item.current} / ${item.previous}`),el("small",delta));return card;}):[el("p","Для периода «Всё время» равный предыдущий интервал не определён.")]));
+    comparison.replaceChildren(...(d.comparison?Object.entries(d.comparison).map(([key,item])=>{const labels={page_views:"Просмотры",unique_visitors:"Посетители",active_users:"Активные",registrations:"Регистрации",learning_answers:"Ответы",completed_exams:"Экзамены",downloads:"Загрузки"};const card=el("article");card.className="metric";card.title="Предыдущий равный период — такой же промежуток времени непосредственно перед выбранным.";const delta=item.previous?`${item.delta>0?"+":""}${item.delta} · ${item.change_percent>0?"+":""}${item.change_percent}%`:"Нет базы для сравнения";card.append(el("span",labels[key]||key),el("strong",`Текущий: ${item.current}`),el("small",`Предыдущий равный период: ${item.previous}`),el("small",delta));return card;}):[el("p","Для периода «Всё время» равный предыдущий интервал не определён.")]));
     let popular=document.querySelector("#analytics-popular");if(!popular){popular=el("section");popular.id="analytics-popular";popular.className="analytics-list";document.querySelector("#analytics-chart").after(popular);}
     popular.replaceChildren(el("h3","Популярные темы по числу ответов"),...(d.popular_topics?.length?d.popular_topics.map(item=>el("p",`${item.topic} · ${item.attempts} ответов`)):[el("p","За выбранный период нет данных по активным вопросам.")]));
     let extraLists=document.querySelector("#analytics-site-details");if(!extraLists){extraLists=el("div");extraLists.id="analytics-site-details";extraLists.className="admin-analytics-grid";popular.after(extraLists);}
@@ -234,7 +247,7 @@ async function loadAchievements(){
   document.querySelector("#achievements-note").textContent=`Загружено достижений: ${data.items.length}. Получения существующими пользователями сохраняются.`;
   root.replaceChildren(...data.items.map(item=>{
     const row=el("article");row.className="exam-row";
-    const title=el("b",`${item.icon||"✦"} ${item.name}`),description=el("p",item.description||"Без описания"),meta=el("small",`ID: ${item.id} · награда ${item.xp_reward} XP · получили ${item.earned_count}`);
+    const title=el("b",`${item.icon||"✦"} ${item.name}`),description=el("p",item.description||"Без описания"),meta=el("small",`ID: ${item.id} · ${item.condition_type}: ${item.condition_target} · награда ${item.xp_reward} XP · получили ${item.earned_count} · ${item.is_active?"Активно":"Неактивно"}`);
     const actions=el("div");actions.className="dashboard-actions";
     actions.append(button("Редактировать",()=>{
       const form=el("form");form.className="admin-inline-edit";
@@ -242,7 +255,12 @@ async function loadAchievements(){
       for(const [key,label,type,value] of [["name","Название","text",item.name],["description","Описание","text",item.description],["icon","Иконка","text",item.icon],["xp_reward","XP","number",item.xp_reward]]){
         const wrap=el("label",label),input=el("input");input.name=key;input.type=type;input.value=value??"";if(key==="xp_reward"){input.min="0";input.max="10000";}wrap.append(input);form.append(wrap);fields.push(input);
       }
-      const save=el("button","Сохранить");save.type="submit";const cancel=button("Отмена",loadAchievements,"button-ghost");form.append(save,cancel);form.onsubmit=async event=>{event.preventDefault();save.disabled=true;try{const body=Object.fromEntries(new FormData(form));body.xp_reward=Number(body.xp_reward);await api(`/admin/achievements/${encodeURIComponent(item.id)}`,{method:"PATCH",body:JSON.stringify(body)});await loadAchievements();}catch(error){document.querySelector("#achievements-note").textContent=error.message;}finally{save.disabled=false;}};row.replaceChildren(form);
+      const rules=document.querySelector('#achievement-form select[name="condition_type"]');
+      const condition=rules.cloneNode(true);condition.value=item.condition_type;
+      const conditionWrap=el("label","Условие");conditionWrap.append(condition);form.append(conditionWrap);
+      const targetWrap=el("label","Необходимое значение"),target=el("input");target.name="condition_target";target.type="number";target.min="1";target.max="1000000";target.value=item.condition_target;targetWrap.append(target);form.append(targetWrap);
+      const activeWrap=el("label","Активно"),active=el("input");active.name="is_active";active.type="checkbox";active.checked=item.is_active;activeWrap.append(active);form.append(activeWrap);
+      const save=el("button","Сохранить");save.type="submit";const cancel=button("Отмена",loadAchievements,"button-ghost");form.append(save,cancel);form.onsubmit=async event=>{event.preventDefault();save.disabled=true;try{const body=Object.fromEntries(new FormData(form));body.xp_reward=Number(body.xp_reward);body.condition_target=Number(body.condition_target);body.is_active=active.checked;await api(`/admin/achievements/${encodeURIComponent(item.id)}`,{method:"PATCH",body:JSON.stringify(body)});await loadAchievements();}catch(error){document.querySelector("#achievements-note").textContent=error.message;}finally{save.disabled=false;}};row.replaceChildren(form);
     }),button("Удалить",async()=>{if(!confirm("Удалить это достижение? История уже получивших пользователей защищена."))return;await api(`/admin/achievements/${encodeURIComponent(item.id)}`,{method:"DELETE"});await loadAchievements();},"button-ghost"));
     row.append(title,description,meta,actions);return row;
   }));
@@ -270,7 +288,7 @@ async function loadAdminNotifications(){
 const tabs=[
   ["overview","Обзор платформы",["overview"],[loadOverview,loadSiteAnalytics]],
   ["visits","Посещаемость",["site-analytics-section"],[loadSiteAnalytics]],
-  ["users","Пользователи",["users-section"],[loadUsers]],
+  ["users","Пользователи",["users-section"],[loadUsers,loadAudience]],
   ["learning","Учебная статистика",["exams-section","achievements-section","pets-section"],[loadPlatform,loadAchievements,loadXp]],
   ["ai","ИИ, аналитика и ошибки",["ai-diagnostics-section"],[loadAiDiagnostics]],
   ["notifications","Уведомления",["notifications-admin-section"],[loadAdminNotifications]],
@@ -323,7 +341,7 @@ document.querySelector("#xp-more").onclick=()=>loadXp(false).catch(fail);
 document.querySelector("#users-sort").onchange=()=>{usersPage=1;loadUsers().catch(fail);};
 document.querySelector("#audit-more").onclick=()=>loadAudit(false).catch(fail);
 document.querySelector("#system-health-reload").onclick=()=>loadSystemHealth().catch(fail);
-document.querySelector("#achievement-form").onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector("button[type=submit]");button.disabled=true;try{const body=Object.fromEntries(new FormData(form));body.xp_reward=Number(body.xp_reward);await api("/admin/achievements",{method:"POST",body:JSON.stringify(body)});form.reset();form.elements.xp_reward.value="0";await loadAchievements();}catch(error){document.querySelector("#achievements-note").textContent=error.message;}finally{button.disabled=false;}};
+document.querySelector("#achievement-form").onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector("button[type=submit]");button.disabled=true;try{const body=Object.fromEntries(new FormData(form));body.xp_reward=Number(body.xp_reward);body.condition_target=Number(body.condition_target);body.is_active=form.elements.is_active.checked;await api("/admin/achievements",{method:"POST",body:JSON.stringify(body)});form.reset();form.elements.xp_reward.value="0";await loadAchievements();}catch(error){document.querySelector("#achievements-note").textContent=error.message;}finally{button.disabled=false;}};
 let xpSearchTimer;document.querySelector("#xp-search").oninput=()=>{clearTimeout(xpSearchTimer);xpSearchTimer=setTimeout(()=>loadXp().catch(fail),250);};
 const notificationMode=document.querySelector("#notification-recipient-mode"),userSearch=document.querySelector("#notification-user-search"),userSelect=document.querySelector("#notification-user-select");
 notificationMode.onchange=()=>{const specific=notificationMode.value==="user";document.querySelector("#notification-user-search-wrap").hidden=!specific;document.querySelector("#notification-user-select-wrap").hidden=!specific;};

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:32px 16px;background:#061525;color:#f2f8ff;font:16px/1.6 Arial,sans-serif">
+  <main style="max-width:520px;margin:auto;padding:32px;border:1px solid #1b6687;border-radius:18px;background:#0d243b">
+    <div style="font-size:23px;font-weight:800;color:#13d5ee">LrnMath</div>
+    <h1 style="font-size:24px;margin:24px 0 12px">Восстановление пароля</h1>
+    <p>Введите этот шестизначный код на сайте или в приложении LrnMath:</p>
+    <p style="font-size:34px;font-weight:800;letter-spacing:8px;text-align:center;color:#13d5ee">{{ .Token }}</p>
+    <p>Срок действия кода задаётся настройками Supabase Auth. Если вы не запрашивали восстановление, проигнорируйте письмо.</p>
+    <p style="font-size:13px;color:#9bb6ca">Никому не сообщайте код. Служба LrnMath никогда не запрашивает его в ответном письме.</p>
+  </main>
+</body></html>

@@ -80,13 +80,15 @@ def _delete_account(target_id, actor_id):
         for table in reversed(db.metadata.sorted_tables):
             if table.name in {"profiles","site_events","admin_notifications"} or "user_id" not in table.c:continue
             db.session.execute(delete(table).where(table.c.user_id==target_id))
+        db.session.execute(delete(AdminNotification).where(
+            AdminNotification.user_id==target_id,AdminNotification.actor_id.is_(None)))
         db.session.execute(update(AdminNotification).where(AdminNotification.user_id==target_id).values(user_id=None))
         # Keep aggregate site history while unlinking the account and its
         # browser identifier from those events.
         db.session.execute(update(SiteEvent).where(SiteEvent.user_id==target_id).values(
             user_id=None,visitor_id=str(uuid4())))
         target=db.session.get(Profile,target_id)
-        target.email=None;target.username=None;target.avatar_url=None;target.birth_date=None
+        target.email=None;target.username=None;target.avatar_url=None;target.birth_date=None;target.country_code=None
         target.education="";target.study_course="";target.onboarding_completed=False;target.is_active=False
         db.session.add(AuditLog(actor_id=actor_id,action="account_deleted",target_type="profile",target_id=target_id))
         db.session.commit()

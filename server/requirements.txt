@@ -8,3 +8,4 @@ PyJWT[crypto]>=2.8
 Flask-Limiter[redis]>=3.5
 python-dotenv>=1.0
 Pillow>=10.4
+pycountry>=24.6

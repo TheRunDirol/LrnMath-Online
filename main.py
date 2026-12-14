@@ -1,4 +1,5 @@
 import sys
+import ctypes
 from pathlib import Path
 from PySide6.QtWidgets import QApplication,QDialog,QVBoxLayout,QLabel,QLineEdit,QComboBox,QPushButton,QGridLayout,QHBoxLayout,QRadioButton,QButtonGroup,QFrame,QSizePolicy,QMessageBox
 from PySide6.QtCore import QStandardPaths,Qt,QTimer
@@ -47,6 +48,18 @@ class Welcome(QDialog):
 def main():
     load_runtime_environment()
     app=QApplication(sys.argv); app.setApplicationName("LrnMath"); app.setOrganizationName("LrnMath")
+    if sys.platform=="win32":
+        kernel=ctypes.WinDLL("kernel32",use_last_error=True)
+        kernel.CreateMutexW.argtypes=(ctypes.c_void_p,ctypes.c_bool,ctypes.c_wchar_p)
+        kernel.CreateMutexW.restype=ctypes.c_void_p
+        kernel.SetLastError(0)
+        instance_mutex=kernel.CreateMutexW(None,False,"Local\\LrnMath-Desktop")
+        if not instance_mutex:raise OSError("Не удалось проверить запущенный экземпляр LrnMath")
+        if ctypes.get_last_error()==183:
+            QMessageBox.information(None,"LrnMath уже запущен","Откройте уже запущенное приложение через значок в системном трее.")
+            return 0
+        app.setProperty("_lrnmath_instance_mutex",instance_mutex)
+    app.setQuitOnLastWindowClosed(False)
     font_ids=[]
     for weight in ("Regular","Medium","SemiBold","Bold"):
         font_id=QFontDatabase.addApplicationFont(str(Path(__file__).resolve().parent/"assets"/"fonts"/"inter"/f"Inter-{weight}.ttf"))
@@ -196,6 +209,7 @@ def main():
             candidate_db.update_profile(profile.get("username") or "Студент",
                 candidate_db.profile()["pet"] if candidate_pending_pet else (candidate_settings.get("pet") or "Луми"),
                 (candidate_settings.get("preferences") or {}).get("desktop_mode") or "Ускоренный курс",sync=False)
+            previous_window._replacing_after_logout=True
             previous_window.close()
             db,online=candidate_db,candidate_online
             window=MainWindow(db,online_client=online)

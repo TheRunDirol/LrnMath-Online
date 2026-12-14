@@ -5,6 +5,8 @@ from copy import deepcopy
 DEFAULT_PREFERENCES = {
     "theme": "dark",
     "notifications_enabled": False,
+    "minimize_to_tray": True,
+    "background_notifications": True,
     "scale": 100,
     "text_size": 13,
     "transition_animations": False,
@@ -51,6 +53,8 @@ def normalize_preferences(value):
     result["reward_animations"] = bool(result["reward_animations"])
     result["ai_panel_open"] = bool(result["ai_panel_open"])
     result["sound_enabled"] = bool(result["sound_enabled"])
+    result["minimize_to_tray"] = bool(result["minimize_to_tray"])
+    result["background_notifications"] = bool(result["background_notifications"])
     return result
 
 

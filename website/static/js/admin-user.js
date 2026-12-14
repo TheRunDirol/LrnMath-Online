@@ -34,6 +34,7 @@ async function load(){
   const {body:d}=await api(`/admin/users/${encodeURIComponent(userId)}`),p=d.profile;
   root.hidden=false;root.replaceChildren();
   const hero=node("section");hero.className="admin-panel admin-user-hero";
+  const age=p.birth_date?(()=>{const now=new Date(),year=Number(p.birth_date.slice(0,4)),month=Number(p.birth_date.slice(5,7)),day=Number(p.birth_date.slice(8,10));return now.getFullYear()-year-((now.getMonth()+1<month||(now.getMonth()+1===month&&now.getDate()<day))?1:0);})():null;
   const avatar=node("div",(p.username||p.email||"?").slice(0,1).toUpperCase());avatar.className="admin-user-avatar-large";
   if(p.avatar_url){
     if(/^https:\/\//i.test(p.avatar_url)){const image=document.createElement("img");image.src=p.avatar_url;image.alt="Аватар пользователя";avatar.replaceChildren(image);}
@@ -54,6 +55,11 @@ async function load(){
   root.append(section("Основная информация",[
     `Регистрация: ${LrnDates.formatDateTime(p.created_at,"не указана")}`,
     `Последняя активность: ${LrnDates.formatDateTime(d.last_activity,"нет данных")}`,
+    `Страна: ${p.country_code?new Intl.DisplayNames(["ru"],{type:"region"}).of(p.country_code):"Не указано"}`,
+    `Возраст: ${age??"Не указано"}`,
+    `Образование: ${p.education||"Не указано"}`,
+    `Курс: ${p.study_course||"Не указано"}`,
+    `Уровень математики: ${p.math_level||"Не указано"}`,
     `Настройка профиля: ${p.onboarding_completed?"завершена":"не завершена"}`,
     `Питомец: ${d.pet.name} (${d.pet.type})`,
   ]));

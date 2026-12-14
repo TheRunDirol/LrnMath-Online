@@ -172,6 +172,7 @@
       const education=$("#education"); education.querySelector("[data-legacy]")?.remove();
       if(me.education && ![...education.options].some(option=>option.value===me.education)) { const option=new Option(me.education,me.education); option.dataset.legacy="true"; education.add(option); }
       education.value=me.education || ""; $("#study-course").value=me.study_course || ""; courseVisibility();
+      window.LrnCountries?.ready.then(() => { $("#country-code").value = me.country_code || ""; }).catch(() => message($("#profile-status"),"Не удалось загрузить список стран.",true));
       renderList($("#exam-list"), exams.items || [], x=>simpleRow(x.is_historical ? "Экзамен · результат не полностью подтверждён" : `${x.score}% · ${x.correct_answers}/${x.total_questions}`,LrnDates.formatDateTime(x.completed_at)), "Результатов экзаменов пока нет.");
       renderList($("#subject-performance"), (discipline.items || []).filter(item => item.completed_topics || item.verified_answers),
         item => simpleRow(item.name, `Изучено тем: ${item.completed_topics} · Верных: ${item.verified_correct} из ${item.verified_answers} проверенных`),
@@ -208,13 +209,14 @@
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>{if($("#website-theme").value==="system")setWebsiteTheme("system");});
   $("#activity-range").addEventListener("change",()=>renderChart(Number($("#activity-range").value)));
   let notificationsRequest=null;
+  $("#notification-bell").parentElement.append($("#notifications"));
   async function loadNotifications(){
     if(notificationsRequest)return notificationsRequest;
     notificationsRequest=(async()=>{
       const status=$("#notifications-status"),root=$("#notification-list");status.textContent="Загружаем уведомления…";
       try{
-        const result=await api("/me/notifications"),items=result.items||[];
-        root.replaceChildren(...(items.length?items.map(item=>{const card=document.createElement("article");card.className="exam-row";card.append(simpleRow(item.title,item.body),document.createElement("small"));card.lastChild.textContent=LrnDates.formatDateTime(item.created_at);if(!item.read_at){card.classList.add("notification-unread");const button=document.createElement("button");button.type="button";button.className="button-ghost";button.textContent="Отметить прочитанным";button.onclick=async()=>{button.disabled=true;try{await api(`/me/notifications/${item.id}/read`,{method:"POST"});item.read_at=new Date().toISOString();await loadNotifications();}catch(error){status.textContent=error.message;}finally{button.disabled=false;}};card.append(button);}return card;}):[simpleRow("Пока нет уведомлений","Новые сообщения платформы появятся здесь.")]));
+        const result=await api("/me/notifications"),items=(result.items||[]).filter(item=>!item.dismissed_at);
+        root.replaceChildren(...(items.length?items.map(item=>{const card=document.createElement("article");card.className="exam-row";card.append(simpleRow(`${item.icon||"🔔"} ${item.title}`,item.body),document.createElement("small"));card.lastChild.textContent=LrnDates.formatDateTime(item.created_at);if(!item.read_at)card.classList.add("notification-unread");const remove=document.createElement("button");remove.type="button";remove.className="button-ghost";remove.textContent="Удалить";remove.setAttribute("aria-label",`Удалить уведомление «${item.title}»`);remove.onclick=async()=>{remove.disabled=true;try{await api(`/me/notifications/${item.id}`,{method:"DELETE"});await loadNotifications();}catch(error){status.textContent=error.message;remove.disabled=false;}};card.append(remove);return card;}):[simpleRow("Пока нет уведомлений","Новые сообщения платформы появятся здесь.")]));
         status.textContent=`Уведомлений: ${items.length} · непрочитанных: ${items.filter(item=>!item.read_at).length}`;
         const unread=items.filter(item=>!item.read_at).length,badge=$("#notification-count");
         badge.hidden=unread===0;badge.textContent=String(unread);
@@ -234,7 +236,6 @@
       link.classList.toggle("active", active);
       if (active) link.setAttribute("aria-current","page"); else link.removeAttribute("aria-current");
     }
-    if(dashboardReady&&page==="notifications")loadNotifications();
   }
   function openPage(url) { history.pushState(null,"",url); showPage(); window.scrollTo(0,0); }
   for (const link of links) link.onclick = e => {
@@ -243,7 +244,15 @@
   };
   window.addEventListener("popstate",showPage);
   showPage();
-  $("#notification-bell").onclick=()=>openPage("?page=notifications");
+  $("#notification-bell").onclick=async()=>{
+    const panel=$("#notifications");panel.hidden=!panel.hidden;
+    $("#notification-bell").setAttribute("aria-expanded",String(!panel.hidden));
+    if(panel.hidden)return;
+    await loadNotifications();
+    try{await api("/me/notifications/read-all",{method:"POST"});await loadNotifications();}
+    catch(error){$("#notifications-status").textContent=error.message||"Не удалось отметить уведомления прочитанными.";}
+  };
+  document.addEventListener("click",event=>{if(!event.target.closest("#notifications,#notification-bell")){$("#notifications").hidden=true;$("#notification-bell").setAttribute("aria-expanded","false");}});
   function attemptRow(item){return simpleRow(item.prompt||"Задание",`${item.verified?(item.is_correct?"Верно":"Неверно"):"Без серверной проверки"} · ${LrnDates.formatDateTime(item.created_at)}`);}
   $("#attempts-more").onclick=async event=>{
     const button=event.currentTarget;if(!attemptsCursor)return;button.disabled=true;
@@ -251,16 +260,17 @@
       $("#recent-attempts").append(...(result.items||[]).map(attemptRow));attemptsCursor=result.next||null;button.hidden=!attemptsCursor;
     }catch(error){message($("#dashboard-status"),error.message,true);}finally{button.disabled=false;}
   };
-  $("#notifications-read-all").onclick=async event=>{
+  $("#notifications-clear-all").onclick=async event=>{
+    if(!confirm("Очистить все уведомления в вашем личном кабинете? История административных рассылок сохранится."))return;
     const button=event.currentTarget;button.disabled=true;
-    try{await api("/me/notifications/read-all",{method:"POST"});await loadNotifications();}
-    catch(error){$("#notifications-status").textContent=error.message||"Не удалось отметить уведомления прочитанными.";}
+    try{await api("/me/notifications",{method:"DELETE"});await loadNotifications();}
+    catch(error){$("#notifications-status").textContent=error.message||"Не удалось очистить уведомления.";}
     finally{button.disabled=false;}
   };
 
   function courseVisibility() { const education=$("#education").value; const relevant=["Средняя школа","Бакалавриат"].includes(education); $("#study-course-label").hidden=!relevant; const caption=$("#study-course-caption");if(caption)caption.textContent=education==="Средняя школа"?"Класс":"Курс"; }
   $("#education").addEventListener("change",courseVisibility);
-  const profileFieldSelectors={username:"#username",birth_date:"#birth-date",education:"#education",study_course:"#study-course"};
+  const profileFieldSelectors={username:"#username",birth_date:"#birth-date",country_code:"#country-code",education:"#education",study_course:"#study-course"};
   async function saveProfileField(key){
     const field=$(profileFieldSelectors[key]),button=document.querySelector(`[data-profile-edit="${key}"]`),old=profile?.[key]??"";
     const value=key==="birth_date"?(field.value||null):field.value.trim();

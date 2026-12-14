@@ -5,12 +5,12 @@ import random
 import time
 from pathlib import Path
 from datetime import datetime, timezone
-from PySide6.QtCore import Qt, QTimer, QEvent, QPropertyAnimation, QParallelAnimationGroup, QEasingCurve, QSize, QAbstractAnimation, Signal, QThread, QObject, Slot, QByteArray
-from PySide6.QtGui import QColor, QPalette, QTextCursor, QPixmap, QIcon, QFontMetrics
+from PySide6.QtCore import Qt, QTimer, QEvent, QPropertyAnimation, QParallelAnimationGroup, QEasingCurve, QSize, QAbstractAnimation, Signal, QThread, QObject, Slot, QByteArray, QUrl
+from PySide6.QtGui import QColor, QPalette, QTextCursor, QPixmap, QIcon, QFontMetrics, QDesktopServices
 from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QFrame,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,
     QTreeWidget,QTreeWidgetItem,QStackedWidget,QTabWidget,QLineEdit,QTextEdit,QComboBox,QMessageBox,
     QScrollArea,QGridLayout,QListWidget,QListWidgetItem,QInputDialog,QProgressBar,QSizePolicy,
-    QRadioButton,QCheckBox,QButtonGroup,QGraphicsDropShadowEffect,QGraphicsOpacityEffect,QSpacerItem,QSlider,QToolButton,QSplitter,QCompleter,QDialog,QMenu)
+    QRadioButton,QCheckBox,QButtonGroup,QGraphicsDropShadowEffect,QGraphicsOpacityEffect,QSpacerItem,QSlider,QToolButton,QSplitter,QCompleter,QDialog,QMenu,QSystemTrayIcon)
 from database.db import Database
 from ui.fibonacci_game import FibonacciGame
 from core.questions import TASKS, check_question_answer, mixed_practice_questions, questions_for_topic, select_practice_questions, tasks_for_topic
@@ -27,7 +27,7 @@ from ui.assessment import AssessmentSessionWidget, MistakesWidget, TheorySelfChe
 from ui.icons import icon, icon_size
 from ui.fibonacci_spiral import FibonacciGoldenWidget
 from core.fibonacci_geometry import fibonacci_values, golden_ratio
-from core.preferences import load_preferences, resolve_theme
+from core.preferences import load_preferences, save_preferences, resolve_theme
 from ui.settings_page import SettingsPage, OnlineSyncWorker
 from core.online_client import OnlineClient
 from ui.sound_manager import SoundManager
@@ -148,6 +148,8 @@ class MainWindow(QMainWindow):
         self.online_sync_timer=QTimer(self);self.online_sync_timer.setInterval(45000);self.online_sync_timer.timeout.connect(self._request_online_sync)
         self._last_online_sync_request=0.0
         self._shutdown_prepared=False; self._shutdown_requested=False; self._shutdown_escalated=False; self._shutdown_deadline=0.0;self._shutdown_overlay=None
+        self._tray_exit_requested=False; self._replacing_after_logout=False
+        self._setup_system_tray()
         self._shutdown_timer=QTimer(self); self._shutdown_timer.setInterval(100); self._shutdown_timer.timeout.connect(self._poll_shutdown)
         self._window_state_timer=QTimer(self);self._window_state_timer.setSingleShot(True);self._window_state_timer.setInterval(300);self._window_state_timer.timeout.connect(self._persist_window_state)
         self._restore_window_state()
@@ -236,6 +238,13 @@ class MainWindow(QMainWindow):
         if self._restore_maximized:self.setWindowState(self.windowState()|Qt.WindowState.WindowMaximized)
 
     def closeEvent(self, event):
+        if (not self._tray_exit_requested and not self._replacing_after_logout
+                and not self._shutdown_requested and self.preferences.get("minimize_to_tray",True)
+                and self.tray_icon is not None and self.tray_icon.isVisible()):
+            self._persist_window_state()
+            self.hide()
+            event.ignore()
+            return
         self.online_sync_timer.stop()
         self._shutdown_requested=True
         self._prepare_window_shutdown()
@@ -254,6 +263,48 @@ class MainWindow(QMainWindow):
         super().closeEvent(event)
         from core.ai_diagnostics import set_event_sink
         set_event_sink(None)
+        if self.tray_icon:self.tray_icon.hide()
+        app=QApplication.instance()
+        if app and not self._replacing_after_logout:QTimer.singleShot(0,app.quit)
+
+    def _setup_system_tray(self):
+        self.tray_icon=None
+        if not QSystemTrayIcon.isSystemTrayAvailable():return
+        tray=QSystemTrayIcon(QIcon(str(ROOT/"assets/lrnmath.ico")),self)
+        menu=QMenu(self)
+        menu.addAction("Открыть LrnMath",self._restore_from_tray)
+        self.tray_sound_action=menu.addAction("",self._toggle_tray_sound)
+        menu.addAction("Перейти на сайт LrnMath",lambda:QDesktopServices.openUrl(QUrl(self.online_client.website_url)))
+        menu.addAction("Настройки",lambda:(self._restore_from_tray(),self._open_named_page("settings")))
+        menu.addSeparator()
+        menu.addAction("Выход",self._exit_from_tray)
+        tray.setContextMenu(menu)
+        tray.activated.connect(lambda reason:self._restore_from_tray() if reason==QSystemTrayIcon.ActivationReason.DoubleClick else None)
+        tray.setToolTip("LrnMath")
+        self.tray_icon=tray
+        self._update_tray_sound_action()
+        tray.show()
+
+    def _restore_from_tray(self):
+        self.show()
+        if self.isMinimized():self.showNormal()
+        self.raise_();self.activateWindow()
+
+    def _update_tray_sound_action(self):
+        if hasattr(self,"tray_sound_action"):
+            self.tray_sound_action.setText("Выключить звук" if self.preferences.get("sound_enabled",True) else "Включить звук")
+
+    def _toggle_tray_sound(self):
+        prefs=load_preferences(self.db)
+        prefs["sound_enabled"]=not prefs["sound_enabled"]
+        self.preferences=save_preferences(self.db,prefs)
+        if not self.preferences["sound_enabled"]:self.sound_manager.stop_all()
+        if hasattr(self,"settings_workspace"):self.settings_workspace.reload_preferences()
+        self._update_tray_sound_action()
+
+    def _exit_from_tray(self):
+        self._tray_exit_requested=True
+        self.close()
 
     def _show_shutdown_overlay(self):
         if self._shutdown_overlay is None:
@@ -720,6 +771,12 @@ class MainWindow(QMainWindow):
 
     def _show_notification_toast(self, notification):
         if self.preferences.get("notifications_enabled",True):
+            if not self.isVisible():
+                if (self.tray_icon and self.tray_icon.isVisible() and
+                        self.preferences.get("background_notifications",True)):
+                    self.tray_icon.showMessage(str(notification.get("title") or "Уведомление")[:120],
+                        str(notification.get("body") or "")[:500],QSystemTrayIcon.MessageIcon.Information,4500)
+                return
             if getattr(self,"_notification_toast",None):self._dismiss_notification_toast(self._notification_toast)
             toast=QLabel(f"{notification.get('title','Уведомление')}\n{notification.get('body','')}",self.centralWidget())
             toast.setObjectName("Card");toast.setWordWrap(True)
@@ -862,6 +919,7 @@ class MainWindow(QMainWindow):
 
     def apply_ui_preferences(self,*_):
         self.preferences=load_preferences(self.db)
+        self._update_tray_sound_action()
         effective=resolve_theme(self.preferences["theme"],system_dark=self._system_uses_dark_theme())
         self._effective_theme=effective
         if hasattr(self,"notification_button"):
@@ -986,6 +1044,7 @@ class MainWindow(QMainWindow):
         if any(worker.isRunning() for worker in getattr(self,"_logout_workers",[])):return
         if getattr(self,"_logout_emitted",False):return
         self._logout_emitted=True
+        if self.tray_icon:self.tray_icon.hide()
         self.hide()
         self.logoutRequested.emit()
 

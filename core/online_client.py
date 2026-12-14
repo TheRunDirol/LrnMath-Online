@@ -109,10 +109,28 @@ class OnlineClient:
 
     def reset_password(self,email):
         if not self.auth_configured:raise RuntimeError("Онлайн-вход временно недоступен. Проверьте настройки LrnMath Online.")
-        response=requests.post(self.supabase_url+"/auth/v1/recover",params={"redirect_to":self.website_url+"/reset-password"},
-            json={"email":email},headers=self._supabase_headers(),timeout=15)
-        response.raise_for_status()
-        return response
+        return self._auth_request("recover",{"email":email.strip()})
+
+    def verify_recovery_code(self,email,code):
+        if not isinstance(code,str) or not code.isdigit() or len(code)!=6:
+            raise ValueError("Введите шестизначный код из письма.")
+        result=self._auth_request("verify",{"email":email.strip(),"token":code,"type":"recovery"})
+        token=result.get("access_token") if isinstance(result,dict) else None
+        if not token:raise OnlineAPIError("Не удалось подтвердить код. Запросите новый.")
+        return token
+
+    def update_recovered_password(self,token,password):
+        if not isinstance(password,str) or len(password)<8:
+            raise ValueError("Новый пароль должен содержать не менее 8 символов.")
+        try:
+            response=requests.put(self.supabase_url+"/auth/v1/user",json={"password":password},
+                headers=self._supabase_headers(token),timeout=15)
+        except requests.RequestException as error:
+            raise OnlineNetworkError("Не удалось связаться с Supabase Auth. Попробуйте позже.") from error
+        if response.status_code>=400:
+            raise OnlineAPIError("Не удалось изменить пароль. Запросите новый код и повторите попытку.",
+                                 response.status_code,self._response_code(response))
+        return True
 
     def api_request(self,method,path,payload=None,params=None,headers=None):
         if self._cancel_requests.is_set():
@@ -274,7 +292,7 @@ class OnlineClient:
                 code=body.get("error_code") or body.get("code") or body.get("error")
             except (ValueError,AttributeError):message=None
             if route.startswith("token?grant_type=password") and code=="invalid_credentials":
-                message="Неверный email или пароль. Если вход на сайте работает, проверьте, что Desktop подключён к тому же проекту Supabase."
+                message="Неверный email или пароль. Проверьте раскладку, пробелы и при необходимости восстановите пароль через код."
             failure=OnlineAPIError(message or "Supabase Auth отклонил запрос.",response.status_code,code)
             failure.diagnostics=self._diagnostic("supabase_"+route.split("?",1)[0],response.status_code,code,target=self.supabase_url)
             raise failure

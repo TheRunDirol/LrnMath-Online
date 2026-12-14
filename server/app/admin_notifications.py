@@ -15,6 +15,7 @@ def admin_notification_history():
     rows=(db.session.query(AdminNotification.campaign_id,AdminNotification.title,AdminNotification.body,
                            AdminNotification.actor_id,func.min(AdminNotification.created_at),
                            func.count(AdminNotification.id))
+          .filter(AdminNotification.actor_id.isnot(None))
           .group_by(AdminNotification.campaign_id,AdminNotification.title,AdminNotification.body,
                     AdminNotification.actor_id)
           .order_by(func.min(AdminNotification.created_at).desc()).limit(100).all())
@@ -62,7 +63,8 @@ def my_notifications():
     rows=(AdminNotification.query.filter_by(user_id=g.user_id)
           .order_by(AdminNotification.created_at.desc(),AdminNotification.id.desc()).limit(100).all())
     return jsonify(items=[dict(id=row.id,campaign_id=row.campaign_id,title=row.title,body=row.body,
-                               created_at=row.created_at.isoformat(),read_at=row.read_at.isoformat() if row.read_at else None)
+                               created_at=row.created_at.isoformat(),read_at=row.read_at.isoformat() if row.read_at else None,
+                               dismissed_at=row.dismissed_at.isoformat() if row.dismissed_at else None)
                           for row in rows])
 
 
@@ -71,7 +73,7 @@ def my_notifications():
 def mark_my_notification_read(notification_id):
     result=db.session.execute(update(AdminNotification).where(
         AdminNotification.id==notification_id,AdminNotification.user_id==g.user_id,
-        AdminNotification.read_at.is_(None)).values(read_at=func.now()))
+        AdminNotification.read_at.is_(None),AdminNotification.dismissed_at.is_(None)).values(read_at=func.now()))
     if not result.rowcount:
         exists=db.session.query(AdminNotification.id).filter_by(id=notification_id,user_id=g.user_id).first()
         if not exists:return jsonify(error="Уведомление не найдено"),404
@@ -83,7 +85,29 @@ def mark_my_notification_read(notification_id):
 @require_user
 def mark_all_my_notifications_read():
     result=db.session.execute(update(AdminNotification).where(
-        AdminNotification.user_id==g.user_id,AdminNotification.read_at.is_(None)
+        AdminNotification.user_id==g.user_id,AdminNotification.read_at.is_(None),AdminNotification.dismissed_at.is_(None)
     ).values(read_at=func.now()))
     db.session.commit()
     return jsonify(updated=int(result.rowcount or 0))
+
+
+@api.delete("/me/notifications/<int:notification_id>")
+@require_user
+def dismiss_my_notification(notification_id):
+    exists=db.session.query(AdminNotification.id).filter_by(id=notification_id,user_id=g.user_id).first()
+    if not exists:return jsonify(error="Уведомление не найдено"),404
+    db.session.execute(update(AdminNotification).where(
+        AdminNotification.id==notification_id,AdminNotification.user_id==g.user_id,
+        AdminNotification.dismissed_at.is_(None)).values(dismissed_at=func.now(),read_at=func.now()))
+    db.session.commit()
+    return jsonify(ok=True)
+
+
+@api.delete("/me/notifications")
+@require_user
+def dismiss_all_my_notifications():
+    db.session.execute(update(AdminNotification).where(
+        AdminNotification.user_id==g.user_id,AdminNotification.dismissed_at.is_(None)
+    ).values(dismissed_at=func.now(),read_at=func.now()))
+    db.session.commit()
+    return jsonify(ok=True)
