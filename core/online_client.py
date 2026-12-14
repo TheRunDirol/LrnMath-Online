@@ -107,6 +107,15 @@ class OnlineClient:
         self._save_session(result)
         return result
 
+    def sign_in_with_oauth_code(self, code, verifier):
+        """Exchange a one-use PKCE code without handling Google credentials locally."""
+        result = self._auth_request("token?grant_type=pkce",
+                                    {"auth_code": code, "code_verifier": verifier})
+        if not result.get("access_token") or not result.get("refresh_token"):
+            raise OnlineAPIError("Supabase не вернул полноценную сессию Google.")
+        self._save_session(result)
+        return result
+
     def reset_password(self,email):
         if not self.auth_configured:raise RuntimeError("Онлайн-вход временно недоступен. Проверьте настройки LrnMath Online.")
         return self._auth_request("recover",{"email":email.strip()})
@@ -600,13 +609,15 @@ class OnlineClient:
 
     def _fetch_catalog(self):
         """Fetch every page before replacing the offline snapshot."""
-        questions=[];exams=[];page=1;expected_pages=None;expected_total=None
+        questions=[];exams=[];videos=[];page=1;expected_pages=None;expected_total=None
         while True:
             payload=self.api_request("GET","/desktop/catalog",params={"page":page,"per_page":200})
             if not isinstance(payload,dict) or not isinstance(payload.get("questions"),list) or not isinstance(payload.get("exams"),list):
                 raise ValueError("Сервер вернул неполный каталог Desktop")
             if page==1:
                 exams=payload["exams"]
+                videos=payload.get("videos",[])
+                if not isinstance(videos,list):raise ValueError("Сервер вернул некорректный список видео")
                 expected_pages=payload.get("pages",1)
                 expected_total=payload.get("total",len(payload["questions"]))
                 if (type(expected_pages) is not int or type(expected_total) is not int
@@ -633,7 +644,7 @@ class OnlineClient:
             if card_page>=card_pages:break
             card_page+=1
         if len(flashcards)!=card_total:raise ValueError("Сервер вернул неполный каталог карточек")
-        return {"questions":questions,"exams":exams,"flashcards":flashcards}
+        return {"questions":questions,"exams":exams,"flashcards":flashcards,"videos":videos}
 
     def _sync_flashcard_reviews(self):
         remote=self.api_request("GET","/flashcards/progress")

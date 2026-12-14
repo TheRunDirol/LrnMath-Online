@@ -1,7 +1,8 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_all
 
-datas = [('data', 'data'), ('assets/lrnmath.svg', 'assets'), ('assets/lrnmath.ico', 'assets')]
+datas = [('data', 'data'), ('assets/lrnmath.svg', 'assets'), ('assets/lrnmath.ico', 'assets'),
+         ('website/static/icons/google-g.svg', 'website/static/icons')]
 binaries = []
 hiddenimports = []
 tmp_ret = collect_all('matplotlib')

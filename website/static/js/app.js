@@ -51,7 +51,7 @@
     setItem: async (key, value) => { const target = remember?.checked === false ? tabStore : localStore; const other = target === tabStore ? localStore : tabStore; target.setItem(key, value); other.removeItem(key); },
     removeItem: async (key) => { tabStore.removeItem(key); localStore.removeItem(key); },
   };
-  client = window.supabase.createClient(config.supabaseUrl, config.supabasePublishableKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: authStorage } });
+  client = window.supabase.createClient(config.supabaseUrl, config.supabasePublishableKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce", storage: authStorage } });
   window.lrnMathAuthClient = client;
   window.lrnMathApi = api;
   authForm.addEventListener("submit", async (event) => {

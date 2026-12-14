@@ -1,9 +1,12 @@
 """Email/password sign-in dialog with links to the canonical website auth flow."""
-from PySide6.QtCore import QUrl, QThread, Signal, QPropertyAnimation, QEasingCurve, QAbstractAnimation
-from PySide6.QtGui import QDesktopServices
+import threading
+from PySide6.QtCore import QUrl, QThread, Signal, QPropertyAnimation, QEasingCurve, QAbstractAnimation, Qt
+from PySide6.QtGui import QDesktopServices, QIcon
+from pathlib import Path
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,
     QPushButton,QMessageBox)
 from core.online_client import OnlineNetworkError, OnlineSessionExpiredError, OnlineAPIError
+from core.google_oauth import google_sign_in, OAuthCancelled, OAuthTimeout
 from ui.password_recovery import PasswordRecoveryDialog
 
 
@@ -25,11 +28,34 @@ class SignInWorker(QThread):
             self.failed.emit(error)
 
 
+class GoogleSignInWorker(QThread):
+    browser_url = Signal(str)
+    finished_with_profile = Signal(object)
+    failed = Signal(object)
+
+    def __init__(self, client, parent=None):
+        super().__init__(parent)
+        self.client = client
+        self.cancelled = threading.Event()
+
+    def run(self):
+        try:
+            google_sign_in(self.client, self.browser_url.emit, self.cancelled)
+            if not self.cancelled.is_set():
+                self.finished_with_profile.emit(self.client.get_profile(cache=False))
+        except OAuthCancelled:
+            pass
+        except Exception as error:
+            self.failed.emit(error)
+
+
 class OnlineAuthDialog(QDialog):
     def __init__(self,client,parent=None):
         super().__init__(parent)
         self.client=client
-        self.worker=None;self._pending_profile=None;self._fade=None
+        settings=client.database.get_json_setting("ui_preferences", {}) or {}
+        self.oauth_language=settings.get("language") if settings.get("language") in ("ru","kk","en") else "ru"
+        self.worker=None;self._pending_profile=None;self._fade=None;self._close_when_done=False
         self.setWindowTitle("Вход в LrnMath Online")
         self.setObjectName("OnlineAuth")
         self.setMinimumWidth(420);self.resize(480,390)
@@ -60,8 +86,14 @@ class OnlineAuthDialog(QDialog):
         row=QHBoxLayout();self.recover=QPushButton("Забыли пароль?");self.recover.setObjectName("Ghost");self.recover.clicked.connect(self._recover);row.addWidget(self.recover)
         # Desktop learning requires an authenticated account; cancel exits the app.
         layout.addLayout(row)
+        divider=QLabel("или");divider.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        divider.setObjectName("Muted");layout.addWidget(divider)
+        self.google=QPushButton({"ru":"Продолжить с Google","kk":"Google арқылы жалғастыру",
+                                 "en":"Continue with Google"}[self.oauth_language])
+        self.google.setIcon(QIcon(str(Path(__file__).resolve().parents[1]/"website/static/icons/google-g.svg")))
+        self.google.clicked.connect(self._google_login);layout.addWidget(self.google)
         if not self.client.auth_configured:
-            self.login.setEnabled(False);self.recover.setEnabled(False)
+            self.login.setEnabled(False);self.recover.setEnabled(False);self.google.setEnabled(False)
             self.status.setText("Онлайн-вход пока не настроен. Для запуска Desktop настройте подключение и повторите попытку.")
 
     def _toggle_password_visibility(self,visible):
@@ -97,11 +129,28 @@ class OnlineAuthDialog(QDialog):
         self.worker.finished.connect(self._finish_login)
         self.worker.start()
 
+    def _google_login(self):
+        if self.worker and self.worker.isRunning():return
+        self.google.setEnabled(False);self.login.setEnabled(False)
+        self.status.setText({"ru":"Ожидаем вход через Google в браузере…",
+                             "kk":"Браузерде Google арқылы кіру күтілуде…",
+                             "en":"Waiting for Google sign-in in your browser…"}[self.oauth_language])
+        self.worker=GoogleSignInWorker(self.client,self)
+        self.worker.browser_url.connect(lambda url: QDesktopServices.openUrl(QUrl(url)))
+        self.worker.finished_with_profile.connect(self._signed_in)
+        self.worker.failed.connect(self._sign_in_failed)
+        self.worker.finished.connect(self._finish_login)
+        self.worker.start()
+
     def _signed_in(self,profile):
         self._pending_profile=profile
 
     def _finish_login(self):
-        self.login.setEnabled(True);self.login.setText("Войти")
+        self.login.setEnabled(True);self.google.setEnabled(True);self.login.setText("Войти")
+        if self._close_when_done:
+            self._close_when_done=False
+            super().reject()
+            return
         profile=self._pending_profile;self._pending_profile=None
         if profile is None:return
         if not profile.get("onboarding_completed"):
@@ -118,16 +167,36 @@ class OnlineAuthDialog(QDialog):
         self._fade.start()
 
     def _sign_in_failed(self,error):
-        if isinstance(error,OnlineNetworkError):
+        google_flow=isinstance(self.worker,GoogleSignInWorker)
+        if isinstance(error,OAuthTimeout):
+            message={"ru":"Время ожидания входа через Google истекло. Попробуйте ещё раз.",
+                     "kk":"Google арқылы кіру уақыты аяқталды. Қайта көріңіз.",
+                     "en":"Google sign-in timed out. Please try again."}[self.oauth_language]
+        elif google_flow and isinstance(error,OnlineNetworkError):
+            message={"ru":"Нет соединения для входа через Google. Проверьте интернет.",
+                     "kk":"Google арқылы кіру үшін байланыс жоқ. Интернетті тексеріңіз.",
+                     "en":"Google sign-in needs a network connection. Check your internet."}[self.oauth_language]
+        elif google_flow:
+            message={"ru":"Не удалось завершить вход через Google. Попробуйте ещё раз.",
+                     "kk":"Google арқылы кіру аяқталмады. Қайта көріңіз.",
+                     "en":"Could not complete Google sign-in. Please try again."}[self.oauth_language]
+        elif isinstance(error,OnlineNetworkError):
             message=str(error)
         elif isinstance(error,OnlineSessionExpiredError):
             message=f"{error} Введите email и пароль ещё раз."
         elif isinstance(error,OnlineAPIError):
             message=str(error) if error.status_code in (400,401,403) else "Сервис входа временно недоступен. Попробуйте позже."
         else:message="Не удалось завершить вход. Проверьте подключение и повторите попытку."
-        self.status.setText(message+self._diagnostic_text(error))
+        self.status.setText(message if google_flow else message+self._diagnostic_text(error))
 
     def reject(self):
+        if isinstance(self.worker,GoogleSignInWorker) and self.worker.isRunning():
+            self.worker.cancelled.set()
+            self._close_when_done=True
+            self.status.setText({"ru":"Вход через Google отменён.",
+                                 "kk":"Google арқылы кіру тоқтатылды.",
+                                 "en":"Google sign-in cancelled."}[self.oauth_language])
+            return
         if (self.worker and self.worker.isRunning()) or (self._fade and self._fade.state()==QAbstractAnimation.State.Running):
             self.status.setText("Дождитесь завершения запроса входа.")
             return

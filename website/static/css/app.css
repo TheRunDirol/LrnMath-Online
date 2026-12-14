@@ -81,6 +81,9 @@ body.theme-light .avatar-crop-dialog{background:#f4faff;color:#10283d}body.theme
 .password-wrap>input,.password-input-wrap>input{display:block;width:100%;padding-right:54px}
 .auth-form .password-visibility-toggle,.form .password-visibility-toggle{position:absolute;z-index:1;top:50%;right:6px;display:grid;place-items:center;width:36px;height:36px;min-width:36px;margin:0;padding:7px;transform:translateY(-50%);border:0;border-radius:9px;background:transparent;color:var(--cyan);box-shadow:none;line-height:1}
 .auth-form .password-visibility-toggle:hover,.form .password-visibility-toggle:hover{transform:translateY(-50%);background:color-mix(in srgb,var(--cyan) 12%,transparent);box-shadow:none;filter:none}
+
+.oauth-divider{display:flex;align-items:center;gap:14px;margin:18px 0 14px;color:var(--muted);font-size:13px;text-align:center}.oauth-divider:before,.oauth-divider:after{content:"";flex:1;height:1px;background:var(--line)}
+.google-oauth-button{width:100%;min-height:48px;background:#fff;color:#202124;border:1px solid #dadce0;box-shadow:none;font-weight:700}.google-oauth-button:hover{background:#f7faff;color:#202124;box-shadow:0 5px 18px #0003}.google-oauth-button img{width:20px;height:20px;flex:none}.google-oauth-button+ .auth-status{margin:8px 0 0}
 .password-visibility-toggle:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 .password-visibility-toggle svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .password-visibility-slash{opacity:0}

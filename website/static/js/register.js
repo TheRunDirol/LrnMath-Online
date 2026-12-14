@@ -136,8 +136,9 @@
   }
 
   client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabasePublishableKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" },
   });
+  window.lrnMathAuthClient = client;
 
   $("#reg-username").addEventListener("input", () => {
     clearTimeout(availabilityTimer);

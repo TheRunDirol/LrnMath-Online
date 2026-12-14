@@ -158,6 +158,13 @@ def create_app(test_config=None):
     @limiter.exempt
     def login_home():
         return send_from_directory(WEBSITE_DIR, "login.html")
+    @app.get("/auth/callback")
+    @limiter.exempt
+    def oauth_callback_home():
+        response=make_response(send_from_directory(WEBSITE_DIR, "oauth-callback.html"))
+        response.headers["Cache-Control"]="no-store"
+        response.headers["Referrer-Policy"]="no-referrer"
+        return response
     @app.get("/dashboard")
     @limiter.exempt
     def dashboard_home():
