@@ -867,7 +867,7 @@ def topic_detail(topic_id):
 
 @api.get("/topics/<topic_id>/questions")
 def topic_questions(topic_id):
-    rows = published_questions().filter(Question.topic_id == topic_id).order_by(Question.id).all()
+    rows = practice_questions().filter(Question.topic_id == topic_id).order_by(Question.id).all()
     return catalog_response(dict(items=[public_question(q,release_before_image=True) for q in rows]))
 
 
@@ -910,15 +910,19 @@ def catalog_changes():
     changes = {}
     size = 0
     more = False
-    published_ids = published_questions().with_entities(Question.id)
+    reserved_exam_ids=db.session.query(ExamQuestion.question_id)
+    published_ids = published_questions().filter(~Question.id.in_(reserved_exam_ids)).with_entities(Question.id)
     options_by_question = {}
     options = (QuestionOption.query.filter(QuestionOption.question_id.in_(published_ids.statement))
                .order_by(QuestionOption.question_id, QuestionOption.position, QuestionOption.id))
     for option in options:
         options_by_question.setdefault(option.question_id, []).append(option.option_text)
     for model, published in ((Lesson,Lesson.is_published),(Question,Question.is_active)):
-        rows = db.session.query(model, Topic, Subject).select_from(model).join(Topic,model.topic_id==Topic.id).join(
-            Subject,Topic.subject_id==Subject.id).filter(published.is_(True),Topic.is_active.is_(True),Subject.is_active.is_(True)).order_by(
+        query=db.session.query(model, Topic, Subject).select_from(model).join(Topic,model.topic_id==Topic.id).join(
+            Subject,Topic.subject_id==Subject.id).filter(published.is_(True),Topic.is_active.is_(True),Subject.is_active.is_(True))
+        if model is Question:
+            query=query.filter(~Question.id.in_(reserved_exam_ids))
+        rows = query.order_by(
                 Subject.position, Topic.position, Lesson.position if model is Lesson else Question.id, model.id).all()
         for item,topic,subject in rows:
             key=model.__tablename__+":"+item.id
@@ -960,6 +964,12 @@ def published_questions():
                                Question.formulas, Question.created_by, Question.created_at,
                                Question.updated_at))
             .filter(Question.is_active.is_(True), Topic.is_active.is_(True), Subject.is_active.is_(True)))
+
+
+def practice_questions():
+    """Published learner questions that are not reserved for an official exam."""
+    reserved = db.session.query(ExamQuestion.question_id).filter(ExamQuestion.question_id == Question.id)
+    return published_questions().filter(~reserved.exists())
 
 
 def published_lessons():
@@ -1134,7 +1144,7 @@ def submit_attempt():
             return jsonify(error="Ключ повтора уже связан с другой операцией"), 409
         fields = ("question_id", "is_correct", "explanation", "xp_awarded")
         return jsonify({name: prior.payload[name] for name in fields if name in prior.payload}), 200
-    question=published_questions().filter(Question.id == qid).first()
+    question=practice_questions().filter(Question.id == qid).first()
     if question is None:
         return jsonify(error="Вопрос не найден"),404
     correct=check_answer(question,answer)
@@ -1165,21 +1175,20 @@ def submit_exam():
     Profile.query.filter_by(id=g.user_id).with_for_update().one()
     exam_id = data.get("exam_id")
     pinned = None
-    if exam_id is not None:
-        if not isinstance(exam_id, str) or len(exam_id) != 36:
-            return jsonify(error="Некорректный идентификатор экзамена"), 400
-        start = SyncEvent.query.filter_by(user_id=g.user_id, event_key="exam-start:" + exam_id,
-                                         event_type="exam_started").first()
-        if start is None:
-            return jsonify(error="Этот экзамен недоступен"), 404
-        key, pinned = exam_id, start.payload
+    if not isinstance(exam_id, str) or len(exam_id) != 36:
+        return jsonify(error="Сначала начните экзамен на сервере"), 400
+    start = SyncEvent.query.filter_by(user_id=g.user_id, event_key="exam-start:" + exam_id,
+                                     event_type="exam_started").first()
+    if start is None:
+        return jsonify(error="Этот экзамен недоступен"), 404
+    key, pinned = exam_id, start.payload
     prior=SyncEvent.query.filter_by(user_id=g.user_id,event_key="exam:"+key).first()
     if prior:
         if prior.event_type != "exam_submit":
             return jsonify(error="Ключ повтора уже связан с другой операцией"), 409
         return jsonify(prior.payload), 200
-    settings = pinned.get("settings") if pinned else None
-    if settings and datetime.now(timezone.utc) > datetime.fromisoformat(pinned["deadline"]):
+    settings = pinned.get("settings")
+    if pinned.get("deadline") and datetime.now(timezone.utc) > datetime.fromisoformat(pinned["deadline"]):
         return jsonify(error="Время экзамена истекло"), 409
     details=[]; correct_count=0; total_points=0; earned_points=0
     seen = set()
@@ -1190,17 +1199,11 @@ def submit_exam():
         if question_id in seen:
             return jsonify(error="Вопросы не должны повторяться"), 400
         seen.add(question_id)
-        if pinned:
-            snapshot = pinned["grading"].get(question_id)
-            if snapshot is None or len(answers) != len(pinned["grading"]):
-                return jsonify(error="Набор ответов не совпадает с начатым экзаменом"), 400
-            question = SimpleNamespace(**snapshot)
-            correct = check_answer(question, item["answer"], key=question, pinned_options=question.options)
-        else:
-            question = published_questions().filter(Question.id == question_id).first()
-            if question is None:
-                return jsonify(error="Вопрос не найден или снят с публикации"), 404
-            correct = check_answer(question,item["answer"])
+        snapshot = pinned.get("grading", {}).get(question_id)
+        if snapshot is None or len(answers) != len(pinned.get("grading", {})):
+            return jsonify(error="Набор ответов не совпадает с начатым экзаменом"), 400
+        question = SimpleNamespace(**snapshot)
+        correct = check_answer(question, item["answer"], key=question, pinned_options=question.options)
         correct_count+=int(correct);points=max(0,question.points);total_points+=points
         award=points if correct else 0;earned_points+=award
         details.append({"question_id":question.id,"prompt":question.question_text,"answer_type":question.question_type,
@@ -1211,7 +1214,7 @@ def submit_exam():
             db.session.add(XpEvent(user_id=g.user_id,amount=award,reason="exam",idempotency_key=f"exam:{key}:{index}"[:128]))
     score=round(100*correct_count/len(answers),2)
     finished_at=datetime.now(timezone.utc)
-    subject=pinned["subject"] if pinned else str(data.get("subject",""))[:200]
+    subject=pinned["subject"]
     grade=grade_for(correct_count,len(answers))
     result_metadata = {}
     passed = grade >= 3
@@ -1811,7 +1814,7 @@ def sync_push():
                 theory_ready=bool(eligible_lessons and UserLessonProgress.query.filter(
                     UserLessonProgress.user_id==g.user_id,
                     UserLessonProgress.lesson_id.in_(eligible_lessons)).first())
-                available_questions=published_questions().filter(Question.topic_id==topic.id).count()
+                available_questions=practice_questions().filter(Question.topic_id==topic.id).count()
                 checked=[answer for answer,question in latest_answer_states() if question.topic_id==topic.id]
                 checked_total,checked_correct=len(checked),sum(answer.is_correct for answer in checked)
                 practice_ready=not available_questions or (checked_total>=5 and
@@ -1855,7 +1858,7 @@ def sync_push():
         elif kind=="attempt" and isinstance(payload,dict):
             question=None
             if isinstance(payload.get("question_id"), str):
-                question = published_questions().filter(Question.id == payload["question_id"]).first()
+                question = practice_questions().filter(Question.id == payload["question_id"]).first()
                 if question and payload.get("prompt") != question.question_text:
                     question = None
             if question:

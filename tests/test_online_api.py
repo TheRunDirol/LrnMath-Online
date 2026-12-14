@@ -451,6 +451,105 @@ def test_admin_notifications_are_persisted_and_isolated_per_recipient(app):
     assert len(history)==1 and history[0]["recipient_count"]==3
 
 
+def test_official_exam_submission_requires_server_started_session(app):
+    from flask import g
+    from inspect import unwrap
+    from server.app.models import (ExamResult, Profile, Question,
+                                   QuestionAnswerKey, Subject, Topic, XpEvent)
+    from server.app.routes import submit_exam
+
+    with app.app_context():
+        db.session.add(Profile(id="exam-security-user", email="exam@example.test", role="student"))
+        db.session.add(Subject(id="exam-security-subject", name="Математика"))
+        db.session.add(Topic(id="exam-security-topic", subject_id="exam-security-subject", name="Алгебра"))
+        db.session.add(Question(id="exam-security-question", topic_id="exam-security-topic",
+                                question_text="Сколько будет 2 + 2?", question_type="numeric",
+                                is_active=True, points=10))
+        db.session.flush()
+        db.session.add(QuestionAnswerKey(question_id="exam-security-question", answer="4"))
+        db.session.commit()
+
+    with app.test_request_context("/api/v1/exams/submit", method="POST",
+                                  json={"answers": [{"question_id": "exam-security-question", "answer": "4"}]},
+                                  headers={"Idempotency-Key": "forged-exam"}):
+        g.user_id = "exam-security-user"
+        response, status = unwrap(submit_exam)()
+    assert status in (400, 409)
+    with app.app_context():
+        assert ExamResult.query.filter_by(user_id="exam-security-user").count() == 0
+        assert XpEvent.query.filter_by(user_id="exam-security-user").count() == 0
+
+
+def test_exam_questions_are_not_available_to_practice_or_offline_xp(app):
+    from flask import g
+    from inspect import unwrap
+    from server.app.models import (ExamDefinition, ExamQuestion, HistoricalAttempt, Profile, Question,
+                                   QuestionAnswerKey, Subject, SyncEvent, Topic, UserAnswer, XpEvent)
+    from server.app.routes import catalog_changes, submit_attempt, sync_push, topic_questions
+
+    with app.app_context():
+        db.session.add(Profile(id="exam-isolation-user", email="isolation@example.test", role="student"))
+        db.session.add(Subject(id="exam-isolation-subject", name="Математика"))
+        db.session.add(Topic(id="exam-isolation-topic", subject_id="exam-isolation-subject", name="Алгебра"))
+        db.session.add_all([
+            Question(id="reserved-q", topic_id="exam-isolation-topic", question_text="Экзаменационный вопрос",
+                     question_type="numeric", is_active=True, points=10),
+            Question(id="practice-q", topic_id="exam-isolation-topic", question_text="Вопрос практики",
+                     question_type="numeric", is_active=True, points=2),
+        ])
+        db.session.flush()
+        db.session.add(ExamDefinition(id="exam-definition", title="Контрольная", description="",
+            subject_id="exam-isolation-subject", topic_ids=["exam-isolation-topic"], question_count=1,
+            duration_minutes=10, pass_points=1, max_points=10, shuffle=False))
+        db.session.flush()
+        db.session.add_all([QuestionAnswerKey(question_id="reserved-q", answer="4"),
+                            QuestionAnswerKey(question_id="practice-q", answer="4"),
+                            ExamQuestion(exam_id="exam-definition", question_id="reserved-q", position=0)])
+        db.session.commit()
+
+    with app.test_request_context("/api/v1/topics/exam-isolation-topic/questions"):
+        listed = unwrap(topic_questions)("exam-isolation-topic").get_json()["items"]
+    assert {item["id"] for item in listed} == {"practice-q"}
+    with app.test_request_context("/api/v1/catalog/changes", method="POST", json={"versions": {}}):
+        g.user_id = "exam-isolation-user"
+        changes = unwrap(catalog_changes)().get_json()["changes"]
+    assert "questions:practice-q" in changes
+    assert "questions:reserved-q" not in changes
+
+    with app.test_request_context("/api/v1/attempts", method="POST",
+                                  json={"question_id": "reserved-q", "answer": "4"},
+                                  headers={"Idempotency-Key": "reserved-attempt"}):
+        g.user_id = "exam-isolation-user"
+        response, status = unwrap(submit_attempt)()
+    assert status == 404
+
+    with app.test_request_context("/api/v1/sync/push", method="POST", json={"events": [{
+        "id": "offline-reserved-attempt", "type": "attempt", "payload": {
+            "question_id": "reserved-q", "prompt": "Экзаменационный вопрос", "answer": "4",
+            "is_correct": True, "xp_awarded": 10}}]}):
+        g.user_id = "exam-isolation-user"
+        unwrap(sync_push)()
+    with app.app_context():
+        assert UserAnswer.query.filter_by(user_id="exam-isolation-user", question_id="reserved-q").count() == 0
+        assert XpEvent.query.filter_by(user_id="exam-isolation-user").count() == 0
+        history = HistoricalAttempt.query.filter_by(user_id="exam-isolation-user").one()
+        assert history.expected == "" and history.locally_correct is False
+        assert SyncEvent.query.filter_by(user_id="exam-isolation-user", event_key="offline-reserved-attempt").count() == 1
+
+
+def test_malformed_admin_notification_json_returns_400(app):
+    from flask import g
+    from inspect import unwrap
+    from server.app.admin_notifications import create_admin_notification
+
+    for payload in (["not", "an", "object"], "not an object"):
+        with app.test_request_context("/api/v1/admin/notifications", method="POST", json=payload):
+            g.user_id = "admin-user"
+            response, status = unwrap(create_admin_notification)()
+        assert status == 400
+        assert "error" in response.get_json()
+
+
 def test_admin_ai_analytics_filters_real_synced_events_and_requires_admin(app):
     from datetime import datetime, timezone
     from flask import g

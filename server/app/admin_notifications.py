@@ -26,7 +26,9 @@ def admin_notification_history():
 @api.post("/admin/notifications")
 @require_admin
 def create_admin_notification():
-    data=request.get_json(silent=True) or {}
+    data=request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="Передайте уведомление в формате JSON-объекта"),400
     title=data.get("title");body=data.get("body");recipient=data.get("recipient","all")
     if not isinstance(title,str) or not title.strip() or len(title.strip())>140:
         return jsonify(error="Укажите заголовок уведомления длиной до 140 символов"),400

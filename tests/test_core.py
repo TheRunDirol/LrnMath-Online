@@ -47,6 +47,11 @@ class MathEngineTests(unittest.TestCase):
         self.assertEqual(derivative("x^3-2*x"),"3*x**2 - 2")
         self.assertEqual(integrate("2*x"),"x**2")
         self.assertTrue(equivalent("cos(x)^2+sin(x)^2","1"))
+    def test_equivalence_preserves_source_domain_restrictions(self):
+        self.assertFalse(equivalent("x/x", "1"))
+        self.assertTrue(equivalent("x/x", "x^2/x^2"))
+        self.assertTrue(equivalent("(x-1)/(x-1)", "(x-1)^2/(x-1)^2"))
+        self.assertTrue(equivalent("(x^2+1)/(x^2+1)", "1"))
     def test_parser_rejects_python(self):
         with self.assertRaises(ValueError): calculate("__import__('os').system('whoami')")
 
@@ -358,6 +363,12 @@ class MathEngineExtendedTests(unittest.TestCase):
         self.assertIn("Подстановка",equation.verification)
         self.assertIn("Обратная операция", " ".join(step.rule for step in equation.steps))
 
+    def test_solver_reports_equations_with_all_or_no_solutions(self):
+        identity=solve("linear_equation", "x=x")
+        no_solution=solve("linear_equation", "x+1=x")
+        self.assertIn("все", identity.result.lower())
+        self.assertIn("не имеет решений", no_solution.result.lower())
+
     def test_solver_handles_linear_systems_inverse_and_errors_safely(self):
         system=solve("linear_system","2*x+y=5; x-y=1")
         self.assertIn("x = 2",system.result); self.assertIn("y = 1",system.result)
@@ -388,6 +399,14 @@ class MathEngineExtendedTests(unittest.TestCase):
     def test_2d_and_3d_plot_samples(self):
         x,y=sample_2d("x^2",count=20); self.assertEqual(len(x),20); self.assertAlmostEqual(y[10],x[10]**2)
         x,y,z=sample_3d("sin(x)*cos(y)",count=12); self.assertEqual(x.shape,(12,12)); self.assertEqual(z.shape,(12,12))
+    def test_2d_plot_does_not_connect_branches_across_a_pole(self):
+        x,y=sample_2d("1/x", low=-1, high=1, count=20)
+        adjacent=np.isfinite(y[:-1]) & np.isfinite(y[1:])
+        assert not any(adjacent & (x[:-1] < 0) & (x[1:] > 0))
+        self.assertTrue(np.isfinite(y[0]) and np.isfinite(y[-1]))
+        x,y=sample_2d("tan(x)", low=1, high=2, count=20)
+        adjacent=np.isfinite(y[:-1]) & np.isfinite(y[1:])
+        self.assertFalse(any(adjacent & (x[:-1] < np.pi/2) & (x[1:] > np.pi/2)))
     def test_fibonacci_merge_rules(self):
         self.assertEqual(FibonacciGame.merge_pair(1,1),2)
         self.assertEqual(FibonacciGame.merge_pair(2,3),5)

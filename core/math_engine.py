@@ -64,5 +64,33 @@ def integrate(source: str, variable: str = "x") -> str:
     return str(sp.integrate(parse_expression(source), symbol))
 
 def equivalent(left: str, right: str) -> bool:
-    try: return sp.simplify(parse_expression(left) - parse_expression(right)) == 0
-    except (ValueError, TypeError, ZeroDivisionError): return False
+    def excluded_factors(source):
+        tree=ast.parse(source.strip().replace("^","**"),mode="eval")
+        factors=set()
+        for node in ast.walk(tree):
+            if isinstance(node,ast.BinOp) and isinstance(node.op,ast.Div):
+                denominator=parse_expression(ast.unparse(node.right))
+                if not denominator.free_symbols:
+                    if denominator == 0:return None
+                    continue
+                _,parts=sp.factor_list(denominator)
+                for factor,_power in parts:
+                    symbols=sorted(factor.free_symbols,key=str)
+                    if len(symbols)==1:
+                        zeros=sp.solveset(factor,symbols[0],domain=sp.S.Reals)
+                        if zeros is sp.EmptySet:
+                            continue
+                    try:
+                        poly=sp.Poly(factor,*symbols)
+                        factor=sp.cancel(factor/poly.LC())
+                    except (sp.PolynomialError,ValueError,ZeroDivisionError):
+                        factor=sp.factor(factor)
+                    factors.add(sp.srepr(sp.factor(factor)))
+        return frozenset(factors)
+    try:
+        left_domain=excluded_factors(left)
+        right_domain=excluded_factors(right)
+        if left_domain is None or right_domain is None or left_domain != right_domain:
+            return False
+        return sp.simplify(parse_expression(left) - parse_expression(right)) == 0
+    except (SyntaxError, ValueError, TypeError, ZeroDivisionError): return False

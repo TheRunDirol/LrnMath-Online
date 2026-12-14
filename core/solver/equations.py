@@ -32,6 +32,18 @@ def solve_equation(source, variable, degree):
     if restrictions:
         raise ValueError("Уравнения с переменной в знаменателе пока не поддерживаются: это сохраняет область допустимых значений без потери корней.")
     left, right = parse_equation(source)
+    expression = sp.expand(left - right)
+    if not expression.free_symbols:
+        if sp.simplify(expression) == 0:
+            answer = "Все действительные значения переменной"
+            verification = "Левая и правая части совпадают при любом значении переменной."
+        else:
+            answer = "Уравнение не имеет решений"
+            verification = "После упрощения получено неверное числовое равенство."
+        step = _step("Сравним обе части уравнения.",
+                     "После переноса переменных не осталось; проверяем полученное числовое равенство.",
+                     "Проверка тождества", answer)
+        return Solution("Решение уравнения", source, (step,), answer, verification)
     variable, expression = _one_variable(left, right, sp.Symbol(variable))
     try:
         polynomial = sp.Poly(expression, variable)
