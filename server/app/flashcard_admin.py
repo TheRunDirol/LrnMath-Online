@@ -5,6 +5,7 @@ from uuid import uuid4
 from urllib.parse import urlsplit
 
 from flask import current_app,g, jsonify, request
+from core.content_language import validate_translations
 from sqlalchemy import or_
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.dialects.postgresql import insert as postgres_insert
@@ -56,9 +57,9 @@ def _clean_text(value, name, limit, required=False):
 def _payload(data, old=None):
     if not isinstance(data, dict):
         raise ValueError("Ожидался объект карточки")
-    allowed={"id","subject_id","topic_id","front","back","description","image_url","formulas","is_published","is_archived"}
+    allowed={"id","subject_id","topic_id","front","back","description","image_url","formulas","is_published","is_archived","translations"}
     if set(data)-allowed:raise ValueError("Карточка содержит неизвестные поля")
-    item={"id":uuid4().hex,"front":"","back":"","description":"","image_url":None,"formulas":[],"is_published":False,"is_archived":False,**(old or {}),**data}
+    item={"id":uuid4().hex,"front":"","back":"","description":"","image_url":None,"formulas":[],"is_published":False,"is_archived":False,"translations":{},**(old or {}),**data}
     if not isinstance(item["id"],str) or not _ID.fullmatch(item["id"]):raise ValueError("Некорректный ID карточки")
     topic_id=item.get("topic_id")
     if not isinstance(topic_id,str) or topic_id not in local_catalog():raise ValueError("Выберите тему из каталога")
@@ -80,6 +81,8 @@ def _payload(data, old=None):
     if not isinstance(formulas,list) or len(formulas)>30 or any(not isinstance(x,str) or len(x)>4000 for x in formulas):
         raise ValueError("Укажите не более 30 формул LaTeX длиной до 4000 символов")
     item["formulas"]=[x.strip() for x in formulas if x.strip()]
+    item["translations"]=validate_translations(item.get("translations") or {},
+        {"title":240,"front":12000,"back":20000,"description":8000,"notes":8000})
     for field in ("is_published","is_archived"):
         if type(item[field]) is not bool:raise ValueError("Некорректный статус карточки")
     if item["is_archived"]:item["is_published"]=False
@@ -89,7 +92,7 @@ def _payload(data, old=None):
 def _serialize(card):
     topic=db.session.get(Topic,card.topic_id)
     return {"id":card.id,"topic_id":card.topic_id,"subject_id":topic.subject_id,
-            "front":card.front,"back":card.back,"description":card.description,
+            "front":card.front,"back":card.back,"description":card.description,"translations":card.translations or {},
             "image_url":card.image_url,"formulas":card.formulas or [],
             "is_published":card.is_published,"is_archived":card.is_archived,
             "version":card.version,"updated_at":card.updated_at.isoformat() if card.updated_at else None}
@@ -139,7 +142,7 @@ def create_flashcard():
     except ValueError as error:return jsonify(error=str(error)),400
     if db.session.get(MemoryCard,item["id"]):return jsonify(error="ID карточки уже существует"),409
     ensure_topic(item["topic_id"])
-    card=MemoryCard(id=item["id"],topic_id=item["topic_id"],front=item["front"],back=item["back"],description=item["description"],image_url=item["image_url"],formulas=item["formulas"],is_published=item["is_published"],is_archived=item["is_archived"],created_by=g.user_id)
+    card=MemoryCard(id=item["id"],topic_id=item["topic_id"],front=item["front"],back=item["back"],description=item["description"],translations=item["translations"],image_url=item["image_url"],formulas=item["formulas"],is_published=item["is_published"],is_archived=item["is_archived"],created_by=g.user_id)
     db.session.add(card);db.session.add(AuditLog(actor_id=g.user_id,action="create_memory_card",target_type="memory_card",target_id=card.id))
     db.session.commit();item=_serialize(card)
     return jsonify(item=_add_image_preview(item)),201
@@ -153,7 +156,7 @@ def update_flashcard(card_id):
     try:item=_payload(request.get_json(silent=True),_serialize(card))
     except ValueError as error:return jsonify(error=str(error)),400
     ensure_topic(item["topic_id"])
-    for name in ("topic_id","front","back","description","image_url","formulas","is_published","is_archived"):setattr(card,name,item[name])
+    for name in ("topic_id","front","back","description","translations","image_url","formulas","is_published","is_archived"):setattr(card,name,item[name])
     card.version+=1;card.updated_at=datetime.now(timezone.utc)
     db.session.add(AuditLog(actor_id=g.user_id,action="update_memory_card",target_type="memory_card",target_id=card.id))
     db.session.commit();item=_serialize(card)

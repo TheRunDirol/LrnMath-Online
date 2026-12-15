@@ -11,6 +11,7 @@ from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 
 from core.lesson_ids import stable_id
+from core.content_language import validate_translations
 from .extensions import db
 from .models import AuditLog, Question, QuestionAnswerKey, QuestionOption, Subject, Topic
 from .routes import api, parse_numeric_answer, require_admin
@@ -20,7 +21,7 @@ from .graph_expression import evaluate as evaluate_graph
 
 TYPES = {"choice", "multi_choice", "numeric", "short_text", "matching", "fill_blank"}
 FIELDS = ("title", "topic_id", "question_text", "question_type", "difficulty", "points",
-          "is_active", "explanation", "hint", "image_url", "formulas")
+          "is_active", "explanation", "hint", "image_url", "formulas", "translations")
 ID = re.compile(r"[A-Za-z0-9_.-]{1,160}")
 
 
@@ -230,6 +231,18 @@ def validate(data, previous=None):
         if not isinstance(answer, list) or not 1 <= count <= 50 or len(answer) != count:
             raise Invalid("answer_key", "Укажите один ответ для каждого {{blank}}")
         item["answer_key"] = [bounded_text(v, "answer_key", 1000, True) for v in answer]
+    try:
+        item["translations"] = validate_translations(item.get("translations") or {},
+            {"title":240,"question_text":10000,"explanation":20000,"hint":5000,"options":1000})
+    except ValueError as error:
+        raise Invalid("translations",str(error)) from error
+    for variant in item["translations"].values():
+        translated_options=variant.get("options")
+        if translated_options is not None and len(translated_options)>len(item["options"]):
+            raise Invalid("translations","Переведённых вариантов больше, чем исходных")
+        translated_text=variant.get("question_text")
+        if kind=="fill_blank" and translated_text and translated_text.count("{{blank}}")!=item["question_text"].count("{{blank}}"):
+            raise Invalid("translations","Сохраните количество пропусков {{blank}} в переводе")
     return item
 
 

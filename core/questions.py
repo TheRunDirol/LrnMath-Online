@@ -51,6 +51,7 @@ class Question:
     materials: tuple = ()
     source: str = "local"
     tolerance: float = 1e-6
+    source_prompt: str = ""
 
     def as_dict(self):
         return {
@@ -60,6 +61,7 @@ class Question:
             "difficulty": self.difficulty, "hint": self.hint,
             "options": list(self.options), "visualization": self.visualization, "image": self.image,
             "materials":list(self.materials),"source":self.source,"tolerance":self.tolerance,
+            "source_prompt":self.source_prompt,
         }
 
 

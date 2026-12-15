@@ -10,6 +10,8 @@ from flask import current_app, g, jsonify, request
 from sqlalchemy import and_, or_, text
 from sqlalchemy.exc import SQLAlchemyError
 from core.lesson_ids import stable_id
+from core.youtube import youtube_video_id
+from core.content_language import validate_translations
 
 from .extensions import db
 from .models import (Achievement, AuditLog, ContentRevision, ExamResult, Lesson, Question,
@@ -49,8 +51,9 @@ def image_url(value):
 
 def current_snapshot(kind, item):
     if kind == "lesson":
-        return {key: getattr(item, key) for key in ("topic_id", "title", "content", "position")}
+        return {key: getattr(item, key) for key in ("topic_id", "title", "content", "position", "translations")}
     result = {key: getattr(item, key) for key in QUESTION_FIELDS}
+    result["translations"]=item.translations or {}
     result["options"] = [row.option_text for row in QuestionOption.query.filter_by(question_id=item.id)
                          .order_by(QuestionOption.position, QuestionOption.id)]
     key = db.session.get(QuestionAnswerKey, item.id)
@@ -78,13 +81,20 @@ def validate_blocks(content):
                             isinstance(cell, str) and len(cell) <= 1000 for cell in row) for row in value):
                         raise ValueError("в строке должно быть от 1 до 12 текстовых ячеек")
                 elif field == "url":
-                    if not (image_url(value) if kind == "image" else https_url(value)):
+                    if not (image_url(value) if kind == "image" else youtube_video_id(value)):
                         raise ValueError("некорректный адрес медиа")
                 elif field == "function":
                     if value not in FUNCTIONS:
                         raise ValueError("выберите функцию из списка")
                 elif not isinstance(value, str) or not value.strip() or len(value) > 20000:
                     raise ValueError(f"заполните поле {field}")
+            if kind == "video":
+                if not isinstance(block.get("title", ""), str) or len(block.get("title", "")) > 200:
+                    raise ValueError("название видео слишком длинное")
+                if block.get("language", "ru") not in {"ru", "kk", "en"}:
+                    raise ValueError("выберите язык видео")
+                if type(block.get("position", 0)) is not int or abs(block.get("position", 0)) > 100000:
+                    raise ValueError("порядок видео должен быть целым числом")
         except (ValueError, TypeError) as error:
             raise ValueError(f"Блок {index}: {error}") from error
 
@@ -97,12 +107,38 @@ def validate_snapshot(kind, snapshot):
     if not isinstance(title, str) or not title.strip() or len(title) > (240 if kind == "lesson" else 10000):
         raise ValueError("Укажите название урока или условие вопроса допустимой длины")
     if kind == "lesson":
+        variants=snapshot.get("translations") or {}
+        if not isinstance(variants,dict) or set(variants)-{"ru","kk","en"}:
+            raise ValueError("Неизвестный язык перевода урока")
+        for variant in variants.values():
+            if not isinstance(variant,dict) or set(variant)-{"title","content"}:
+                raise ValueError("Проверьте поля перевода урока")
+            if "title" in variant and (not isinstance(variant["title"],str) or len(variant["title"])>240):
+                raise ValueError("Название перевода урока слишком длинное")
+            if "content" in variant and not isinstance(variant["content"],dict):
+                raise ValueError("Перевод урока должен быть объектом")
         if type(snapshot.get("position", 0)) is not int or abs(snapshot.get("position", 0)) > 100000:
             raise ValueError("Позиция должна быть целым числом от −100000 до 100000")
         content = snapshot.get("content")
         if not isinstance(content, dict):
             raise ValueError("Содержимое урока должно быть объектом")
         validate_blocks(content)
+        for variant in variants.values():
+            localized=variant.get("content")
+            if not localized:continue
+            blocks=localized.get("blocks")
+            source=content.get("blocks")
+            if not isinstance(blocks,list) or not isinstance(source,list) or len(blocks)!=len(source):
+                raise ValueError("Перевод должен сохранять порядок блоков урока")
+            text_fields={"heading":{"text"},"text":{"text"},"definition":{"term","text"},
+                         "table":{"rows"},"example":{"text","solution"},"checkpoint":{"text","answer"}}
+            for original,localized_block in zip(source,blocks):
+                if not isinstance(localized_block,dict) or localized_block.get("type")!=original.get("type"):
+                    raise ValueError("Перевод изменил тип блока урока")
+                permitted=text_fields.get(original["type"],set())
+                if {k:v for k,v in localized_block.items() if k not in permitted}!={k:v for k,v in original.items() if k not in permitted}:
+                    raise ValueError("Перевод изменил формулу, видео или структуру блока")
+            validate_blocks(localized)
         return
 
     qtype, options, answer = snapshot.get("question_type"), snapshot.get("options", []), snapshot.get("answer_key")
@@ -149,6 +185,10 @@ def validate_snapshot(kind, snapshot):
             or (isinstance(item, dict) and item.get("type") == "graph" and item.get("function") in FUNCTIONS)
             for item in formulas):
         raise ValueError("Добавьте корректную формулу LaTeX или выберите готовый график")
+    translations=validate_translations(snapshot.get("translations") or {},
+        {"title":240,"question_text":10000,"explanation":20000,"hint":5000,"options":1000})
+    for variant in translations.values():
+        if len(variant.get("options",[]))>len(options):raise ValueError("Слишком много переведённых вариантов")
 
 
 def publish_snapshot(kind, material_id, snapshot, item):
@@ -156,6 +196,7 @@ def publish_snapshot(kind, material_id, snapshot, item):
         item = item or Lesson(id=material_id)
         for name in ("topic_id", "title", "content", "position"):
             setattr(item, name, snapshot.get(name, 0))
+        if "translations" in snapshot:item.translations=snapshot["translations"]
         item.is_published, item.content_status = True, "complete"
         db.session.add(item)
         db.session.get(Topic, item.topic_id).content_status = "complete"
@@ -164,6 +205,7 @@ def publish_snapshot(kind, material_id, snapshot, item):
     defaults = {"difficulty": "medium", "explanation": "", "points": 1, "hint": "", "formulas": []}
     for name in QUESTION_FIELDS:
         setattr(item, name, snapshot.get(name, defaults.get(name)))
+    if "translations" in snapshot:item.translations=snapshot["translations"]
     item.is_active = True
     db.session.add(item)
     db.session.flush()

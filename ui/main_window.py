@@ -39,6 +39,8 @@ from core.date_format import format_ru_datetime, format_ru_date
 from core import notifications as desktop_notifications
 from ui.ai_wave_panel import AiWavePanel
 from ui.pet_assets import pet_pixmap
+from ui.profile_details import ProfileDetailsDialog
+from core.countries import country_choices
 from ui.style import build_stylesheet, adapt_inline_stylesheet
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -727,7 +729,7 @@ class MainWindow(QMainWindow):
 
     def settings_page(self):
         page,layout=self.page_shell("")
-        self.settings_workspace=SettingsPage(self.db,self.sound_manager)
+        self.settings_workspace=SettingsPage(self.db,self.sound_manager,online_client=self.online_client)
         self.settings_workspace.preferencesChanged.connect(self.apply_ui_preferences)
         self.settings_workspace.preferencesChanged.connect(lambda _: self._request_online_sync())
         layout.addWidget(self.settings_workspace); layout.addStretch(1); return page
@@ -888,7 +890,7 @@ class MainWindow(QMainWindow):
                 index=getattr(getattr(old_memory,"memory_state",None),"get",lambda *_:0)("index",0) if old_memory else 0
                 if old_memory:memory["layout"].removeWidget(old_memory);old_memory.hide();old_memory.deleteLater()
                 lesson=self.lesson_loader.load(subject,topic)
-                memory["layout"].addWidget(self._memory_widget(topic,lesson,index))
+                memory["layout"].addWidget(self._memory_widget(subject,topic,lesson,index))
         for exam in self.exam_pages.values():exam.refresh_gate()
 
     def _online_sync_failed(self,message):
@@ -987,6 +989,10 @@ class MainWindow(QMainWindow):
         self.profile_logout=QPushButton();self.profile_logout.setObjectName("Ghost");self.profile_logout.setIcon(icon("logout",19));self.profile_logout.setToolTip("Выйти из аккаунта");self.profile_logout.setAccessibleName("Выйти из аккаунта");self.profile_logout.clicked.connect(self._begin_logout);identity_row.addWidget(self.profile_logout);box.addLayout(identity_row)
         self.profile_email=QLabel();self.profile_email.setObjectName("Muted");self.profile_email.setWordWrap(True);box.addWidget(self.profile_email)
         self.profile_created=QLabel();self.profile_created.setObjectName("Muted");box.addWidget(self.profile_created)
+        self.profile_education=QLabel();self.profile_education.setObjectName("Muted");box.addWidget(self.profile_education)
+        self.profile_country=QLabel();self.profile_country.setObjectName("Muted");box.addWidget(self.profile_country)
+        details_button=QPushButton("Изменить образование и страну");details_button.setObjectName("Ghost")
+        details_button.clicked.connect(self._edit_profile_details);box.addWidget(details_button,0,Qt.AlignmentFlag.AlignLeft)
         layout.addWidget(identity)
 
         self.profile_metrics=QGridLayout();self.profile_metrics.setSpacing(10);layout.addLayout(self.profile_metrics)
@@ -1009,6 +1015,13 @@ class MainWindow(QMainWindow):
         save_pet=QPushButton("Сменить помощника");save_pet.setObjectName("Accent");save_pet.clicked.connect(self.show_pet_picker);pet_box.addWidget(save_pet,0,Qt.AlignmentFlag.AlignLeft)
         layout.addWidget(pet)
         layout.addStretch();self.refresh_profile_page();return page
+
+    def _edit_profile_details(self):
+        if not self.online_client.has_session():
+            self.statusBar().showMessage("Для изменения профиля войдите в аккаунт.",5000);return
+        account=self.db.get_json_setting("online:profile",{}) or {}
+        dialog=ProfileDetailsDialog(self.online_client,account,self)
+        if dialog.exec():self.refresh_profile_page()
 
     def _begin_logout(self):
         if getattr(self,"_logout_pending",False):return
@@ -1060,6 +1073,9 @@ class MainWindow(QMainWindow):
         self.profile_role.setText("♛ Администратор" if account.get("role")=="admin" else "Студент")
         created=account.get("created_at")
         self.profile_created.setText("Дата регистрации: "+format_ru_datetime(created,"не указана"))
+        self.profile_education.setText("Образование: "+(" — ".join(filter(None,(account.get("education"),account.get("study_course")))) or "не указано"))
+        country_names=dict(country_choices(self.preferences.get("language","ru")))
+        self.profile_country.setText("Страна: "+(country_names.get(account.get("country_code")) or "не указана"))
         self.profile_page_pet.setText(f"{profile['pet']} · уровень {level['level']}")
         self.profile_pet_image.setPixmap(pet_pixmap(profile['pet'],100))
         self.profile_page_xp.setText(f"Всего: {profile['xp']} XP · {level['xp_in_level']}/{level['level_xp']} на уровне · ещё {level['xp_to_next']} XP до следующего")
@@ -1297,7 +1313,7 @@ class MainWindow(QMainWindow):
         return page
 
     def _add_local_topic_tabs(self, add_lazy_tab, subject, topic, lesson):
-        add_lazy_tab("Запоминание","layers",lambda:self._memory_widget(topic,lesson))
+        add_lazy_tab("Запоминание","layers",lambda:self._memory_widget(subject,topic,lesson))
         add_lazy_tab("AI-практика","brain",lambda:AiPracticeWidget(
             self.db,SUBJECTS,subject,topic,sound_manager=self.sound_manager,
             on_mistakes=lambda session_id:self.show_mistakes(session_id=session_id),
@@ -1342,6 +1358,31 @@ class MainWindow(QMainWindow):
     def _theory_widget(self,subject,topic,lesson):
         page=QWidget(); lay=QVBoxLayout(page); lay.setContentsMargins(0,12,0,0); lay.setSpacing(12)
 
+        def with_videos():
+            videos=self.catalog.videos_for_topic(subject,topic)
+            selected_language=self.preferences.get("language","ru")
+            videos.sort(key=lambda video:(video.get("language")!=selected_language,video.get("position",0)))
+            if not videos:return page
+            panel=QFrame();panel.setObjectName("Card");panel.setMaximumWidth(420)
+            video_layout=QVBoxLayout(panel);video_layout.setContentsMargins(16,16,16,16);video_layout.setSpacing(12)
+            labels={"ru":("Видеоматериалы","Смотреть на YouTube"),"kk":("Бейнесабақтар","YouTube-та көру"),"en":("Video lessons","Watch on YouTube")}
+            video_heading,video_action=labels.get(selected_language,labels["ru"])
+            heading=QLabel(video_heading);heading.setStyleSheet("font-size:16px;font-weight:750")
+            video_layout.addWidget(heading)
+            for video in videos:
+                cover=QLabel("▶  YouTube");cover.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                cover.setMinimumHeight(100);cover.setStyleSheet("background:#0b2436;color:#e5f6fa;border:1px solid #245064;border-radius:12px;font-size:23px;font-weight:800")
+                video_layout.addWidget(cover)
+                title=QLabel(video.get("title") or "Видеоурок");title.setWordWrap(True)
+                video_layout.addWidget(title)
+                language=QLabel({"ru":"Русский","kk":"Қазақша","en":"English"}.get(video.get("language"),""))
+                language.setObjectName("Muted");video_layout.addWidget(language)
+                open_video=QPushButton(video_action)
+                open_video.clicked.connect(lambda _=False,url=video["url"]:QDesktopServices.openUrl(QUrl(url)))
+                video_layout.addWidget(open_video)
+            video_layout.addStretch()
+            return _ResponsiveLessonSplit(page,panel)
+
         def section(title, color="#00dce9"):
             frame=QFrame(); frame.setObjectName("Card"); content=QVBoxLayout(frame); content.setContentsMargins(14,12,14,12); content.setSpacing(8)
             heading=QLabel(title); heading.setStyleSheet(f"font-size:14px;font-weight:750;color:{color}"); content.addWidget(heading)
@@ -1358,7 +1399,7 @@ class MainWindow(QMainWindow):
         if not lesson:
             content=section("Материал темы")
             text_block(content, "Учебный материал находится в разработке.", True)
-            lay.addStretch(); return page
+            lay.addStretch(); return with_videos()
 
         status=QLabel("Материал готов" if lesson["status"] == "complete" else "Материал подготовлен частично")
         status.setObjectName("Eyebrow"); lay.addWidget(status)
@@ -1471,7 +1512,7 @@ class MainWindow(QMainWindow):
                 if name: text_block(content, name)
         else: text_block(content, "Предварительные темы для повторения не указаны.", True)
         text_block(content, f"Примерное время изучения: {lesson['estimated_minutes']} мин.", True)
-        lay.addStretch(); return page
+        lay.addStretch(); return with_videos()
 
     def _topic_visualization(self,subject,topic=None):
         # Accept the former one-argument form while lesson pages pass both IDs.
@@ -1610,7 +1651,7 @@ class MainWindow(QMainWindow):
             title=QLabel("Для этой темы ещё не добавлено игровое задание."); title.setWordWrap(True); layout.addWidget(title); layout.addWidget(QLabel("Откройте практику: там доступны задания дисциплины и проверка ответов."))
         layout.addStretch(); outer.addWidget(frame,0); outer.addStretch(); return page
 
-    def _memory_widget(self,topic,lesson,start_index=0):
+    def _memory_widget(self,subject,topic,lesson,start_index=0):
         page=QWidget(); layout=QVBoxLayout(page); layout.setContentsMargins(0,12,0,0); layout.setSpacing(12)
         cards=[]
         if lesson:
@@ -1618,7 +1659,10 @@ class MainWindow(QMainWindow):
             for formula in lesson.get("formulas",[]): cards.append({"kind":"ФОРМУЛА","front":formula["description"],"back":formula["plain_text"]+"\n\n"+"\n".join(f"{v['symbol']} — {v['meaning']}" for v in formula.get("variables",[])),"id":None})
             for example in lesson.get("examples",[]): cards.append({"kind":"РАЗОБРАННЫЙ ПРИМЕР","front":example["problem"],"back":"\n".join(example["solution_steps"])+"\nОтвет: "+example.get("answer",""),"id":None})
             for check in lesson.get("self_check",[]): cards.append({"kind":"САМОПРОВЕРКА","front":check["question"],"back":check["answer"]+(("\n\n"+check["explanation"]) if check.get("explanation") else ""),"id":None})
-        for remote in self.catalog.flashcards_for_topic(*self.current) if self.current else []:
+        for remote in self.catalog.flashcards_for_topic(subject,topic):
+            from core.content_language import translated
+            remote=translated(remote,remote.get("translations"),self.preferences.get("language","ru"),
+                              ("front","back","description"))
             formula_text="\n\n".join("$$\n"+str(value)+"\n$$" for value in remote.get("formulas",[]))
             back=remote.get("back","")+("\n\n"+formula_text if formula_text else "")
             cards.append({"kind":"КАРТОЧКА","front":remote.get("front",""),"back":back,

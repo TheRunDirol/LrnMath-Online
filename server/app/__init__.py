@@ -56,6 +56,7 @@ def create_app(test_config=None):
                       SQLALCHEMY_TRACK_MODIFICATIONS=False,
                       SECRET_KEY=os.getenv("FLASK_SECRET_KEY") or None,
                       RATELIMIT_STORAGE_URI=limiter_storage_uri or "memory://",
+                      RATELIMIT_HEADERS_ENABLED=True,
                       # Convert Redis ACL/network failures into a controlled storage
                       # error. The handler below returns 503; limits are never bypassed.
                       RATELIMIT_STORAGE_OPTIONS={"wrap_exceptions": True}
@@ -297,6 +298,13 @@ def create_app(test_config=None):
         )
         response.status_code = 503
         response.headers["Retry-After"] = "10"
+        return response
+    @app.errorhandler(429)
+    def too_many_requests(error):
+        response=jsonify(error="Слишком много попыток. Подождите и повторите действие.",code="rate_limited")
+        response.status_code=429
+        retry=error.get_response().headers.get("Retry-After") if hasattr(error,"get_response") else None
+        if retry:response.headers["Retry-After"]=retry
         return response
     import click
     @app.cli.command("check-rate-limit-storage")

@@ -24,7 +24,10 @@ import jwt
 from jwt import PyJWKClient
 from jwt.exceptions import PyJWKClientConnectionError, PyJWKClientError
 from core.lesson_ids import stable_id
+from core.youtube import youtube_video_id
 from core.countries import country_choices, valid_country_code
+from core.education import canonical_education, valid_education_course
+from core.content_language import language as content_language, translated, validate_translations
 from core.preferences import normalize_shared_preferences
 from .extensions import db, limiter
 from .models import (Profile, Note, UserProgress, UserSetting, XpEvent,
@@ -205,6 +208,7 @@ def require_user(fn):
                 return jsonify(error=message,code=auth_error),status
             if not confirmed:
                 return jsonify(error="Подтвердите адрес электронной почты перед использованием аккаунта",code="email_not_confirmed"),403
+            g.auth_claims=claims
             g.user_id, g.user_email = claims["sub"], claims.get("email")
             account=Profile.query.get(g.user_id)
             if account is not None and not account.is_active:
@@ -679,15 +683,19 @@ def update_profile():
         if field in data:
             value=data[field]
             if not isinstance(value,str) or len(value.strip())>limit:return jsonify(error="Проверьте поля образования и курса"),400
-            setattr(user,field,value.strip())
+            setattr(user,field,canonical_education(value) if field=="education" else value.strip())
+    if "education" in data and "study_course" not in data and not valid_education_course(user.education,user.study_course):
+        user.study_course=""
+    if ("education" in data or "study_course" in data) and user.education and user.study_course and not valid_education_course(user.education,user.study_course):
+        return jsonify(error="Выберите подходящий класс или курс для уровня образования"),400
     if data.get("onboarding_completed") is True:
         setting=UserSetting.query.get(g.user_id); pet=UserPet.query.get(g.user_id)
         prefs=(setting.preferences or {}) if setting else {}
-        if not (user.username and user.birth_date and user.country_code and user.education and user.study_course and
+        if not (user.username and user.birth_date and user.country_code and user.education and
+                valid_education_course(user.education,user.study_course) and
                 setting and setting.pet in {"Луми","Луна","Искра","Пиксель"} and pet and
-                prefs.get("desktop_mode") in {"Лёгкий режим","Ускоренный курс","Интенсивный вызов"} and
                 prefs.get("math_level") in {"Начальный","Средний","Продвинутый"}):
-            return jsonify(error="Заполните профиль, выберите питомца и режим обучения, затем проверьте уровень математики"),400
+            return jsonify(error="Заполните профиль, выберите питомца и уровень математики"),400
         user.onboarding_completed=True
     try:db.session.commit()
     except IntegrityError:
@@ -892,14 +900,16 @@ def subject_stats():
 @api.get("/subjects")
 def subjects():
     rows = Subject.query.filter_by(is_active=True).order_by(Subject.position).all()
-    return jsonify(items=[dict(id=x.id,name=x.name,description=x.description) for x in rows])
+    lang=content_language(request.args.get("lang"))
+    return jsonify(items=[translated(dict(id=x.id,name=x.name,description=x.description),x.translations,lang,("name","description")) for x in rows])
 
 @api.get("/subjects/<subject_id>/topics")
 def subject_topics(subject_id):
     if not Subject.query.filter_by(id=subject_id, is_active=True).first():
         return jsonify(items=[])
     rows = Topic.query.filter_by(subject_id=subject_id,is_active=True).order_by(Topic.position).all()
-    return jsonify(items=[dict(id=x.id,name=x.name,description=x.description,content_status=x.content_status) for x in rows])
+    lang=content_language(request.args.get("lang"))
+    return jsonify(items=[translated(dict(id=x.id,name=x.name,description=x.description,content_status=x.content_status),x.translations,lang,("name","description")) for x in rows])
 
 @api.get("/topics/<topic_id>")
 def topic_detail(topic_id):
@@ -907,8 +917,11 @@ def topic_detail(topic_id):
     if not topic.is_active or not Subject.query.filter_by(id=topic.subject_id, is_active=True).first():
         return jsonify(error="Тема недоступна"),404
     lessons = Lesson.query.filter_by(topic_id=topic_id,is_published=True).order_by(Lesson.position).all()
-    return catalog_response(dict(id=topic.id,subject_id=topic.subject_id,name=topic.name,
-                   description=topic.description,content_status=topic.content_status,lessons=[dict(id=x.id,title=x.title,content=x.content) for x in lessons]))
+    lang=content_language(request.args.get("lang"))
+    topic_payload=translated(dict(id=topic.id,subject_id=topic.subject_id,name=topic.name,
+                   description=topic.description,content_status=topic.content_status),topic.translations,lang,("name","description"))
+    topic_payload["lessons"]=[translated(dict(id=x.id,title=x.title,content=x.content),x.translations,lang,("title","content")) for x in lessons]
+    return catalog_response(topic_payload)
 
 @api.get("/topics/<topic_id>/questions")
 def topic_questions(topic_id):
@@ -933,11 +946,17 @@ def public_question(question, *, release_before_image=False, resolve_image=True)
     key = db.session.get(QuestionAnswerKey, question.id) if question.question_type == "matching" else None
     image_url=question.image_url
     # Snapshot every ORM-backed value before releasing the connection for Storage I/O.
+    selected=content_language(request.args.get("lang"))
     payload=dict(id=question.id, topic_id=question.topic_id, question_text=question.question_text,
                  match_prompts=sorted(key.answer) if key and isinstance(key.answer, dict) else [],
                  question_type=question.question_type, difficulty=question.difficulty, points=question.points,
-                 hint=question.hint, image_url=image_url, formulas=question.formulas,
-                 options=[dict(id=option.id, text=option.option_text) for option in options], match_choices=right)
+                 hint=question.hint, explanation=question.explanation, image_url=image_url, formulas=question.formulas,
+                 options=[dict(id=option.id, text=option.option_text, value=option.option_text) for option in options], match_choices=right)
+    payload=translated(payload,question.translations,selected,("question_text","hint","explanation"))
+    option_labels=(question.translations or {}).get(selected,{}).get("options")
+    if isinstance(option_labels,list) and len(option_labels)<=len(options):
+        for option,label in zip(payload["options"],option_labels):
+            if isinstance(label,str) and label.strip():option["text"]=label
     if release_before_image and image_url:
         db.session.remove()  # URL signing may make an outbound Storage request.
     if resolve_image:
@@ -973,7 +992,8 @@ def catalog_changes():
             key=model.__tablename__+":"+item.id
             live.add(key)
             record = dict(id=item.id, topic=topic.name, topic_id=topic.id, subject=subject.name, subject_id=subject.id,
-                          position=item.position if model is Lesson else 0)
+                          topic_translations=topic.translations or {},subject_translations=subject.translations or {},
+                          translations=item.translations or {},position=item.position if model is Lesson else 0)
             if model is Lesson:
                 record.update(title=item.title,content=item.content)
             else:
@@ -1006,7 +1026,7 @@ def published_questions():
             .options(load_only(Question.id, Question.topic_id, Question.question_text,
                                Question.question_type, Question.difficulty, Question.explanation,
                                Question.points, Question.is_active, Question.hint, Question.image_url,
-                               Question.formulas, Question.created_by, Question.created_at,
+                               Question.formulas, Question.translations, Question.created_by, Question.created_at,
                                Question.updated_at))
             .filter(Question.is_active.is_(True), Topic.is_active.is_(True), Subject.is_active.is_(True)))
 
@@ -1043,8 +1063,8 @@ def check_answer(question, submitted, *, key=None, pinned_options=None):
     expected=key.answer
     def find_option(value):
         if pinned_options is not None:
-            return next((SimpleNamespace(option_text=option["text"]) for option in pinned_options
-                         if str(value) in (str(option["id"]), option["text"])), None)
+            return next((SimpleNamespace(option_text=option.get("value",option["text"])) for option in pinned_options
+                         if str(value) in (str(option["id"]), option.get("value",option["text"]))), None)
         option=QuestionOption.query.filter_by(question_id=question.id,option_text=str(value)).first()
         if option is None and re.fullmatch(r"[0-9]{1,9}", str(value)):
             option=QuestionOption.query.filter_by(question_id=question.id,id=int(value)).first()
@@ -1188,7 +1208,10 @@ def submit_attempt():
         if prior.event_type != "attempt" or prior.payload.get("question_id") != qid:
             return jsonify(error="Ключ повтора уже связан с другой операцией"), 409
         fields = ("question_id", "is_correct", "explanation", "xp_awarded")
-        return jsonify({name: prior.payload[name] for name in fields if name in prior.payload}), 200
+        response={name: prior.payload[name] for name in fields if name in prior.payload}
+        question=db.session.get(Question,qid)
+        if question:response=translated(response,question.translations,request.args.get("lang"),("explanation",))
+        return jsonify(response), 200
     question=practice_questions().filter(Question.id == qid).first()
     if question is None:
         return jsonify(error="Вопрос не найден"),404
@@ -1205,7 +1228,7 @@ def submit_attempt():
         "topic":topic.name if topic else "","answer":answer,"verification":"server_checked"}
     db.session.add(UserActivity(user_id=g.user_id,event_key=key,event_type="attempt",payload=activity))
     db.session.commit()
-    return jsonify(result),201
+    return jsonify(translated(result,question.translations,request.args.get("lang"),("explanation",))),201
 
 @api.post("/exams/submit")
 @require_user
@@ -1417,26 +1440,52 @@ def admin_overview():
 @api.get("/admin/audience")
 @require_admin
 def admin_audience():
-    """Aggregate demographics server-side; never return individual records."""
-    base=Profile.query.filter(Profile.deletion_started_at.is_(None))
-    total=base.count()
+    """Aggregate current demographics and actual registrations, not profile history."""
+    period=request.args.get("period","30")
+    if period not in {"7","30","90","all"}:return jsonify(error="Выберите допустимый период"),400
+    local_today=datetime.now(ZoneInfo("Asia/Almaty")).date()
+    cutoff=(datetime.combine(local_today-timedelta(days=int(period)-1),datetime.min.time(),
+                             tzinfo=ZoneInfo("Asia/Almaty")).astimezone(timezone.utc)
+            if period!="all" else None)
+    filters=[Profile.deletion_started_at.is_(None)]
+    if cutoff is not None:filters.append(Profile.created_at>=cutoff)
+    total=db.session.query(db.func.count(Profile.id)).filter(*filters).scalar() or 0
     def aggregate(expression,join_settings=False):
-        query=db.session.query(expression,db.func.count(Profile.id)).filter(Profile.deletion_started_at.is_(None))
+        query=db.session.query(expression,db.func.count(Profile.id)).filter(*filters)
         if join_settings:query=query.outerjoin(UserSetting,UserSetting.user_id==Profile.id)
         return [dict(value=str(value) if value not in (None,"") else "Не указано",
                      count=int(count),percent=round(count*100/total,1) if total else 0)
                 for value,count in query.group_by(expression).order_by(db.func.count(Profile.id).desc()).all()]
-    if db.engine.dialect.name=="postgresql":
-        age=db.func.extract("year",db.func.age(db.func.current_date(),Profile.birth_date))
+    postgres=db.engine.dialect.name=="postgresql"
+    if postgres:
+        age=db.func.extract("year",db.func.age(local_today,Profile.birth_date))
     else:
         age=(db.cast(db.func.strftime("%Y","now"),Integer)-db.cast(db.func.strftime("%Y",Profile.birth_date),Integer)-
              case((db.func.strftime("%m-%d","now")<db.func.strftime("%m-%d",Profile.birth_date),1),else_=0))
     age_group=case((Profile.birth_date.is_(None),"Не указано"),(age<18,"До 18"),
                    (age<25,"18–24"),(age<35,"25–34"),(age<50,"35–49"),else_="50+")
     math_level=UserSetting.preferences["math_level"].as_string()
-    return jsonify(total=total,countries=aggregate(Profile.country_code),ages=aggregate(age_group),
-                   education=aggregate(Profile.education),courses=aggregate(Profile.study_course),
-                   math_levels=aggregate(math_level,True))
+    education=case((db.func.lower(db.func.trim(Profile.education)).in_(("бакалавр","бакалавриат")),"Бакалавриат"),
+                   (db.func.lower(db.func.trim(Profile.education)).in_(("школа","школьное","средняя школа","высшая школа")),"Школа"),
+                   else_=db.func.trim(Profile.education))
+    course=db.func.trim(Profile.study_course)
+    education_course=case((education.is_(None),"Не указано"),(education=="","Не указано"),
+                          (course.is_(None),education),(course=="",education),
+                          else_=education+" — "+course)
+    countries=aggregate(Profile.country_code)
+    top_countries=[item["value"] for item in countries if item["value"]!="Не указано"][:6]
+    country_group=case((Profile.country_code.is_(None),"Не указано"),(Profile.country_code=="","Не указано"),
+                       (Profile.country_code.in_(top_countries),Profile.country_code),else_="Другие страны")
+    local_created=db.func.timezone("Asia/Almaty",Profile.created_at) if postgres else Profile.created_at
+    bucket=(db.func.date(db.func.date_trunc("month",local_created)) if period=="all" and postgres else
+            db.func.strftime("%Y-%m-01",local_created) if period=="all" else db.func.date(local_created))
+    trend=(db.session.query(bucket,country_group,db.func.count(Profile.id))
+           .filter(*filters).group_by(bucket,country_group).order_by(bucket,country_group).all())
+    return jsonify(period=period,timezone="Asia/Almaty",total=int(total),countries=countries,
+                   ages=aggregate(age_group),education_courses=aggregate(education_course),
+                   math_levels=aggregate(math_level,True),
+                   registration_trend=[dict(date=str(day),country=country,count=int(count))
+                                       for day,country,count in trend])
 
 
 @api.get("/admin/achievements")
@@ -1729,10 +1778,20 @@ def valid_material_image(value):
     return len(value)<=600000 and re.fullmatch(r"data:image/jpeg;base64,/9j/[A-Za-z0-9+/]+=*",value) is not None
 
 
+def valid_lesson_video_blocks(content):
+    blocks=content.get("blocks",[]) if isinstance(content,dict) else []
+    return (isinstance(blocks,list) and all(
+        isinstance(block,dict) and (block.get("type")!="video" or
+        (youtube_video_id(block.get("url")) and block.get("language","ru") in {"ru","kk","en"}
+         and isinstance(block.get("title",""),str) and len(block.get("title",""))<=200
+         and type(block.get("position",0)) is int))
+        for block in blocks))
+
+
 @api.get("/admin/subjects")
 @require_admin
 def admin_subjects():
-    return jsonify(items=[dict(id=x.id,name=x.name,description=x.description,position=x.position,is_active=x.is_active) for x in Subject.query.order_by(Subject.position)])
+    return jsonify(items=[dict(id=x.id,name=x.name,description=x.description,translations=x.translations or {},position=x.position,is_active=x.is_active) for x in Subject.query.order_by(Subject.position)])
 
 @api.get("/admin/topics")
 @require_admin
@@ -1741,7 +1800,7 @@ def admin_topics():
     subject_id=request.args.get("subject_id")
     if subject_id:query=query.filter_by(subject_id=subject_id)
     rows=query.order_by(Topic.subject_id,Topic.position).all()
-    return jsonify(items=[dict(id=x.id,subject_id=x.subject_id,name=x.name,description=x.description,position=x.position,is_active=x.is_active,content_status=x.content_status) for x in rows])
+    return jsonify(items=[dict(id=x.id,subject_id=x.subject_id,name=x.name,description=x.description,translations=x.translations or {},position=x.position,is_active=x.is_active,content_status=x.content_status) for x in rows])
 
 @api.get("/admin/lessons")
 @require_admin
@@ -1750,7 +1809,7 @@ def admin_lessons():
     topic_id=request.args.get("topic_id")
     if topic_id:query=query.filter_by(topic_id=topic_id)
     rows=query.order_by(Lesson.topic_id,Lesson.position).all()
-    return jsonify(items=[dict(id=x.id,topic_id=x.topic_id,title=x.title,content=x.content,position=x.position,is_published=x.is_published,content_status=x.content_status) for x in rows])
+    return jsonify(items=[dict(id=x.id,topic_id=x.topic_id,title=x.title,content=x.content,translations=x.translations or {},position=x.position,is_published=x.is_published,content_status=x.content_status) for x in rows])
 
 def _catalog_error(data, *, creating, topic):
     """Reject malformed catalogue edits before touching shared course rows."""
@@ -1765,6 +1824,9 @@ def _catalog_error(data, *, creating, topic):
     if "description" in data and (not isinstance(data["description"],str)
                                    or len(data["description"]) > 10000):
         return "Описание должно быть текстом до 10000 символов"
+    if "translations" in data:
+        try:validate_translations(data["translations"],{"name":200,"description":10000})
+        except ValueError as error:return str(error)
     if "position" in data and (type(data["position"]) is not int
                                or abs(data["position"]) > 100000):
         return "Порядок должен быть целым числом от −100000 до 100000"
@@ -1785,7 +1847,7 @@ def admin_create_subject():
     if error:return jsonify(error=error),400
     if db.session.get(Subject,str(data["id"])):
         return jsonify(error="Дисциплина с таким ID уже существует"),409
-    row=Subject(id=data["id"],name=data["name"].strip(),description=data.get("description", ""),
+    row=Subject(id=data["id"],name=data["name"].strip(),description=data.get("description", ""),translations=data.get("translations") or {},
                 position=data.get("position",0),is_active=data.get("is_active",True))
     db.session.add(row); db.session.add(AuditLog(actor_id=g.user_id,action="create_subject",target_type="subject",target_id=row.id)); db.session.commit()
     return jsonify(id=row.id,name=row.name),201
@@ -1796,7 +1858,7 @@ def admin_update_subject(subject_id):
     row=Subject.query.get_or_404(subject_id); data=request.get_json(silent=True)
     error=_catalog_error(data, creating=False, topic=False)
     if error:return jsonify(error=error),400
-    for field in ("name","description","position","is_active"):
+    for field in ("name","description","translations","position","is_active"):
         if field in data:setattr(row,field,data[field])
     db.session.add(AuditLog(actor_id=g.user_id,action="update_subject",target_type="subject",target_id=row.id)); db.session.commit()
     return jsonify(id=row.id,name=row.name)
@@ -1817,7 +1879,7 @@ def admin_create_topic():
     if not db.session.get(Subject,data["subject_id"]):return jsonify(error="Дисциплина не найдена"),404
     if db.session.get(Topic,str(data["id"])):return jsonify(error="Тема с таким ID уже существует"),409
     row=Topic(id=data["id"],subject_id=data["subject_id"],name=data["name"].strip(),
-              description=data.get("description",""),position=data.get("position",0),
+              description=data.get("description",""),translations=data.get("translations") or {},position=data.get("position",0),
               is_active=data.get("is_active",True))
     db.session.add(row);db.session.add(AuditLog(actor_id=g.user_id,action="create_topic",target_type="topic",target_id=row.id));db.session.commit();return jsonify(id=row.id),201
 
@@ -1828,7 +1890,7 @@ def admin_update_topic(topic_id):
     error=_catalog_error(data, creating=False, topic=True)
     if error:return jsonify(error=error),400
     if "subject_id" in data and not db.session.get(Subject,data["subject_id"]):return jsonify(error="Дисциплина не найдена"),404
-    for field in ("subject_id","name","description","position","is_active"):
+    for field in ("subject_id","name","description","translations","position","is_active"):
         if field in data:setattr(row,field,data[field])
     db.session.add(AuditLog(actor_id=g.user_id,action="update_topic",target_type="topic",target_id=row.id));db.session.commit();return jsonify(id=row.id)
 
@@ -1847,6 +1909,7 @@ def admin_create_lesson():
     if not db.session.get(Topic,data["topic_id"]):return jsonify(error="Тема не найдена"),404
     content=data.get("content",{})
     if not isinstance(content,dict):return jsonify(error="Содержимое урока должно быть JSON-объектом"),400
+    if not valid_lesson_video_blocks(content):return jsonify(error="Укажите безопасную ссылку YouTube и данные видео"),400
     status=content.get("status","partial")
     if status not in {"complete","partial","missing"}:status="partial"
     if not isinstance(data["title"],str) or not data["title"].strip() or len(data["title"])>240:return jsonify(error="Заголовок урока должен содержать до 240 символов"),400
@@ -1873,6 +1936,7 @@ def admin_update_lesson(lesson_id):
         if field in data:setattr(row,field,data[field])
     if "content" in data:
         if not isinstance(data["content"],dict):return jsonify(error="Содержимое урока должно быть JSON-объектом"),400
+        if not valid_lesson_video_blocks(data["content"]):return jsonify(error="Укажите безопасную ссылку YouTube и данные видео"),400
         row.content=data["content"]
         if data["content"].get("status") in {"complete","partial","missing"}:row.content_status=data["content"]["status"]
     if data.get("is_published",row.is_published) and row.content_status=="missing":return jsonify(error="Нельзя публиковать урок без учебного содержимого"),400

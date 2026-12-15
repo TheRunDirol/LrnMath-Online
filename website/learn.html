@@ -11,18 +11,18 @@
 <body>
   <header class="site-top">
     <a class="brand" href="/dashboard"><img class="brand-mark" src="/static/icons/lrnmath.svg" alt="">LrnMath</a>
-    <a href="/dashboard">Личный кабинет</a>
+    <a href="/dashboard" data-i18n="dashboardLink">Личный кабинет</a>
   </header>
   <main class="admin-main">
-    <h1>Обучение</h1>
-    <p id="learn-status" role="status">Загрузка каталога…</p>
+    <h1 data-i18n="learn">Обучение</h1>
+    <p id="learn-status" role="status" data-i18n="loadingCatalog">Загрузка каталога…</p>
     <div id="learn-controls" class="content-filters" hidden>
-      <label>Дисциплина <select id="learn-subject"></select></label>
-      <label>Тема <select id="learn-topic"></select></label>
-      <button id="start-exam">Начать экзамен</button>
+      <label><span data-i18n="subject">Дисциплина</span> <select id="learn-subject"></select></label>
+      <label><span data-i18n="topic">Тема</span> <select id="learn-topic"></select></label>
+      <button id="start-exam" data-i18n="startExam">Начать экзамен</button>
     </div>
     <section id="learn-content" class="panel" hidden>
-      <label>Материал <select id="learn-item"></select></label>
+      <label><span data-i18n="material">Материал</span> <select id="learn-item"></select></label>
       <div id="learn-material" class="lesson-content"></div>
     </section>
   </main>
@@ -30,6 +30,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="/static/js/learning-time.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+  <script src="/static/js/language.js"></script>
   <script type="module" src="/static/js/learn.js"></script>
 </body>
 </html>

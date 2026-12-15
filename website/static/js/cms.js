@@ -1,18 +1,20 @@
 import {authenticatedApi, byId as $, element, functions, renderLesson, renderQuestion} from "./content-ui.js";
+import {mountLanguageTabs} from "./manual-translations.js";
 
 const blockTypes = {
   heading:["Заголовок", {text:"Текст"}], text:["Текст", {text:"Текст"}],
   definition:["Термин и определение", {term:"Термин", text:"Определение"}],
   formula:["Формула LaTeX", {latex:"LaTeX"}], image:["Изображение", {url:"Адрес изображения"}],
-  video:["Видео", {url:"HTTPS-адрес видео"}], table:["Таблица", {rows:"Строки таблицы через |"}],
+  video:["YouTube-видео", {title:"Название видео", url:"YouTube URL", language:"Язык видео", position:"Порядок"}], table:["Таблица", {rows:"Строки таблицы через |"}],
   graph:["График", {function:"Функция"}], module:["Математический модуль", {function:"Функция"}],
   python:["Python-код", {code:"Исходный код"}], example:["Пример решения", {text:"Задача", solution:"Решение"}],
   checkpoint:["Проверочный вопрос", {text:"Вопрос", answer:"Ответ для самопроверки"}],
 };
 const questionTypes = {choice:"Один ответ", multi_choice:"Несколько ответов", numeric:"Число", matching:"Сопоставление", short_text:"Текст"};
 const labels = {draft:"Черновик", publish:"Публикация", baseline:"Предыдущая публикация", restore:"Восстановление в черновик", unpublish:"Снято с публикации"};
-let api, topics = [], subjects = [], materials = [], current = null, auditCursor = null, dragIndex = null;
+let api, topics = [], subjects = [], materials = [], current = null, auditCursor = null, dragIndex = null, materialLanguages = null;
 const root = $("editor-fields");
+const catalogLanguages=mountLanguageTabs($("catalog-form"),["name","description"],{name:"Название",description:"Описание"});
 
 function notice(text) { $("editor-status").textContent = text || ""; }
 function action(text, fn) {
@@ -106,6 +108,7 @@ function catalogForm(kind, item = null, subjectId = "") {
   $("catalog-id").value = item?.id || "";
   $("catalog-name").value = item?.name || "";
   $("catalog-description").value = item?.description || "";
+  catalogLanguages.load(item?.translations||{});
   $("catalog-position").value = item?.position ?? (kind === "subject" ? subjects.length : topics.filter(row => row.subject_id === subjectId).length);
   $("catalog-active").checked = item?.is_active ?? true;
   $("catalog-subject-field").hidden = kind === "subject";
@@ -120,7 +123,7 @@ $("catalog-form").onsubmit = async event => {
   const kind = $("catalog-kind").value, id = $("catalog-id").value;
   const target = kind === "subject" ? "subjects" : "topics";
   const payload = {name:$("catalog-name").value.trim(), description:$("catalog-description").value.trim(),
-    position:Number($("catalog-position").value), is_active:$("catalog-active").checked};
+    translations:catalogLanguages.read(),position:Number($("catalog-position").value), is_active:$("catalog-active").checked};
   if (kind === "topic") payload.subject_id = $("catalog-subject").value;
   const save = $("catalog-form").querySelector('button[type="submit"]');
   save.disabled = true;
@@ -181,9 +184,13 @@ function drawBlocks() {
     for (const [name, caption] of Object.entries(schema[1])) {
       const value = block[name];
       const control = name === "function" ? select(functions,value) :
-        input(name === "rows" ? (value || []).map(row => row.join(" | ")).join("\n") : value, name !== "url");
+        block.type === "video" && name === "language" ? select({ru:"Русский",kk:"Қазақша",en:"English"},value||"ru") :
+        input(name === "rows" ? (value || []).map(row => row.join(" | ")).join("\n") : value,
+          block.type === "video" ? false : name !== "url");
+      if(block.type === "video" && name === "position")control.type="number";
       control.addEventListener("input", () => {
-        block[name] = name === "rows" ? control.value.split("\n").filter(Boolean).map(row => row.split("|").map(cell => cell.trim())) : control.value;
+        block[name] = name === "rows" ? control.value.split("\n").filter(Boolean).map(row => row.split("|").map(cell => cell.trim())) :
+          name === "position" ? Number(control.value) : control.value;
       });
       card.append(field(caption, control));
       if (block.type === "image") card.append(photoInput(source => { block.url = source; control.value = source; }));
@@ -215,6 +222,7 @@ function photoInput(onPhoto) {
 }
 
 function drawEditor() {
+  materialLanguages?.destroy();
   $("material-editor").hidden = false;
   $("preview-content").hidden = true;
   $("editor-title").textContent = current.kind === "lesson" ? "Конструктор теории" : "Редактор вопроса";
@@ -226,6 +234,8 @@ function drawEditor() {
   $("editor-fields").replaceChildren();
   notice("");
   if (current.kind === "lesson") {
+    materialLanguages=mountLanguageTabs($("material-editor"),[],{title:"Название урока",content:"Содержимое блоков (JSON; порядок и формулы должны совпадать с исходником)"});
+    materialLanguages.load(current.snapshot.translations||{});
     const content = current.snapshot.content ||= {};
     content.blocks ||= [
       ...(content.learning_objectives || []).map(text => ({type:"text", text})),
@@ -251,7 +261,11 @@ function drawEditor() {
     }));
     root.append(field("Название", title), field("Порядок", position), toolbar, blocks);
     drawBlocks();
-  } else { drawQuestion(current.snapshot); }
+  } else {
+    materialLanguages=mountLanguageTabs($("material-editor"),[],{title:"Название вопроса",question_text:"Текст задания",options:"Варианты по одному на строку",explanation:"Объяснение",hint:"Подсказка"});
+    materialLanguages.load(current.snapshot.translations||{});
+    drawQuestion(current.snapshot);
+  }
   $("revision-history").hidden = !current.history.length;
   $("version-diff").hidden = true;
   $("versions").replaceChildren(...current.history.map(row => {
@@ -333,9 +347,10 @@ function drawQuestion(snapshot) {
 }
 function collect() {
   const topic_id = $("material-topic").value;
-  if (current.kind === "lesson") return {...current.snapshot, topic_id, title:$("lesson-title").value, position:Number($("lesson-position").value)};
+  if (current.kind === "lesson") return {...current.snapshot, topic_id, title:$("lesson-title").value,
+    translations:materialLanguages.read(),position:Number($("lesson-position").value)};
   const question = Object.fromEntries(["question_text","hint","explanation","points","image_url","formulas"].map(key => [key,$("q-"+key).value]));
-  Object.assign(question, {topic_id, question_type:$("question-type").value, difficulty:$("question-difficulty").value,
+  Object.assign(question, {topic_id, translations:materialLanguages.read(),question_type:$("question-type").value, difficulty:$("question-difficulty").value,
     answer_key:current.readKey(), options:$("question-options").value.split("\n").map(value => value.trim()).filter(Boolean)});
   question.points = Number(question.points);
   question.formulas = question.formulas.split("\n").map(value => value.trim()).filter(Boolean);

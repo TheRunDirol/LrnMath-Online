@@ -7,7 +7,7 @@
     setItem: async (key,value) => { const target=window.sessionStorage.getItem(key) ? window.sessionStorage : window.localStorage;target.setItem(key,value);(target===window.sessionStorage?window.localStorage:window.sessionStorage).removeItem(key); },
     removeItem: async (key) => { window.sessionStorage.removeItem(key); window.localStorage.removeItem(key); },
   };
-  const auth = window.supabase.createClient(cfg.supabaseUrl, cfg.supabasePublishableKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: authStorage } });
+  const auth = window.supabase.createClient(cfg.supabaseUrl, cfg.supabasePublishableKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce", storage: authStorage } });
   let activityDays = [];
   let session = null, profile = null, settings = {}, historyRows = [], progressRows = [], refreshHandle = null, selectedPet="Луми";
   let avatarVersion = null, avatarObjectUrl = null, previewObjectUrl = null, cropSource = null;
@@ -29,9 +29,14 @@
       response = await send(session.access_token);
     }
     const body = response.status === 204 ? {} : await response.json().catch(() => ({}));
-    if (!response.ok) throw Object.assign(new Error(body.error || `Ошибка сервера (${response.status})`), { status: response.status, code: body.code });
+    if (!response.ok) {
+      const retryAfter=Number(response.headers.get("Retry-After"));
+      const wait=Number.isFinite(retryAfter)&&retryAfter>0?` Повторите через ${Math.ceil(retryAfter/60)} мин.`:" Попробуйте позже.";
+      throw Object.assign(new Error(response.status===429?`Слишком много попыток.${wait}`:body.error || `Ошибка сервера (${response.status})`), { status: response.status, code: body.code });
+    }
     return body;
   }
+  window.LrnLanguage?.attachSave(language=>api("/me/settings",{method:"PATCH",body:JSON.stringify({preferences:{language}})}));
   async function apiBatch(entries) {
     const results = Object.create(null);
     for (const [key, path] of entries) results[key] = await api(path);
@@ -129,6 +134,7 @@
       const {stats,progress,exams,achievements,history,prefs,activity,discipline,attempts,learningTime}=dashboard;
       if (!me.onboarding_completed) { location.replace("/login"); return; }
       activityDays=activity.items || []; profile=me; settings=prefs; historyRows=history.items || []; progressRows=progress.items || [];
+      if(prefs.preferences?.language)window.LrnLanguage?.choose(prefs.preferences.language,false);
       $("#website-theme").value=["dark","light","system"].includes(prefs.preferences?.theme)?prefs.preferences.theme:"dark";setWebsiteTheme($("#website-theme").value);
       dashboardReady = true;
       showPage();
@@ -162,7 +168,7 @@
       $("#pet-image").src="/static/images/"+(petImages[petType]||petImages["Луми"]);
       $("#pet-image").alt=`${prefs.pet_name || petType} — ${petType}`;
       $("#pet-icon").hidden=true;
-      $("#pet-mode").textContent=`Режим обучения: ${prefs.preferences?.desktop_mode || "не указан"}`;
+      $("#pet-mode").textContent="Выбирайте тему и количество заданий в своём темпе.";
       const petState=prefs.pet_state || {}; $("#pet-state").textContent=`Уровень аккаунта ${level} · ${xp.toLocaleString("ru-RU")} XP`+(Object.keys(petState).length ? " · Состояние питомца сохранено" : "");
       $("#profile-email").textContent=`${me.email || "Email не указан"} · ${session.user?.email_confirmed_at ? "почта подтверждена" : "почта не подтверждена"}`;
       $("#profile-created").textContent=me.created_at ? LrnDates.formatDateTime(me.created_at) : "—";
@@ -171,8 +177,8 @@
       $("#username").value=me.username || ""; $("#birth-date").value=me.birth_date || "";
       const education=$("#education"); education.querySelector("[data-legacy]")?.remove();
       if(me.education && ![...education.options].some(option=>option.value===me.education)) { const option=new Option(me.education,me.education); option.dataset.legacy="true"; education.add(option); }
-      education.value=me.education || ""; $("#study-course").value=me.study_course || ""; courseVisibility();
-      window.LrnCountries?.ready.then(() => { $("#country-code").value = me.country_code || ""; }).catch(() => message($("#profile-status"),"Не удалось загрузить список стран.",true));
+      education.value=window.LrnEducation?.canonical(me.education)||me.education||""; $("#study-course").value=me.study_course || ""; courseVisibility();
+      window.LrnCountries?.ready.then(() => { window.LrnCountries.setValue("country-code",me.country_code || ""); }).catch(() => message($("#profile-status"),"Не удалось загрузить список стран.",true));
       renderList($("#exam-list"), exams.items || [], x=>simpleRow(x.is_historical ? "Экзамен · результат не полностью подтверждён" : `${x.score}% · ${x.correct_answers}/${x.total_questions}`,LrnDates.formatDateTime(x.completed_at)), "Результатов экзаменов пока нет.");
       renderList($("#subject-performance"), (discipline.items || []).filter(item => item.completed_topics || item.verified_answers),
         item => simpleRow(item.name, `Изучено тем: ${item.completed_topics} · Верных: ${item.verified_correct} из ${item.verified_answers} проверенных`),
@@ -268,27 +274,28 @@
     finally{button.disabled=false;}
   };
 
-  function courseVisibility() { const education=$("#education").value; const relevant=["Средняя школа","Бакалавриат"].includes(education); $("#study-course-label").hidden=!relevant; const caption=$("#study-course-caption");if(caption)caption.textContent=education==="Средняя школа"?"Класс":"Курс"; }
+  function courseVisibility() { const education=$("#education").value;const allowed=window.LrnEducation?.courses[education];$("#study-course-label").hidden=allowed!==null&&(!allowed||!allowed.length);const caption=$("#study-course-caption");if(caption)caption.textContent=education.includes("школа")?"Класс":"Курс или уточнение";window.LrnEducation?.refresh(); }
   $("#education").addEventListener("change",courseVisibility);
   const profileFieldSelectors={username:"#username",birth_date:"#birth-date",country_code:"#country-code",education:"#education",study_course:"#study-course"};
   async function saveProfileField(key){
     const field=$(profileFieldSelectors[key]),button=document.querySelector(`[data-profile-edit="${key}"]`),old=profile?.[key]??"";
     const value=key==="birth_date"?(field.value||null):field.value.trim();
-    if(value===(old||null)){field.disabled=true;button.disabled=false;return;}
+    if(value===(old||null)){field.disabled=true;if(key==="country_code")window.LrnCountries?.disable("country-code");button.disabled=false;return;}
     button.disabled=true;field.disabled=true;message($("#profile-status"),"Сохраняем…");
     try{
-      await api("/me",{method:"PATCH",body:JSON.stringify({[key]:value})});
-      profile={...profile,[key]:value};
+      const saved=await api("/me",{method:"PATCH",body:JSON.stringify({[key]:value})});
+      profile={...profile,...saved};
+      if(key==="education")$("#study-course").value=saved.study_course||"";
       if(key==="username"){$("#profile-name").textContent=value||"Ученик LrnMath";$("#top-username").textContent=value||profile.email||"Ученик";}
       if(key==="education"){$("#profile-caption").textContent=value?`${value}${profile.study_course?` · ${profile.study_course}`:""}`:"Ученик LrnMath";courseVisibility();}
       if(key==="study_course"){$("#profile-caption").textContent=profile.education?`${profile.education}${value?` · ${value}`:""}`:"Ученик LrnMath";}
       message($("#profile-status"),"Сохранено");
     }catch(error){field.value=old||"";log("profile_field_update",error);message($("#profile-status"),error.message||"Не удалось сохранить профиль.",true);}
-    finally{field.disabled=true;button.disabled=false;}
+    finally{field.disabled=true;if(key==="country_code")window.LrnCountries?.disable("country-code");button.disabled=false;}
   }
   for(const [key,selector] of Object.entries(profileFieldSelectors)){
     const field=$(selector),button=document.querySelector(`[data-profile-edit="${key}"]`);
-    button.addEventListener("click",()=>{field.disabled=false;field.focus();if(field.select)field.select();});
+    button.addEventListener("click",()=>{field.disabled=false;if(key==="country_code")window.LrnCountries?.focus("country-code");else{field.focus();if(field.select)field.select();}});
     field.addEventListener("change",()=>{if(!field.disabled)saveProfileField(key);});
     field.addEventListener("keydown",event=>{if(event.key==="Escape"){field.value=profile?.[key]||"";field.disabled=true;button.disabled=false;}});
   }
@@ -340,11 +347,23 @@
   const deleteWarning=document.createElement("p");deleteWarning.textContent="Введите УДАЛИТЬ и текущий пароль. Личные данные и файлы нельзя будет восстановить.";
   const deleteConfirmation=document.createElement("input");deleteConfirmation.placeholder="УДАЛИТЬ";deleteConfirmation.required=true;
   const deletePassword=document.createElement("input");deletePassword.type="password";deletePassword.autocomplete="current-password";deletePassword.placeholder="Текущий пароль";deletePassword.required=true;
+  const googleReauth=document.createElement("button");googleReauth.type="button";googleReauth.className="button-ghost";googleReauth.textContent="Подтвердить через Google";
+  let googleVerified=Boolean(sessionStorage.getItem("lrnmath_delete_google_verified"));
+  sessionStorage.removeItem("lrnmath_delete_google_verified");
+  if(googleVerified){deletePassword.required=false;deletePassword.hidden=true;deleteWarning.textContent="Повторный вход через Google подтверждён. Введите УДАЛИТЬ для окончательного удаления.";}
+  googleReauth.onclick=async()=>{if(deletingAccount)return;googleReauth.disabled=true;try{
+    const current=await auth.auth.getSession();if(!current.data.session?.user?.id)throw new Error("Войдите в аккаунт повторно.");
+    sessionStorage.setItem("lrnmath_delete_google_reauth",current.data.session.user.id);
+    const {error}=await auth.auth.signInWithOAuth({provider:"google",options:{redirectTo:`${location.origin}/auth/callback`,scopes:"email profile"}});
+    if(error)throw error;
+  }catch(error){sessionStorage.removeItem("lrnmath_delete_google_reauth");message($("#settings-status"),"Не удалось подтвердить вход через Google. Попробуйте ещё раз.",true);googleReauth.disabled=false;}};
   const deleteSubmit=document.createElement("button");deleteSubmit.type="submit";deleteSubmit.textContent="Удалить навсегда";
   const deleteCancel=document.createElement("button");deleteCancel.type="button";deleteCancel.textContent="Отмена";deleteCancel.onclick=()=>deleteDialog.close();
-  deleteForm.append(deleteHeading,deleteWarning,deleteConfirmation,deletePassword,deleteSubmit,deleteCancel);deleteDialog.append(deleteForm);document.body.append(deleteDialog);
+  deleteForm.append(deleteHeading,deleteWarning,deleteConfirmation,deletePassword,googleReauth,deleteSubmit,deleteCancel);deleteDialog.append(deleteForm);document.body.append(deleteDialog);
   deleteButton.onclick=()=>deleteDialog.showModal();deleteSection.append(deleteTitle,deleteDescription,deleteButton);$("#settings").append(deleteSection);
-  deleteForm.onsubmit=async event=>{event.preventDefault();deleteSubmit.disabled=true;try{await api("/me/delete-account",{method:"POST",body:JSON.stringify({confirmation:deleteConfirmation.value,password:deletePassword.value})});await auth.auth.signOut();location.replace("/");}catch(error){message($("#settings-status"),error.message,true);deleteDialog.close();}finally{deletePassword.value="";deleteSubmit.disabled=false;}};
+  if(googleVerified)deleteDialog.showModal();
+  let deletingAccount=false;
+  deleteForm.onsubmit=async event=>{event.preventDefault();if(deletingAccount)return;deletingAccount=true;deleteSubmit.disabled=true;deleteCancel.disabled=true;try{await api("/me/delete-account",{method:"POST",body:JSON.stringify({confirmation:deleteConfirmation.value,...(googleVerified?{oauth_reauthenticated:true}:{password:deletePassword.value})})});await auth.auth.signOut();location.replace("/");}catch(error){message($("#settings-status"),error.message,true);deleteDialog.close();}finally{deletePassword.value="";deleteSubmit.disabled=false;deleteCancel.disabled=false;deletingAccount=false;}};
   auth.auth.getSession().then(({data,error})=>{if(error)throw error;session=data.session;if(!session){location.replace("/login");return;}load();}).catch(error=>{log("restore_session",error);location.replace("/login");});
   auth.auth.onAuthStateChange((event,current)=>{session=current;if(!current&&event==="SIGNED_OUT")location.replace("/login");});
 })();

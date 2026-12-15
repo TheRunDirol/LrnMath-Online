@@ -46,7 +46,9 @@ class PracticeRequest(QThread):
         if self.isInterruptionRequested():return
         try:
             if self.question is None:
-                result = self.client.api_request("GET", f"/topics/{self.topic_id}/questions")
+                from core.preferences import load_preferences
+                result = self.client.api_request("GET", f"/topics/{self.topic_id}/questions",
+                    params={"lang":load_preferences(self.client.database)["language"]})
             else:
                 result = self.client.api_request("POST", "/attempts",
                     {"question_id": self.question["id"], "answer": self.answer},

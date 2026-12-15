@@ -105,7 +105,7 @@ class MathLabWidget(QWidget):
 
     def _ensure_geometry3d(self,index):
         if index==3 and self.geometry3d is None:
-            widget=Geometry3DWidget(); self.geometry3d=widget
+            widget=Geometry3DWidget(self.db); self.geometry3d=widget
             self.tabs.removeTab(index); self.tabs.insertTab(index,widget,"⬡  3D Геометрия"); self.tabs.setCurrentIndex(index)
             self.adapt_to_width(self.width())
 

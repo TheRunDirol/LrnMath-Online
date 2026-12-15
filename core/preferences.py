@@ -4,6 +4,7 @@ from copy import deepcopy
 
 DEFAULT_PREFERENCES = {
     "theme": "dark",
+    "language": "ru",
     "notifications_enabled": False,
     "minimize_to_tray": True,
     "background_notifications": True,
@@ -28,6 +29,8 @@ def normalize_shared_preferences(value):
         result["theme"] = "system"
     if "theme" in result and result["theme"] not in ("dark", "light", "system"):
         result.pop("theme")
+    if "language" in result and result["language"] not in ("ru", "kk", "en"):
+        result.pop("language")
     if "notifications_enabled" in result and not isinstance(result["notifications_enabled"], bool):
         result.pop("notifications_enabled")
     return result

@@ -1,5 +1,6 @@
 """Confirmed account deletion while retaining an anonymous FK tombstone."""
 import json
+import time
 from datetime import datetime, timezone
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
@@ -45,6 +46,16 @@ def _verify_password(password, expected_id, email):
     if not isinstance(password,str) or not password or not email:return False
     result=_auth_request("POST","token?grant_type=password",{"email":email,"password":password})
     return isinstance(result,dict) and (result.get("user") or {}).get("id")==expected_id
+
+
+def _recent_google_authentication():
+    """Use Supabase's signed authentication time, never a refreshed token's iat."""
+    claims=getattr(g,"auth_claims",{}) or {}
+    methods=claims.get("amr") or []
+    now=time.time()
+    return any(isinstance(item,dict) and item.get("method")=="oauth"
+               and isinstance(item.get("timestamp"),(int,float))
+               and 0<=now-item["timestamp"]<=300 for item in methods)
 
 
 def _delete_account(target_id, actor_id):
@@ -101,16 +112,21 @@ def _delete_account(target_id, actor_id):
 
 @api.post("/me/delete-account")
 @require_user
-@limiter.limit("3 per hour")
+@limiter.limit("3 per hour", key_func=lambda: f"account-delete:{g.user_id}")
 def delete_own_account():
     data=request.get_json(silent=True)
-    if not isinstance(data,dict) or data.get("confirmation")!="УДАЛИТЬ" or not data.get("password"):
-        return jsonify(error="Подтвердите удаление и введите текущий пароль"),400
-    account=db.session.get(Profile,g.user_id)
-    email=account.email if account else None
-    db.session.remove()
-    try:verified=_verify_password(data["password"],g.user_id,email)
-    except RuntimeError:return jsonify(error="Не удалось подтвердить пароль. Попробуйте позже"),503
+    if not isinstance(data,dict) or data.get("confirmation")!="УДАЛИТЬ":
+        return jsonify(error="Подтвердите удаление аккаунта"),400
+    if data.get("oauth_reauthenticated") is True:
+        verified=_recent_google_authentication()
+        if not verified:return jsonify(error="Повторно войдите через Google перед удалением аккаунта"),403
+    else:
+        if not data.get("password"):return jsonify(error="Введите текущий пароль"),400
+        account=db.session.get(Profile,g.user_id)
+        email=account.email if account else None
+        db.session.remove()
+        try:verified=_verify_password(data["password"],g.user_id,email)
+        except RuntimeError:return jsonify(error="Не удалось подтвердить пароль. Попробуйте позже"),503
     if not verified:
         return jsonify(error="Не удалось подтвердить пароль"),403
     return _delete_account(g.user_id,g.user_id)
@@ -118,7 +134,7 @@ def delete_own_account():
 
 @api.post("/admin/users/<user_id>/delete-account")
 @require_admin
-@limiter.limit("3 per hour")
+@limiter.limit("3 per hour", key_func=lambda: f"admin-account-delete:{g.user_id}")
 def delete_admin_selected_account(user_id):
     data=request.get_json(silent=True)
     if not isinstance(data,dict) or data.get("confirmation")!="УДАЛИТЬ" or not data.get("password"):

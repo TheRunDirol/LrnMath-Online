@@ -76,17 +76,68 @@ async function loadUsers() {
   document.querySelector("#users-prev").disabled = result.page <= 1;
   document.querySelector("#users-next").disabled = result.page >= pages;
 }
-async function loadAudience(){
-  const data=await api("/admin/audience");
+let audienceRequest=0;
+async function loadAudience(selectedPeriod){
   let root=document.querySelector("#audience-statistics");
   if(!root){root=el("section");root.id="audience-statistics";root.className="admin-panel";document.querySelector("#users-section").prepend(root);}
+  const period=selectedPeriod||root.querySelector("select")?.value||"30";
+  const requestId=++audienceRequest;
+  const data=await api(`/admin/audience?period=${encodeURIComponent(period)}`);
+  if(requestId!==audienceRequest)return;
   const regionNames=new Intl.DisplayNames(["ru"],{type:"region"});
-  root.replaceChildren(el("h2","Статистика аудитории"),el("p",`Профилей: ${data.total}. Незаполненные поля показаны отдельно.`));
-  for(const [key,label] of [["countries","Страны"],["ages","Возраст"],["education","Образование"],["courses","Курсы"],["math_levels","Уровень математики"]]){
-    const block=el("article");block.append(el("h3",label));
-    for(const item of data[key]||[]){const value=key==="countries"&&item.value!=="Не указано"?regionNames.of(item.value):item.value;block.append(el("p",`${value} — ${item.count} (${item.percent}%)`));}
-    root.append(block);
+  const countryName=code=>code==="Другие страны"||code==="Не указано"?code:(regionNames.of(code)||code);
+  const mathNames={beginner:"Начальный",intermediate:"Средний",advanced:"Продвинутый"};
+  const head=el("div");head.className="audience-head";
+  const title=el("div");title.append(el("h2","Статистика аудитории"),el("p",`Новых профилей за период: ${data.total}. Категории отражают текущие данные профилей.`));
+  const filter=el("label","Период "),select=el("select");
+  for(const [value,label] of [["7","7 дней"],["30","30 дней"],["90","90 дней"],["all","Всё время"]])select.add(new Option(label,value));
+  select.value=period;select.onchange=()=>loadAudience(select.value).catch(fail);filter.append(select);head.append(title,filter);
+  const palette=["#18c8f5","#8c80fa","#38d6a1","#f7bb56","#f483a7","#70aaff","#d399ff","#7ec7a1"];
+  const grid=el("div");grid.className="audience-grid";
+  for(const [key,label] of [["countries","Страны"],["ages","Возраст"],["education_courses","Образование и курс/класс"],["math_levels","Уровень математики"]]){
+    const source=data[key]||[],shown=source.slice(0,7),rest=source.slice(7);
+    if(rest.length)shown.push({value:"Остальные",count:rest.reduce((sum,item)=>sum+item.count,0),percent:rest.reduce((sum,item)=>sum+item.percent,0)});
+    const block=el("article");block.className="audience-card";block.append(el("h3",label));
+    const content=el("div");content.className="audience-card-content";
+    const pie=el("div");pie.className="audience-pie";pie.setAttribute("role","img");pie.setAttribute("aria-label",`${label}: ${source.map(item=>`${item.value} ${item.count}`).join(", ")}`);
+    let offset=0;const stops=[];
+    for(const [index,item] of shown.entries()){const end=offset+(data.total?item.count/data.total*100:0);stops.push(`${palette[index%palette.length]} ${offset}% ${end}%`);offset=end;}
+    pie.style.background=data.total?`conic-gradient(${stops.join(",")})`:"#213753";
+    pie.append(el("strong",String(data.total)));
+    const legend=el("div");legend.className="audience-legend";
+    for(const [index,item] of shown.entries()){
+      const name=key==="countries"?countryName(item.value):key==="math_levels"?(mathNames[item.value]||item.value):item.value;
+      const line=el("div");line.style.setProperty("--audience-color",palette[index%palette.length]);
+      line.append(el("span",name),el("b",`${item.count} · ${Number(item.percent).toLocaleString("ru-RU",{maximumFractionDigits:1})}%`));legend.append(line);
+    }
+    content.append(pie,legend);block.append(content);grid.append(block);
   }
+  const trend=el("article");trend.className="audience-card audience-trend";trend.append(el("h3","Регистрации по странам"));
+  const entries=data.registration_trend||[],dates=[...new Set(entries.map(item=>item.date))].sort();
+  const countries=[...new Set(entries.map(item=>item.country))];
+  if(!dates.length){trend.append(el("p","За выбранный период регистраций нет."));}
+  else{
+    const lookup=new Map(entries.map(item=>[`${item.date}|${item.country}`,item.count]));
+    const svg=document.createElementNS("http://www.w3.org/2000/svg","svg"),ns=svg.namespaceURI;
+    const make=(tag,attrs={})=>{const node=document.createElementNS(ns,tag);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,String(value));return node;};
+    const width=900,height=300,left=50,right=16,top=20,bottom=45,plotWidth=width-left-right,plotHeight=height-top-bottom;
+    svg.setAttribute("viewBox",`0 0 ${width} ${height}`);svg.setAttribute("role","img");svg.setAttribute("aria-label","Динамика регистраций по странам");
+    const maximum=Math.max(1,...entries.map(item=>item.count));
+    for(let step=0;step<=4;step++){const y=top+plotHeight-step*plotHeight/4;svg.append(make("line",{x1:left,y1:y,x2:width-right,y2:y,class:"chart-grid"}));const text=make("text",{x:left-9,y:y+4,"text-anchor":"end",class:"chart-axis-label"});text.textContent=String(Math.round(maximum*step/4));svg.append(text);}
+    const x=index=>left+(dates.length===1?plotWidth/2:index*plotWidth/(dates.length-1));
+    const y=value=>top+plotHeight-value*plotHeight/maximum;
+    const labelStep=Math.max(1,Math.ceil(dates.length/7));
+    dates.forEach((date,index)=>{if(index%labelStep&&index!==dates.length-1)return;const text=make("text",{x:x(index),y:height-15,"text-anchor":"middle",class:"chart-axis-label"});text.textContent=LrnDates.formatPeriod(date);svg.append(text);});
+    for(const [index,country] of countries.entries()){
+      const color=palette[index%palette.length],points=dates.map((date,i)=>[x(i),y(lookup.get(`${date}|${country}`)||0)]);
+      svg.append(make("path",{d:points.map(([px,py],i)=>`${i?"L":"M"}${px.toFixed(1)} ${py.toFixed(1)}`).join(" "),fill:"none",stroke:color,"stroke-width":2.5,"stroke-linecap":"round"}));
+      for(const [i,[px,py]] of points.entries()){const dot=make("circle",{cx:px,cy:py,r:4,fill:color});const tooltip=make("title");tooltip.textContent=`${LrnDates.formatPeriod(dates[i])} · ${countryName(country)}: ${lookup.get(`${dates[i]}|${country}`)||0}`;dot.append(tooltip);svg.append(dot);}
+    }
+    const labels=el("div");labels.className="audience-series";
+    countries.forEach((country,index)=>{const item=el("span",countryName(country));item.style.setProperty("--audience-color",palette[index%palette.length]);labels.append(item);});
+    trend.append(svg,labels,el("small","Показана страна, указанная в текущем профиле зарегистрировавшегося пользователя. История изменения страны не восстанавливается."));
+  }
+  root.replaceChildren(head,grid,trend);
 }
 async function loadPlatform() {
   const data = await api("/admin/platform");

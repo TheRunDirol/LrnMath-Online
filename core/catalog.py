@@ -2,9 +2,11 @@
 import hashlib
 import json
 import logging
+import sqlite3
 from datetime import datetime, timezone
 
 from core.lesson_ids import stable_id
+from core.youtube import youtube_video_id
 from core.questions import Question, questions_for_topic as bundled_questions_for_topic
 
 log = logging.getLogger("lrnmath.catalog")
@@ -27,6 +29,11 @@ class CatalogStore:
                 version TEXT NOT NULL, snapshot TEXT NOT NULL);
             CREATE INDEX IF NOT EXISTS desktop_catalog_flashcards_topic
                 ON desktop_catalog_flashcards(subject_id,topic_id);
+            CREATE TABLE IF NOT EXISTS desktop_catalog_videos (
+                id TEXT PRIMARY KEY, subject_id TEXT NOT NULL, topic_id TEXT NOT NULL,
+                version TEXT NOT NULL, snapshot TEXT NOT NULL);
+            CREATE INDEX IF NOT EXISTS desktop_catalog_videos_topic
+                ON desktop_catalog_videos(subject_id,topic_id);
             CREATE TABLE IF NOT EXISTS flashcard_reviews (
                 event_id TEXT PRIMARY KEY, card_id TEXT NOT NULL, result TEXT NOT NULL,
                 reviewed_at TEXT NOT NULL, received_at TEXT, synced INTEGER NOT NULL DEFAULT 0);
@@ -60,8 +67,10 @@ class CatalogStore:
     def apply(self, payload):
         questions=payload.get("questions") if isinstance(payload,dict) else None
         exams=payload.get("exams") if isinstance(payload,dict) else None
+        flashcards_present=isinstance(payload,dict) and "flashcards" in payload
         flashcards=payload.get("flashcards",[]) if isinstance(payload,dict) else None
-        if not isinstance(questions,list) or not isinstance(exams,list) or not isinstance(flashcards,list):
+        videos=payload.get("videos",[]) if isinstance(payload,dict) else None
+        if not isinstance(questions,list) or not isinstance(exams,list) or not isinstance(flashcards,list) or not isinstance(videos,list):
             raise ValueError("Сервер вернул неполный каталог Desktop")
         from pathlib import Path
         root=Path(__file__).resolve().parents[1]
@@ -93,12 +102,24 @@ class CatalogStore:
             if row["id"] in exam_rows:raise ValueError("Сервер вернул повторяющийся ID экзамена")
             if row.get("subject_id") in {sid for sid,_ in allowed}:exam_rows[row["id"]]=row
         card_rows={}
+        invalid_cards=0
         for row in flashcards:
-            if not isinstance(row,dict) or not isinstance(row.get("id"),str):
-                raise ValueError("В каталоге есть карточка без ID")
+            if (not isinstance(row,dict) or not isinstance(row.get("id"),str) or not row["id"].strip()
+                    or not isinstance(row.get("front"),str) or not row["front"].strip()
+                    or not isinstance(row.get("back"),str) or not row["back"].strip()):
+                invalid_cards+=1
+                continue
             if row["id"] in card_rows:raise ValueError("Сервер вернул повторяющийся ID карточки")
             if (row.get("subject_id"),row.get("topic_id")) in allowed:
                 card_rows[row["id"]]=row
+            else:invalid_cards+=1
+        video_rows={}
+        for row in videos:
+            if not isinstance(row,dict) or not isinstance(row.get("id"),str):
+                raise ValueError("В каталоге есть видео без ID")
+            if row["id"] in video_rows:raise ValueError("Сервер вернул повторяющийся ID видео")
+            if (row.get("subject_id"),row.get("topic_id")) in allowed and youtube_video_id(row.get("url")):
+                video_rows[row["id"]]=row
         previous=dict(self.conn.execute("SELECT id,version FROM desktop_catalog_questions"))
         versions={row["id"]:self._encoded(row)[0] for row in accepted.values()}
         created=sum(qid not in previous for qid in accepted)
@@ -125,28 +146,47 @@ class CatalogStore:
                 self.conn.execute("INSERT INTO desktop_catalog_flashcards(id,subject_id,topic_id,version,snapshot) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET subject_id=excluded.subject_id,topic_id=excluded.topic_id,version=excluded.version,snapshot=excluded.snapshot WHERE version<>excluded.version",
                     (row["id"],row["subject_id"],row["topic_id"],version,encoded))
             existing={row[0] for row in self.conn.execute("SELECT id FROM desktop_catalog_flashcards")}
-            self.conn.executemany("DELETE FROM desktop_catalog_flashcards WHERE id=?",((card_id,) for card_id in existing-set(card_rows)))
+            if flashcards_present and not invalid_cards:
+                self.conn.executemany("DELETE FROM desktop_catalog_flashcards WHERE id=?",((card_id,) for card_id in existing-set(card_rows)))
+            for row in video_rows.values():
+                version,encoded=self._encoded(row)
+                self.conn.execute("INSERT INTO desktop_catalog_videos(id,subject_id,topic_id,version,snapshot) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET subject_id=excluded.subject_id,topic_id=excluded.topic_id,version=excluded.version,snapshot=excluded.snapshot WHERE version<>excluded.version",
+                    (row["id"],row["subject_id"],row["topic_id"],version,encoded))
+            existing={row[0] for row in self.conn.execute("SELECT id FROM desktop_catalog_videos")}
+            self.conn.executemany("DELETE FROM desktop_catalog_videos WHERE id=?",((video_id,) for video_id in existing-set(video_rows)))
             rows=[tuple(row) for row in self.conn.execute("SELECT id,version FROM desktop_catalog_questions ORDER BY id")]
             exams=[tuple(row) for row in self.conn.execute("SELECT id,version FROM desktop_catalog_exams ORDER BY id")]
             cards=[tuple(row) for row in self.conn.execute("SELECT id,version FROM desktop_catalog_flashcards ORDER BY id")]
-            version=hashlib.sha256(json.dumps([rows,exams,cards],sort_keys=True).encode("utf-8")).hexdigest()
+            videos=[tuple(row) for row in self.conn.execute("SELECT id,version FROM desktop_catalog_videos ORDER BY id")]
+            version=hashlib.sha256(json.dumps([rows,exams,cards,videos],sort_keys=True).encode("utf-8")).hexdigest()
             self.conn.execute("INSERT INTO desktop_catalog_meta(key,value) VALUES('version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(version,))
         for reason,count in sorted(skipped.items()):
             log.info("catalog_question_skipped reason=%s count=%s",reason,count)
+        if invalid_cards:log.warning("catalog_flashcards_skipped count=%s; previous_snapshot_retained=true",invalid_cards)
+        if not flashcards_present:log.info("catalog_flashcards_legacy_response previous_snapshot_retained=true")
         log.info("catalog_sync_result source=desktop_api received=%s created=%s updated=%s archived=%s saved=%s exams=%s",
             len(questions),created,updated,archived,len(accepted),len(exam_rows))
-        return {"questions":len(accepted),"exams":len(exam_rows),"flashcards":len(card_rows),"version":version,
+        return {"questions":len(accepted),"exams":len(exam_rows),"flashcards":len(card_rows),"videos":len(video_rows),"version":version,
                 "received":len(questions),"created":created,"updated":updated,"archived":archived,
                 "skipped":skipped}
 
     def questions_for_topic(self,subject,topic):
+        from core.content_language import translated
+        try:
+            selected=json.loads(self.conn.execute("SELECT value FROM settings WHERE key='ui_preferences'").fetchone()[0]).get("language","ru")
+        except (TypeError,ValueError,IndexError,AttributeError,sqlite3.Error):
+            selected="ru"
         merged={q.id:q for q in bundled_questions_for_topic(subject,topic)}
         rows=self.conn.execute("SELECT snapshot FROM desktop_catalog_questions WHERE subject_id=? AND topic_id=?",
             (stable_id(subject),stable_id(topic)))
         for (encoded,) in rows:
             row=json.loads(encoded)
+            row=translated(row,row.get("translations"),selected,("prompt","explanation","hint"))
             options=tuple(row.get("options") or ())
             option_ids={str(option["text"]):str(option["id"]) for option in options}
+            labels=(row.get("translations") or {}).get(selected,{}).get("options")
+            if isinstance(labels,list) and len(labels)==len(options):
+                options=tuple({**option,"text":labels[index] or option["text"]} for index,option in enumerate(options))
             kind=row["answer_type"];key=row.get("answer_key")
             if kind=="choice":expected=option_ids.get(str(key),str(key))
             elif kind=="multi_choice":expected="|".join(option_ids.get(str(value),str(value)) for value in key or [])
@@ -156,7 +196,8 @@ class CatalogStore:
                 explanation=row.get("explanation") or "",difficulty=row.get("difficulty") or "medium",
                 hint=row.get("hint") or "",options=options,image=row.get("image_path") or row.get("image_url"),
                 materials=tuple(row.get("formulas") or ()),source="cloud",
-                tolerance=float(str(row.get("validator") or "numeric:1e-6").partition(":")[2] or "1e-6") if kind=="numeric" else 1e-6)
+                tolerance=float(str(row.get("validator") or "numeric:1e-6").partition(":")[2] or "1e-6") if kind=="numeric" else 1e-6,
+                source_prompt=(json.loads(encoded).get("prompt") or row["prompt"]))
         return list(merged.values())
 
     def questions_for_subject(self,subject):
@@ -172,9 +213,25 @@ class CatalogStore:
         return [dict(json.loads(snapshot),version=version) for snapshot,version in rows]
 
     def flashcards_for_topic(self,subject,topic):
+        if not isinstance(subject,str) or not subject.strip() or not isinstance(topic,str) or not topic.strip():
+            log.warning("catalog_flashcards_invalid_topic reason=missing_subject_or_topic")
+            return []
         rows=self.conn.execute("SELECT snapshot,version FROM desktop_catalog_flashcards WHERE subject_id=? AND topic_id=? ORDER BY id",
             (stable_id(subject),stable_id(topic)))
-        return [dict(json.loads(snapshot),version=version) for snapshot,version in rows]
+        cards=[];invalid=0
+        for snapshot,version in rows:
+            try:card=json.loads(snapshot)
+            except (TypeError,ValueError):invalid+=1;continue
+            if not isinstance(card,dict) or not isinstance(card.get("id"),str) or not card["id"].strip():
+                invalid+=1;continue
+            cards.append(dict(card,version=version))
+        if invalid:log.warning("catalog_flashcards_invalid_snapshot count=%s; valid_cards_kept=true",invalid)
+        return cards
+
+    def videos_for_topic(self,subject,topic):
+        rows=self.conn.execute("SELECT snapshot FROM desktop_catalog_videos WHERE subject_id=? AND topic_id=? ORDER BY id",
+            (stable_id(subject),stable_id(topic)))
+        return sorted((json.loads(snapshot) for (snapshot,) in rows),key=lambda row:(row.get("position",0),row["id"]))
 
     def record_flashcard_review(self,card_id,result):
         import uuid

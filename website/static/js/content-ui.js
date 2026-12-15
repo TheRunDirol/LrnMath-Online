@@ -1,4 +1,5 @@
 export const byId = id => document.getElementById(id);
+const t=(key,fallback)=>window.LrnLanguage?.t?.(key)||fallback;
 export const element = (tag, text) => {
   const node = document.createElement(tag);
   if (text != null) node.textContent = text;
@@ -23,7 +24,10 @@ export async function authenticatedApi() {
     if (cached) headers["If-None-Match"] = cached.etag;
     if (body != null) headers["Content-Type"] = "application/json";
     if (key) headers["Idempotency-Key"] = key;
-    const response = await fetch("/api/v1" + path, {
+    const url = new URL("/api/v1" + path, location.origin);
+    if (method === "GET" && (path === "/subjects" || path.startsWith("/subjects/") || path.startsWith("/topics/")))
+      url.searchParams.set("lang", window.LrnLanguage?.get?.() || localStorage.getItem("lrnmath_language") || "ru");
+    const response = await fetch(url, {
       method, headers, body: formData ?? (body == null ? undefined : JSON.stringify(body)), signal: AbortSignal.timeout(25000),
     });
     if (response.status === 304 && cached) return cached.result;
@@ -287,6 +291,15 @@ function geometryDiagram(topicId) {
   return figure;
 }
 
+function youtubeEmbedUrl(value){
+  try{
+    const url=new URL(value);
+    if(url.protocol!=="https:"||url.username||url.password||!["youtube.com","www.youtube.com","m.youtube.com","youtu.be","www.youtu.be","www.youtube-nocookie.com"].includes(url.hostname))return null;
+    const id=["youtu.be","www.youtu.be"].includes(url.hostname)?url.pathname.slice(1):url.pathname==="/watch"?url.searchParams.get("v"):url.pathname.startsWith("/embed/")||url.pathname.startsWith("/shorts/")?url.pathname.split("/")[2]:null;
+    return /^[A-Za-z0-9_-]{11}$/.test(id||"")?`https://www.youtube-nocookie.com/embed/${id}`:null;
+  }catch{return null;}
+}
+
 export function renderLesson(root, content = {}) {
   root.replaceChildren();
   if (!Array.isArray(content.blocks)) {
@@ -328,17 +341,29 @@ export function renderLesson(root, content = {}) {
     for (const value of content.images || []) { const node = image(value); if (node) root.append(node); }
     return;
   }
+  const videoLanguage=window.LrnLanguage?.get?.()||localStorage.getItem("lrnmath_language")||"ru";
+  const videos=content.blocks.filter(block=>block?.type==="video"&&youtubeEmbedUrl(block.url))
+    .sort((a,b)=>Number(b.language===videoLanguage)-Number(a.language===videoLanguage)||
+      (Number(a.position)||0)-(Number(b.position)||0));
+  if(videos.length){
+    const shell=element("div"),main=element("div"),aside=element("aside");
+    shell.className="lesson-video-layout";main.className="lesson-video-text";aside.className="lesson-video-sidebar";
+    for(const block of videos){
+      const card=element("section"),title=element("h3",block.title||t("videoLesson","Видеоурок")),frame=element("iframe");
+      card.className="lesson-video-card";frame.src=youtubeEmbedUrl(block.url);frame.title=block.title||"YouTube";
+      frame.loading="lazy";frame.referrerPolicy="strict-origin-when-cross-origin";
+      frame.allow="accelerometer; encrypted-media; gyroscope; picture-in-picture";frame.allowFullscreen=true;
+      const link=element("a",t("watchYoutube","Открыть на YouTube"));link.href=block.url;link.target="_blank";link.rel="noopener noreferrer";
+      card.append(title,element("small",({ru:"Русский",kk:"Қазақша",en:"English"})[block.language]||""),frame,link);aside.append(card);
+    }
+    shell.append(main,aside);root.append(shell);root=main;
+  }
   for (const block of content.blocks) {
     if (block.type === "heading") root.append(lessonRichText(block.text,"h3"));
     if (block.type === "text") root.append(lessonRichText(block.text));
     if (block.type === "definition") root.append(lessonRichText(block.term,"h4"), lessonRichText(block.text));
     if (block.type === "formula") root.append(formula(block.latex));
     if (block.type === "image") { const node = image(block.url); if (node) root.append(node); }
-    if (block.type === "video" && /^https:\/\//i.test(block.url || "")) {
-      const link = element("a", "Открыть видео");
-      Object.assign(link, {href:block.url, target:"_blank", rel:"noopener noreferrer"});
-      root.append(link);
-    }
     if (block.type === "table" && Array.isArray(block.rows)) {
       const wrapper = element("div"); wrapper.className = "table-scroll";
       const table = element("table");
@@ -363,13 +388,14 @@ export function renderLesson(root, content = {}) {
 export function questionControls(question, initialAnswer = null) {
   const root = element("div");
   root.className = "student-answer";
-  const options = (question.options || []).map(option => typeof option === "string" ? option : option.text);
+  const options = (question.options || []).map(option => typeof option === "string"
+    ? {text:option,value:option} : {text:option.text,value:option.value ?? option.text});
   if (question.question_type === "matching") {
     const fields = (question.match_prompts || options).map(left => {
       const label = element("label", left);
       label.className = "match-row";
       const select = element("select");
-      select.append(new Option("Выберите пару", ""), ...(question.match_choices || []).map(value => new Option(value, value)));
+      select.append(new Option(t("selectPair","Выберите пару"), ""), ...(question.match_choices || []).map(value => new Option(value, value)));
       if (initialAnswer && typeof initialAnswer === "object" && Object.hasOwn(initialAnswer, left)) select.value = initialAnswer[left];
       label.append(richText(left),select); root.append(label);
       return [left, select];
@@ -379,12 +405,12 @@ export function questionControls(question, initialAnswer = null) {
   if (["choice","multi_choice"].includes(question.question_type)) {
     const multiple = question.question_type === "multi_choice";
     const group = crypto.randomUUID();
-    const fields = options.map(value => {
+    const fields = options.map(option => {
       const label = element("label");
       const field = element("input");
-      Object.assign(field, {type:multiple ? "checkbox" : "radio", name:group, value});
-      field.checked = multiple ? Array.isArray(initialAnswer) && initialAnswer.includes(value) : initialAnswer === value;
-      label.append(field); appendInline(label,value); root.append(label);
+      Object.assign(field, {type:multiple ? "checkbox" : "radio", name:group, value:option.value});
+      field.checked = multiple ? Array.isArray(initialAnswer) && initialAnswer.includes(option.value) : initialAnswer === option.value;
+      label.append(field); appendInline(label,option.text); root.append(label);
       return field;
     });
     return {root, read: () => {
@@ -398,7 +424,7 @@ export function questionControls(question, initialAnswer = null) {
       if (index) {
         const input = element("input");
         input.type = "text";
-        input.placeholder = "Пропуск " + index;
+        input.placeholder = t("blank","Пропуск") + " " + index;
         input.setAttribute("aria-label", input.placeholder);
         if (Array.isArray(initialAnswer)) input.value = initialAnswer[index - 1] ?? "";
         inputs.push(input);
@@ -411,7 +437,7 @@ export function questionControls(question, initialAnswer = null) {
   }
   const input = element("input");
   input.setAttribute("aria-label", "Ответ");
-  input.placeholder = "Введите ответ";
+  input.placeholder = t("answerPlaceholder","Введите ответ");
   if (typeof initialAnswer === "string") input.value = initialAnswer;
   if (question.question_type === "numeric") input.inputMode = "decimal";
   root.append(input);
@@ -419,6 +445,7 @@ export function questionControls(question, initialAnswer = null) {
 }
 
 export function renderQuestion(root, question, initialAnswer) {
+  if (question.translation_fallback) { const note=element("small",t("translationFallback","Перевод этой версии неполный; показан исходный текст."));note.className="muted";root.append(note); }
   if (question.question_type !== "fill_blank") root.append(richText(question.question_text,"h3"));
   for (const item of question.formulas || []) {
     if (item?.type === "graph" && Array.isArray(item.points)) root.append(sampledGraph(item));
@@ -432,7 +459,7 @@ export function renderQuestion(root, question, initialAnswer) {
   if (photo) root.append(photo);
   if (question.hint) {
     const hint = element("details");
-    hint.append(element("summary", "Подсказка"), richText(question.hint));
+    hint.append(element("summary", t("hint","Подсказка")), richText(question.hint));
     root.append(hint);
   }
   const controls = questionControls(question, initialAnswer);

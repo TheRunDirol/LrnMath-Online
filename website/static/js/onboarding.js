@@ -1,7 +1,6 @@
 (() => {
   const $ = (selector) => document.querySelector(selector);
   const allowedPets = new Set(["Луми", "Луна", "Искра", "Пиксель"]);
-  const allowedModes = new Set(["Лёгкий режим", "Ускоренный курс", "Интенсивный вызов"]);
   const allowedMath = new Set(["Начальный", "Средний", "Продвинутый"]);
   const status = (message) => { const node = $("#onboarding-status"); if (node) node.textContent = message || ""; };
   const section = $("#onboarding");
@@ -10,15 +9,15 @@
   let session = null, profile = null, settings = null, working = false;
 
   function setStep(step) {
-    step = Math.max(1, Math.min(4, Number(step) || 1));
+    step = Math.max(1, Math.min(3, Number(step) || 1));
     stepNodes.forEach((node) => { node.hidden = Number(node.dataset.step) !== step; });
     const label = $("#onboarding-progress");
-    if (label) label.textContent = `Шаг ${step} из 4`;
-    if (step === 4) renderSummary();
+    if (label) label.textContent = `Шаг ${step} из 3`;
+    if (step === 3) renderSummary();
   }
   function renderSummary() {
     const node = $("#onboarding-summary");
-    if (node) node.textContent = `${$("#on-username").value} · ${$('input[name="on-pet"]:checked')?.value || "питомец не выбран"} · ${$('input[name="on-mode"]:checked')?.value || "режим не выбран"} · ${$("#on-math").value}`;
+    if (node) node.textContent = `${$("#on-username").value} · ${$('input[name="on-pet"]:checked')?.value || "питомец не выбран"} · ${$("#on-math").value}`;
   }
   function busy(value) {
     working = value;
@@ -34,22 +33,19 @@
   function fillForm() {
     $("#on-username").value = profile.username || "";
     $("#on-birth").value = profile.birth_date || "";
-    window.LrnCountries?.ready.then(() => { $("#on-country").value = profile.country_code || ""; }).catch(() => status("Не удалось загрузить список стран. Повторите загрузку страницы."));
-    $("#on-education").value = profile.education || "";
+    window.LrnCountries?.ready.then(() => { window.LrnCountries.setValue("on-country",profile.country_code || ""); }).catch(() => status("Не удалось загрузить список стран. Повторите загрузку страницы."));
+    $("#on-education").value = window.LrnEducation?.canonical(profile.education) || profile.education || "";
     $("#on-course").value = profile.study_course || "";
+    window.LrnEducation?.refresh();
     $("#on-math").value = settings.math_level || "";
     const pet = allowedPets.has(settings.pet) ? settings.pet : "";
-    const mode = allowedModes.has(settings.preferences?.desktop_mode) ? settings.preferences.desktop_mode : "";
     const petRadio = [...document.querySelectorAll('input[name="on-pet"]')].find((el) => el.value === pet);
-    const modeRadio = [...document.querySelectorAll('input[name="on-mode"]')].find((el) => el.value === mode);
     if (petRadio) petRadio.checked = true;
-    if (modeRadio) modeRadio.checked = true;
   }
   function currentStep() {
-    if (!(profile.username && profile.birth_date && profile.country_code && profile.education && profile.study_course && settings.math_level)) return 1;
+    if (!(profile.username && profile.birth_date && profile.country_code && profile.education && settings.math_level)) return 1;
     if (!settings.pet_saved) return 2;
-    if (!settings.mode_saved) return 3;
-    return 4;
+    return 3;
   }
   async function refresh(initialProfile = null) {
     busy(true); status("Загружаем сохранённые настройки…");
@@ -91,15 +87,10 @@
     if (!allowedPets.has(pet)) { status("Выберите питомца."); return; }
     run(() => api("/me/settings", { method: "PATCH", body: JSON.stringify({ pet, pet_name: pet }) }), 3);
   });
-  $("#on-mode-save")?.addEventListener("click", () => {
-    const mode = $('input[name="on-mode"]:checked')?.value;
-    if (!allowedModes.has(mode)) { status("Выберите режим обучения."); return; }
-    run(() => api("/me/settings", { method: "PATCH", body: JSON.stringify({ preferences: { desktop_mode: mode } }) }), 4);
-  });
   $("#onboarding-confirm")?.addEventListener("click", () => run(async () => {
     const verified = await api("/me");
     const prefs = await api("/me/settings");
-    if (!(verified.username && verified.birth_date && verified.country_code && verified.education && verified.study_course && prefs.pet_saved && prefs.mode_saved && allowedMath.has(prefs.math_level))) throw new Error("Не все настройки сохранены. Вернитесь к незаполненному шагу.");
+    if (!(verified.username && verified.birth_date && verified.country_code && verified.education && prefs.pet_saved && allowedMath.has(prefs.math_level))) throw new Error("Не все настройки сохранены. Вернитесь к незаполненному шагу.");
     await api("/me", { method: "PATCH", body: JSON.stringify({ onboarding_completed: true }) });
     location.reload();
   }));

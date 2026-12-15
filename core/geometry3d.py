@@ -5,7 +5,8 @@ geometric properties always use the exact formulas shown in each model.
 """
 
 from dataclasses import dataclass, field
-from math import cos, pi, radians, sin, sqrt
+from math import acos, cos, pi, radians, sin, sqrt
+import re
 
 import numpy as np
 
@@ -32,6 +33,161 @@ class GeometryModel:
     is_solid: bool = False
     curved: bool = False
     diagonals: list[tuple[int, int]] = field(default_factory=list)
+
+
+def build_custom_geometry(points, edges=(), faces=(), *, name="Своя модель", max_points=300):
+    """Validate named vertices and ordered faces, then calculate available geometry."""
+    if not isinstance(points, dict) or not 1 <= len(points) <= max_points:
+        raise ValueError(f"Добавьте от 1 до {max_points} точек.")
+    names=list(points)
+    if any(not isinstance(value,str) or not re.fullmatch(r"[A-Za-zА-Яа-яЁё][A-Za-zА-Яа-яЁё0-9_]{0,15}",value) for value in names):
+        raise ValueError("Имя точки должно начинаться с буквы и содержать не более 16 букв, цифр или подчёркиваний.")
+    if len(set(names))!=len(names):raise ValueError("Имена точек должны быть уникальными.")
+    indices={value:index for index,value in enumerate(names)}
+    try:vertices=np.asarray([points[value] for value in names],dtype=float)
+    except (TypeError,ValueError,OverflowError) as error:raise ValueError("Координаты должны быть числами.") from error
+    if vertices.shape!=(len(names),3) or not np.isfinite(vertices).all():raise ValueError("У каждой точки должны быть конечные координаты X, Y и Z.")
+    if np.any(np.abs(vertices)>1_000_000):raise ValueError("Модуль координаты не должен превышать 1 000 000.")
+
+    if not isinstance(edges,(tuple,list)) or not isinstance(faces,(tuple,list)):
+        raise ValueError("Список рёбер и граней имеет неверный формат.")
+    if len(edges)>3000:raise ValueError("Для быстрой отрисовки модель может содержать не более 3000 рёбер.")
+    if len(faces)>300:raise ValueError("Модель может содержать не более 300 граней.")
+    normalized_edges=[];edge_set=set()
+    for pair in edges:
+        if (not isinstance(pair,(tuple,list)) or len(pair)!=2 or
+                any(not isinstance(value,str) or value not in indices for value in pair)):
+            raise ValueError("Каждое ребро должно ссылаться на две существующие точки.")
+        a,b=indices[pair[0]],indices[pair[1]]
+        if a==b:raise ValueError("Нельзя соединить точку саму с собой.")
+        key=tuple(sorted((a,b)))
+        if key not in edge_set:normalized_edges.append(key);edge_set.add(key)
+
+    normalized_faces=[];face_area_values=[]
+    for face in faces:
+        if not isinstance(face,(tuple,list)) or len(face)<3 or len(face)>len(names):raise ValueError("Грань должна содержать не менее трёх точек в заданном порядке.")
+        if any(not isinstance(vertex,str) or vertex not in indices for vertex in face):raise ValueError("Грань ссылается на несуществующую точку.")
+        if len(set(face))!=len(face):raise ValueError("В одной грани нельзя повторять точку.")
+        face_indices=tuple(indices[vertex] for vertex in face)
+        coords=vertices[list(face_indices)]
+        normal=np.cross(coords[1]-coords[0],coords[2]-coords[0]);norm=float(np.linalg.norm(normal))
+        if norm<=1e-12:raise ValueError("Грань вырождена: её точки не задают площадь.")
+        unit=normal/norm;scale=max(1.,float(np.max(np.linalg.norm(coords-coords[0],axis=1))))
+        if np.max(np.abs((coords-coords[0])@unit))>1e-8*scale:raise ValueError("Точки каждой грани должны лежать в одной плоскости.")
+        projected=np.delete(coords,int(np.argmax(np.abs(unit))),axis=1)
+        def crosses(a,b,c,d):
+            def turn(p,q,r):return float(np.cross(q-p,r-p))
+            first,second=turn(a,b,c),turn(a,b,d)
+            third,fourth=turn(c,d,a),turn(c,d,b)
+            epsilon=1e-10*scale*scale
+            return first*second < -epsilon and third*fourth < -epsilon
+        for i in range(len(face)):
+            a,b=projected[i],projected[(i+1)%len(face)]
+            if np.linalg.norm(b-a)<=1e-12:raise ValueError("Грань содержит совпадающие соседние точки.")
+            for j in range(i+2,len(face)):
+                if i==0 and j==len(face)-1:continue
+                if crosses(a,b,projected[j],projected[(j+1)%len(face)]):
+                    raise ValueError("Рёбра грани не должны пересекаться.")
+        area=float(np.linalg.norm(sum(
+            (np.cross(coords[i],coords[(i+1)%len(coords)]) for i in range(len(coords))),
+            start=np.zeros(3),
+        )))/2
+        if area<=1e-12:raise ValueError("Площадь грани должна быть положительной.")
+        normalized_faces.append(face_indices);face_area_values.append(area)
+
+    used_edges=set(edge_set)
+    for face in normalized_faces:
+        for i,a in enumerate(face):
+            b=face[(i+1)%len(face)];used_edges.add(tuple(sorted((a,b))))
+    edge_rows=sorted(used_edges)
+    point_distances=[]
+    for a in range(len(names)):
+        for b in range(a+1,len(names)):
+            point_distances.append((names[a],names[b],float(np.linalg.norm(vertices[b]-vertices[a]))))
+    distance_text=", ".join(f"{a}–{b}: {distance:.5g}" for a,b,distance in point_distances)
+    properties=[("Расстояния между точками",f"{len(point_distances)} пар; {distance_text[:1100]}"+
+                 (" … список сокращён" if len(distance_text)>1100 else ""))]
+    degrees={index:[] for index in range(len(names))}
+    edge_lengths=[]
+    for a,b in edge_rows:
+        vector=vertices[b]-vertices[a];length=float(np.linalg.norm(vector));edge_lengths.append(length)
+        degrees[a].append(vector);degrees[b].append(-vector)
+    properties.append(("Количество рёбер",str(len(edge_rows))))
+    if edge_lengths:properties.append(("Длины рёбер",", ".join(f"{names[a]}–{names[b]}: {length:.5g}" for (a,b),length in zip(edge_rows,edge_lengths))[:1200]))
+    angles=[];angle_checks=0;angles_truncated=False
+    for vertex,vectors in degrees.items():
+        for i in range(len(vectors)):
+            for j in range(i+1,len(vectors)):
+                if angle_checks>=20000:angles_truncated=True;break
+                denominator=float(np.linalg.norm(vectors[i])*np.linalg.norm(vectors[j]))
+                if denominator:
+                    cosine=float(np.clip(np.dot(vectors[i],vectors[j])/denominator,-1,1))
+                    angle_checks+=1
+                    if len(angles)<40:angles.append(f"{names[vertex]}: {acos(cosine)*180/pi:.4g}°")
+            if angles_truncated:break
+        if angles_truncated:break
+    if angles:properties.append(("Углы между рёбрами",", ".join(angles)+(" … вычисление ограничено для быстродействия" if angles_truncated or angle_checks>40 else "")))
+    if face_area_values:
+        for i,area in enumerate(face_area_values):properties.append((f"Площадь грани {i+1}",f"S = {area:.7g}"))
+        properties.append(("Площадь поверхности",f"S = {sum(face_area_values):.7g}"))
+
+    edge_uses={};orientation={}
+    for face in normalized_faces:
+        for i,a in enumerate(face):
+            b=face[(i+1)%len(face)];key=tuple(sorted((a,b)))
+            edge_uses[key]=edge_uses.get(key,0)+1
+            orientation[key]=orientation.get(key,0)+(1 if (a,b)==key else -1)
+    closed=bool(normalized_faces) and bool(edge_uses) and all(count==2 for count in edge_uses.values())
+    oriented=closed and all(orientation[key]==0 for key in edge_uses)
+    explanations=[]
+    if closed and oriented:
+        signed_volume=0.;weighted=np.zeros(3)
+        for face in normalized_faces:
+            a=vertices[face[0]]
+            for i in range(1,len(face)-1):
+                b,c=vertices[face[i]],vertices[face[i+1]]
+                volume=float(np.dot(a,np.cross(b,c)))/6
+                signed_volume+=volume;weighted+=volume*(a+b+c)/4
+        volume=abs(signed_volume)
+        if volume>1e-12:
+            center=weighted/signed_volume
+            properties.extend((("Объём замкнутого многогранника",f"V = {volume:.7g}"),
+                               ("Центр масс однородного тела",f"({center[0]:.6g}; {center[1]:.6g}; {center[2]:.6g})")))
+            explanations.append("Объём и центр масс рассчитаны по ориентированным треугольникам поверхности.")
+        else:properties.append(("Объём","Не рассчитан: замкнутая поверхность имеет нулевой объём."))
+    elif normalized_faces:
+        reason="у каждой пары соседних граней нужно согласовать направление обхода" if closed else "не каждое ребро входит ровно в две грани"
+        properties.append(("Объём",f"Не рассчитан: {reason}."))
+    else:properties.append(("Объём","Не рассчитан: грани не заданы."))
+    model=_model(name,"Пользовательская 3D-модель из именованных точек, рёбер и упорядоченных граней.",
+                 vertices,normalized_faces,properties=properties,explanations=explanations,solid=closed and oriented)
+    model.edges=edge_rows
+    model.vertex_count=str(len(names));model.edge_count=str(len(edge_rows));model.face_count=str(len(normalized_faces))
+    return model
+
+
+def validate_constructions(points, objects):
+    """Validate additional lines, vectors and planes against mathematical points."""
+    if not isinstance(objects,list) or len(objects)>300:
+        raise ValueError("Допускается не более 300 дополнительных построений.")
+    vertices=build_custom_geometry(points).vertices
+    indices={name:index for index,name in enumerate(points)}
+    for obj in objects:
+        if not isinstance(obj,dict) or obj.get("kind") not in {"line","vector","plane"}:
+            raise ValueError("Неверный тип построения.")
+        names=obj.get("points")
+        expected=3 if obj["kind"]=="plane" else 2
+        if not isinstance(names,list) or len(names)!=expected or any(not isinstance(name,str) for name in names) or len(set(names))!=expected or any(name not in indices for name in names):
+            raise ValueError("Построение ссылается на неверные точки.")
+        color=obj.get("color","#55e6ed")
+        if not isinstance(color,str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}",color):
+            raise ValueError("Цвет должен быть задан шестизначным HEX-кодом.")
+        a,b=(vertices[indices[name]] for name in names[:2])
+        if np.linalg.norm(b-a)<=1e-12:raise ValueError("Построение содержит совпадающие точки.")
+        if expected==3:
+            c=vertices[indices[names[2]]]
+            if np.linalg.norm(np.cross(b-a,c-a))<=1e-12:
+                raise ValueError("Три точки плоскости должны быть неколлинеарны.")
 
 
 def default_parameters(name: str) -> dict[str, float | str]:

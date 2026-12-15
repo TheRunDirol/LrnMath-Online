@@ -360,7 +360,7 @@ class ExamPage(QWidget):
             detail=details.get(question.id,{})
             answer=next((row["answer"] for row in pending["answers"] if row["question_id"]==question.id),"")
             items.append({"question_id":question.id,"subject":question.subject,"topic":question.topic,
-                          "prompt":question.prompt,"answer_type":question.answer_type,"answer":answer,
+                          "prompt":question.source_prompt or question.prompt,"answer_type":question.answer_type,"answer":answer,
                           "correct":bool(detail.get("is_correct")),"skipped":answer in ("",None,[]),
                           "explanation":detail.get("explanation") or "","options":list(question.options),
                           "source":"server_exam","visualization":question.visualization,

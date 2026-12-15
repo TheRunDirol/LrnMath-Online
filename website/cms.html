@@ -27,8 +27,8 @@
         <form id="catalog-form">
           <h2 id="catalog-form-title">Материал каталога</h2>
           <input type="hidden" id="catalog-kind"><input type="hidden" id="catalog-id">
-          <label>Название <input id="catalog-name" required maxlength="200"></label>
-          <label>Описание <textarea id="catalog-description" maxlength="10000"></textarea></label>
+          <label>Название <input id="catalog-name" name="name" required maxlength="200"></label>
+          <label>Описание <textarea id="catalog-description" name="description" maxlength="10000"></textarea></label>
           <label id="catalog-subject-field">Дисциплина <select id="catalog-subject"></select></label>
           <label>Порядок <input type="number" id="catalog-position" value="0" min="-100000" max="100000" required></label>
           <label><input type="checkbox" id="catalog-active" checked> Видим студентам</label>

@@ -1,4 +1,5 @@
 import {renderQuestion} from "./content-ui.js";
+import {mountLanguageTabs} from "./manual-translations.js";
 import {$, element, types, difficulties, selectOptions, topicsFor, button, feedback, handle, boot} from "./assessment-admin.js";
 
 boot(async (api, catalog, subjects) => {
@@ -17,6 +18,8 @@ boot(async (api, catalog, subjects) => {
   const f = filters.elements;
   const form = $("question-form");
   const fields = form.elements;
+  const languages=mountLanguageTabs(form,["title","question_text","explanation","hint"],
+    {title:"Название вопроса",question_text:"Текст задания",options:"Варианты по одному на строку",explanation:"Объяснение решения",hint:"Подсказка"});
   let current = null;
   let result = {page:1, pages:1, items:[]};
   let page = 1;
@@ -70,6 +73,7 @@ boot(async (api, catalog, subjects) => {
       pick.append(checkbox);
       const question = element("td", item.title || item.question_text.slice(0, 90));
       question.append(element("small", item.question_text.slice(0, 180)), element("small", item.id));
+      question.append(element("small",`RU · KZ ${item.translations?.kk?"✓":"—"} · ENG ${item.translations?.en?"✓":"—"}`));
       const topic = element("td", topicNames.get(item.topic_id) || item.topic_id);
       topic.append(element("small", subjectNames.get(item.subject_id) || item.subject_id));
       const actions = element("td");
@@ -255,6 +259,7 @@ boot(async (api, catalog, subjects) => {
     for (const name of ["title", "question_text", "explanation", "hint", "subject_id", "difficulty", "question_type"]) {
       fields[name].value = item?.[name] ?? ({difficulty:"medium", question_type:"choice"}[name] || "");
     }
+    languages.load(item?.translations || {});
     topicsFor(fields.topic_id, catalog, fields.subject_id.value, "Выберите тему");
     fields.topic_id.value = item?.topic_id || "";
     fields.points.value = item?.points ?? 1;
@@ -274,7 +279,7 @@ boot(async (api, catalog, subjects) => {
     const data = Object.fromEntries(["title", "question_text", "subject_id", "topic_id",
       "difficulty", "question_type", "explanation", "hint"].map(name => [name, fields[name].value]));
     if (contentBlocks.some(block => block.type === "graph" && (!block.points || block.points.length < 2))) throw Error("Исправьте выражение или диапазон графика.");
-    return {...data, ...readAnswer(), image_url:imageUrl, formulas:contentBlocks,
+    return {...data, ...readAnswer(), translations:languages.read(), image_url:imageUrl, formulas:contentBlocks,
       points:fields.points.valueAsNumber, is_active:fields.is_active.checked};
   }
   fields.subject_id.onchange = () => topicsFor(fields.topic_id, catalog, fields.subject_id.value, "Выберите тему");

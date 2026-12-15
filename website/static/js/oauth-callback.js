@@ -20,7 +20,7 @@
   document.querySelector("main a").textContent = chrome[2];
   // Remove the one-use code from history before any API request or navigation.
   history.replaceState(null, "", "/auth/callback");
-  if (authError) { status.textContent = messages[0]; return; }
+  if (authError) { sessionStorage.removeItem("lrnmath_delete_google_reauth");status.textContent = messages[0]; return; }
   if (!code || !cfg.authConfigured || !window.supabase) {
     status.textContent = messages[1]; return;
   }
@@ -41,9 +41,21 @@
     });
     const { data, error } = await client.auth.exchangeCodeForSession(code);
     if (error || !data?.session?.access_token) throw error || new Error("no_session");
+    const deleting=sessionStorage.getItem("lrnmath_delete_google_reauth");
+    if(deleting){
+      sessionStorage.removeItem("lrnmath_delete_google_reauth");
+      if(data.session.user?.id!==deleting){
+        await client.auth.signOut();
+        throw new Error("oauth_account_mismatch");
+      }
+      sessionStorage.setItem("lrnmath_delete_google_verified",deleting);
+      location.replace("/dashboard?page=profile");
+      return;
+    }
     // The existing login page checks /me and routes incomplete profiles to onboarding.
     location.replace("/login");
   } catch (error) {
+    sessionStorage.removeItem("lrnmath_delete_google_reauth");
     console.error("[LrnMath OAuth] callback failed", { code: error?.code || "unknown" });
     status.textContent = messages[1];
   }

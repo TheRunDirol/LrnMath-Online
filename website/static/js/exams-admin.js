@@ -1,8 +1,10 @@
 import {$, element, selectOptions, button, check, feedback, handle, boot} from "./assessment-admin.js";
+import {mountLanguageTabs} from "./manual-translations.js";
 
 boot(async (api, catalog, subjects) => {
   const form = $("exam-form");
   const f = form.elements;
+  const languages=mountLanguageTabs(form,["title","description"],{title:"Название экзамена",description:"Описание экзамена"});
   const subjectNames = new Map(subjects);
   const numeric = ["question_count", "duration_minutes", "pass_points", "max_points"];
   const defaults = {question_count:10, duration_minutes:45, pass_points:60, max_points:100};
@@ -21,6 +23,7 @@ boot(async (api, catalog, subjects) => {
       const row = element("tr");
       const description = element("td", item.title);
       description.append(element("small", subjectNames.get(item.subject_id) || item.subject_id), element("small", item.description));
+      description.append(element("small",`RU · KZ ${item.translations?.kk?"✓":"—"} · ENG ${item.translations?.en?"✓":"—"}`));
       const settings = element("td", item.question_count + " вопросов · " + item.duration_minutes + " мин");
       settings.append(element("small", "Проходной балл " + item.pass_points + " / " + item.max_points));
       const actions = element("td");
@@ -103,6 +106,7 @@ boot(async (api, catalog, subjects) => {
     form.reset();
     f.title.value = item?.title ?? "";
     f.description.value = item?.description ?? "";
+    languages.load(item?.translations||{});
     f.subject_id.value = item?.subject_id ?? "";
     f.shuffle.checked = item?.shuffle ?? false;
     numeric.forEach(name => { f[name].value = item?.[name] ?? defaults[name]; });
@@ -130,7 +134,7 @@ boot(async (api, catalog, subjects) => {
   $("next").onclick = handle(() => { page++; return fetchCandidates(); }, "editor-error");
   form.onsubmit = handle(async event => {
     event.preventDefault();
-    const body = {title:f.title.value, description:f.description.value, subject_id:f.subject_id.value,
+    const body = {title:f.title.value, description:f.description.value, translations:languages.read(), subject_id:f.subject_id.value,
       shuffle:f.shuffle.checked, topic_ids:[...topics], question_ids:picked,
       ...Object.fromEntries(numeric.map(name => [name, f[name].valueAsNumber]))};
     await api(current ? "/admin/exams/" + encodeURIComponent(current.id) : "/admin/exams",

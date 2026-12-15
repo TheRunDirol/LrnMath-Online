@@ -6,6 +6,7 @@ from random import SystemRandom
 from uuid import uuid4
 
 from flask import g, jsonify, request
+from core.content_language import validate_translations, translated, language as content_language
 
 from .extensions import db, limiter
 from .models import AuditLog, ExamDefinition, ExamQuestion, Question, QuestionAnswerKey, SyncEvent
@@ -14,7 +15,7 @@ from .question_storage import question_image_download_url
 from .routes import api, public_question, published_questions, require_admin, require_user
 
 FIELDS = ("title", "description", "subject_id", "topic_ids", "question_count",
-          "duration_minutes", "pass_points", "max_points", "shuffle")
+          "duration_minutes", "pass_points", "max_points", "shuffle", "translations")
 
 
 def question_ids(exam):
@@ -49,6 +50,8 @@ def save_definition(exam):
         data = {**(serialize(exam) if exam else {}), **payload}
         data["title"] = bounded_text(data.get("title"), "title", 240, True)
         data["description"] = bounded_text(data.get("description", ""), "description", 10000)
+        try:data["translations"] = validate_translations(data.get("translations") or {},{"title":240,"description":10000})
+        except ValueError as error:raise Invalid("translations",str(error)) from error
         for field in ("topic_ids", "question_ids"):
             values = data.get(field)
             if not isinstance(values, list) or not 1 <= len(values) <= 200 or any(not identifier(v) for v in values) or len(values) != len(set(values)):
@@ -123,7 +126,8 @@ def archive_exam(exam_id):
 @api.get("/exams")
 @require_user
 def available_exams():
-    return jsonify(items=[dict(id=exam.id, **{field: getattr(exam, field) for field in FIELDS})
+    selected=content_language(request.args.get("lang"))
+    return jsonify(items=[translated(dict(id=exam.id, **{field: getattr(exam, field) for field in FIELDS}),exam.translations,selected,("title","description"))
                           for exam in ExamDefinition.query.filter_by(archived=False).order_by(ExamDefinition.title)])
 
 
@@ -145,10 +149,11 @@ def start_defined_exam(definition_id):
     public = [public_question(by_id[qid][0],resolve_image=False) for qid in selected]
     grading = {row["id"]: {**row, "answer": by_id[row["id"]][1].answer,
                            "validator": by_id[row["id"]][1].validator,
-                           "explanation": by_id[row["id"]][0].explanation} for row in public}
+                           "explanation": row["explanation"]} for row in public}
     attempt_id = str(uuid4())
     deadline = (datetime.now(timezone.utc) + timedelta(minutes=exam.duration_minutes)).isoformat()
-    settings = {field: getattr(exam, field) for field in FIELDS}
+    settings = translated({field: getattr(exam, field) for field in FIELDS},exam.translations,
+                          content_language(request.args.get("lang")),("title","description"))
     subject_name=exam.title
     exam_id=exam.id
     version=exam_public_version(exam,ids)

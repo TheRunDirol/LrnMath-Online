@@ -77,7 +77,7 @@ class SettingsPage(QWidget):
 
     def __init__(self, db, sound_manager, parent=None, online_client=None, sync_callback=None):
         super().__init__(parent)
-        self.db=db; self.sound_manager=sound_manager; self.prefs=load_preferences(db)
+        self.db=db; self.sound_manager=sound_manager; self.online_client=online_client; self.prefs=load_preferences(db)
         outer=QVBoxLayout(self); outer.setContentsMargins(0,0,0,16); outer.setSpacing(12)
         title=QLabel("Настройки"); title.setObjectName("Title"); outer.addWidget(title)
         subtitle=QLabel("Оформление, удобство интерфейса и звук приложения."); subtitle.setObjectName("Muted"); outer.addWidget(subtitle)
@@ -85,6 +85,9 @@ class SettingsPage(QWidget):
         appearance,box=self._card("Внешний вид и интерфейс")
         self.theme=QComboBox(); self.theme.addItem("Тёмная тема","dark"); self.theme.addItem("Светлая тема","light"); self.theme.addItem("Как в Windows","system")
         self.theme.setCurrentIndex(max(0,self.theme.findData(self.prefs["theme"]))); self._row(box,"Тема оформления",self.theme)
+        self.language=QComboBox()
+        for code,label in (("ru","Русский"),("kk","Қазақша"),("en","English")):self.language.addItem(label,code)
+        self.language.setCurrentIndex(max(0,self.language.findData(self.prefs["language"])));self._row(box,"Язык интерфейса",self.language)
         self.scale=QComboBox()
         for value in (90,100,110,125,150): self.scale.addItem(f"{value}%",value)
         self.scale.setCurrentIndex(max(0,self.scale.findData(self.prefs["scale"]))); self._row(box,"Масштаб интерфейса",self.scale)
@@ -149,6 +152,7 @@ class SettingsPage(QWidget):
         outer.addStretch(1)
 
         self.theme.currentIndexChanged.connect(self._changed); self.scale.currentIndexChanged.connect(self._changed)
+        self.language.currentIndexChanged.connect(self._changed)
         self.text_size.valueChanged.connect(self._changed); self.transition.toggled.connect(self._changed); self.rewards.toggled.connect(self._changed)
         self.sound_enabled.toggled.connect(self._changed); self.volume.valueChanged.connect(self._volume_changed)
         self.notifications.toggled.connect(self._changed)
@@ -274,6 +278,7 @@ class SettingsPage(QWidget):
         self.prefs = load_preferences(self.db)
         controls = (
             (self.theme, lambda: self.theme.setCurrentIndex(self.theme.findData(self.prefs["theme"]))),
+            (self.language, lambda: self.language.setCurrentIndex(self.language.findData(self.prefs["language"]))),
             (self.scale, lambda: self.scale.setCurrentIndex(self.scale.findData(self.prefs["scale"]))),
             (self.text_size, lambda: self.text_size.setValue(self.prefs["text_size"])),
             (self.transition, lambda: self.transition.setChecked(self.prefs["transition_animations"])),
@@ -293,8 +298,9 @@ class SettingsPage(QWidget):
                 checkbox.setChecked(self.prefs["sound_effects"][name])
 
     def _changed(self,*_):
+        previous_language=self.prefs["language"]
         self.prefs.update({
-            "theme":self.theme.currentData(), "scale":self.scale.currentData(), "text_size":self.text_size.value(),
+            "theme":self.theme.currentData(), "language":self.language.currentData(), "scale":self.scale.currentData(), "text_size":self.text_size.value(),
             "transition_animations":self.transition.isChecked(), "reward_animations":self.rewards.isChecked(),
             "notifications_enabled":self.notifications.isChecked(),
             "minimize_to_tray":self.minimize_to_tray.isChecked(),
@@ -303,4 +309,7 @@ class SettingsPage(QWidget):
             "sound_effects":{key:check.isChecked() for key,check in self.effect_checks.items()},
         })
         self.prefs=save_preferences(self.db,self.prefs)
+        if self.prefs["language"]!=previous_language and getattr(self,"online_client",None):
+            if self.db.get_json_setting("online:active_user_id"):
+                self.online_client.queue_event("settings",{"preferences":{"language":self.prefs["language"]}})
         self.preferencesChanged.emit(dict(self.prefs))

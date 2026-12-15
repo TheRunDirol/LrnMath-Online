@@ -11,7 +11,7 @@ async function api(path,options={}){
   if(!session?.access_token)throw new Error("Сессия завершилась. Войдите снова.");
   const response=await fetch(`/api/v1${path}`,{...options,headers:{Authorization:`Bearer ${session.access_token}`,"Content-Type":"application/json",...options.headers}});
   const body=response.headers.get("content-type")?.includes("application/json")?await response.json():null;
-  if(!response.ok)throw new Error(body?.error||"Не удалось загрузить профиль пользователя.");
+  if(!response.ok){const retry=Number(response.headers.get("Retry-After"));throw new Error(response.status===429?`Слишком много попыток. ${Number.isFinite(retry)&&retry>0?`Повторите через ${Math.ceil(retry/60)} мин.`:"Попробуйте позже."}`:body?.error||"Не удалось загрузить профиль пользователя.");}
   return {response,body};
 }
 function section(title,items){
@@ -50,15 +50,14 @@ async function load(){
   const password=document.createElement("input");password.type="password";password.autocomplete="current-password";password.placeholder="Пароль администратора";password.required=true;
   const submit=node("button","Подтвердить удаление");submit.type="submit";const cancel=node("button","Отмена");cancel.type="button";cancel.onclick=()=>dialog.close();
   form.append(confirmation,password,submit,cancel);dialog.append(form);document.body.append(dialog);remove.onclick=()=>dialog.showModal();
-  form.onsubmit=async event=>{event.preventDefault();submit.disabled=true;try{await api(`/admin/users/${encodeURIComponent(userId)}/delete-account`,{method:"POST",body:JSON.stringify({confirmation:confirmation.value,password:password.value})});dialog.close();location.replace("/admin#users");}catch(error){pageStatus.textContent=error.message;dialog.close();}finally{password.value="";submit.disabled=false;}};
+  let deleting=false;form.onsubmit=async event=>{event.preventDefault();if(deleting)return;deleting=true;submit.disabled=true;cancel.disabled=true;try{await api(`/admin/users/${encodeURIComponent(userId)}/delete-account`,{method:"POST",body:JSON.stringify({confirmation:confirmation.value,password:password.value})});dialog.close();location.replace("/admin#users");}catch(error){pageStatus.textContent=error.message;dialog.close();}finally{password.value="";submit.disabled=false;cancel.disabled=false;deleting=false;}};
   deletion.append(remove);root.append(deletion);
   root.append(section("Основная информация",[
     `Регистрация: ${LrnDates.formatDateTime(p.created_at,"не указана")}`,
     `Последняя активность: ${LrnDates.formatDateTime(d.last_activity,"нет данных")}`,
     `Страна: ${p.country_code?new Intl.DisplayNames(["ru"],{type:"region"}).of(p.country_code):"Не указано"}`,
     `Возраст: ${age??"Не указано"}`,
-    `Образование: ${p.education||"Не указано"}`,
-    `Курс: ${p.study_course||"Не указано"}`,
+    `Образование: ${p.education?`${p.education}${p.study_course?` — ${p.study_course}`:""}`:"Не указано"}`,
     `Уровень математики: ${p.math_level||"Не указано"}`,
     `Настройка профиля: ${p.onboarding_completed?"завершена":"не завершена"}`,
     `Питомец: ${d.pet.name} (${d.pet.type})`,

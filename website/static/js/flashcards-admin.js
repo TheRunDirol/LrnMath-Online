@@ -1,9 +1,12 @@
 import {renderMarkdown,authenticatedApi,byId,element} from "./content-ui.js";
+import {mountLanguageTabs} from "./manual-translations.js";
 import {boot,selectOptions,topicsFor,button,handle,feedback} from "./assessment-admin.js";
 const $=byId;
 
 boot(async(api,catalog,subjects)=>{
   const form=$("card-form"),fields=form.elements,filterSubjects=$("filter-subject"),filterTopics=$("filter-topic");
+  const languages=mountLanguageTabs(form,["front","back","description"],
+    {title:"Название карточки",front:"Лицевая сторона",back:"Обратная сторона",description:"Объяснение",notes:"Примечания"});
   const topicNames=new Map(catalog.map(item=>[item.id,item.name]));
   const subjectNames=new Map(subjects);
   selectOptions(filterSubjects,subjects,"Все");selectOptions(fields.subject_id,subjects,"Выберите предмет");
@@ -19,8 +22,8 @@ boot(async(api,catalog,subjects)=>{
     $("flip-preview").textContent=state.previewBack?"Показать лицевую сторону":"Показать обратную сторону";
   }
   function setImage(url,preview){state.imageUrl=url||null;state.imagePreview=preview||null;const img=$("image-preview");img.hidden=!state.imageUrl;if(state.imageUrl){img.src=state.imagePreview||state.imageUrl;$("image-status").textContent="Иллюстрация загружена";}else{img.removeAttribute("src");$("image-status").textContent="Изображение не выбрано";}}
-  function values(publish){return {id:state.item?.id,subject_id:fields.subject_id.value,topic_id:fields.topic_id.value,front:fields.front.value,back:fields.back.value,description:fields.description.value,image_url:state.imageUrl,formulas:formulaList(),is_published:publish,is_archived:false};}
-  function reset(){state.item=null;form.reset();setImage(null);$("editor-title").textContent="Новая карточка";$("editor-error").textContent="";$("preview-panel").hidden=true;}
+  function values(publish){return {id:state.item?.id,subject_id:fields.subject_id.value,topic_id:fields.topic_id.value,front:fields.front.value,back:fields.back.value,description:fields.description.value,translations:languages.read(),image_url:state.imageUrl,formulas:formulaList(),is_published:publish,is_archived:false};}
+  function reset(){state.item=null;form.reset();languages.load({});setImage(null);$("editor-title").textContent="Новая карточка";$("editor-error").textContent="";$("preview-panel").hidden=true;}
   async function save(publish){
     const item=values(publish);if(!item.topic_id)throw Error("Выберите тему");
     const response=state.item?await api("/admin/flashcards/"+encodeURIComponent(state.item.id),{method:"PATCH",body:item}):await api("/admin/flashcards",{method:"POST",body:item});
@@ -30,6 +33,7 @@ boot(async(api,catalog,subjects)=>{
     state.item=item;$("editor-title").textContent="Редактирование карточки";
     fields.subject_id.value=item.subject_id;topicsFor(fields.topic_id,catalog,item.subject_id,"Выберите тему");fields.topic_id.value=item.topic_id;
     fields.front.value=item.front;fields.back.value=item.back;fields.description.value=item.description||"";fields.formulas.value=(item.formulas||[]).join("\n");fields.is_published.checked=item.is_published;
+    languages.load(item.translations||{});
     setImage(item.image_url,item.image_preview_url);$("editor").scrollIntoView({behavior:"smooth",block:"start"});
   }
   async function load(){
@@ -39,6 +43,7 @@ boot(async(api,catalog,subjects)=>{
     for(const item of response.items){
       const row=element("tr"),front=element("td",item.front.slice(0,150)),topic=element("td",(subjectNames.get(item.subject_id)||item.subject_id)+" · "+(topicNames.get(item.topic_id)||item.topic_id));
       const status=element("td",item.is_archived?"Архив":item.is_published?"Опубликована":"Черновик"),actions=element("td");
+      status.append(element("small",`RU · KZ ${item.translations?.kk?"✓":"—"} · ENG ${item.translations?.en?"✓":"—"}`));
       actions.append(button("Редактировать",handle(()=>open(item))));
       actions.append(button(item.is_published?"Снять с публикации":"Опубликовать",handle(async()=>{await api("/admin/flashcards/"+encodeURIComponent(item.id),{method:"PATCH",body:{is_published:!item.is_published,is_archived:false}});await load();})));
       if(!item.is_archived)actions.append(button("Архивировать",handle(async()=>{if(!confirm("Архивировать карточку? История изучения пользователей сохранится."))return;await api("/admin/flashcards/"+encodeURIComponent(item.id),{method:"PATCH",body:{is_published:false,is_archived:true}});await load();})));

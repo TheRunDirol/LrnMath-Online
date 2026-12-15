@@ -271,9 +271,15 @@ class PetChatDialog(QDialog):
         self.send.setEnabled(False)
         self.input.setEnabled(False)
         topic_context = f"Текущая тема ученика: {self.topic}." if self.topic else ""
+        language=(self.database.get_json_setting("ui_preferences",{}) or {}).get("language","ru") if self.database else "ru"
+        language_rule={
+            "ru":"Отвечай по-русски, если ученик прямо не попросил другой язык или перевод.",
+            "kk":"Қазақ тілінде жауап бер, егер оқушы басқа тілде жауап беруді немесе аударуды тікелей сұрамаса.",
+            "en":"Reply in English unless the student explicitly asks for another language or a translation.",
+        }.get(language,"Отвечай по-русски, если ученик прямо не попросил другой язык или перевод.")
         system_instruction = (
             f"Ты — {self.pet_name}, доброжелательный ИИ-компаньон приложения LrnMath. "
-            "Отвечай по-русски, если ученик не попросил другой язык. Объясняй математику "
+            f"{language_rule} Объясняй математику "
             "понятно и по шагам, проверяй вычисления, задавай уточняющий вопрос при нехватке "
             "условия. Не выдумывай факты о программе или успеваемости ученика. "
             "Формулы оформляй корректным LaTeX: $...$ внутри текста и $$...$$ отдельной строкой. "
