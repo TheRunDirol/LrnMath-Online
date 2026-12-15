@@ -259,7 +259,9 @@ function drawEditor() {
       content.blocks.push({type, ...(type === "graph" || type === "module" ? {function:"quadratic"} : {})});
       drawBlocks();
     }));
-    root.append(field("Название", title), field("Порядок", position), toolbar, blocks);
+    const videoHelp=element("p","Видеоуроки: выберите «YouTube-видео» в списке блоков и нажмите «Добавить блок». Для каждого ролика укажите название, безопасную ссылку YouTube, язык и порядок. Можно добавить несколько роликов к одной теме.");
+    videoHelp.className="muted";
+    root.append(field("Название", title), field("Порядок", position), toolbar, videoHelp, blocks);
     drawBlocks();
   } else {
     materialLanguages=mountLanguageTabs($("material-editor"),[],{title:"Название вопроса",question_text:"Текст задания",options:"Варианты по одному на строку",explanation:"Объяснение",hint:"Подсказка"});

@@ -1,5 +1,5 @@
 import {$, element, selectOptions, button, check, feedback, handle, boot} from "./assessment-admin.js";
-import {mountLanguageTabs} from "./manual-translations.js";
+import {mountLanguageTabs,translationBadge} from "./manual-translations.js";
 
 boot(async (api, catalog, subjects) => {
   const form = $("exam-form");
@@ -23,7 +23,7 @@ boot(async (api, catalog, subjects) => {
       const row = element("tr");
       const description = element("td", item.title);
       description.append(element("small", subjectNames.get(item.subject_id) || item.subject_id), element("small", item.description));
-      description.append(element("small",`RU · KZ ${item.translations?.kk?"✓":"—"} · ENG ${item.translations?.en?"✓":"—"}`));
+      description.append(element("small",`RU · KZ ${translationBadge(item.translations,"kk",["title","description"])} · ENG ${translationBadge(item.translations,"en",["title","description"])}`));
       const settings = element("td", item.question_count + " вопросов · " + item.duration_minutes + " мин");
       settings.append(element("small", "Проходной балл " + item.pass_points + " / " + item.max_points));
       const actions = element("td");

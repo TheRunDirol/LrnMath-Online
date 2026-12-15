@@ -1,5 +1,5 @@
 import {renderMarkdown,authenticatedApi,byId,element} from "./content-ui.js";
-import {mountLanguageTabs} from "./manual-translations.js";
+import {mountLanguageTabs,translationBadge} from "./manual-translations.js";
 import {boot,selectOptions,topicsFor,button,handle,feedback} from "./assessment-admin.js";
 const $=byId;
 
@@ -43,7 +43,7 @@ boot(async(api,catalog,subjects)=>{
     for(const item of response.items){
       const row=element("tr"),front=element("td",item.front.slice(0,150)),topic=element("td",(subjectNames.get(item.subject_id)||item.subject_id)+" · "+(topicNames.get(item.topic_id)||item.topic_id));
       const status=element("td",item.is_archived?"Архив":item.is_published?"Опубликована":"Черновик"),actions=element("td");
-      status.append(element("small",`RU · KZ ${item.translations?.kk?"✓":"—"} · ENG ${item.translations?.en?"✓":"—"}`));
+      status.append(element("small",`RU · KZ ${translationBadge(item.translations,"kk",["front","back"])} · ENG ${translationBadge(item.translations,"en",["front","back"])}`));
       actions.append(button("Редактировать",handle(()=>open(item))));
       actions.append(button(item.is_published?"Снять с публикации":"Опубликовать",handle(async()=>{await api("/admin/flashcards/"+encodeURIComponent(item.id),{method:"PATCH",body:{is_published:!item.is_published,is_archived:false}});await load();})));
       if(!item.is_archived)actions.append(button("Архивировать",handle(async()=>{if(!confirm("Архивировать карточку? История изучения пользователей сохранится."))return;await api("/admin/flashcards/"+encodeURIComponent(item.id),{method:"PATCH",body:{is_published:false,is_archived:true}});await load();})));

@@ -20,6 +20,16 @@ export function mountLanguageTabs(form, sourceNames, translatedFields) {
   }
   form.prepend(tabs,...Object.values(panels));
   const sourceLabels=sourceNames.map(name=>form.elements.namedItem(name)?.closest("label")).filter(Boolean);
+  function updateIndicators(){
+    for(const button of tabs.children){
+      const code=button.dataset.lang;
+      if(code==="ru")continue;
+      const controls=[...panels[code].querySelectorAll("[data-translation-field]")];
+      const filled=controls.filter(control=>control.value.trim()).length;
+      button.textContent=({kk:"KZ — Қазақша",en:"ENG — English"})[code]+(filled===0?" —":filled===controls.length?" ✓":" ◐");
+    }
+  }
+  for(const panel of Object.values(panels))panel.addEventListener("input",updateIndicators);
   function show(code){
     for(const button of tabs.children){button.setAttribute("aria-selected",String(button.dataset.lang===code));button.classList.toggle("active",button.dataset.lang===code);}
     for(const [locale,panel] of Object.entries(panels))panel.hidden=locale!==code;
@@ -44,7 +54,17 @@ export function mountLanguageTabs(form, sourceNames, translatedFields) {
       control.value=Array.isArray(field)?field.join("\n"):field&&typeof field==="object"?JSON.stringify(field,null,2):field||"";
     }
     show("ru");
+    updateIndicators();
   }
   show("ru");
+  updateIndicators();
   return {read,load,show,destroy:()=>{tabs.remove();Object.values(panels).forEach(panel=>panel.remove());sourceLabels.forEach(label=>label.hidden=false);}};
+}
+
+export function translationBadge(translations,code,required){
+  const version=translations?.[code];
+  if(!version||typeof version!=="object")return "—";
+  const filled=required.filter(field=>Array.isArray(version[field])?version[field].some(Boolean):
+    typeof version[field]==="string"&&version[field].trim()).length;
+  return filled===0?"—":filled===required.length?"✓":"◐";
 }

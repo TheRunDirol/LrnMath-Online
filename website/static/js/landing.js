@@ -25,6 +25,7 @@
     document.querySelector("#screen-title").textContent = item.title;
     document.querySelector("#screen-heading").textContent = item.heading;
     document.querySelector("#screen-description").textContent = item.text;
+    window.LrnLanguage?.refresh?.();
     document.querySelector("#screen-count").textContent = `${String(active+1).padStart(2,"0")} / ${String(slides.length).padStart(2,"0")}`;
     [...dots.children].forEach((button,i) => { button.classList.toggle("active",i===active); button.setAttribute("aria-current",i===active?"true":"false"); });
   }
@@ -63,6 +64,7 @@
       if (session && link.dataset.originalHref === "/register") link.hidden = true;
       else link.hidden = false;
     }
+    window.LrnLanguage?.refresh?.();
   }
   client.auth.getSession().then(({ data, error }) => {
     if (error) { console.error("[LrnMath landing] session_restore", error.code || error.name); return; }

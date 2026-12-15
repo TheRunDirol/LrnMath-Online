@@ -85,9 +85,6 @@ class SettingsPage(QWidget):
         appearance,box=self._card("Внешний вид и интерфейс")
         self.theme=QComboBox(); self.theme.addItem("Тёмная тема","dark"); self.theme.addItem("Светлая тема","light"); self.theme.addItem("Как в Windows","system")
         self.theme.setCurrentIndex(max(0,self.theme.findData(self.prefs["theme"]))); self._row(box,"Тема оформления",self.theme)
-        self.language=QComboBox()
-        for code,label in (("ru","Русский"),("kk","Қазақша"),("en","English")):self.language.addItem(label,code)
-        self.language.setCurrentIndex(max(0,self.language.findData(self.prefs["language"])));self._row(box,"Язык интерфейса",self.language)
         self.scale=QComboBox()
         for value in (90,100,110,125,150): self.scale.addItem(f"{value}%",value)
         self.scale.setCurrentIndex(max(0,self.scale.findData(self.prefs["scale"]))); self._row(box,"Масштаб интерфейса",self.scale)
@@ -98,6 +95,13 @@ class SettingsPage(QWidget):
         self.notifications.setChecked(self.prefs["notifications_enabled"])
         box.addWidget(self.notifications)
         outer.addWidget(appearance)
+
+        language_card, language_box=self._card("Язык приложения")
+        self.language=QComboBox()
+        for code,label in (("ru","Русский"),("kk","Қазақша"),("en","English")):self.language.addItem(label,code)
+        self.language.setCurrentIndex(max(0,self.language.findData(self.prefs["language"])))
+        self._row(language_box,"Язык интерфейса",self.language)
+        outer.addWidget(language_card)
 
         background,bg=self._card("Фоновый режим")
         self.minimize_to_tray=QCheckBox("Сворачивать в системный трей при закрытии")

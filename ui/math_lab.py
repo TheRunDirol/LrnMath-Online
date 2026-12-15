@@ -22,6 +22,8 @@ from core.solver.explanations import RULES
 from graph.plotting import sample_2d, sample_3d
 from ui.math_viewport import MathPlotViewport
 from ui.geometry_3d import Geometry3DWidget
+from ui.i18n import tr
+from core.preferences import load_preferences
 
 
 EXAMPLES = [
@@ -106,7 +108,7 @@ class MathLabWidget(QWidget):
     def _ensure_geometry3d(self,index):
         if index==3 and self.geometry3d is None:
             widget=Geometry3DWidget(self.db); self.geometry3d=widget
-            self.tabs.removeTab(index); self.tabs.insertTab(index,widget,"⬡  3D Геометрия"); self.tabs.setCurrentIndex(index)
+            self.tabs.removeTab(index); self.tabs.insertTab(index,widget,tr("⬡  3D Геометрия",load_preferences(self.db)["language"])); self.tabs.setCurrentIndex(index)
             self.adapt_to_width(self.width())
 
     def _workspace_split(self, left, right):

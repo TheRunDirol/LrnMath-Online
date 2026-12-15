@@ -349,12 +349,20 @@ export function renderLesson(root, content = {}) {
     const shell=element("div"),main=element("div"),aside=element("aside");
     shell.className="lesson-video-layout";main.className="lesson-video-text";aside.className="lesson-video-sidebar";
     for(const block of videos){
-      const card=element("section"),title=element("h3",block.title||t("videoLesson","Видеоурок")),frame=element("iframe");
-      card.className="lesson-video-card";frame.src=youtubeEmbedUrl(block.url);frame.title=block.title||"YouTube";
-      frame.loading="lazy";frame.referrerPolicy="strict-origin-when-cross-origin";
-      frame.allow="accelerometer; encrypted-media; gyroscope; picture-in-picture";frame.allowFullscreen=true;
+      const card=element("section"),title=element("h3",block.title||t("videoLesson","Видеоурок"));
+      card.className="lesson-video-card";
+      const embed=youtubeEmbedUrl(block.url),videoId=embed.split("/").pop();
+      const preview=element("button","▶");preview.type="button";preview.className="lesson-video-preview";
+      preview.setAttribute("aria-label",`${t("videoLesson","Видеоурок")}: ${block.title||"YouTube"}`);
+      preview.style.backgroundImage=`url("https://i.ytimg.com/vi/${videoId}/hqdefault.jpg")`;
+      preview.addEventListener("click",()=>{
+        const frame=element("iframe");frame.src=embed;frame.title=block.title||"YouTube";
+        frame.loading="lazy";frame.referrerPolicy="strict-origin-when-cross-origin";
+        frame.allow="accelerometer; encrypted-media; gyroscope; picture-in-picture";frame.allowFullscreen=true;
+        preview.replaceWith(frame);
+      },{once:true});
       const link=element("a",t("watchYoutube","Открыть на YouTube"));link.href=block.url;link.target="_blank";link.rel="noopener noreferrer";
-      card.append(title,element("small",({ru:"Русский",kk:"Қазақша",en:"English"})[block.language]||""),frame,link);aside.append(card);
+      card.append(title,element("small",({ru:"Русский",kk:"Қазақша",en:"English"})[block.language]||""),preview,link);aside.append(card);
     }
     shell.append(main,aside);root.append(shell);root=main;
   }

@@ -19,6 +19,7 @@ from core.ai_validator import validate_generated_set
 from core.ai_cancellation import AICancellableWorker
 from core.lesson_ids import stable_id
 from core.questions import Question
+from core.preferences import load_preferences
 from ui.assessment import AssessmentSessionWidget
 
 
@@ -49,7 +50,7 @@ class GeminiGenerationWorker(QThread, AICancellableWorker):
     partial=Signal(str,object,int,int)
     failed=Signal(str,str)
 
-    def __init__(self, request_id, subject, topic, count, difficulty, answer_type, gateway_factory=None, lesson=None, existing=None, parent=None):
+    def __init__(self, request_id, subject, topic, count, difficulty, answer_type, gateway_factory=None, lesson=None, existing=None, parent=None, language="ru"):
         super().__init__(parent)
         self.request_id=request_id
         self.subject, self.topic, self.count = subject, topic, count
@@ -57,6 +58,7 @@ class GeminiGenerationWorker(QThread, AICancellableWorker):
         self.gateway_factory = gateway_factory
         self.lesson=lesson
         self.existing=list(existing or [])
+        self.language=language if language in {"ru","kk","en"} else "ru"
         self._init_ai_cancellation()
 
     @staticmethod
@@ -99,6 +101,8 @@ class GeminiGenerationWorker(QThread, AICancellableWorker):
                 if self.ai_request_cancelled():return
                 remaining=self.count-len(payload["questions"]); chunk=min(chunk_size,remaining)
                 prompt = question_generation_prompt(self.subject, self.topic, chunk, self.difficulty, self.answer_type,self.lesson)
+                language_name={"ru":"русском","kk":"казахском","en":"английском"}[self.language]
+                prompt+=f"\nСформулируй вопрос, варианты, подсказку и объяснение на {language_name} языке; математические выражения и ответы сохраняй точными."
                 previous_prompts=[item.get("prompt","") for item in payload["questions"]]
                 if previous_prompts:
                     prompt+="\n\nУже проверенные вопросы (не повторяй и не перефразируй близко):\n- "+"\n- ".join(str(item)[:260] for item in previous_prompts)
@@ -118,7 +122,7 @@ class GeminiGenerationWorker(QThread, AICancellableWorker):
                         self.state_changed.emit(self.request_id,PracticeState.GENERATING.value,"Создаём задания")
                         model_calls+=1
                         batch_payload = gateway.generate_json(request, QUESTION_SCHEMA,
-                            system_instruction="Создавай только локально проверяемые задания и соблюдай смешение типов, если оно запрошено. Формулы и solution_steps оформляй корректным LaTeX, длинные решения разбивай на отдельные шаги.",
+                            system_instruction=f"Создавай только локально проверяемые задания на {language_name} языке и соблюдай смешение типов, если оно запрошено. Формулы и solution_steps оформляй корректным LaTeX, длинные решения разбивай на отдельные шаги.",
                             max_output_tokens=token_budget,
                             on_stage=lambda stage:self.state_changed.emit(self.request_id,stage,STATE_LABELS.get(PracticeState(stage),stage)),
                             operation="ai_practice_batch")
@@ -310,7 +314,8 @@ class AiPracticeWidget(QWidget):
         self.request_id=uuid4().hex; self.loading.show()
         self._set_state(PracticeState.REQUESTING,
             f"Подключаемся к ИИ. Уже проверено {len(existing)} из {count}; нужно получить ещё {count-len(existing)} заданий.")
-        self.worker=GeminiGenerationWorker(self.request_id,subject,topic,count,difficulty,kind,self.gateway_factory,lesson,existing,self)
+        self.worker=GeminiGenerationWorker(self.request_id,subject,topic,count,difficulty,kind,self.gateway_factory,lesson,existing,self,
+                                           language=load_preferences(self.db)["language"])
         self.worker.state_changed.connect(self._worker_state_changed)
         self.worker.partial.connect(self._partial); self.worker.generated.connect(self._generated); self.worker.failed.connect(self._failed)
         self.worker.finished.connect(self._worker_finished); self.worker.start()

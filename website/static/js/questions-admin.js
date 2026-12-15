@@ -1,5 +1,5 @@
 import {renderQuestion} from "./content-ui.js";
-import {mountLanguageTabs} from "./manual-translations.js";
+import {mountLanguageTabs,translationBadge} from "./manual-translations.js";
 import {$, element, types, difficulties, selectOptions, topicsFor, button, feedback, handle, boot} from "./assessment-admin.js";
 
 boot(async (api, catalog, subjects) => {
@@ -73,7 +73,8 @@ boot(async (api, catalog, subjects) => {
       pick.append(checkbox);
       const question = element("td", item.title || item.question_text.slice(0, 90));
       question.append(element("small", item.question_text.slice(0, 180)), element("small", item.id));
-      question.append(element("small",`RU · KZ ${item.translations?.kk?"✓":"—"} · ENG ${item.translations?.en?"✓":"—"}`));
+      const required=item.question_type==="choice"||item.question_type==="multi_choice"?["question_text","options","explanation"]:["question_text","explanation"];
+      question.append(element("small",`RU · KZ ${translationBadge(item.translations,"kk",required)} · ENG ${translationBadge(item.translations,"en",required)}`));
       const topic = element("td", topicNames.get(item.topic_id) || item.topic_id);
       topic.append(element("small", subjectNames.get(item.subject_id) || item.subject_id));
       const actions = element("td");

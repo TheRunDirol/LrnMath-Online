@@ -40,17 +40,21 @@ from core import notifications as desktop_notifications
 from ui.ai_wave_panel import AiWavePanel
 from ui.pet_assets import pet_pixmap
 from ui.profile_details import ProfileDetailsDialog
+from ui.youtube_preview import YouTubePreview
+from ui.i18n import retranslate_widgets, tr
 from core.countries import country_choices
 from ui.style import build_stylesheet, adapt_inline_stylesheet
 
 ROOT=Path(__file__).resolve().parents[1]
 
 class _ResponsiveLessonSplit(QSplitter):
-    def __init__(self,text_widget,visual_widget,parent=None,*,visual_left=False):
+    def __init__(self,text_widget,visual_widget,parent=None,*,visual_left=False,visual_ratio=.6):
         super().__init__(Qt.Orientation.Horizontal,parent);self.setChildrenCollapsible(False);self.setHandleWidth(6)
         text_widget.setMinimumWidth(0);visual_widget.setMinimumWidth(0)
         self.addWidget(visual_widget if visual_left else text_widget);self.addWidget(text_widget if visual_left else visual_widget)
-        self.setStretchFactor(0,6 if visual_left else 4);self.setStretchFactor(1,4 if visual_left else 6)
+        self._visual_ratio=visual_ratio
+        self.setStretchFactor(0,round(10*visual_ratio) if visual_left else round(10*(1-visual_ratio)))
+        self.setStretchFactor(1,round(10*(1-visual_ratio)) if visual_left else round(10*visual_ratio))
         self._vertical=False
 
     def resizeEvent(self,event):
@@ -58,7 +62,8 @@ class _ResponsiveLessonSplit(QSplitter):
         if vertical!=self._vertical:
             self._vertical=vertical
             self.setOrientation(Qt.Orientation.Vertical if vertical else Qt.Orientation.Horizontal)
-            self.setSizes([max(140,event.size().height()//2),max(180,event.size().height()//2)] if vertical else [max(280,event.size().width()*4//10),max(360,event.size().width()*6//10)])
+            left_ratio=1-self._visual_ratio
+            self.setSizes([max(140,event.size().height()//2),max(180,event.size().height()//2)] if vertical else [max(280,int(event.size().width()*left_ratio)),max(280,int(event.size().width()*(1-left_ratio)))])
         super().resizeEvent(event)
 
 class _CenteredFlashcardLane(QWidget):
@@ -931,7 +936,26 @@ class MainWindow(QMainWindow):
             app.setProperty("_lrnmath_theme",effective)
             app.setStyleSheet(build_stylesheet(effective,self.preferences["scale"],self.preferences["text_size"]))
         self._apply_widget_preferences(self)
+        retranslate_widgets(self,self.preferences["language"])
+        self._translate_navigation()
         self._apply_plot_palette(effective)
+
+    def _translate_navigation(self):
+        code=self.preferences["language"]
+        names={"home":"Главная панель","stats":"ИИ-аналитика и ошибки","expert":"Экспертная оценка",
+               "fib":"Фибоначчи и Игра 2584","lab":"LrnMath GRAPH (2D/3D)",
+               "notes":"Конспекты","mistakes":"Работа над ошибками"}
+        for index in range(self.nav.topLevelItemCount()):
+            item=self.nav.topLevelItem(index)
+            value=item.data(0,Qt.ItemDataRole.UserRole)
+            if value and value[0] in names:
+                label=tr(names[value[0]],code)
+                if value[0]=="notes":
+                    count=self.db.conn.execute("SELECT COUNT(*) FROM notes").fetchone()[0]
+                    label=f"{label} ({count})"
+                item.setText(0,label)
+            elif item.text(0) in {"РАЗДЕЛЫ ВЫСШЕЙ МАТЕМАТИКИ",tr("РАЗДЕЛЫ ВЫСШЕЙ МАТЕМАТИКИ","kk"),tr("РАЗДЕЛЫ ВЫСШЕЙ МАТЕМАТИКИ","en")}:
+                item.setText(0,tr("РАЗДЕЛЫ ВЫСШЕЙ МАТЕМАТИКИ",code))
 
     def _apply_widget_preferences(self,root):
         effective=getattr(self,"_effective_theme","dark")
@@ -948,6 +972,7 @@ class MainWindow(QMainWindow):
     def _apply_page_preferences(self,root):
         if root is None:return
         self._apply_widget_preferences(root)
+        retranslate_widgets(root,self.preferences["language"])
         self._apply_plot_palette(getattr(self,"_effective_theme","dark"),root)
 
     def _apply_plot_palette(self,theme,root=None):
@@ -1370,8 +1395,7 @@ class MainWindow(QMainWindow):
             heading=QLabel(video_heading);heading.setStyleSheet("font-size:16px;font-weight:750")
             video_layout.addWidget(heading)
             for video in videos:
-                cover=QLabel("▶  YouTube");cover.setAlignment(Qt.AlignmentFlag.AlignCenter)
-                cover.setMinimumHeight(100);cover.setStyleSheet("background:#0b2436;color:#e5f6fa;border:1px solid #245064;border-radius:12px;font-size:23px;font-weight:800")
+                cover=YouTubePreview(video["url"])
                 video_layout.addWidget(cover)
                 title=QLabel(video.get("title") or "Видеоурок");title.setWordWrap(True)
                 video_layout.addWidget(title)
@@ -1381,7 +1405,7 @@ class MainWindow(QMainWindow):
                 open_video.clicked.connect(lambda _=False,url=video["url"]:QDesktopServices.openUrl(QUrl(url)))
                 video_layout.addWidget(open_video)
             video_layout.addStretch()
-            return _ResponsiveLessonSplit(page,panel)
+            return _ResponsiveLessonSplit(page,panel,visual_ratio=.38)
 
         def section(title, color="#00dce9"):
             frame=QFrame(); frame.setObjectName("Card"); content=QVBoxLayout(frame); content.setContentsMargins(14,12,14,12); content.setSpacing(8)
