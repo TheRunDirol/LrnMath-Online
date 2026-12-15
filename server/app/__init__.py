@@ -94,6 +94,11 @@ def create_app(test_config=None):
     @limiter.exempt
     def admin_home():
         return send_from_directory(WEBSITE_DIR, "admin.html")
+    @app.get("/cms")
+    @limiter.exempt
+    def theory_editor():
+        # The page is a static shell; CMS data and mutations require admin auth.
+        return send_from_directory(WEBSITE_DIR, "cms.html")
     @app.get("/admin/users/<user_id>")
     @limiter.exempt
     def admin_user_home(user_id):
@@ -243,7 +248,7 @@ def create_app(test_config=None):
     @app.after_request
     def record_page_view(response):
         tracked_pages={"/","/login","/register","/dashboard","/confirm-email","/forgot-password",
-                       "/reset-password","/admin","/admin/questions","/admin/exams","/admin/flashcards"}
+                       "/reset-password","/admin","/cms","/admin/questions","/admin/exams","/admin/flashcards"}
         if request.method != "GET" or request.path not in tracked_pages or response.status_code >= 400:
             return response
         from uuid import UUID, uuid4
