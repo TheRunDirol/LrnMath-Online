@@ -259,11 +259,11 @@ async function loadSiteAnalytics(){
     renderRows("#analytics-download-list",d.latest_downloads,x=>LrnDates.formatDateTime(x.created_at),"Загрузок установщика пока нет.");
   }catch(error){document.querySelector("#analytics-note").textContent=error.message||"Не удалось загрузить аналитику.";for(const selector of Object.values(analyticsMetricIds))document.querySelector(selector).textContent="Нет данных";document.querySelector("#analytics-chart").replaceChildren();throw error;}
 }
-let aiCursor=null,aiLoading=false;
+let aiCursor=null,aiLoading=false,aiShownCount=0;
 async function loadAiDiagnostics(reset=true){
   if(aiLoading)return;
   aiLoading=true;
-  if(reset){aiCursor=null;document.querySelector("#ai-diagnostic-rows").replaceChildren();}
+  if(reset){aiCursor=null;aiShownCount=0;document.querySelector("#ai-diagnostic-rows").replaceChildren();}
   const period=document.querySelector("#ai-period").value;
   const operation=document.querySelector("#ai-operation").value;
   const statusFilter=document.querySelector("#ai-status-filter").value;
@@ -287,9 +287,11 @@ async function loadAiDiagnostics(reset=true){
       row.append(el("small",`${item.model||"модель не указана"} · ${item.error_type||"без ошибки"} · ${LrnDates.formatDateTime(item.occurred_at)}`));
       return row;
     });
-    root.append(...(rows.length?rows:reset?[el("p",data.has_data?"Нет событий для выбранных фильтров.":"Диагностические события ещё не синхронизированы.")]:[]));
+    if(rows.length){root.append(...rows);aiShownCount+=rows.length;}
+    else if(reset){root.replaceChildren(el("p",data.has_data?"Нет событий для выбранных фильтров.":"Диагностические события ещё не синхронизированы."));}
     aiCursor=data.next||null;document.querySelector("#ai-more").hidden=!aiCursor;
-    note.textContent=`Показано ${root.children.length} событий · обновлено ${LrnDates.formatDateTime(data.refreshed_at)}`;
+    note.textContent=aiShownCount?`Показано ${aiShownCount} событий · обновлено ${LrnDates.formatDateTime(data.refreshed_at)}`:
+      `Событий: 0 · обновлено ${LrnDates.formatDateTime(data.refreshed_at)}`;
   }catch(error){note.textContent=error.message||"Не удалось загрузить диагностику.";throw error;}
   finally{aiLoading=false;}
 }

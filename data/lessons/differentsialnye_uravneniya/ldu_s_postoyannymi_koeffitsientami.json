@@ -136,5 +136,225 @@
   "estimated_minutes": 30,
   "summary": "Для однородного ЛДУ постоянных коэффициентов характеристическое уравнение определяет базовые решения. Вид корней нужно учитывать.",
   "status": "complete",
-  "beginner_guide": "Подстановка экспоненты превращает линейное уравнение в характеристический многочлен. Действительные, кратные и комплексные корни дают разные формы решения, которые затем проверяют подстановкой."
+  "beginner_guide": "Подстановка экспоненты превращает линейное уравнение в характеристический многочлен. Действительные, кратные и комплексные корни дают разные формы решения, которые затем проверяют подстановкой.",
+  "translations": {
+    "kk": {
+      "title": "Тұрақты коэффициентті сызықтық дифференциалдық теңдеулер",
+      "learning_objectives": [
+        "«Тұрақты коэффициентті сызықтық дифференциалдық теңдеулер» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Бастапқы шарттары бар есептерді шешіп, табылған шешімді тексеру."
+      ],
+      "prerequisite_knowledge": [
+        "Жоғары ретті теңдеулер.",
+        "Квадрат теңдеулер."
+      ],
+      "definition": "Тұрақты коэффициентті сызықтық дифференциалдық теңдеу, мысалы y″+ay′+by=0, r²+ar+b=0 сипаттамалық теңдеуі арқылы шешіледі. Әртүрлі екі нақты түбір r₁,r₂ үшін жалпы шешім y=C₁e^{r₁x}+C₂e^{r₂x}.",
+      "explanation": "y=e^{rx} алмастыруы туындыларды r көбейткіштеріне айналдырып, алгебралық теңдеу береді. Түбірлердің түрі шешімнің түрін анықтайды; еселі және комплекс түбірлер үшін басқа стандартты түрлер қажет.",
+      "notations": [
+        {
+          "meaning": "тұрақты коэффициенттер"
+        },
+        {
+          "meaning": "сипаттамалық теңдеудің түбірі"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "тұрақты коэффициенттер"
+            },
+            {
+              "meaning": "сипаттамалық теңдеудің түбірі"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешімді тексеру",
+          "steps": [
+            "Теңдеудің түріне қарай әдісті таңдап, жалпы шешімді табыңыз.",
+            "Нәтижені r²+ar+b=0 қатынасымен салыстырыңыз.",
+            "Бастапқы шарттарды қойып, бастапқы теңдеуді дифференциалдау арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "y″−3y′+2y=0 үшін сипаттамалық теңдеудің үлкен түбірін табыңыз.",
+          "solution_steps": [
+            "r²−3r+2=0 аламыз.",
+            "(r−1)(r−2)=0 түрінде жіктейміз.",
+            "Түбірлер 1 және 2."
+          ],
+          "answer": "2"
+        },
+        {
+          "problem": "y″−3y′+2y=0, y(0)=0, y′(0)=1 үшін y(ln 2) табыңыз.",
+          "solution_steps": [
+            "y=C₁eˣ+C₂e²ˣ; y(0)=0 шартынан C₂=−C₁.",
+            "y′(0)=1 шартынан C₁+2C₂=1, демек C₁=−1,C₂=1.",
+            "ln2 кезінде −2+4 аламыз."
+          ],
+          "answer": "2"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Сызықтық тербелістер мен бәсеңдеу моделі."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Сипаттамалық теңдеуге коэффициенттерді қате таңбамен қою."
+        },
+        {
+          "text": "Әртүрлі екі нақты түбірге арналған түрді еселі немесе комплекс түбірлерге қолдану."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "r²−3r+2=0 теңдеуінің үлкен түбірін табыңыз.",
+          "hint": "(r−1)(r−2)=0."
+        },
+        {
+          "prompt": "y″−y=0 үшін сипаттамалық теңдеудің оң түбірін табыңыз.",
+          "hint": "r²−1=0, түбірлері ±1."
+        },
+        {
+          "prompt": "y″−3y′+2y=0, y(0)=0, y′(0)=1 үшін y(ln 2) табыңыз.",
+          "hint": "y=e²ˣ−eˣ; ln2 кезінде 4−2=2 аламыз."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "r²−3r+2=0 теңдеуінің үлкен түбірін табыңыз.",
+          "answer": "2",
+          "explanation": "(r−1)(r−2)=0."
+        },
+        {
+          "question": "y″−y=0 үшін сипаттамалық теңдеудің оң түбірін табыңыз.",
+          "answer": "1",
+          "explanation": "r²−1=0, түбірлері ±1."
+        },
+        {
+          "question": "y″−3y′+2y=0, y(0)=0, y′(0)=1 үшін y(ln 2) табыңыз.",
+          "answer": "2",
+          "explanation": "y=e²ˣ−eˣ; ln2 кезінде 4−2=2 аламыз."
+        }
+      ],
+      "summary": "Тұрақты коэффициентті біртекті сызықтық теңдеу үшін сипаттамалық теңдеу базистік шешімдерді анықтайды. Түбірлердің түрін ескеру керек.",
+      "beginner_guide": "Экспонентаны қою сызықтық теңдеуді сипаттамалық көпмүшеге айналдырады. Нақты, еселі және комплекс түбірлер шешімнің әртүрлі түрлерін береді, олар кейін орнына қою арқылы тексеріледі."
+    },
+    "en": {
+      "title": "Linear differential equations with constant coefficients",
+      "learning_objectives": [
+        "Understand the definition and notation of linear differential equations with constant coefficients.",
+        "Solve initial-value problems and check the solution."
+      ],
+      "prerequisite_knowledge": [
+        "Higher-order equations.",
+        "Quadratic equations."
+      ],
+      "definition": "A linear differential equation with constant coefficients, such as y″+ay′+by=0, is solved using the characteristic equation r²+ar+b=0. For distinct real roots r₁,r₂, the general solution is y=C₁e^{r₁x}+C₂e^{r₂x}.",
+      "explanation": "Substituting y=e^{rx} turns derivatives into factors of r and gives an algebraic equation. The roots determine the solution form; repeated and complex roots require other standard forms.",
+      "notations": [
+        {
+          "meaning": "constant coefficients"
+        },
+        {
+          "meaning": "root of the characteristic equation"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "constant coefficients"
+            },
+            {
+              "meaning": "root of the characteristic equation"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Checking the solution",
+          "steps": [
+            "Choose a method based on the equation and find the general solution.",
+            "Compare the result with r²+ar+b=0.",
+            "Apply the initial conditions and check the original equation by differentiation."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Find the larger characteristic root for y″−3y′+2y=0.",
+          "solution_steps": [
+            "We obtain r²−3r+2=0.",
+            "Factor as (r−1)(r−2)=0.",
+            "The roots are 1 and 2."
+          ],
+          "answer": "2"
+        },
+        {
+          "problem": "For y″−3y′+2y=0, y(0)=0, y′(0)=1, find y(ln 2).",
+          "solution_steps": [
+            "y=C₁eˣ+C₂e²ˣ; y(0)=0 gives C₂=−C₁.",
+            "From y′(0)=1, C₁+2C₂=1, so C₁=−1,C₂=1.",
+            "At ln2 we obtain −2+4."
+          ],
+          "answer": "2"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "A model of linear oscillations and damping."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Substitute coefficients into the characteristic equation with the wrong sign."
+        },
+        {
+          "text": "Apply the form for two distinct real roots to repeated or complex roots."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the larger root of r²−3r+2=0.",
+          "hint": "(r−1)(r−2)=0."
+        },
+        {
+          "prompt": "Find the positive characteristic root for y″−y=0.",
+          "hint": "r²−1=0, with roots ±1."
+        },
+        {
+          "prompt": "For y″−3y′+2y=0, y(0)=0, y′(0)=1, find y(ln 2).",
+          "hint": "y=e²ˣ−eˣ; at ln2 we obtain 4−2=2."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find the larger root of r²−3r+2=0.",
+          "answer": "2",
+          "explanation": "(r−1)(r−2)=0."
+        },
+        {
+          "question": "Find the positive characteristic root for y″−y=0.",
+          "answer": "1",
+          "explanation": "r²−1=0, with roots ±1."
+        },
+        {
+          "question": "For y″−3y′+2y=0, y(0)=0, y′(0)=1, find y(ln 2).",
+          "answer": "2",
+          "explanation": "y=e²ˣ−eˣ; at ln2 we obtain 4−2=2."
+        }
+      ],
+      "summary": "For a homogeneous linear equation with constant coefficients, the characteristic equation determines the basis solutions. Account for the type of roots.",
+      "beginner_guide": "Substituting an exponential turns a linear equation into a characteristic polynomial. Real, repeated, and complex roots give different solution forms, which are then checked by substitution."
+    }
+  }
 }

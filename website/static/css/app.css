@@ -111,3 +111,27 @@ body.theme-light .dashboard-nav-icon{color:#527b95}
 @media(max-width:380px){
   .site-header .brand span{display:none}
 }
+
+/* Account dashboard loading state: no placeholder text or interactive navigation. */
+.dashboard-skeleton{--skeleton-panel:#0a233a;--skeleton-glow:#163b56;display:grid;gap:16px;animation:dashboard-reveal .28s ease-out both}
+.dashboard-skeleton[hidden]{display:none}
+.dashboard-skeleton-top{display:grid;grid-template-columns:minmax(0,3fr) minmax(220px,1fr);gap:16px}
+.dashboard-skeleton-panel{min-width:0;min-height:115px;padding:19px;border:1px solid var(--line);border-radius:17px;background:var(--skeleton-panel);overflow:hidden}
+.dashboard-skeleton-profile{min-height:240px;display:flex;align-items:center;gap:22px}
+.dashboard-skeleton-profile>div{flex:1}
+.dashboard-skeleton-pet{min-height:240px}
+.dashboard-skeleton-avatar{display:block;width:72px;height:72px;flex:none;border-radius:50%}
+.dashboard-skeleton-line{display:block;width:66%;height:14px;margin:16px 0;border-radius:8px}
+.dashboard-skeleton-line.wide{width:46%;height:24px}
+.dashboard-skeleton-line.short{width:35%}
+.dashboard-skeleton-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.dashboard-skeleton-avatar,.dashboard-skeleton-line{background:linear-gradient(105deg,var(--skeleton-glow) 8%,var(--skeleton-panel) 30%,var(--skeleton-glow) 52%);background-size:230% 100%;animation:dashboard-shimmer 1.45s ease-in-out infinite}
+.dashboard-main[aria-busy="true"]>[data-pages]{display:none}
+.dashboard-main:not([aria-busy="true"])>[data-pages]:not([hidden]){animation:dashboard-reveal .32s ease-out both}
+.dashboard-sidebar nav[inert]{opacity:.55;pointer-events:none;cursor:wait}
+body.theme-light .dashboard-skeleton{--skeleton-panel:#f4f8fb;--skeleton-glow:#dae7ee}
+@keyframes dashboard-shimmer{to{background-position-x:-230%}}
+@keyframes dashboard-reveal{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:800px){.dashboard-skeleton-top{grid-template-columns:1fr}.dashboard-skeleton-pet{min-height:115px}.dashboard-skeleton-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.dashboard-skeleton-metrics{grid-template-columns:1fr}.dashboard-skeleton-profile{min-height:170px}}
+@media(prefers-reduced-motion:reduce){.dashboard-skeleton-avatar,.dashboard-skeleton-line,.dashboard-skeleton,.dashboard-main:not([aria-busy="true"])>[data-pages]:not([hidden]){animation:none}}

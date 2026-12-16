@@ -8,6 +8,7 @@ from matplotlib.figure import Figure
 
 from graph.matrix_transform import transform_points, transform_summary
 from ui.math_viewport import MathPlotViewport
+from ui.i18n import bind_message, on_language_changed, tr
 
 
 class MatrixTransformWidget(QFrame):
@@ -25,6 +26,7 @@ class MatrixTransformWidget(QFrame):
         layout.setContentsMargins(12, 10, 12, 10)
         layout.setSpacing(5)
         self.heading = QLabel("Линейное преобразование: x ↦ Ax")
+        bind_message(self.heading, "Линейное преобразование: x ↦ Ax")
         self.heading.setStyleSheet("font-size:15px;font-weight:750")
         layout.addWidget(self.heading)
         self.matrix_label = QLabel()
@@ -56,6 +58,7 @@ class MatrixTransformWidget(QFrame):
         layout.addWidget(self.description)
         self.description.setVisible(controls)
         self.draw()
+        on_language_changed(self, lambda _language: self.draw())
 
     @property
     def matrix(self):
@@ -98,14 +101,14 @@ class MatrixTransformWidget(QFrame):
             ax.plot(image[:, 0], image[:, 1], color=colors["grid"], alpha=.3, lw=.8, ls="--")
         square = np.array([[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]], dtype=float)
         image_square = transform_points(a, square)
-        ax.fill(square[:, 0], square[:, 1], color=colors["source"], alpha=.18, label="Единичный квадрат")
+        ax.fill(square[:, 0], square[:, 1], color=colors["source"], alpha=.18, label=tr("Единичный квадрат"))
         ax.plot(square[:, 0], square[:, 1], color=colors["source"], lw=2)
-        ax.fill(image_square[:, 0], image_square[:, 1], color=colors["image"], alpha=.40, label="Образ A·квадрат")
+        ax.fill(image_square[:, 0], image_square[:, 1], color=colors["image"], alpha=.40, label=tr("Образ A·квадрат"))
         ax.plot(image_square[:, 0], image_square[:, 1], color=colors["image"], lw=2)
         basis = np.eye(2)
         transformed_basis = transform_points(a, basis)
         for vector, color, label, image_vector in zip(basis, (colors["e1"], colors["e2"]), ("e₁", "e₂"), transformed_basis):
-            ax.quiver(0, 0, vector[0], vector[1], angles="xy", scale_units="xy", scale=1, color=color, width=.009, label=f"{label} исходный")
+            ax.quiver(0, 0, vector[0], vector[1], angles="xy", scale_units="xy", scale=1, color=color, width=.009, label=tr("{label} исходный").format(label=label))
             ax.quiver(0, 0, image_vector[0], image_vector[1], angles="xy", scale_units="xy", scale=1, color=color, width=.015, alpha=.72, linestyle="dashed", label=f"A{label}")
         info = transform_summary(a)
         det = info["determinant"]
@@ -119,8 +122,9 @@ class MatrixTransformWidget(QFrame):
         for spine in ax.spines.values():
             spine.set_color("#3a4150")
         ax.legend(loc="upper left", fontsize=7, facecolor="#171a24", edgecolor="#3a4150", labelcolor=colors["text"], ncol=2)
-        area = f"Площадь: 1 → {info['area_scale']:.2f}" 
-        self.description.setText(f"det(A) = {det:.2f} · {area}. {info['orientation']} Голубой квадрат — до, бирюзовый — после; пунктирная сетка показывает образ координатной сетки.")
+        bind_message(self.description, "det(A) = {det} · {area}. {orientation} Голубой квадрат — до, бирюзовый — после; пунктирная сетка показывает образ координатной сетки.",
+                     det=f"{det:.2f}", area=lambda: tr("Площадь: 1 → {area}").format(area=f"{info['area_scale']:.2f}"),
+                     orientation=lambda: tr(info["orientation"]))
         self.canvas.figure.tight_layout(pad=1.1)
         self.viewport.set_axes(ax)
         self.canvas.draw_idle()

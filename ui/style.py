@@ -70,11 +70,11 @@ QPushButton { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #122534,stop
 QPushButton:hover { background:#152c3b; border-color:#257c89; }
 QPushButton:pressed { background:#0c2631; border-color:#13a9b6; }
 QPushButton:focus { border-color:#218b98; }
-QPushButton:disabled { background:#0b1721; border-color:#1b2b38; color:#617486; }
+QPushButton:disabled { background:#172735; border-color:#344b5a; color:#aabac8; }
 QPushButton#Accent { background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #28d1d6,stop:1 #13b8c5); color:#06151b; }
 QPushButton#Accent:hover { background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #54e2e4,stop:1 #23c8d1); border-color:transparent; }
 QPushButton#Accent:pressed { background:#0fa8b6; color:#f2ffff; }
-QPushButton#Accent:disabled { background:#18323a; color:#71858c; }
+QPushButton#Accent:disabled { background:#24454b; border:1px solid #38656a; color:#b9d4d6; }
 QPushButton#Gradient { background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #28d1d6,stop:1 #13b8c5); }
 QLineEdit,QTextEdit,QPlainTextEdit,QComboBox { background:#091622; border-color:#263b4c; border-radius:10px; }
 QLineEdit:hover,QTextEdit:hover,QPlainTextEdit:hover,QComboBox:hover { border-color:#34586b; }
@@ -152,6 +152,14 @@ _LIGHT_COLORS = {
     "#a7f1f2":"#007f8b", "#101f2b":"#e8edf4", "#1c3040":"#ccd4e0",
     "#1bb9c6":"#0096a4", "#43d7d8":"#008e9b", "#30495a":"#abb7c7",
     "#25808d":"#0d93a4", "#152a38":"#d7dde7", "#237d89":"#087e91",
+    "#101d29":"#fffdf9", "#101b25":"#f1ece5", "#0c292f":"#e5f3ef",
+    "#132238":"#eae4dc", "#2b3d55":"#d6cec4", "#dbe8f7":"#19262e",
+    "#e7edf6":"#17242d", "#f3f5fb":"#17242d", "#eef4ff":"#17242d",
+    "#edf8fc":"#17242d", "#65dfb1":"#08784f", "#6fdbd3":"#08747a",
+    "#ff9b88":"#a23d32", "#4fe2d5":"#075b64", "#291b20":"#fff0ec", "#663b42":"#d7aaa0",
+    "#2a2519":"#fff2db", "#554627":"#d9c49b", "#edc77a":"#775116",
+    "#101e2a":"#f7f2e9", "#102632":"#eaf2ef", "#0a3039":"#e2efed",
+    "#203642":"#c9d7d4", "#101d29":"#fffdf9",
 }
 
 
@@ -159,7 +167,10 @@ def _light_stylesheet(stylesheet):
     # Replace each source colour once, including explicit white foregrounds.
     stylesheet = re.sub(r"(?<![-\w])color\s*:\s*(?:white|#fff(?:fff)?)(?=\s*[;}])",
                         "color:#1d2735", stylesheet, flags=re.I)
-    return re.sub(r"#[0-9a-fA-F]{6}\b", lambda m:_LIGHT_COLORS.get(m[0].lower(),m[0]),stylesheet)
+    stylesheet=re.sub(r"#[0-9a-fA-F]{6}\b", lambda m:_LIGHT_COLORS.get(m[0].lower(),m[0]),stylesheet)
+    return (stylesheet.replace("#ffffff","#fffdf9").replace("#f4f6fa","#f4f1eb")
+            .replace("#e8edf4","#eae5dd").replace("#f2f5f8","#f9f6f0")
+            .replace("#1d2735","#17242d"))
 
 
 def build_stylesheet(theme="dark", scale=100, text_size=13):
@@ -172,16 +183,25 @@ def build_stylesheet(theme="dark", scale=100, text_size=13):
     if theme == "light":
         stylesheet = _light_stylesheet(stylesheet)
         stylesheet += """
-QMainWindow,QDialog { background-color:#f4f6fa; }
-QWidget { color:#1d2735; }
-QFrame#Card { background:#ffffff; border-color:#d7dde7; }
-QFrame#Inset,QLineEdit,QTextEdit,QPlainTextEdit,QComboBox { background:#f2f5f8; border-color:#c8d0dc; }
-QTabBar::tab { color:#647184; }
-QTabBar::tab:selected { background:#dcf4f6; color:#007f8b; }
-QMenu { background:#ffffff; color:#1d2735; border:1px solid #c8d0dc; }
-QToolTip { background:#ffffff; color:#1d2735; border:1px solid #c8d0dc; }
-QScrollBar:vertical { background:#e8edf2; }
-QMessageBox { background:#ffffff; }
+QMainWindow,QDialog { background-color:#f4f1eb; }
+QWidget,QLabel,QCheckBox,QRadioButton { color:#17242d; }
+QFrame#Card { background:#fffdf9; border-color:#d6cec4; }
+QFrame#Inset,QLineEdit,QTextEdit,QPlainTextEdit,QComboBox { background:#f9f6f0; border-color:#c9c1b7; color:#17242d; }
+QTabBar::tab { color:#3d4b54; }
+QTabBar::tab:selected { background:#d9f2ef; color:#075b64; }
+QMenu,QToolTip { background:#fffdf9; color:#17242d; border:1px solid #c9c1b7; }
+QScrollBar:vertical { background:#eee8e0; }
+QMessageBox,QMessageBox QLabel { background:#fffdf9; color:#17242d; }
+QPushButton:disabled,QCheckBox:disabled,QRadioButton:disabled { color:#52616a; }
+QCheckBox,QRadioButton { background:#fffdf9; border:1px solid #d6cec4; color:#17242d; }
+QCheckBox:hover,QRadioButton:hover { background:#f1f7f4; border-color:#74aeb0; color:#17242d; }
+QCheckBox:checked,QRadioButton:checked { background:#e5f3ef; border-color:#65a8a9; color:#17242d; }
+QCheckBox:disabled,QRadioButton:disabled { background:#f3efe9; border-color:#ddd5cb; color:#53616a; }
+QCheckBox::indicator,QRadioButton::indicator { background:#fffdf9; border:1px solid #8497a1; }
+QCheckBox::indicator:checked,QRadioButton::indicator:checked { background:#1599a5; border-color:#087b87; }
+QPushButton:hover,QPushButton#Ghost:hover { color:#17242d; }
+QPushButton:disabled,QPushButton#Accent:disabled,QPushButton#Gradient:disabled { background:#ece7df; border:1px solid #d4ccc2; color:#56646c; }
+QPushButton#Accent:disabled,QPushButton#Gradient:disabled { background:#dcebe7; border-color:#bfd3cd; color:#50636a; }
 """
     stylesheet = re.sub(r"(\d+(?:\.\d+)?)px", lambda m:f"{max(1,round(float(m.group(1))*factor))}px", stylesheet)
     return stylesheet

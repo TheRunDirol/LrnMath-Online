@@ -11,7 +11,21 @@
       "expected_answer": "1",
       "hint": "4p=4.",
       "explanation": "4p=4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y²=4x параболасы үшін p мәнін табыңыз.",
+          "hint": "4p=4.",
+          "explanation": "4p=4.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find p for the parabola y²=4x.",
+          "hint": "4p=4.",
+          "explanation": "4p=4.",
+          "options": []
+        }
+      }
     },
     {
       "id": "parabola_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "3",
       "hint": "36=12x, поэтому x=3.",
       "explanation": "36=12x, поэтому x=3.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y²=12x берілгенде y=6 шарты бойынша x мәнін табыңыз.",
+          "hint": "36=12x, сондықтан x=3.",
+          "explanation": "36=12x, сондықтан x=3.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given y²=12x, find x when y=6.",
+          "hint": "36=12x, so x=3.",
+          "explanation": "36=12x, so x=3.",
+          "options": []
+        }
+      }
     },
     {
       "id": "parabola_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "10",
       "hint": "p=5; фокус x=5, директриса x=−5, расстояние 10.",
       "explanation": "p=5; фокус x=5, директриса x=−5, расстояние 10.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y²=20x үшін фокус пен директриса арасындағы қашықтықты табыңыз.",
+          "hint": "p=5; фокус x=5, директриса x=−5, қашықтық 10.",
+          "explanation": "p=5; фокус x=5, директриса x=−5, қашықтық 10.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the distance between the focus and directrix for y²=20x.",
+          "hint": "p=5; the focus is x=5, the directrix is x=−5, and the distance is 10.",
+          "explanation": "p=5; the focus is x=5, the directrix is x=−5, and the distance is 10.",
+          "options": []
+        }
+      }
     }
   ]
 }

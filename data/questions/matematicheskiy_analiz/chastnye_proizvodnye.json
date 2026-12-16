@@ -11,7 +11,21 @@
       "expected_answer": "4",
       "hint": "∂f/∂x=2x, при x=2 получаем 4.",
       "explanation": "∂f/∂x=2x, при x=2 получаем 4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f(x,y)=x²+y үшін (2,3) нүктесінде ∂f/∂x табыңыз.",
+          "hint": "x=2 болғанда ∂f/∂x=2x, өрнегінен 4 аламыз.",
+          "explanation": "x=2 болғанда ∂f/∂x=2x, өрнегінен 4 аламыз.",
+          "options": []
+        },
+        "en": {
+          "prompt": "For f(x,y)=x²+y, find ∂f/∂x at (2,3).",
+          "hint": "At x=2, ∂f/∂x=2x, gives 4.",
+          "explanation": "At x=2, ∂f/∂x=2x, gives 4.",
+          "options": []
+        }
+      }
     },
     {
       "id": "chastnye_proizvodnye_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "7",
       "hint": "∂f/∂y=x²+3=7.",
       "explanation": "∂f/∂y=x²+3=7.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f=x²y+3y үшін (2,3) мәнінде ∂f/∂y табыңыз.",
+          "hint": "∂f/∂y=x²+3=7.",
+          "explanation": "∂f/∂y=x²+3=7.",
+          "options": []
+        },
+        "en": {
+          "prompt": "For f=x²y+3y, find ∂f/∂y at (2,3).",
+          "hint": "∂f/∂y=x²+3=7.",
+          "explanation": "∂f/∂y=x²+3=7.",
+          "options": []
+        }
+      }
     },
     {
       "id": "chastnye_proizvodnye_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "24",
       "hint": "Сначала ∂x=2xy³, затем ∂y=6xy²; при (1,2) получаем 24.",
       "explanation": "Сначала ∂x=2xy³, затем ∂y=6xy²; при (1,2) получаем 24.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f=x²y³ үшін (1,2) мәнінде ∂²f/(∂y∂x) табыңыз.",
+          "hint": "Алдымен ∂x=2xy³, содан кейін ∂y=6xy²; (1,2) кезінде 24 аламыз.",
+          "explanation": "Алдымен ∂x=2xy³, содан кейін ∂y=6xy²; (1,2) кезінде 24 аламыз.",
+          "options": []
+        },
+        "en": {
+          "prompt": "For f=x²y³, find ∂²f/(∂y∂x) at (1,2).",
+          "hint": "First ∂x=2xy³, then ∂y=6xy²; at (1,2) we obtain 24.",
+          "explanation": "First ∂x=2xy³, then ∂y=6xy²; at (1,2) we obtain 24.",
+          "options": []
+        }
+      }
     }
   ]
 }

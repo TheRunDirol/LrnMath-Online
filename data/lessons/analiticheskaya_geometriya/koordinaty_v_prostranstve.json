@@ -136,5 +136,215 @@
   "estimated_minutes": 30,
   "summary": "Пространственная формула расстояния расширяет плоскую ещё одним квадратом разности координат.",
   "status": "complete",
-  "beginner_guide": "Три координаты задают смещения вдоль взаимно перпендикулярных осей. Горизонтальную проекцию найдите по x и y, а затем объедините её с разностью высот по теореме Пифагора."
+  "beginner_guide": "Три координаты задают смещения вдоль взаимно перпендикулярных осей. Горизонтальную проекцию найдите по x и y, а затем объедините её с разностью высот по теореме Пифагора.",
+  "translations": {
+    "kk": {
+      "title": "Кеңістіктегі координаталар",
+      "definition": "Кеңістіктегі нүкте (x,y,z) үштігімен беріледі. A(x₁,y₁,z₁) мен B(x₂,y₂,z₂) арасындағы қашықтық үш координатаның айырмалары арқылы есептеледі.",
+      "explanation": "Үшінші координата Oxy жазықтығына қатысты биіктікті көрсетеді. Алдымен x пен y бойынша горизонталь қашықтықты табыңыз, содан кейін z тік айырмасымен Пифагор теоремасын тағы қолданыңыз.",
+      "summary": "Кеңістіктегі қашықтық формуласы жазықтықтағы формулаға координаталар айырмасының тағы бір квадратын қосады.",
+      "beginner_guide": "Үш координата өзара перпендикуляр осьтер бойындағы ығысуларды береді. Горизонталь проекцияны x пен y арқылы тауып, биіктіктер айырмасымен Пифагор теоремасы бойынша біріктіріңіз.",
+      "learning_objectives": [
+        "Кеңістіктегі координаталардың анықтамасын және белгілеулерін түсіндіру.",
+        "Explain the definition and notation of coordinates in space."
+      ],
+      "prerequisite_knowledge": [
+        "Жазықтықтағы координаталар.",
+        "Пифагор теоремасы."
+      ],
+      "practical_applications": [
+        "Үшөлшемді модель нүктелері арасындағы қашықтықты есептеу."
+      ],
+      "notations": [
+        {
+          "meaning": "Қашықтық"
+        },
+        {
+          "meaning": "Нүктенің координаталары"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "text": "z координаталарының айырмасын өткізіп жіберу."
+        },
+        {
+          "text": "Нүкте координаталарын айырма векторының координаталарымен шатастыру."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "Қашықтық"
+            },
+            {
+              "meaning": "Нүктенің координаталары"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Теңдеумен жұмыс істеу реті",
+          "steps": [
+            "Стандарт түрін жазып, ізделетін параметрлерге сәйкес коэффициенттерді анықтаңыз.",
+            "d=√((Δx)²+(Δy)²+(Δz)²) қатынасын қолданыңыз.",
+            "Оң геометриялық параметрлерді есептеп, орнына қою арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Өзара перпендикуляр x, y және z осьтері кеңістіктегі нүктенің орнын анықтайды."
+      },
+      "examples": [
+        {
+          "problem": "(0,0,0) нүктесінен (1,2,2) нүктесіне дейінгі қашықтықты табыңыз.",
+          "solution_steps": [
+            "Координаталар айырмалары 1, 2 және 2.",
+            "Квадраттар қосындысы 1+4+4=9; √9=3."
+          ]
+        },
+        {
+          "problem": "(0,2,4) пен (2,4,8) арасындағы кесіндінің ортасын табыңыз.",
+          "solution_steps": [
+            "Әр координата жұбының орташа мәнін табыңыз.",
+            "x=1, y=3, z=6 шығады."
+          ]
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "(0,0,0) нүктесінен (1,2,2) нүктесіне дейінгі қашықтықты табыңыз.",
+          "hint": "√(1+4+4)=3."
+        },
+        {
+          "prompt": "(1,1,1) және (3,4,7) арасындағы қашықтықты табыңыз.",
+          "hint": "Айырмалар 2,3,6; √(4+9+36)=7."
+        },
+        {
+          "prompt": "(−1,2,−3) және (2,6,9) арасындағы қашықтықты табыңыз.",
+          "hint": "Айырмалар 3,4,12; √(9+16+144)=13."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "(0,0,0) нүктесінен (1,2,2) нүктесіне дейінгі қашықтықты табыңыз.",
+          "explanation": "√(1+4+4)=3."
+        },
+        {
+          "question": "(1,1,1) және (3,4,7) арасындағы қашықтықты табыңыз.",
+          "explanation": "Айырмалар 2,3,6; √(4+9+36)=7."
+        },
+        {
+          "question": "(−1,2,−3) және (2,6,9) арасындағы қашықтықты табыңыз.",
+          "explanation": "Айырмалар 3,4,12; √(9+16+144)=13."
+        }
+      ]
+    },
+    "en": {
+      "title": "Coordinates in space",
+      "definition": "A point in space is specified by the triple (x,y,z). The distance between A(x₁,y₁,z₁) and B(x₂,y₂,z₂) is calculated from the three coordinate differences.",
+      "explanation": "The third coordinate gives height relative to the Oxy plane. First find the horizontal distance using x and y, then apply the Pythagorean theorem again with the vertical difference in z.",
+      "summary": "The spatial distance formula extends the planar formula by one more squared coordinate difference.",
+      "beginner_guide": "Three coordinates give displacements along mutually perpendicular axes. Find the horizontal projection using x and y, then combine it with the height difference by the Pythagorean theorem.",
+      "learning_objectives": [
+        "Explain the definition and notation of coordinates in space.",
+        "Solve basic and multi-step problems on spatial coordinates."
+      ],
+      "prerequisite_knowledge": [
+        "Coordinates in the plane.",
+        "The Pythagorean theorem."
+      ],
+      "practical_applications": [
+        "Calculating distance between points of a three-dimensional model."
+      ],
+      "notations": [
+        {
+          "meaning": "Distance"
+        },
+        {
+          "meaning": "Coordinates of a point"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "text": "Omitting the difference of the z-coordinates."
+        },
+        {
+          "text": "Confusing point coordinates with coordinates of the difference vector."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "Distance"
+            },
+            {
+              "meaning": "Coordinates of a point"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Procedure for working with the equation",
+          "steps": [
+            "Write the standard form and identify the coefficients of the required parameters.",
+            "Use d=√((Δx)²+(Δy)²+(Δz)²).",
+            "Calculate the positive geometric parameters and check by substitution."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Three mutually perpendicular axes x, y and z determine the position of a point in space."
+      },
+      "examples": [
+        {
+          "problem": "Find the distance from (0,0,0) to (1,2,2).",
+          "solution_steps": [
+            "The coordinate differences are 1, 2 and 2.",
+            "The sum of squares is 1+4+4=9; √9=3."
+          ]
+        },
+        {
+          "problem": "Find the midpoint of the segment from (0,2,4) to (2,4,8).",
+          "solution_steps": [
+            "Average each pair of coordinates.",
+            "We obtain x=1, y=3, z=6."
+          ]
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the distance from (0,0,0) to (1,2,2).",
+          "hint": "√(1+4+4)=3."
+        },
+        {
+          "prompt": "Find the distance between (1,1,1) and (3,4,7).",
+          "hint": "The differences are 2,3,6; √(4+9+36)=7."
+        },
+        {
+          "prompt": "Find the distance between (−1,2,−3) and (2,6,9).",
+          "hint": "The differences are 3,4,12; √(9+16+144)=13."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find the distance from (0,0,0) to (1,2,2).",
+          "explanation": "√(1+4+4)=3."
+        },
+        {
+          "question": "Find the distance between (1,1,1) and (3,4,7).",
+          "explanation": "The differences are 2,3,6; √(4+9+36)=7."
+        },
+        {
+          "question": "Find the distance between (−1,2,−3) and (2,6,9).",
+          "explanation": "The differences are 3,4,12; √(9+16+144)=13."
+        }
+      ]
+    }
+  }
 }

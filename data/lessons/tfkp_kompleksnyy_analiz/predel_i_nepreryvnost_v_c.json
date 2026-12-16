@@ -134,5 +134,223 @@
   "estimated_minutes": 30,
   "summary": "Комплексный предел должен быть одинаков при приближении по любому пути. Непрерывность дополнительно требует значения функции в точке.",
   "status": "complete",
-  "beginner_guide": "Проверяйте приближение к точке по разным направлениям. Если две траектории дают разные пределы, общего комплексного предела не существует."
+  "beginner_guide": "Проверяйте приближение к точке по разным направлениям. Если две траектории дают разные пределы, общего комплексного предела не существует.",
+  "translations": {
+    "kk": {
+      "title": "C кеңістігіндегі шек және үздіксіздік",
+      "learning_objectives": [
+        "«C кеңістігіндегі шек және үздіксіздік» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Тақырыптың негізгі және құрама есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Комплекс функциялар.",
+        "Функциялардың шектері."
+      ],
+      "definition": "Егер z₀-ге жеткілікті жақын барлық z≠z₀ үшін |f(z)−L| шамасын қалағанша кішірейту мүмкін болса, L саны z→z₀ кезіндегі f(z) шегі болады. z₀ нүктесіндегі үздіксіздік lim f(z)=f(z₀) дегенді білдіреді.",
+      "explanation": "Комплекс жазықтықта нүктеге шексіз көп бағыттан жақындауға болады, сондықтан шек кез келген жол бойында бірдей болуы тиіс. Көпмүше үшін шек мән қою арқылы табылады. Жойылатын үзілісте алдымен нүктенің өзінен тыс ортақ көбейткішті қысқартады.",
+      "notations": [
+        {
+          "meaning": "жақындау нүктесі"
+        },
+        {
+          "meaning": "комплекс шек"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "жақындау нүктесі"
+            },
+            {
+              "meaning": "комплекс шек"
+            }
+          ],
+          "plain_text": "Үздіксіз f үшін lim(z→z₀)f(z)=f(z₀)"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Комплекс функцияны, облысты және ерекше нүктелерді анықтаңыз.",
+            "Үздіксіз f үшін lim(z→z₀)f(z)=f(z₀) қатынасын жазыңыз.",
+            "Комплекс бағыттарды, жолды немесе полюстердің орнын ескеріп есептеңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "z→1 кезінде (z²−1)/(z−1) шегін табыңыз.",
+          "solution_steps": [
+            "z≠1 үшін z²−1=(z−1)(z+1) деп жіктейміз.",
+            "Қысқартып, z+1→2 аламыз."
+          ],
+          "answer": "2"
+        },
+        {
+          "problem": "z→1+i кезінде z² шегінің модулін табыңыз.",
+          "solution_steps": [
+            "Көпмүше үздіксіз, шек (1+i)²=2i тең.",
+            "Модулі 2 тең."
+          ],
+          "answer": "2"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Комплекс түрлендірудің нүкте маңындағы тұрақты әрекетін тексеру."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Комплекс шекті тек нақты ось бойымен тексеру."
+        },
+        {
+          "text": "Шек бар болуы үшін функция нүктенің өзінде анықталуы тиіс деп талап ету."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "z→1 кезінде z+1 шегін табыңыз.",
+          "hint": "Комплекс көпмүше үздіксіз, 1 мәнін қоямыз."
+        },
+        {
+          "prompt": "z→1 кезінде (z²−1)/(z−1) шегін табыңыз.",
+          "hint": "z−1 көбейткішін қысқартып, z+1→2 аламыз."
+        },
+        {
+          "prompt": "z→1 кезінде (z³−1)/(z−1) шегін табыңыз.",
+          "hint": "z³−1=(z−1)(z²+z+1), қысқартқаннан кейін 1 мәнін қоямыз."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "z→1 кезінде z+1 шегін табыңыз.",
+          "answer": "2",
+          "explanation": "Комплекс көпмүше үздіксіз, 1 мәнін қоямыз."
+        },
+        {
+          "question": "z→1 кезінде (z²−1)/(z−1) шегін табыңыз.",
+          "answer": "2",
+          "explanation": "z−1 көбейткішін қысқартып, z+1→2 аламыз."
+        },
+        {
+          "question": "z→1 кезінде (z³−1)/(z−1) шегін табыңыз.",
+          "answer": "3",
+          "explanation": "z³−1=(z−1)(z²+z+1), қысқартқаннан кейін 1 мәнін қоямыз."
+        }
+      ],
+      "summary": "Комплекс шек кез келген жолмен жақындағанда бірдей болуы тиіс. Үздіксіздік үшін функцияның нүктедегі мәні де қажет.",
+      "beginner_guide": "Нүктеге әртүрлі бағыттардан жақындауды тексеріңіз. Екі траектория әртүрлі шек берсе, ортақ комплекс шек жоқ."
+    },
+    "en": {
+      "title": "Limits and continuity in C",
+      "learning_objectives": [
+        "Understand the definition and notation of limits and continuity in C.",
+        "Solve basic and compound problems on the topic."
+      ],
+      "prerequisite_knowledge": [
+        "Complex functions.",
+        "Limits of functions."
+      ],
+      "definition": "A number L is the limit of f(z) as z→z₀ if |f(z)−L| can be made arbitrarily small for all sufficiently close z≠z₀. Continuity at z₀ means lim f(z)=f(z₀).",
+      "explanation": "In the complex plane, a point can be approached from infinitely many directions, so the limit must agree along every path. For a polynomial, substitute directly. At a removable discontinuity, first cancel the common factor away from the point.",
+      "notations": [
+        {
+          "meaning": "point of approach"
+        },
+        {
+          "meaning": "complex limit"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "point of approach"
+            },
+            {
+              "meaning": "complex limit"
+            }
+          ],
+          "plain_text": "lim(z→z₀)f(z)=f(z₀) for continuous f"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the complex function, domain, and singular points.",
+            "Write lim(z→z₀)f(z)=f(z₀) for continuous f.",
+            "Calculate while accounting for complex directions, the path, or the locations of poles."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Find the limit of (z²−1)/(z−1) as z→1.",
+          "solution_steps": [
+            "For z≠1, factor z²−1=(z−1)(z+1).",
+            "Cancel to obtain z+1→2."
+          ],
+          "answer": "2"
+        },
+        {
+          "problem": "Find the modulus of the limit of z² as z→1+i.",
+          "solution_steps": [
+            "The polynomial is continuous, so the limit is (1+i)²=2i.",
+            "The modulus is 2."
+          ],
+          "answer": "2"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Check the stable behavior of a complex transformation near a point."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Check a complex limit only along the real axis."
+        },
+        {
+          "text": "Require the function to be defined at the point for a limit to exist."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the limit of z+1 as z→1.",
+          "hint": "The complex polynomial is continuous; substitute 1."
+        },
+        {
+          "prompt": "Find the limit of (z²−1)/(z−1) as z→1.",
+          "hint": "Cancel z−1 to obtain z+1→2."
+        },
+        {
+          "prompt": "Find the limit of (z³−1)/(z−1) as z→1.",
+          "hint": "z³−1=(z−1)(z²+z+1); after cancellation substitute 1."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find the limit of z+1 as z→1.",
+          "answer": "2",
+          "explanation": "The complex polynomial is continuous; substitute 1."
+        },
+        {
+          "question": "Find the limit of (z²−1)/(z−1) as z→1.",
+          "answer": "2",
+          "explanation": "Cancel z−1 to obtain z+1→2."
+        },
+        {
+          "question": "Find the limit of (z³−1)/(z−1) as z→1.",
+          "answer": "3",
+          "explanation": "z³−1=(z−1)(z²+z+1); after cancellation substitute 1."
+        }
+      ],
+      "summary": "A complex limit must be the same along every approach path. Continuity also requires the function's value at the point.",
+      "beginner_guide": "Check approaches from different directions. If two paths give different limits, no common complex limit exists."
+    }
+  }
 }

@@ -136,5 +136,227 @@
   "estimated_minutes": 30,
   "summary": "Интеграл по кривой учитывает её длину или направление движения; интеграл по поверхности — площадь её малых элементов.",
   "status": "complete",
-  "beginner_guide": "Параметризация описывает кривую или поверхность координатами от одного или нескольких параметров. Не забудьте множитель длины дуги ds или площади dS."
+  "beginner_guide": "Параметризация описывает кривую или поверхность координатами от одного или нескольких параметров. Не забудьте множитель длины дуги ds или площади dS.",
+  "translations": {
+    "kk": {
+      "title": "Қисықсызықты және беттік интегралдар",
+      "learning_objectives": [
+        "«Қисықсызықты және беттік интегралдар» тақырыбының анықтамасы мен белгілеулерін түсіндіру.",
+        "Формулалардың қолданылу шарттарын тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Еселі интегралдар.",
+        "Векторлар және скаляр көбейтінді."
+      ],
+      "definition": "Бірінші текті қисықсызықты интеграл ∫꜀f ds скаляр шаманы C қисығының ұзындығы бойымен қосады; f=1 болса, ол қисық ұзындығына тең. Бірінші текті беттік интеграл ∬ₛf dS S бетінің ауданы бойынша қосады.",
+      "explanation": "Қисықтың немесе беттің параметрленуін таңдап, ds ұзындық не dS аудан элементінің масштабын ескеріңіз. Векторлық өрістің жұмысы үшін бағытқа тәуелді басқа қисықсызықты интеграл ∫꜀F·dr қолданылады.",
+      "notations": [
+        {
+          "meaning": "қисық"
+        },
+        {
+          "meaning": "оның ұзындығының кіші элементі"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "қисық"
+            },
+            {
+              "meaning": "оның ұзындығының кіші элементі"
+            }
+          ],
+          "plain_text": "∫꜀1 ds=C қисығының ұзындығы"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Бастапқы деректерді, аймақты және есеп шарттарын анықтаңыз.",
+            "Қолданылатын қатынасты жазыңыз: ∫꜀1 ds=C қисығының ұзындығы.",
+            "Нәтижені есептеп, оны орнына қою, туынды алу немесе геометриялық мағынасы арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Ұзындығы 5 кесінді бойынша ∫꜀1 ds есептеңіз.",
+          "solution_steps": [
+            "Бірдің ұзындық бойынша интегралы қисықтың толық ұзындығына тең.",
+            "Берілген кесіндінің ұзындығы 5."
+          ],
+          "answer": "5"
+        },
+        {
+          "problem": "F=(x,0) өрісі x осі бойымен 0-ден 2-ге дейін әсер етеді. ∫꜀F·dr табыңыз.",
+          "solution_steps": [
+            "Жолды r=(x,0), dr=(dx,0) деп параметрлейміз.",
+            "F·dr=x dx; ∫₀²x dx=2."
+          ],
+          "answer": "2"
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Қисық ds кіші кесінділерге, бет dS кіші аудан элементтеріне бөлінеді."
+      },
+      "practical_applications": [
+        "Сымның массасын немесе траектория бойындағы өріс жұмысын есептеу."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Кез келген қисықта ds ұзындық элементін dx координаталық өсімшесімен шатастыру."
+        },
+        {
+          "text": "F·dr интегралында жүріп өту бағытын елемеу."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Ұзындығы 3 кесінді бойынша ∫꜀1 ds есептеңіз.",
+          "hint": "Бірдің интегралы кесіндінің ұзындығына тең."
+        },
+        {
+          "prompt": "xy жазықтығындағы бірлік квадрат бойынша ∬ₛ1 dS есептеңіз.",
+          "hint": "Бірлік квадраттың ауданы 1-ге тең."
+        },
+        {
+          "prompt": "F=(x,0) және x осі бойымен 0-ден 2-ге дейінгі жол үшін ∫꜀F·dr табыңыз.",
+          "hint": "Интеграл ∫₀²x dx=2 түріне келеді."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Ұзындығы 3 кесінді бойынша ∫꜀1 ds есептеңіз.",
+          "answer": "3",
+          "explanation": "Бірдің интегралы кесіндінің ұзындығына тең."
+        },
+        {
+          "question": "xy жазықтығындағы бірлік квадрат бойынша ∬ₛ1 dS есептеңіз.",
+          "answer": "1",
+          "explanation": "Бірлік квадраттың ауданы 1-ге тең."
+        },
+        {
+          "question": "F=(x,0) және x осі бойымен 0-ден 2-ге дейінгі жол үшін ∫꜀F·dr табыңыз.",
+          "answer": "2",
+          "explanation": "Интеграл ∫₀²x dx=2 түріне келеді."
+        }
+      ],
+      "summary": "Қисық бойынша интеграл оның ұзындығын немесе қозғалыс бағытын, ал бет бойынша интеграл оның кіші элементтерінің ауданын ескереді.",
+      "beginner_guide": "Параметрлеу қисықты немесе бетті бір не бірнеше параметр арқылы берілген координаталармен сипаттайды. Доға ұзындығының ds немесе ауданның dS көбейткішін ұмытпаңыз."
+    },
+    "en": {
+      "title": "Line and surface integrals",
+      "learning_objectives": [
+        "Explain the definition and notation of line and surface integrals.",
+        "Solve problems on the topic while checking the conditions for applying formulas."
+      ],
+      "prerequisite_knowledge": [
+        "Multiple integrals.",
+        "Vectors and the dot product."
+      ],
+      "definition": "The line integral of the first kind ∫꜀f ds sums a scalar quantity along the length of C; for f=1 it equals the curve's length. The surface integral of the first kind ∬ₛf dS sums over the area of S.",
+      "explanation": "Choose a parametrization of the curve or surface and account for the scale of the length element ds or area element dS. Work in a vector field uses another line integral ∫꜀F·dr, which depends on the direction of traversal.",
+      "notations": [
+        {
+          "meaning": "curve"
+        },
+        {
+          "meaning": "small element of its length"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "curve"
+            },
+            {
+              "meaning": "small element of its length"
+            }
+          ],
+          "plain_text": "∫꜀1 ds=length of curve C"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the given data, domain, and conditions of the problem.",
+            "Write the relation used: ∫꜀1 ds=the length of C.",
+            "Calculate the result and check it by substitution, differentiation, or its geometric meaning."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Calculate ∫꜀1 ds along a segment of length 5.",
+          "solution_steps": [
+            "The integral of one with respect to arc length equals the full length of the curve.",
+            "The given segment has length 5."
+          ],
+          "answer": "5"
+        },
+        {
+          "problem": "The field F=(x,0) acts along the x axis from 0 to 2. Find ∫꜀F·dr.",
+          "solution_steps": [
+            "Parametrize the path by r=(x,0), dr=(dx,0).",
+            "F·dr=x dx; ∫₀²x dx=2."
+          ],
+          "answer": "2"
+        }
+      ],
+      "visual_interpretation": {
+        "description": "The curve is divided into small segments ds and the surface into small area elements dS."
+      },
+      "practical_applications": [
+        "Calculate the mass of a wire or the work of a field along a path."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Confuse the length element ds with the coordinate increment dx on an arbitrary curve."
+        },
+        {
+          "text": "Ignore the direction of traversal in the integral F·dr."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Calculate ∫꜀1 ds along a segment of length 3.",
+          "hint": "The integral of one equals the segment's length."
+        },
+        {
+          "prompt": "Calculate ∬ₛ1 dS over the unit square in the xy plane.",
+          "hint": "The area of the unit square equals 1."
+        },
+        {
+          "prompt": "For F=(x,0) and the path along the x axis from 0 to 2, find ∫꜀F·dr.",
+          "hint": "The integral reduces to ∫₀²x dx=2."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Calculate ∫꜀1 ds along a segment of length 3.",
+          "answer": "3",
+          "explanation": "The integral of one equals the segment's length."
+        },
+        {
+          "question": "Calculate ∬ₛ1 dS over the unit square in the xy plane.",
+          "answer": "1",
+          "explanation": "The area of the unit square equals 1."
+        },
+        {
+          "question": "For F=(x,0) and the path along the x axis from 0 to 2, find ∫꜀F·dr.",
+          "answer": "2",
+          "explanation": "The integral reduces to ∫₀²x dx=2."
+        }
+      ],
+      "summary": "A line integral accounts for length or direction of travel; a surface integral accounts for the area of small surface elements.",
+      "beginner_guide": "A parametrization describes a curve or surface using coordinates depending on one or more parameters. Include the arc-length factor ds or the area factor dS."
+    }
+  }
 }

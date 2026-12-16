@@ -134,5 +134,221 @@
   "estimated_minutes": 30,
   "summary": "Отношение соседних членов даёт быстрый тест: L<1 — абсолютная сходимость, L>1 — расходимость, L=1 — нужен другой метод.",
   "status": "complete",
-  "beginner_guide": "Вычислите отношение соседних модулей и сократите факториалы или степени до предела. Значение меньше единицы даёт абсолютную сходимость, больше единицы — расходимость; равенство единице ничего не решает."
+  "beginner_guide": "Вычислите отношение соседних модулей и сократите факториалы или степени до предела. Значение меньше единицы даёт абсолютную сходимость, больше единицы — расходимость; равенство единице ничего не решает.",
+  "translations": {
+    "kk": {
+      "title": "Даламбер белгісі",
+      "learning_objectives": [
+        "«Даламбер белгісі» тақырыбының анықтамасы мен белгілеулерін түсіндіру.",
+        "Есептерді шешіп, жинақталу шарттарын тексеру."
+      ],
+      "prerequisite_knowledge": [
+        "Қатарлардың жинақталуы.",
+        "Тізбектердің шектері."
+      ],
+      "definition": "Мүшелері нөлден өзге қатар үшін L=lim |aₙ₊₁/aₙ| есептеледі. L<1 болса, қатар абсолютті жинақталады; L>1 болса, жинақталмайды; L=1 кезінде белгі қорытынды бермейді.",
+      "explanation": "Белгі дәрежелер мен факториалдар үшін әсіресе ыңғайлы. Көршілес мүшелердің қатынасын құрып, ортақ көбейткіштерді қысқартып, шегін табыңыз. L=1 шекаралық жағдайында басқа белгі қажет.",
+      "notations": [
+        {
+          "meaning": "n-ші мүше"
+        },
+        {
+          "meaning": "қатынас шегі"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі қатынас",
+          "variables": [
+            {
+              "meaning": "n-ші мүше"
+            },
+            {
+              "meaning": "қатынас шегі"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Қатардың жалпы мүшесін немесе жіктеу коэффициентін жазыңыз.",
+            "L=lim |aₙ₊₁/aₙ| қатынасын қолданыңыз.",
+            "Қорытынды жасамас бұрын жинақталу шартын және рұқсат етілген мәндер облысын тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "aₙ=(1/2)ⁿ үшін L табыңыз.",
+          "solution_steps": [
+            "aₙ₊₁/aₙ қатынасы (1/2).",
+            "Шек 1/2<1 тең."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "aₙ=n/3ⁿ үшін L табыңыз.",
+          "solution_steps": [
+            "Қатынас ((n+1)/n)·(1/3) тең.",
+            "Бірінші көбейткіш 1-ге ұмтылады."
+          ],
+          "answer": "1/3"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Факториалдар мен дәрежелер бар қатарлардың жинақталуын тексеру."
+      ],
+      "common_mistakes": [
+        {
+          "text": "L=1 кезінде Даламбер белгісі бойынша жинақталу туралы қорытынды жасау."
+        },
+        {
+          "text": "Қатынаста модульдерді ұмыту."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "aₙ=(1/2)ⁿ үшін |aₙ₊₁/aₙ| шегін табыңыз.",
+          "hint": "Қатынас тұрақты және 1/2 тең."
+        },
+        {
+          "prompt": "aₙ=n/3ⁿ үшін Даламбер белгісімен L табыңыз.",
+          "hint": "((n+1)/n)/3→1/3."
+        },
+        {
+          "prompt": "aₙ=n²/4ⁿ үшін Даламбер белгісімен L табыңыз.",
+          "hint": "((n+1)/n)²/4→1/4."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "aₙ=(1/2)ⁿ үшін |aₙ₊₁/aₙ| шегін табыңыз.",
+          "answer": "1/2",
+          "explanation": "Қатынас тұрақты және 1/2 тең."
+        },
+        {
+          "question": "aₙ=n/3ⁿ үшін Даламбер белгісімен L табыңыз.",
+          "answer": "1/3",
+          "explanation": "((n+1)/n)/3→1/3."
+        },
+        {
+          "question": "aₙ=n²/4ⁿ үшін Даламбер белгісімен L табыңыз.",
+          "answer": "1/4",
+          "explanation": "((n+1)/n)²/4→1/4."
+        }
+      ],
+      "summary": "Көршілес мүшелердің қатынасы жылдам тексеруге мүмкіндік береді: L<1 — абсолютті жинақталу, L>1 — жинақталмау, L=1 — басқа әдіс қажет.",
+      "beginner_guide": "Көршілес мүшелер модульдерінің қатынасын есептеп, шекке дейін факториалдарды не дәрежелерді қысқартыңыз. Бірден кіші мән абсолютті жинақталуды, үлкен мән жинақталмауды береді; бірге теңдік қорытынды бермейді."
+    },
+    "en": {
+      "title": "Ratio test",
+      "learning_objectives": [
+        "Explain the definition and notation of the ratio test.",
+        "Solve problems and check convergence conditions."
+      ],
+      "prerequisite_knowledge": [
+        "Convergence of series.",
+        "Limits of sequences."
+      ],
+      "definition": "For a series with nonzero terms, compute L=lim |aₙ₊₁/aₙ|. If L<1 it converges absolutely; if L>1 it diverges; if L=1 the test is inconclusive.",
+      "explanation": "The test is particularly useful for powers and factorials. Form the ratio of consecutive terms, cancel common factors, and find the limit. At L=1 use another test.",
+      "notations": [
+        {
+          "meaning": "n-th term"
+        },
+        {
+          "meaning": "limit of the ratio"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main relation",
+          "variables": [
+            {
+              "meaning": "n-th term"
+            },
+            {
+              "meaning": "limit of the ratio"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Write the general term of the series or the expansion coefficient.",
+            "Use L=lim |aₙ₊₁/aₙ|.",
+            "Check the convergence condition and the domain before concluding."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "For aₙ=(1/2)ⁿ, find L.",
+          "solution_steps": [
+            "The ratio aₙ₊₁/aₙ is (1/2).",
+            "The limit is 1/2<1."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "For aₙ=n/3ⁿ, find L.",
+          "solution_steps": [
+            "The ratio is ((n+1)/n)·(1/3).",
+            "The first factor tends to 1."
+          ],
+          "answer": "1/3"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Test convergence of series involving factorials and powers."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Conclude convergence from the ratio test when L=1."
+        },
+        {
+          "text": "Forget the absolute values in the ratio."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "For aₙ=(1/2)ⁿ, find lim |aₙ₊₁/aₙ|.",
+          "hint": "The ratio is constantly 1/2."
+        },
+        {
+          "prompt": "For aₙ=n/3ⁿ, find L using the ratio test.",
+          "hint": "((n+1)/n)/3→1/3."
+        },
+        {
+          "prompt": "For aₙ=n²/4ⁿ, find L using the ratio test.",
+          "hint": "((n+1)/n)²/4→1/4."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "For aₙ=(1/2)ⁿ, find lim |aₙ₊₁/aₙ|.",
+          "answer": "1/2",
+          "explanation": "The ratio is constantly 1/2."
+        },
+        {
+          "question": "For aₙ=n/3ⁿ, find L using the ratio test.",
+          "answer": "1/3",
+          "explanation": "((n+1)/n)/3→1/3."
+        },
+        {
+          "question": "For aₙ=n²/4ⁿ, find L using the ratio test.",
+          "answer": "1/4",
+          "explanation": "((n+1)/n)²/4→1/4."
+        }
+      ],
+      "summary": "The ratio of consecutive terms gives a quick test: L<1 means absolute convergence, L>1 divergence, and L=1 calls for another method.",
+      "beginner_guide": "Compute the ratio of adjacent absolute values and cancel factorials or powers before taking the limit. A value below one gives absolute convergence, above one divergence; equality is inconclusive."
+    }
+  }
 }

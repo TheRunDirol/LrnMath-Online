@@ -11,7 +11,21 @@
       "expected_answer": "1/2",
       "hint": "Отношение постоянно равно 1/2.",
       "explanation": "Отношение постоянно равно 1/2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "aₙ=(1/2)ⁿ үшін |aₙ₊₁/aₙ| шегін табыңыз.",
+          "hint": "Қатынас тұрақты, оның мәні 1/2.",
+          "explanation": "Қатынас тұрақты, оның мәні 1/2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "For aₙ=(1/2)ⁿ, find the limit of |aₙ₊₁/aₙ|.",
+          "hint": "The ratio is constant and equals 1/2.",
+          "explanation": "The ratio is constant and equals 1/2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "priznak_dalambera_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "1/3",
       "hint": "((n+1)/n)/3→1/3.",
       "explanation": "((n+1)/n)/3→1/3.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "aₙ=n/3ⁿ үшін Даламбер белгісі бойынша L мәнін табыңыз.",
+          "hint": "((n+1)/n)/3→1/3.",
+          "explanation": "((n+1)/n)/3→1/3.",
+          "options": []
+        },
+        "en": {
+          "prompt": "For aₙ=n/3ⁿ, find L using the ratio test.",
+          "hint": "((n+1)/n)/3→1/3.",
+          "explanation": "((n+1)/n)/3→1/3.",
+          "options": []
+        }
+      }
     },
     {
       "id": "priznak_dalambera_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "1/4",
       "hint": "((n+1)/n)²/4→1/4.",
       "explanation": "((n+1)/n)²/4→1/4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "aₙ=n²/4ⁿ үшін Даламбер белгісі бойынша L мәнін табыңыз.",
+          "hint": "((n+1)/n)²/4→1/4.",
+          "explanation": "((n+1)/n)²/4→1/4.",
+          "options": []
+        },
+        "en": {
+          "prompt": "For aₙ=n²/4ⁿ, find L using the ratio test.",
+          "hint": "((n+1)/n)²/4→1/4.",
+          "explanation": "((n+1)/n)²/4→1/4.",
+          "options": []
+        }
+      }
     }
   ]
 }

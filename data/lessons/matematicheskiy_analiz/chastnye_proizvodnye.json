@@ -134,5 +134,223 @@
   "estimated_minutes": 30,
   "summary": "Частная производная измеряет изменение по одной переменной при фиксированных остальных.",
   "status": "complete",
-  "beginner_guide": "При производной по одной переменной остальные временно считайте константами. Градиент собирает частные производные и показывает направление наибольшего роста."
+  "beginner_guide": "При производной по одной переменной остальные временно считайте константами. Градиент собирает частные производные и показывает направление наибольшего роста.",
+  "translations": {
+    "kk": {
+      "title": "Дербес туындылар",
+      "learning_objectives": [
+        "«Дербес туындылар» тақырыбының анықтамасы мен белгілеулерін түсіндіру.",
+        "Формулалардың қолданылу шарттарын тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Туындылар.",
+        "Бірнеше айнымалының функциялары."
+      ],
+      "definition": "f(x,y) функциясының x бойынша дербес туындысы y тұрақты болғанда табылады: ∂f/∂x=limₕ→₀(f(x+h,y)−f(x,y))/h. y бойынша туынды үшін x тұрақты ұсталады.",
+      "explanation": "∂f/∂x есептегенде y тұрақты сан деп алынады. ∂f/∂y үшін x тұрақты болады. Дербес туындылар беттің координаталық бағыттар бойындағы өзгеру жылдамдығын сипаттайды.",
+      "notations": [
+        {
+          "meaning": "тәуелсіз айнымалылар"
+        },
+        {
+          "meaning": "x бойынша дербес туынды"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "тәуелсіз айнымалылар"
+            },
+            {
+              "meaning": "x бойынша дербес туынды"
+            }
+          ],
+          "plain_text": "∂f/∂x — y тұрақты болғандағы x бойынша туынды"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Бастапқы деректерді, аймақты және есеп шарттарын анықтаңыз.",
+            "Қолданылатын қатынасты жазыңыз: ∂f/∂x — y тұрақты болғандағы x бойынша туынды.",
+            "Нәтижені есептеп, оны орнына қою, туынды алу немесе геометриялық мағынасы арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "f=x²y+3y үшін (2,3) нүктесінде ∂f/∂x табыңыз.",
+          "solution_steps": [
+            "y тұрақты болғанда: ∂f/∂x=2xy.",
+            "x=2, y=3 мәндерін қоямыз: 2·2·3."
+          ],
+          "answer": "12"
+        },
+        {
+          "problem": "Сол f үшін (2,3) нүктесінде ∂f/∂y табыңыз.",
+          "solution_steps": [
+            "x тұрақты болғанда: ∂f/∂y=x²+3.",
+            "x=2 болғанда 4+3 аламыз."
+          ],
+          "answer": "7"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Қалған параметрлер тұрақты болғандағы бір параметрдің әсерін бағалау."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Дербес туындыны іздегенде екі айнымалы бойынша бір уақытта дифференциалдау."
+        },
+        {
+          "text": "Дифференциалдауға дейін нүктенің координаталарын қойып, тәуелділікті жоғалту."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "f(x,y)=x²+y үшін (2,3) нүктесінде ∂f/∂x табыңыз.",
+          "hint": "∂f/∂x=2x, x=2 болғанда 4 аламыз."
+        },
+        {
+          "prompt": "f=x²y+3y үшін (2,3) нүктесінде ∂f/∂y табыңыз.",
+          "hint": "∂f/∂y=x²+3=7."
+        },
+        {
+          "prompt": "f=x²y³ үшін (1,2) нүктесінде ∂²f/(∂y∂x) табыңыз.",
+          "hint": "Алдымен ∂x=2xy³, содан кейін ∂y=6xy²; (1,2) нүктесінде 24 аламыз."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "f(x,y)=x²+y үшін (2,3) нүктесінде ∂f/∂x табыңыз.",
+          "answer": "4",
+          "explanation": "∂f/∂x=2x, x=2 болғанда 4 аламыз."
+        },
+        {
+          "question": "f=x²y+3y үшін (2,3) нүктесінде ∂f/∂y табыңыз.",
+          "answer": "7",
+          "explanation": "∂f/∂y=x²+3=7."
+        },
+        {
+          "question": "f=x²y³ үшін (1,2) нүктесінде ∂²f/(∂y∂x) табыңыз.",
+          "answer": "24",
+          "explanation": "Алдымен ∂x=2xy³, содан кейін ∂y=6xy²; (1,2) нүктесінде 24 аламыз."
+        }
+      ],
+      "summary": "Дербес туынды қалған айнымалылар тұрақты болғандағы бір айнымалы бойынша өзгерісті өлшейді.",
+      "beginner_guide": "Бір айнымалы бойынша туынды алғанда қалғандарын уақытша тұрақты деп есептеңіз. Градиент дербес туындыларды біріктіріп, ең жылдам өсу бағытын көрсетеді."
+    },
+    "en": {
+      "title": "Partial derivatives",
+      "learning_objectives": [
+        "Explain the definition and notation of partial derivatives.",
+        "Solve problems on the topic while checking the conditions for applying formulas."
+      ],
+      "prerequisite_knowledge": [
+        "Derivatives.",
+        "Functions of several variables."
+      ],
+      "definition": "The partial derivative of f(x,y) with respect to x is found with y fixed: ∂f/∂x=limₕ→₀(f(x+h,y)−f(x,y))/h. For the derivative with respect to y, hold x fixed.",
+      "explanation": "When calculating ∂f/∂x, treat y as constant. For ∂f/∂y, hold x constant. Partial derivatives describe the rate of change of a surface along coordinate directions.",
+      "notations": [
+        {
+          "meaning": "independent variables"
+        },
+        {
+          "meaning": "partial derivative with respect to x"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "independent variables"
+            },
+            {
+              "meaning": "partial derivative with respect to x"
+            }
+          ],
+          "plain_text": "∂f/∂x — derivative with respect to x with y fixed"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the given data, domain, and conditions of the problem.",
+            "Write the relation used: ∂f/∂x is the derivative with respect to x with y fixed.",
+            "Calculate the result and check it by substitution, differentiation, or its geometric meaning."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "For f=x²y+3y, find ∂f/∂x at (2,3).",
+          "solution_steps": [
+            "With y fixed: ∂f/∂x=2xy.",
+            "Substitute x=2, y=3: 2·2·3."
+          ],
+          "answer": "12"
+        },
+        {
+          "problem": "For the same f, find ∂f/∂y at (2,3).",
+          "solution_steps": [
+            "With x fixed: ∂f/∂y=x²+3.",
+            "At x=2 we obtain 4+3."
+          ],
+          "answer": "7"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Estimate the effect of one parameter while the others remain fixed."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Differentiate with respect to both variables at once when seeking a partial derivative."
+        },
+        {
+          "text": "Substitute the point coordinates before differentiating and thereby lose the dependence."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "For f(x,y)=x²+y, find ∂f/∂x at (2,3).",
+          "hint": "∂f/∂x=2x, so at x=2 we obtain 4."
+        },
+        {
+          "prompt": "For f=x²y+3y, find ∂f/∂y at (2,3).",
+          "hint": "∂f/∂y=x²+3=7."
+        },
+        {
+          "prompt": "For f=x²y³, find ∂²f/(∂y∂x) at (1,2).",
+          "hint": "First ∂x=2xy³, then ∂y=6xy²; at (1,2) the result is 24."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "For f(x,y)=x²+y, find ∂f/∂x at (2,3).",
+          "answer": "4",
+          "explanation": "∂f/∂x=2x, so at x=2 we obtain 4."
+        },
+        {
+          "question": "For f=x²y+3y, find ∂f/∂y at (2,3).",
+          "answer": "7",
+          "explanation": "∂f/∂y=x²+3=7."
+        },
+        {
+          "question": "For f=x²y³, find ∂²f/(∂y∂x) at (1,2).",
+          "answer": "24",
+          "explanation": "First ∂x=2xy³, then ∂y=6xy²; at (1,2) the result is 24."
+        }
+      ],
+      "summary": "A partial derivative measures change in one variable with the others fixed.",
+      "beginner_guide": "When differentiating with respect to one variable, temporarily treat the others as constants. The gradient collects the partial derivatives and points in the direction of steepest increase."
+    }
+  }
 }

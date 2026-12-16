@@ -11,7 +11,21 @@
       "expected_answer": "1/2",
       "hint": "L{1}=1/s, при s=2 результат 1/2.",
       "explanation": "L{1}=1/s, при s=2 результат 1/2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f(t)=1 берілгенде L{f}(2) табыңыз.",
+          "hint": "L{1}=1/s, кезінде s=2 нәтиже 1/2.",
+          "explanation": "L{1}=1/s, кезінде s=2 нәтиже 1/2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given f(t)=1, find L{f}(2).",
+          "hint": "L{1}=1/s, at s=2 result 1/2.",
+          "explanation": "L{1}=1/s, at s=2 result 1/2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "preobrazovanie_laplasa_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "1/4",
       "hint": "L{t}=1/s², при s=2 это 1/4.",
       "explanation": "L{t}=1/s², при s=2 это 1/4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f(t)=t берілгенде L{f}(2) табыңыз.",
+          "hint": "s=2 болғанда L{t}=1/s² өрнегі 1/4 тең.",
+          "explanation": "s=2 болғанда L{t}=1/s² өрнегі 1/4 тең.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given f(t)=t, find L{f}(2).",
+          "hint": "For L{t}=1/s², at s=2 this equals 1/4.",
+          "explanation": "For L{t}=1/s², at s=2 this equals 1/4.",
+          "options": []
+        }
+      }
     },
     {
       "id": "preobrazovanie_laplasa_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "1/4",
       "hint": "L{t²}=2/s³, при s=2 получаем 2/8=1/4.",
       "explanation": "L{t²}=2/s³, при s=2 получаем 2/8=1/4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f(t)=t² берілгенде L{f}(2) табыңыз.",
+          "hint": "s=2 болғанда L{t²}=2/s³, өрнегінен 2/8=1/4 аламыз.",
+          "explanation": "s=2 болғанда L{t²}=2/s³, өрнегінен 2/8=1/4 аламыз.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given f(t)=t², find L{f}(2).",
+          "hint": "At s=2, L{t²}=2/s³, gives 2/8=1/4.",
+          "explanation": "At s=2, L{t²}=2/s³, gives 2/8=1/4.",
+          "options": []
+        }
+      }
     }
   ]
 }

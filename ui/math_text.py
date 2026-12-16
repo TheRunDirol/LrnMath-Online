@@ -31,15 +31,18 @@ def lesson_math_markup(value):
 
 
 class _RichTextBlock(QTextBrowser):
-    def __init__(self,parent=None):
+    def __init__(self,parent=None,*,theme="dark"):
         super().__init__(parent); self.setReadOnly(True); self.setOpenLinks(False); self.setFrameShape(QFrame.Shape.NoFrame)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setLineWrapMode(QTextEdit.LineWrapMode.WidgetWidth)
         self.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse | Qt.TextInteractionFlag.TextBrowserInteraction)
         self.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Preferred); self.setMinimumSize(0,0)
-        self.setStyleSheet("background:transparent;border:0;padding:0;color:#e7edf6;font-family:Inter,'Segoe UI',sans-serif;font-size:14px")
-        self.document().setDefaultStyleSheet("body{font-family:Inter,'Segoe UI',sans-serif;font-size:14px;line-height:1.6} table{border-collapse:collapse;width:100%} th,td{border:1px solid #385064;padding:5px 8px} blockquote{border-left:3px solid #31c7d0;margin:4px 0;padding:2px 10px;color:#b7cad6} pre{white-space:pre-wrap;background:#101b25;padding:8px;border-radius:6px}")
+        light=theme=="light"; foreground="#17242d" if light else "#e7edf6"
+        self.setStyleSheet(f"background:transparent;border:0;padding:0;color:{foreground};font-family:Inter,'Segoe UI',sans-serif;font-size:14px")
+        border="#c9c1b7" if light else "#385064"; muted="#52616a" if light else "#b7cad6"
+        code="#f1ece5" if light else "#101b25"
+        self.document().setDefaultStyleSheet(f"body{{font-family:Inter,'Segoe UI',sans-serif;font-size:14px;line-height:1.6;color:{foreground}}} table{{border-collapse:collapse;width:100%}} th,td{{border:1px solid {border};padding:5px 8px}} blockquote{{border-left:3px solid #31c7d0;margin:4px 0;padding:2px 10px;color:{muted}}} pre{{white-space:pre-wrap;background:{code};padding:8px;border-radius:6px}}")
 
     def set_html(self,value):
         self.setHtml(value); self._fit_document()
@@ -241,7 +244,7 @@ class MathTextWidget(QWidget):
             if not section:continue
             if section.startswith("```"):
                 lines=section.splitlines(); body="\n".join(lines[1:-1] if len(lines)>1 else lines)
-                code=_RichTextBlock(); code.set_html("<pre><code>"+html.escape(body,quote=False)+"</code></pre>")
+                code=_RichTextBlock(theme=self._theme); code.set_html("<pre><code>"+html.escape(body,quote=False)+"</code></pre>")
                 self._apply_content_alignment(code)
                 code.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
                 colors = "color:#182c43;background:#e6eff7" if self._theme == "light" else "color:#e7edf6;background:#101b25"
@@ -260,7 +263,8 @@ class MathTextWidget(QWidget):
         self._reflow_queued=False
         while self._layout.count():
             item=self._layout.takeAt(0); widget=item.widget()
-            if widget:widget.deleteLater()
+            if widget:
+                widget.hide(); widget.setParent(None); widget.deleteLater()
         self._populate(self._source)
 
     def _render_section(self,layout,section):
@@ -273,5 +277,5 @@ class MathTextWidget(QWidget):
         rendered=_markdown_html(protected,color)
         for index,token in enumerate(tokens):
             rendered=rendered.replace(f"LRNMATHPLACEHOLDER{index}TOKEN",self._math_html(token,color))
-        block=_RichTextBlock();block.set_html(rendered);self._apply_content_alignment(block);layout.addWidget(block)
+        block=_RichTextBlock(theme=self._theme);block.set_html(rendered);self._apply_content_alignment(block);layout.addWidget(block)
 

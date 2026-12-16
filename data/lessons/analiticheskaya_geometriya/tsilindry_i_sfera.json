@@ -136,5 +136,217 @@
   "estimated_minutes": 30,
   "summary": "Сфера фиксирует расстояние от центра в трёх измерениях. Цилиндр фиксирует расстояние до оси и свободен вдоль неё.",
   "status": "complete",
-  "beginner_guide": "Сфера ограничивает расстояние от центра во всех направлениях. У цилиндра одна координата не влияет на уравнение, поэтому поперечное сечение повторяется вдоль оси."
+  "beginner_guide": "Сфера ограничивает расстояние от центра во всех направлениях. У цилиндра одна координата не влияет на уравнение, поэтому поперечное сечение повторяется вдоль оси.",
+  "translations": {
+    "kk": {
+      "title": "Цилиндрлер және сфера",
+      "definition": "Сфера — кеңістікте центрден R>0 тұрақты қашықтықта жатқан нүктелер жиыны. Осьі z болатын дөңгелек цилиндр x²+y²=R² теңдеуімен беріледі: z координатасы еркін.",
+      "explanation": "Сфера үш бағытта да шектелген, өйткені центрден әр ауытқу квадраттар қосындысына кіреді. Осьі z цилиндрдің z=const жазықтығымен қимасы үнемі бірдей шеңбер. Сфераны (бет) шармен (бет және ішкі нүктелер) шатастырмаңыз.",
+      "summary": "Сфера центрден қашықтықты бекітеді. Цилиндр оське дейінгі қашықтықты бекітіп, оның бойымен еркін жалғасады.",
+      "beginner_guide": "Сфера барлық бағытта центрден қашықтықты шектейді. Цилиндрде бір координата теңдеуге әсер етпейді, сондықтан көлденең қима ось бойымен қайталанады.",
+      "learning_objectives": [
+        "Цилиндрлер мен сфераның геометриялық мағынасын танып, түсіндіру.",
+        "Recognize and explain the geometry of cylinders and the sphere."
+      ],
+      "prerequisite_knowledge": [
+        "Кеңістіктегі координаталар.",
+        "Шеңбер."
+      ],
+      "practical_applications": [
+        "Доп пен дөңгелек құбырдың бетін модельдеу."
+      ],
+      "notations": [
+        {
+          "meaning": "Сфераның центрі"
+        },
+        {
+          "meaning": "Оң радиус"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "text": "z теңдеуде жоқ болса да цилиндр z бойынша шектелген деп санау."
+        },
+        {
+          "text": "Сфераны шармен, R радиусын оның квадратымен шатастыру."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "Сфераның центрі"
+            },
+            {
+              "meaning": "Оң радиус"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Теңдеумен жұмыс істеу реті",
+          "steps": [
+            "Стандарт түрін жазып, ізделетін параметрлерге сәйкес коэффициенттерді анықтаңыз.",
+            "Шартты (x−a)²+(y−b)²+(z−c)²=R² теңдеуімен салыстырыңыз.",
+            "Оң геометриялық параметрлерді есептеп, орнына қою арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Цилиндрдің әр биіктіктегі дөңгелек қималарын радиустары өзгеретін сфера қималарымен салыстырыңыз."
+      },
+      "examples": [
+        {
+          "problem": "x²+y²+z²=25 сферасының радиусын табыңыз.",
+          "solution_steps": [
+            "Стандарт теңдеумен салыстырамыз.",
+            "R²=25, демек R=5."
+          ]
+        },
+        {
+          "problem": "(3,4,2) нүктесі x²+y²=25 цилиндрінде жата ма?",
+          "solution_steps": [
+            "Цилиндр теңдеуіне z кірмейді.",
+            "3²+4²=25; теңдік орындалады."
+          ],
+          "answer": "Иә"
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "x²+y²+z²=9 сферасының радиусын табыңыз.",
+          "hint": "R²=9, оң радиус R=3."
+        },
+        {
+          "prompt": "x²+y²=49 цилиндрінің радиусын табыңыз.",
+          "hint": "Көлденең қима — радиусы √49=7 шеңбер."
+        },
+        {
+          "prompt": "(x−2)²+(y+1)²+(z−3)²=64 сферасының радиусын табыңыз.",
+          "hint": "R²=64, сондықтан R=8."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "x²+y²+z²=9 сферасының радиусын табыңыз.",
+          "explanation": "R²=9, оң радиус R=3."
+        },
+        {
+          "question": "x²+y²=49 цилиндрінің радиусын табыңыз.",
+          "explanation": "Көлденең қима — радиусы √49=7 шеңбер."
+        },
+        {
+          "question": "(x−2)²+(y+1)²+(z−3)²=64 сферасының радиусын табыңыз.",
+          "explanation": "R²=64, сондықтан R=8."
+        }
+      ]
+    },
+    "en": {
+      "title": "Cylinders and sphere",
+      "definition": "A sphere is the set of points in space at a fixed distance R>0 from the center. A circular cylinder with axis z is given by x²+y²=R²: z is free.",
+      "explanation": "A sphere is bounded in all three directions because every deviation from the center enters the sum of squares. For a cylinder with axis z, the section by z=const is always the same circle. Do not confuse the sphere (surface) with the ball (surface and interior).",
+      "summary": "A sphere fixes distance from the center. A cylinder fixes distance from its axis and extends freely along it.",
+      "beginner_guide": "A sphere fixes distance from the center in all directions. For a cylinder one coordinate does not affect the equation, so the cross-section repeats along the axis.",
+      "learning_objectives": [
+        "Recognize and explain the geometry of cylinders and the sphere.",
+        "Solve problems by substitution into the defining equation and check the result."
+      ],
+      "prerequisite_knowledge": [
+        "Coordinates in space.",
+        "Circle."
+      ],
+      "practical_applications": [
+        "Modeling the surface of a ball and a circular pipe."
+      ],
+      "notations": [
+        {
+          "meaning": "Center of the sphere"
+        },
+        {
+          "meaning": "Positive radius"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "text": "Assuming the cylinder is bounded in z even though z is absent from its equation."
+        },
+        {
+          "text": "Confusing a sphere with a ball and radius R with its square."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "Center of the sphere"
+            },
+            {
+              "meaning": "Positive radius"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Procedure for working with the equation",
+          "steps": [
+            "Write the standard form and identify the coefficients of the required parameters.",
+            "Compare the condition with (x−a)²+(y−b)²+(z−c)²=R².",
+            "Calculate the positive geometric parameters and check by substitution."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Compare the circular sections of the cylinder at different heights with sphere sections whose radii change."
+      },
+      "examples": [
+        {
+          "problem": "Find the radius of x²+y²+z²=25.",
+          "solution_steps": [
+            "Compare with the standard equation.",
+            "R²=25, so R=5."
+          ]
+        },
+        {
+          "problem": "Does (3,4,2) lie on x²+y²=25?",
+          "solution_steps": [
+            "The cylinder equation does not involve z.",
+            "3²+4²=25; the equality holds."
+          ],
+          "answer": "Yes"
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the radius of x²+y²+z²=9.",
+          "hint": "R²=9, the positive radius is R=3."
+        },
+        {
+          "prompt": "Find the radius of x²+y²=49.",
+          "hint": "The cross-section is a circle of radius √49=7."
+        },
+        {
+          "prompt": "Find the radius of (x−2)²+(y+1)²+(z−3)²=64.",
+          "hint": "R²=64, so R=8."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find the radius of x²+y²+z²=9.",
+          "explanation": "R²=9, the positive radius is R=3."
+        },
+        {
+          "question": "Find the radius of x²+y²=49.",
+          "explanation": "The cross-section is a circle of radius √49=7."
+        },
+        {
+          "question": "Find the radius of (x−2)²+(y+1)²+(z−3)²=64.",
+          "explanation": "R²=64, so R=8."
+        }
+      ]
+    }
+  }
 }

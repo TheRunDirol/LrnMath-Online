@@ -11,7 +11,21 @@
       "expected_answer": "5",
       "hint": "Классы остатков: 0,1,2,3,4.",
       "explanation": "Классы остатков: 0,1,2,3,4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "5 модулі бойынша бүтін сандар сақинасында неше элемент бар?",
+          "hint": "Қалдықтар кластары: 0,1,2,3,4.",
+          "explanation": "Қалдықтар кластары: 0,1,2,3,4.",
+          "options": []
+        },
+        "en": {
+          "prompt": "How many elements are in the ring of integers modulo 5?",
+          "hint": "Residue classes: 0,1,2,3,4.",
+          "explanation": "Residue classes: 0,1,2,3,4.",
+          "options": []
+        }
+      }
     },
     {
       "id": "gruppy_koltsa_i_polya_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "6",
       "hint": "Из семи классов исключаем нуль.",
       "explanation": "Из семи классов исключаем нуль.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "ℤ/7ℤ өрісінде неше нөлден өзге элемент бар?",
+          "hint": "Жеті кластан нөлді алып тастаймыз.",
+          "explanation": "Жеті кластан нөлді алып тастаймыз.",
+          "options": []
+        },
+        "en": {
+          "prompt": "How many nonzero elements are in the field ℤ/7ℤ?",
+          "hint": "Exclude zero from the seven classes.",
+          "explanation": "Exclude zero from the seven classes.",
+          "options": []
+        }
+      }
     },
     {
       "id": "gruppy_koltsa_i_polya_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "5",
       "hint": "3·5=15≡1 (mod 7).",
       "explanation": "3·5=15≡1 (mod 7).",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "7 модулі бойынша 1…6 аралығындағы 3 санына көбейтуге қатысты кері санды табыңыз.",
+          "hint": "3·5=15≡1 (mod 7).",
+          "explanation": "3·5=15≡1 (mod 7).",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the multiplicative inverse of 3 modulo 7 in the range 1…6.",
+          "hint": "3·5=15≡1 (mod 7).",
+          "explanation": "3·5=15≡1 (mod 7).",
+          "options": []
+        }
+      }
     }
   ]
 }

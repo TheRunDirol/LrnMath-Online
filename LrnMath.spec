@@ -1,7 +1,9 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_all
 
-datas = [('data', 'data'), ('assets/lrnmath.svg', 'assets'), ('assets/lrnmath.ico', 'assets'),
+datas = [('data/lessons', 'data/lessons'), ('data/questions', 'data/questions'),
+         ('data/exam_grading.json', 'data'), ('data/subjects.json', 'data'),
+         ('assets/lrnmath.svg', 'assets'), ('assets/lrnmath.ico', 'assets'),
          ('website/static/icons/google-g.svg', 'website/static/icons')]
 binaries = []
 hiddenimports = []

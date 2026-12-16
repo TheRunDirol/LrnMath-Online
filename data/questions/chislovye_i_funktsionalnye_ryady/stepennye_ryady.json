@@ -11,7 +11,21 @@
       "expected_answer": "2",
       "hint": "Геометрический ряд требует |x/2|<1.",
       "explanation": "Геометрический ряд требует |x/2|<1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "Σₙ₌₀∞(x/2)ⁿ үшін R табыңыз.",
+          "hint": "Геометриялық қатар үшін |x/2|<1 шарты қажет.",
+          "explanation": "Геометриялық қатар үшін |x/2|<1 шарты қажет.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find R for Σₙ₌₀∞(x/2)ⁿ.",
+          "hint": "The geometric series requires |x/2|<1.",
+          "explanation": "The geometric series requires |x/2|<1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "stepennye_ryady_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "3",
       "hint": "Отношение соседних членов стремится к |x|/3.",
       "explanation": "Отношение соседних членов стремится к |x|/3.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "Σₙ₌₁∞n(x/3)ⁿ үшін R табыңыз.",
+          "hint": "Көршілес мүшелердің қатынасы |x|/3 мәніне ұмтылады.",
+          "explanation": "Көршілес мүшелердің қатынасы |x|/3 мәніне ұмтылады.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find R for Σₙ₌₁∞n(x/3)ⁿ.",
+          "hint": "The ratio of consecutive terms tends to |x|/3.",
+          "explanation": "The ratio of consecutive terms tends to |x|/3.",
+          "options": []
+        }
+      }
     },
     {
       "id": "stepennye_ryady_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "1",
       "hint": "По признаку отношения внутренняя сходимость при |x|<1.",
       "explanation": "По признаку отношения внутренняя сходимость при |x|<1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "Σₙ₌₁∞xⁿ/n үшін R табыңыз.",
+          "hint": "Қатынас белгісі бойынша қатар |x|<1 болғанда жинақталады.",
+          "explanation": "Қатынас белгісі бойынша қатар |x|<1 болғанда жинақталады.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find R for Σₙ₌₁∞xⁿ/n.",
+          "hint": "The ratio test gives convergence in the interior when |x|<1.",
+          "explanation": "The ratio test gives convergence in the interior when |x|<1.",
+          "options": []
+        }
+      }
     }
   ]
 }

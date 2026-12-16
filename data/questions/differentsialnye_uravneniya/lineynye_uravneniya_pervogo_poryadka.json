@@ -11,7 +11,21 @@
       "expected_answer": "1",
       "hint": "Начальное значение задано.",
       "explanation": "Начальное значение задано.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y′+y=0, y(0)=1 берілгенде y(0) табыңыз.",
+          "hint": "Бастапқы мән берілген.",
+          "explanation": "Бастапқы мән берілген.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given y′+y=0, y(0)=1, find y(0).",
+          "hint": "The initial value is given.",
+          "explanation": "The initial value is given.",
+          "options": []
+        }
+      }
     },
     {
       "id": "lineynye_uravneniya_pervogo_poryadka_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "1/2",
       "hint": "Решение e⁻ˣ.",
       "explanation": "Решение e⁻ˣ.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y′+y=0, y(0)=1 берілгенде y(ln 2) табыңыз.",
+          "hint": "Шешімі e⁻ˣ.",
+          "explanation": "Шешімі e⁻ˣ.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given y′+y=0, y(0)=1, find y(ln 2).",
+          "hint": "The solution is e⁻ˣ.",
+          "explanation": "The solution is e⁻ˣ.",
+          "options": []
+        }
+      }
     },
     {
       "id": "lineynye_uravneniya_pervogo_poryadka_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "1/2",
       "hint": "Решение 1−e⁻ˣ; при ln2 получаем 1/2.",
       "explanation": "Решение 1−e⁻ˣ; при ln2 получаем 1/2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y′+y=1, y(0)=0 берілгенде y(ln 2) табыңыз.",
+          "hint": "Шешуі 1−e⁻ˣ; кезінде ln2 аламыз 1/2.",
+          "explanation": "Шешуі 1−e⁻ˣ; кезінде ln2 аламыз 1/2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given y′+y=1, y(0)=0, find y(ln 2).",
+          "hint": "Solution 1−e⁻ˣ; at ln2 we obtain 1/2.",
+          "explanation": "Solution 1−e⁻ˣ; at ln2 we obtain 1/2.",
+          "options": []
+        }
+      }
     }
   ]
 }

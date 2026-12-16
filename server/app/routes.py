@@ -940,7 +940,7 @@ def matching_choices(key):
     return sorted(set(key.answer.values())) if key and isinstance(key.answer, dict) else []
 
 
-def public_question(question, *, release_before_image=False, resolve_image=True):
+def public_question(question, *, release_before_image=False, resolve_image=True, exam_display_translations=False):
     options = QuestionOption.query.filter_by(question_id=question.id).order_by(QuestionOption.position).all()
     right = matching_choices(db.session.get(QuestionAnswerKey, question.id)) if question.question_type == "matching" else []
     key = db.session.get(QuestionAnswerKey, question.id) if question.question_type == "matching" else None
@@ -952,6 +952,14 @@ def public_question(question, *, release_before_image=False, resolve_image=True)
                  question_type=question.question_type, difficulty=question.difficulty, points=question.points,
                  hint=question.hint, explanation=question.explanation, image_url=image_url, formulas=question.formulas,
                  options=[dict(id=option.id, text=option.option_text, value=option.option_text) for option in options], match_choices=right)
+    if exam_display_translations:
+        from core.content_language import question_versions
+        versions=question_versions(question.question_text,"","",payload["options"],question.translations)
+        # Exam display metadata contains no grading keys, hints or explanations.
+        payload["display_translations"]={
+            code:{"prompt":variant["prompt"],"options":variant["options"]}
+            for code,variant in versions.items()
+        }
     payload=translated(payload,question.translations,selected,("question_text","hint","explanation"))
     option_labels=(question.translations or {}).get(selected,{}).get("options")
     if isinstance(option_labels,list) and len(option_labels)<=len(options):
@@ -1175,7 +1183,7 @@ def start_catalog_exam():
     questions, grading = [], {}
     for question, key in picked:
         # Materialize the grading snapshot before releasing the row locks.
-        public = public_question(question, resolve_image=False)
+        public = public_question(question, resolve_image=False, exam_display_translations=True)
         questions.append(public)
         grading[question.id] = {**public, "answer": key.answer, "validator": key.validator,
                                 "explanation": question.explanation}
@@ -1184,6 +1192,8 @@ def start_catalog_exam():
     for public in questions:
         public["image_url"]=question_image_download_url(public["image_url"])
         grading[public["id"]]["image_url"]=public["image_url"]
+        public.pop("explanation",None)
+        public.pop("hint",None)
     if len(json.dumps(questions, ensure_ascii=True).encode()) > 3500000:
         return jsonify(error="Иллюстрации выбранных вопросов слишком велики. Повторите выбор или уменьшите изображения"), 409
     db.session.add(SyncEvent(user_id=g.user_id, event_key="exam-start:" + exam_id, event_type="exam_started",

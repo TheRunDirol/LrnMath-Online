@@ -11,7 +11,21 @@
       "expected_answer": "1",
       "hint": "x′(0)=x(0)=1.",
       "explanation": "x′(0)=x(0)=1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x′=x, y′=−y жүйесінде x(0)=1 болғанда x′(0) мәнін табыңыз.",
+          "hint": "x′(0)=x(0)=1.",
+          "explanation": "x′(0)=x(0)=1.",
+          "options": []
+        },
+        "en": {
+          "prompt": "In the system x′=x, y′=−y, find x′(0) when x(0)=1.",
+          "hint": "x′(0)=x(0)=1.",
+          "explanation": "x′(0)=x(0)=1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "sistemy_differentsialnykh_uravneniy_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "-2",
       "hint": "Подставляем начальное значение в правую часть.",
       "explanation": "Подставляем начальное значение в правую часть.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y′=−y және y(0)=2 болғанда y′(0) мәнін табыңыз.",
+          "hint": "Бастапқы мәнді оң жаққа қоямыз.",
+          "explanation": "Бастапқы мәнді оң жаққа қоямыз.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given y′=−y and y(0)=2, find y′(0).",
+          "hint": "Substitute the initial value into the right-hand side.",
+          "explanation": "Substitute the initial value into the right-hand side.",
+          "options": []
+        }
+      }
     },
     {
       "id": "sistemy_differentsialnykh_uravneniy_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "2",
       "hint": "x=eᵗ, y=2e⁻ᵗ, произведение равно 2 при любом t.",
       "explanation": "x=eᵗ, y=2e⁻ᵗ, произведение равно 2 при любом t.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x′=x, y′=−y, x(0)=1,y(0)=2 үшін t=1 болғанда x(t)y(t) табыңыз.",
+          "hint": "x=eᵗ, y=2e⁻ᵗ, кез келген t үшін көбейтінді 2 тең.",
+          "explanation": "x=eᵗ, y=2e⁻ᵗ, кез келген t үшін көбейтінді 2 тең.",
+          "options": []
+        },
+        "en": {
+          "prompt": "For x′=x, y′=−y, x(0)=1,y(0)=2, find x(t)y(t) when t=1.",
+          "hint": "x=eᵗ, y=2e⁻ᵗ, and the product equals 2 for any t.",
+          "explanation": "x=eᵗ, y=2e⁻ᵗ, and the product equals 2 for any t.",
+          "options": []
+        }
+      }
     }
   ]
 }

@@ -189,5 +189,295 @@
   "estimated_minutes": 35,
   "status": "complete",
   "summary": "Метод Гаусса приводит систему к ступенчатому виду элементарными преобразованиями строк. После исключения неизвестных выполните обратную подстановку и проверьте решение.",
-  "beginner_guide": "Каждое преобразование строк должно сохранять множество решений системы. Ведущий элемент задаёт следующий столбец, а полученная ступенчатая форма показывает свободные переменные и противоречия."
+  "beginner_guide": "Каждое преобразование строк должно сохранять множество решений системы. Ведущий элемент задаёт следующий столбец, а полученная ступенчатая форма показывает свободные переменные и противоречия.",
+  "translations": {
+    "kk": {
+      "title": "Гаусс әдісі",
+      "learning_objectives": [
+        "Кеңейтілген матрицаға элементар түрлендірулер қолдану.",
+        "Жүйені сатылы түрге келтіріп, кері жүрісті орындау.",
+        "Қайшылық пен еркін айнымалыларды тану."
+      ],
+      "prerequisite_knowledge": [
+        "Сызықтық теңдеулер жүйелері және матрицаның рангы.",
+        "Бөлшектерге арифметикалық амалдар қолдану."
+      ],
+      "definition": "Гаусс әдісі — белгісіздерді біртіндеп жою арқылы сызықтық жүйені шешу алгоритмі. Кеңейтілген матрицада жолдарды алмастырады, жолды нөлден өзгеше санға көбейтеді және бір жолға екінші жолдың еселігін қосады.",
+      "explanation": "Әр қадамда жетекші элементті таңдап, оның астындағы элементтерді нөлге айналдырады. Соңғы теңдеуде аз белгісіз қалатын сатылы жүйе шығады. Содан кейін белгісіздер төменнен жоғары қарай табылады. Жетекші элемент нөл болса, алмастыруға лайық жол іздейді, нөлге бөлуге болмайды.",
+      "notations": [
+        {
+          "meaning": "Кеңейтілген матрицаның i-жолы."
+        },
+        {
+          "meaning": "Ағымдағы бағанның нөлден өзгеше жетекші элементі."
+        },
+        {
+          "meaning": "Кеңейтілген матрица."
+        },
+        {
+          "meaning": "Жоюдан кейін жетекші элементі жоқ айнымалы."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Жолдарды алмастыру шешімдер жиынын өзгертпейді.",
+          "variables": [
+            {
+              "meaning": "Матрица жолдары."
+            }
+          ]
+        },
+        {
+          "description": "Бір жолға екінші жолдың еселігін қосу.",
+          "variables": [
+            {
+              "meaning": "Кез келген сан."
+            },
+            {
+              "meaning": "Жолдардың нөмірлері."
+            }
+          ]
+        },
+        {
+          "description": "Гаусс әдісінің тура жүріс сұлбасы.",
+          "variables": [
+            {
+              "meaning": "Жүйенің кеңейтілген матрицасы."
+            }
+          ],
+          "plain_text": "Ax=b → [A|b] → сатылы түр"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Айнымалыны жою",
+          "steps": [
+            "x коэффициенттері бірдей теңдеулерде бір теңдеуді екіншісінен азайтқанда x мүшесі жойылады.",
+            "Коэффициенттер әртүрлі болса, оларды теңестіру үшін теңдеуді санға көбейтеміз.",
+            "Бұл амалдар қайтымды, сондықтан шешімдер жиынын сақтайды.",
+            "Келесі айнымалылар үшін жоюды қайталап, содан кейін кері қоюды орындаймыз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "x+y+z=6, 2x−y+z=3, x+2y−z=2 жүйесін Гаусс әдісімен шешіңіз.",
+          "solution_steps": [
+            "[1,1,1|6], [2,−1,1|3], [1,2,−1|2] жолдарын жазамыз.",
+            "R₂←R₂−2R₁: [0,−3,−1|−9]. R₃←R₃−R₁: [0,1,−2|−4].",
+            "R₂ мен R₃ орнын ауыстырып, R₃←R₃+3R₂ орындаймыз, [0,0,−7|−21] шығады.",
+            "Соңғы жолдан z=3. Екінші жолдан y−2z=−4, демек y=2.",
+            "Бірінші жолдан x+y+z=6, демек x=1.",
+            "Үш бастапқы теңдеуге қою теңдіктерді растайды."
+          ]
+        },
+        {
+          "problem": "x+2y=4, 2x+4y=8 жүйесін шешіңіз.",
+          "solution_steps": [
+            "Кеңейтілген жолдар: [1,2|4], [2,4|8].",
+            "R₂←R₂−2R₁ орындап, [0,0|0] аламыз.",
+            "Қайшылық жоқ, бірақ жетекші элемент тек x үшін бар, y еркін.",
+            "y=t дейік. Онда x=4−2t."
+          ],
+          "answer": "Шешімдер шексіз көп: (x,y)=(4−2t,t), t∈R."
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Әр қадамда жетекші элементті таңдап, астындағы элементтерді нөлге айналдырады. Соңғы теңдеуде аз белгісіз қалатын сатылы жүйе шығады. Содан кейін белгісіздер төменнен жоғары қарай табылады. Жетекші элемент нөл болса, алмастыруға лайық жол іздейді, нөлге бөлуге болмайды.",
+        "suggested_visual": "Жетекші элемент астында нөлдердің пайда болуын анимациялап, қайшылыққа немесе еркін параметрлерге сәйкес жолдарды белгілеңіз."
+      },
+      "practical_applications": [
+        "Кез келген өлшемдегі жүйелерді қолмен және есептеу арқылы шешудің әмбебап әдісі.",
+        "Жою барысында ранг пен еркіндік дәрежелерінің санын қатар анықтауға болады."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Жол коэффициенттерін өзгертіп, оң жақты дәл солай түрлендіруді ұмыту."
+        },
+        {
+          "text": "Жолдарды алмастыру орнына нөлдік жетекші элементке бөлу."
+        },
+        {
+          "text": "Шексіз көп шешім болғанда еркін айнымалыларға параметр енгізбеу."
+        },
+        {
+          "text": "Жолдарды азайтқанда таңбаны жоғалту."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "x+2y=7, 3x−y=7 жүйесін Гаусс әдісімен шешіңіз."
+        },
+        {
+          "prompt": "x−y+z=2, 2x−2y+2z=4 шешімдер жиынын анықтаңыз."
+        },
+        {
+          "prompt": "[0,0,0|−3] жолы нені білдіреді?"
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Жолдарға қандай үш амал қолдануға болады?",
+          "explanation": "Әр амал қайтымды және жүйенің шешімдерін сақтайды.",
+          "answer": "Орын ауыстыру; нөлден өзге санға көбейту; басқа жолдың еселенгенін қосу."
+        },
+        {
+          "question": "Сатылы түрдегі еркін баған нені білдіреді?",
+          "explanation": "Сәйкес айнымалы параметр бола алады.",
+          "answer": "Сәйкес айнымалы параметр бола алады."
+        },
+        {
+          "question": "Ағымдағы жетекші элемент нөл болса не істеу керек?",
+          "explanation": "Нөлге бөлуге болмайды. Ондай жолдар болмаса, келесі бағанға өтеді.",
+          "answer": "Ағымдағы жолды осы бағандағы элементі нөлден өзге төменгі жолмен ауыстыру."
+        }
+      ],
+      "summary": "Гаусс әдісі жолдардың элементар түрлендірулері арқылы жүйені сатылы түрге келтіреді. Белгісіздерді жойған соң кері қоюды орындап, шешімді тексеріңіз.",
+      "beginner_guide": "Әрбір жол түрлендіруі жүйенің шешімдер жиынын сақтауы керек. Жетекші элемент келесі бағанды анықтайды, ал сатылы түр еркін айнымалылар мен қайшылықтарды көрсетеді."
+    },
+    "en": {
+      "title": "Gaussian elimination",
+      "learning_objectives": [
+        "Perform elementary operations on an augmented matrix.",
+        "Reduce a system to echelon form and use back substitution.",
+        "Recognize contradictions and free variables."
+      ],
+      "prerequisite_knowledge": [
+        "Systems of linear equations and matrix rank.",
+        "Arithmetic with fractions."
+      ],
+      "definition": "Gaussian elimination is an algorithm for solving a linear system by successively eliminating unknowns. The augmented matrix is transformed by swapping rows, multiplying a row by a nonzero number, and adding a multiple of another row to a row.",
+      "explanation": "At each step choose a pivot and make the entries below it zero. This produces an echelon system whose last equation contains few unknowns. Then find the unknowns from bottom to top. If the pivot is zero, look for a suitable row to swap in. Never divide by a zero pivot.",
+      "notations": [
+        {
+          "meaning": "Row i of the augmented matrix."
+        },
+        {
+          "meaning": "Leading nonzero entry in the current column."
+        },
+        {
+          "meaning": "Augmented matrix."
+        },
+        {
+          "meaning": "A variable without a pivot after elimination."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Swapping rows leaves the solution set unchanged.",
+          "variables": [
+            {
+              "meaning": "Rows of the matrix."
+            }
+          ]
+        },
+        {
+          "description": "Adding a multiple of one row to another.",
+          "variables": [
+            {
+              "meaning": "Any number."
+            },
+            {
+              "meaning": "Row indices."
+            }
+          ]
+        },
+        {
+          "description": "Outline of forward elimination.",
+          "variables": [
+            {
+              "meaning": "Augmented matrix of the system."
+            }
+          ],
+          "plain_text": "Ax=b → [A|b] → echelon form"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Eliminating a variable",
+          "steps": [
+            "For equations with the same coefficient of x, subtract one from the other to eliminate x.",
+            "If the coefficients differ, multiply an equation by a number to make them equal.",
+            "These operations are reversible and preserve the solution set.",
+            "Repeat elimination for the remaining variables, then use back substitution."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Solve x+y+z=6, 2x−y+z=3, x+2y−z=2 by Gaussian elimination.",
+          "solution_steps": [
+            "Write the rows [1,1,1|6], [2,−1,1|3], [1,2,−1|2].",
+            "R₂←R₂−2R₁: [0,−3,−1|−9]. R₃←R₃−R₁: [0,1,−2|−4].",
+            "Swap R₂ and R₃, then R₃←R₃+3R₂ to obtain [0,0,−7|−21].",
+            "The last row gives z=3. The second gives y−2z=−4, so y=2.",
+            "The first gives x+y+z=6, so x=1.",
+            "Substitution into all three original equations verifies the equalities."
+          ]
+        },
+        {
+          "problem": "Solve x+2y=4, 2x+4y=8.",
+          "solution_steps": [
+            "The augmented rows are [1,2|4], [2,4|8].",
+            "Perform R₂←R₂−2R₁ to get [0,0|0].",
+            "There is no contradiction, but only x has a pivot. The variable y is free.",
+            "Set y=t. Then x=4−2t."
+          ],
+          "answer": "Infinitely many solutions: (x,y)=(4−2t,t), t∈R."
+        }
+      ],
+      "visual_interpretation": {
+        "description": "At each step choose a pivot and make the entries below it zero. This produces an echelon system whose last equation contains few unknowns. Then find the unknowns from bottom to top. If the pivot is zero, look for a suitable row to swap in. Never divide by a zero pivot.",
+        "suggested_visual": "Animate the zeros appearing below the pivot and highlight rows corresponding to contradictions or free parameters."
+      },
+      "practical_applications": [
+        "A general method for solving systems of any size by hand or by computation.",
+        "Elimination also determines rank and the number of degrees of freedom."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Changing row coefficients but forgetting to apply the same operation to the right-hand side."
+        },
+        {
+          "text": "Dividing by a zero pivot instead of swapping rows."
+        },
+        {
+          "text": "Failing to introduce parameters for free variables when there are infinitely many solutions."
+        },
+        {
+          "text": "Losing a sign when subtracting rows."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Solve by Gaussian elimination: x+2y=7, 3x−y=7."
+        },
+        {
+          "prompt": "Determine the solution set of x−y+z=2, 2x−2y+2z=4."
+        },
+        {
+          "prompt": "What does the row [0,0,0|−3] mean?"
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Which three row operations are allowed?",
+          "explanation": "Each operation is reversible and preserves the solutions of the system.",
+          "answer": "Swap rows; multiply a row by a nonzero number; add a multiple of another row."
+        },
+        {
+          "question": "What does a free column in echelon form mean?",
+          "explanation": "The corresponding variable can be a parameter.",
+          "answer": "The corresponding variable can serve as a parameter."
+        },
+        {
+          "question": "What should you do if the current pivot is zero?",
+          "explanation": "Division by zero is impossible. If no such rows exist, move to the next column.",
+          "answer": "Swap the current row with a lower row whose entry in this column is nonzero."
+        }
+      ],
+      "summary": "Gaussian elimination uses elementary row operations to reduce a system to echelon form. After eliminating unknowns, use back substitution and verify the solution.",
+      "beginner_guide": "Every row operation must preserve the solution set. A pivot determines the next column, and the resulting echelon form reveals free variables and contradictions."
+    }
+  }
 }

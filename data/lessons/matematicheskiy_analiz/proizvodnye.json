@@ -149,5 +149,245 @@
     "Оценка наклона касательной к графику в конкретной точке."
   ],
   "summary": "Производная показывает мгновенное изменение функции. Для суммы производные складываются, а для xⁿ действует правило nxⁿ⁻¹.",
-  "beginner_guide": "Производная — предел средней скорости изменения при всё меньшем шаге. Геометрически это наклон касательной; единицы производной равны единицам функции, делённым на единицы аргумента."
+  "beginner_guide": "Производная — предел средней скорости изменения при всё меньшем шаге. Геометрически это наклон касательной; единицы производной равны единицам функции, делённым на единицы аргумента.",
+  "translations": {
+    "kk": {
+      "title": "Туындылар",
+      "learning_objectives": [
+        "Туындыны өзгеру жылдамдығы және жанаманың көлбеулігі ретінде түсіндіру.",
+        "Көпмүшелердің туындыларын есептеп, жанаманың көлбеулігін табу."
+      ],
+      "definition": "f′(x₀) туындысы — бар болған жағдайда, h→0 кезіндегі (f(x₀+h)−f(x₀))/h шегі.",
+      "explanation": "Функция мәндерінің айырымын аргумент өзгерісіне бөлу орташа жылдамдықты береді. Өзгеріс нөлге ұмтылғанда лездік жылдамдық алынады. Графикте f′(x₀) жанаманың бұрыштық коэффициентіне тең.",
+      "notations": [
+        {
+          "meaning": "x нүктесіндегі f функциясының туындысы"
+        },
+        {
+          "meaning": "аргумент өсімшесі"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Туынды және жанама",
+          "variables": []
+        },
+        {
+          "description": "Дәрежелік ереже.",
+          "variables": [
+            {
+              "meaning": "дәреже көрсеткіші"
+            },
+            {
+              "meaning": "функция аргументі"
+            }
+          ],
+          "plain_text": "Дәрежелік ереже."
+        }
+      ],
+      "derivations": [
+        {
+          "title": "x² туындысын шығару",
+          "steps": [
+            "Анықтама бойынша: ((x+h)²−x²)/h.",
+            "Квадратты ашамыз: (2xh+h²)/h=2x+h, h≠0.",
+            "h→0 шегіне көшіп, 2x аламыз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "f(x)=x³−2x туындысын табыңыз.",
+          "solution_steps": [
+            "Дәрежелік ереже бойынша x³ туындысы 3x².",
+            "-2x туындысы −2-ге тең.",
+            "Нәтижелерді қосамыз."
+          ],
+          "answer": "3x²−2"
+        },
+        {
+          "problem": "x=3 нүктесінде y=x² графигіне жүргізілген жанаманың көлбеулігін табыңыз.",
+          "solution_steps": [
+            "x² туындысы 2x-ке тең.",
+            "x=3 мәнін қойып, 6 аламыз."
+          ],
+          "answer": "6"
+        }
+      ],
+      "visual_interpretation": null,
+      "common_mistakes": [
+        {
+          "text": "(xⁿ)′=xⁿ⁻¹ деп жазып, n көбейткішін ұмыту."
+        },
+        {
+          "text": "f(a) функция мәнін f′(a) жанама көлбеулігімен шатастыру."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "x² функциясының туындысын табыңыз.",
+          "hint": "Дәрежелік ереже бойынша (x²)′=2x."
+        },
+        {
+          "prompt": "x³−2x функциясының туындысын табыңыз.",
+          "hint": "Қосылғыштарды жеке дифференциалдаймыз: 3x²−2."
+        },
+        {
+          "prompt": "x=2 кезінде x⁴−3x² функциясының туынды мәнін табыңыз.",
+          "hint": "f′(x)=4x³−6x; f′(2)=32−12=20."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "x² функциясының туындысын табыңыз.",
+          "answer": "2*x",
+          "explanation": "Дәрежелік ереже бойынша (x²)′=2x."
+        },
+        {
+          "question": "x³−2x функциясының туындысын табыңыз.",
+          "answer": "3*x^2-2",
+          "explanation": "Қосылғыштарды жеке дифференциалдаймыз: 3x²−2."
+        },
+        {
+          "question": "x=2 кезінде x⁴−3x² функциясының туынды мәнін табыңыз.",
+          "answer": "20",
+          "explanation": "f′(x)=4x³−6x; f′(2)=32−12=20."
+        }
+      ],
+      "prerequisite_knowledge": [
+        "Функциялар, шектер және бүтін көрсеткішті дәрежелер.",
+        "Көпмүшелерді ықшамдау."
+      ],
+      "practical_applications": [
+        "Координата функциясы бойынша лездік жылдамдықты анықтау.",
+        "Белгілі нүктеде графикке жанаманың көлбеулігін бағалау."
+      ],
+      "summary": "Туынды функцияның лездік өзгерісін көрсетеді. Қосынды үшін туындылар қосылады, ал xⁿ үшін nxⁿ⁻¹ ережесі қолданылады.",
+      "beginner_guide": "Туынды — қадам кішірейгендегі орташа өзгеру жылдамдығының шегі. Геометриялық тұрғыдан бұл жанаманың көлбеулігі; туындының өлшем бірлігі функция бірлігін аргумент бірлігіне бөлгенге тең.",
+      "legacy_source": {
+        "title": "Туынды және жанама",
+        "explanation": "f′(x₀) туындысы — функция өсімшесінің аргумент өсімшесіне қатынасының шегі. Геометриялық тұрғыдан бұл графикке жанаманың көлбеулігі, ал қозғалыс есептерінде лездік жылдамдық.",
+        "example": "f(x)=x³−2x үшін туынды f′(x)=3x²−2."
+      }
+    },
+    "en": {
+      "title": "Derivatives",
+      "learning_objectives": [
+        "Explain the derivative as a rate of change and the slope of a tangent.",
+        "Calculate derivatives of polynomials and find tangent slopes."
+      ],
+      "definition": "The derivative f′(x₀) is the limit of (f(x₀+h)−f(x₀))/h as h→0, if it exists.",
+      "explanation": "The difference in function values divided by the change in the argument gives the average rate. As the change tends to zero, we obtain the instantaneous rate. On the graph, f′(x₀) is the slope of the tangent.",
+      "notations": [
+        {
+          "meaning": "derivative of f at x"
+        },
+        {
+          "meaning": "increment of the argument"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Derivative and tangent",
+          "variables": []
+        },
+        {
+          "description": "Power rule.",
+          "variables": [
+            {
+              "meaning": "exponent"
+            },
+            {
+              "meaning": "function argument"
+            }
+          ],
+          "plain_text": "Power rule."
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Deriving the derivative of x²",
+          "steps": [
+            "By definition: ((x+h)²−x²)/h.",
+            "Expand the square: (2xh+h²)/h=2x+h for h≠0.",
+            "Taking h→0 gives 2x."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Find the derivative of f(x)=x³−2x.",
+          "solution_steps": [
+            "By the power rule, the derivative of x³ is 3x².",
+            "The derivative of −2x is −2.",
+            "Add the results."
+          ],
+          "answer": "3x²−2"
+        },
+        {
+          "problem": "Find the slope of the tangent to y=x² at x=3.",
+          "solution_steps": [
+            "The derivative of x² is 2x.",
+            "Substitute x=3 to obtain 6."
+          ],
+          "answer": "6"
+        }
+      ],
+      "visual_interpretation": null,
+      "common_mistakes": [
+        {
+          "text": "Write (xⁿ)′=xⁿ⁻¹, omitting the factor n."
+        },
+        {
+          "text": "Confuse the function value f(a) with the tangent slope f′(a)."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the derivative of x².",
+          "hint": "By the power rule, (x²)′=2x."
+        },
+        {
+          "prompt": "Find the derivative of x³−2x.",
+          "hint": "Differentiate the terms separately: 3x²−2."
+        },
+        {
+          "prompt": "Find the value of the derivative of x⁴−3x² at x=2.",
+          "hint": "f′(x)=4x³−6x; f′(2)=32−12=20."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find the derivative of x².",
+          "answer": "2*x",
+          "explanation": "By the power rule, (x²)′=2x."
+        },
+        {
+          "question": "Find the derivative of x³−2x.",
+          "answer": "3*x^2-2",
+          "explanation": "Differentiate the terms separately: 3x²−2."
+        },
+        {
+          "question": "Find the value of the derivative of x⁴−3x² at x=2.",
+          "answer": "20",
+          "explanation": "f′(x)=4x³−6x; f′(2)=32−12=20."
+        }
+      ],
+      "prerequisite_knowledge": [
+        "Functions, limits, and integer powers.",
+        "Simplification of polynomials."
+      ],
+      "practical_applications": [
+        "Determine instantaneous velocity from a coordinate function.",
+        "Estimate the slope of the tangent to a graph at a given point."
+      ],
+      "summary": "The derivative measures instantaneous change. Derivatives add for a sum, and the rule for xⁿ is nxⁿ⁻¹.",
+      "beginner_guide": "The derivative is the limit of the average rate of change as the step shrinks. Geometrically it is the tangent's slope; its units are the function's units divided by the argument's units.",
+      "legacy_source": {
+        "title": "Derivative and tangent",
+        "explanation": "The derivative f′(x₀) is the limit of the ratio of the function increment to the argument increment. Geometrically it is the slope of the tangent to the graph, and in motion problems it is instantaneous velocity.",
+        "example": "For f(x)=x³−2x the derivative is f′(x)=3x²−2."
+      }
+    }
+  }
 }

@@ -1,7 +1,8 @@
 """Application appearance, sound, and honest local-account settings."""
+from ui.i18n import bind_message as _bind_ui_message, tr as _ui_tr
 import os
 from datetime import datetime, timezone
-from core.date_format import format_ru_datetime
+from ui.i18n import bind_combo, bind_message, format_datetime as format_ru_datetime, message as ui_message, on_language_changed, retranslate_widgets, tr
 from pathlib import Path
 
 from PySide6.QtCore import QSignalBlocker, Qt, Signal, QThread
@@ -72,7 +73,7 @@ class SettingsPage(QWidget):
     SOUND_LABELS = {
         "click":"Нажатие кнопки", "correct":"Правильный ответ", "incorrect":"Неправильный ответ",
         "test_complete":"Завершение теста", "xp":"Получение XP", "level_up":"Повышение уровня",
-        "achievement":"Получение достижения",
+        "achievement":"Получение достижения", "notification":"Уведомление",
     }
 
     def __init__(self, db, sound_manager, parent=None, online_client=None, sync_callback=None):
@@ -84,14 +85,14 @@ class SettingsPage(QWidget):
 
         appearance,box=self._card("Внешний вид и интерфейс")
         self.theme=QComboBox(); self.theme.addItem("Тёмная тема","dark"); self.theme.addItem("Светлая тема","light"); self.theme.addItem("Как в Windows","system")
+        bind_combo(self.theme,lambda value,_:tr({"dark":"Тёмная тема","light":"Светлая тема","system":"Как в Windows"}[value]))
         self.theme.setCurrentIndex(max(0,self.theme.findData(self.prefs["theme"]))); self._row(box,"Тема оформления",self.theme)
         self.scale=QComboBox()
         for value in (90,100,110,125,150): self.scale.addItem(f"{value}%",value)
         self.scale.setCurrentIndex(max(0,self.scale.findData(self.prefs["scale"]))); self._row(box,"Масштаб интерфейса",self.scale)
         self.text_size=QSpinBox(); self.text_size.setRange(11,18); self.text_size.setSuffix(" px"); self.text_size.setValue(self.prefs["text_size"]); self._row(box,"Размер основного текста",self.text_size)
-        self.transition=QCheckBox("Анимация переходов между разделами"); self.transition.setChecked(self.prefs["transition_animations"]); box.addWidget(self.transition)
         self.rewards=QCheckBox("Анимации карточек и наград"); self.rewards.setChecked(self.prefs["reward_animations"]); box.addWidget(self.rewards)
-        self.notifications = QCheckBox("Уведомления об учебных результатах")
+        self.notifications = QCheckBox("Включить уведомления")
         self.notifications.setChecked(self.prefs["notifications_enabled"])
         box.addWidget(self.notifications)
         outer.addWidget(appearance)
@@ -126,7 +127,7 @@ class SettingsPage(QWidget):
         self.base_url_input=QLineEdit(); self.base_url_input.setPlaceholderText("Например, https://api.openai.com/v1"); base_layout.addWidget(self.base_url_input,1); ai_box.addWidget(self.base_url_row)
         self.ai_api_hint=QLabel("OpenAI, DeepSeek и другие сервисы должны поддерживать OpenAI-compatible Chat Completions API.")
         self.ai_api_hint.setObjectName("Muted"); self.ai_api_hint.setWordWrap(True); ai_box.addWidget(self.ai_api_hint)
-        self.key_input=QLineEdit(); self.key_input.setEchoMode(QLineEdit.EchoMode.Password); self.key_input.setPlaceholderText("Введите новый ключ; сохранённый не отображается")
+        self.key_input=QLineEdit(); self.key_input.setEchoMode(QLineEdit.EchoMode.Password); _bind_ui_message(self.key_input, "Введите новый ключ; сохранённый не отображается", setter='setPlaceholderText')
         self._row(ai_box,"API-ключ",self.key_input)
         key_actions=QHBoxLayout(); self.key_visibility=QPushButton("Показать ключ"); self.key_visibility.setCheckable(True); self.key_visibility.toggled.connect(self._toggle_key_visibility); key_actions.addWidget(self.key_visibility)
         self.save_ai=QPushButton("Сохранить подключение"); self.save_ai.setObjectName("Accent"); self.save_ai.clicked.connect(self._save_ai_settings); key_actions.addWidget(self.save_ai)
@@ -157,13 +158,16 @@ class SettingsPage(QWidget):
 
         self.theme.currentIndexChanged.connect(self._changed); self.scale.currentIndexChanged.connect(self._changed)
         self.language.currentIndexChanged.connect(self._changed)
-        self.text_size.valueChanged.connect(self._changed); self.transition.toggled.connect(self._changed); self.rewards.toggled.connect(self._changed)
+        self.text_size.valueChanged.connect(self._changed); self.rewards.toggled.connect(self._changed)
         self.sound_enabled.toggled.connect(self._changed); self.volume.valueChanged.connect(self._volume_changed)
         self.notifications.toggled.connect(self._changed)
         self.minimize_to_tray.toggled.connect(self._changed)
         self.background_notifications.toggled.connect(self._changed)
         self.autostart.toggled.connect(self._toggle_autostart)
         for check in self.effect_checks.values(): check.toggled.connect(self._changed)
+        from ui.i18n import language_state
+        retranslate_widgets(self,language_state.language)
+        on_language_changed(self,lambda language:retranslate_widgets(self,language))
 
     @staticmethod
     def _card(title):
@@ -184,17 +188,17 @@ class SettingsPage(QWidget):
             self.autostart_status.setText("Автозапуск включён." if enabled else "Автозапуск выключен.")
         except OSError:
             with QSignalBlocker(self.autostart):self.autostart.setChecked(autostart_enabled())
-            self.autostart_status.setText("Не удалось изменить автозапуск Windows.")
+            _bind_ui_message(self.autostart_status, "Не удалось изменить автозапуск Windows.", setter='setText')
 
     def _refresh_ai_configuration(self):
         provider=self.provider_input.currentData(); config=PROVIDERS.get(provider,PROVIDERS["custom"])
         model=self.model_input.currentText().strip() or get_provider_model(provider)
         configured=bool(os.getenv(config["key_env"],""))
-        self.ai_connection.setText(f"Провайдер: {config['label']} · {'ключ настроен' if configured else 'ключ не настроен'} · Модель: {model or 'не выбрана'}")
-        if not ENV_PATH.exists():self.ai_check_status.setText("Файла .env пока нет. Он будет создан при сохранении конфигурации.")
+        bind_message(self.ai_connection,"Провайдер: {provider} · {key} · Модель: {model}",provider=config["label"],key=lambda:tr("ключ настроен" if configured else "ключ не настроен"),model=lambda:model or tr("не выбрана"))
+        if not ENV_PATH.exists():_bind_ui_message(self.ai_check_status, "Файла .env пока нет. Он будет создан при сохранении конфигурации.", setter='setText')
         last=self.db.get_json_setting("ai_connection_last_check",{}) or self.db.get_json_setting("gemini_connection_last_check",{}) or {}
         if last.get("message") and last.get("provider",provider)==provider:
-            self.ai_check_status.setText(last["message"]+ (f" · {format_ru_datetime(last['time'])}" if last.get("time") else ""))
+            self.ai_check_status.setText(tr(last["message"])+ (f" · {format_ru_datetime(last['time'])}" if last.get("time") else ""))
 
     def _load_provider_fields(self,provider):
         if provider not in PROVIDERS:return
@@ -208,23 +212,23 @@ class SettingsPage(QWidget):
         else:self.base_url_input.clear()
         self.base_url_row.setVisible(provider!="gemini")
         self.ai_api_hint.setVisible(provider!="gemini")
-        self.key_input.clear(); self.key_input.setPlaceholderText(f"Ключ {config['key_env']} не отображается; введите новый для замены")
+        self.key_input.clear(); bind_message(self.key_input,"Ключ {key} не отображается; введите новый для замены",setter="setPlaceholderText",key=config["key_env"])
         self._refresh_ai_configuration()
 
     def _toggle_key_visibility(self,visible):
         self.key_input.setEchoMode(QLineEdit.EchoMode.Normal if visible else QLineEdit.EchoMode.Password)
-        self.key_visibility.setText("Скрыть ключ" if visible else "Показать ключ")
+        self.key_visibility.setText(tr("Скрыть ключ" if visible else "Показать ключ"))
 
     def _save_ai_settings(self):
         provider=self.provider_input.currentData(); config=PROVIDERS[provider]
         model=self.model_input.currentText().strip()
         if not model:
-            self.ai_check_status.setText("Укажите точный API ID модели."); return
+            _bind_ui_message(self.ai_check_status, "Укажите точный API ID модели.", setter='setText'); return
         updates={"AI_PROVIDER":provider,config["model_env"]:model,"AI_TIMEOUT_MS":str(self.timeout.value()*1000)}
         if config["base_env"]:
             base_url=self.base_url_input.text().strip() or config["default_url"]
             if provider=="custom" and not base_url:
-                self.ai_check_status.setText("Для собственного API укажите базовый API URL."); return
+                _bind_ui_message(self.ai_check_status, "Для собственного API укажите базовый API URL.", setter='setText'); return
             updates[config["base_env"]]=base_url
         if provider=="gemini":updates["GEMINI_TIMEOUT_MS"]=str(self.timeout.value()*1000)
         typed_key=self.key_input.text().strip()
@@ -232,9 +236,9 @@ class SettingsPage(QWidget):
         try:
             update_local_env(updates)
         except OSError:
-            self.ai_check_status.setText("Не удалось сохранить локальную конфигурацию .env. Проверьте права на папку проекта."); return
+            _bind_ui_message(self.ai_check_status, "Не удалось сохранить локальную конфигурацию .env. Проверьте права на папку проекта.", setter='setText'); return
         self.key_input.clear(); self.key_visibility.setChecked(False); self.ai_configured=bool(os.getenv(config["key_env"],""))
-        self._refresh_ai_configuration(); self.ai_check_status.setText("Конфигурация сохранена локально. Нажмите «Проверить подключение» для явной проверки.")
+        self._refresh_ai_configuration(); _bind_ui_message(self.ai_check_status, "Конфигурация сохранена локально. Нажмите «Проверить подключение» для явной проверки.", setter='setText')
 
     def _remove_ai_key(self):
         provider=self.provider_input.currentData(); config=PROVIDERS[provider]
@@ -244,30 +248,30 @@ class SettingsPage(QWidget):
         if provider=="gemini":updates["GEMINI_TIMEOUT_MS"]=str(self.timeout.value()*1000)
         try:update_local_env(updates,remove=(config["key_env"],))
         except OSError:
-            self.ai_check_status.setText("Не удалось обновить .env. Ключ в приложении не изменён."); return
+            _bind_ui_message(self.ai_check_status, "Не удалось обновить .env. Ключ в приложении не изменён.", setter='setText'); return
         self.key_input.clear(); self.ai_configured=False; self._refresh_ai_configuration()
-        self.ai_check_status.setText(f"Ключ {config['label']} удалён. Другие провайдеры и параметры сохранены.")
+        bind_message(self.ai_check_status,"Ключ {provider} удалён. Другие провайдеры и параметры сохранены.",provider=config["label"])
 
     def _check_ai_connection(self):
         if self.ai_worker and self.ai_worker.isRunning():return
         provider=self.provider_input.currentData(); config=PROVIDERS[provider]
         if provider!=get_active_provider() or self.model_input.currentText().strip()!=get_provider_model(provider) or self.key_input.text().strip():
-            self.ai_check_status.setText("Сначала нажмите «Сохранить подключение», затем запустите проверку."); return
+            _bind_ui_message(self.ai_check_status, "Сначала нажмите «Сохранить подключение», затем запустите проверку.", setter='setText'); return
         if config["base_env"]:
             saved_url=os.getenv(config["base_env"],config["default_url"]).strip().rstrip("/")
             entered_url=(self.base_url_input.text().strip() or config["default_url"]).rstrip("/")
             if saved_url!=entered_url:
-                self.ai_check_status.setText("Сначала сохраните API URL, затем запустите проверку."); return
+                _bind_ui_message(self.ai_check_status, "Сначала сохраните API URL, затем запустите проверку.", setter='setText'); return
         if not os.getenv(config["key_env"],""):
-            self.ai_check_status.setText(f"Для {config['label']} нет API-ключа. Сохраните его перед проверкой."); return
-        self.check_ai.setEnabled(False); self.ai_check_status.setText("Проверяем выбранную модель одним коротким запросом…")
+            bind_message(self.ai_check_status,"Для {provider} нет API-ключа. Сохраните его перед проверкой.",provider=config["label"]); return
+        self.check_ai.setEnabled(False); _bind_ui_message(self.ai_check_status, "Проверяем выбранную модель одним коротким запросом…", setter='setText')
         self.ai_worker=AIConnectionCheckWorker(self); self.ai_worker.succeeded.connect(self._ai_check_succeeded)
         self.ai_worker.failed.connect(self._ai_check_failed); self.ai_worker.finished.connect(self._ai_check_finished); self.ai_worker.start()
 
     def _store_ai_check(self,message):
         now=datetime.now(timezone.utc).isoformat(timespec="seconds")
         self.db.set_json_setting("ai_connection_last_check",{"message":message,"time":now,"provider":self.provider_input.currentData()})
-        self.ai_check_status.setText(message+" · "+format_ru_datetime(now))
+        self.ai_check_status.setText(tr(message)+" · "+format_ru_datetime(now))
 
     def _ai_check_succeeded(self):self._store_ai_check("Подключено. Ответ модели получен.")
 
@@ -285,7 +289,6 @@ class SettingsPage(QWidget):
             (self.language, lambda: self.language.setCurrentIndex(self.language.findData(self.prefs["language"]))),
             (self.scale, lambda: self.scale.setCurrentIndex(self.scale.findData(self.prefs["scale"]))),
             (self.text_size, lambda: self.text_size.setValue(self.prefs["text_size"])),
-            (self.transition, lambda: self.transition.setChecked(self.prefs["transition_animations"])),
             (self.rewards, lambda: self.rewards.setChecked(self.prefs["reward_animations"])),
             (self.notifications, lambda: self.notifications.setChecked(self.prefs["notifications_enabled"])),
             (self.minimize_to_tray, lambda: self.minimize_to_tray.setChecked(self.prefs["minimize_to_tray"])),
@@ -305,7 +308,7 @@ class SettingsPage(QWidget):
         previous_language=self.prefs["language"]
         self.prefs.update({
             "theme":self.theme.currentData(), "language":self.language.currentData(), "scale":self.scale.currentData(), "text_size":self.text_size.value(),
-            "transition_animations":self.transition.isChecked(), "reward_animations":self.rewards.isChecked(),
+            "transition_animations":False, "reward_animations":self.rewards.isChecked(),
             "notifications_enabled":self.notifications.isChecked(),
             "minimize_to_tray":self.minimize_to_tray.isChecked(),
             "background_notifications":self.background_notifications.isChecked(),

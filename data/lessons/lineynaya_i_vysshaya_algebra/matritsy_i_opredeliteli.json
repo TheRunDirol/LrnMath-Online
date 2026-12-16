@@ -191,5 +191,315 @@
     "Ненулевой определитель позволяет проверить, можно ли восстановить исходные координаты после преобразования."
   ],
   "summary": "Размеры матриц определяют допустимость операций. Определитель квадратной матрицы показывает, обратимо ли соответствующее линейное преобразование.",
-  "beginner_guide": "Размер m×n означает m строк и n столбцов. Умножение AB возможно, если число столбцов A равно числу строк B; порядок множителей обычно менять нельзя."
+  "beginner_guide": "Размер m×n означает m строк и n столбцов. Умножение AB возможно, если число столбцов A равно числу строк B; порядок множителей обычно менять нельзя.",
+  "translations": {
+    "kk": {
+      "title": "Матрицалар және анықтауыштар",
+      "learning_objectives": [
+        "Матрица деген не екенін және оның өлшемі қалай анықталатынын түсіндіру.",
+        "Тікбұрышты, квадрат, нөлдік және бірлік матрицаларды ажырату.",
+        "Екінші ретті матрицаның анықтауышын есептеу және оның негізгі мағынасын түсіндіру."
+      ],
+      "definition": "Матрица — m жол мен n бағанға орналасқан сандардың немесе басқа математикалық элементтердің тікбұрышты кестесі. Өлшемі m×n болатын A матрицасы A=(aᵢⱼ) деп белгіленеді, мұндағы aᵢⱼ — i-жол мен j-бағандағы элемент. Анықтауыш тек квадрат матрица үшін анықталады.",
+      "explanation": "Матрицаны реттелген деректер кестесі деп түсінуге болады. Өлшемнің бірінші саны жолдар санын, екіншісі бағандар санын көрсетеді. Квадрат 2×2 матрицаның анықтауышы бас диагональ элементтерінің көбейтіндісінен жанама диагональ элементтерінің көбейтіндісін азайту арқылы есептеледі. Анықтауыш нөлден өзгеше болса, сәйкес сызықтық түрлендіру қайтымды; оның абсолют шамасы бағдарланған ауданның өзгеру масштабын көрсетеді.",
+      "notations": [
+        {
+          "meaning": "Матрица — элементтердің тікбұрышты кестесі."
+        },
+        {
+          "meaning": "Матрицаның өлшемі: m жол және n баған."
+        },
+        {
+          "meaning": "Матрицаның i-жолы мен j-бағанындағы элемент."
+        },
+        {
+          "meaning": "A квадрат матрицасының анықтауышы."
+        },
+        {
+          "meaning": "Тікбұрышты матрица: жолдар мен бағандар саны әртүрлі."
+        },
+        {
+          "meaning": "Квадрат матрица: жолдар саны бағандар санына тең."
+        },
+        {
+          "meaning": "Нөлдік матрица: барлық элементтері нөлге тең."
+        },
+        {
+          "meaning": "Бірлік матрица: бас диагональда бірліктер, қалған орындарда нөлдер тұр."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Өлшемі m×n матрицаның жазылуы.",
+          "variables": [
+            {
+              "meaning": "Жолдар саны."
+            },
+            {
+              "meaning": "Бағандар саны."
+            },
+            {
+              "meaning": "i-жол мен j-бағанның қиылысындағы элемент."
+            }
+          ],
+          "plain_text": "A = (aᵢⱼ), өлшемі m×n"
+        },
+        {
+          "description": "Екінші ретті матрица анықтауышының формуласы.",
+          "variables": [
+            {
+              "meaning": "Бірінші жол мен бірінші бағандағы элемент."
+            },
+            {
+              "meaning": "Бірінші жол мен екінші бағандағы элемент."
+            },
+            {
+              "meaning": "Екінші жол мен бірінші бағандағы элемент."
+            },
+            {
+              "meaning": "Екінші жол мен екінші бағандағы элемент."
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Формулада неліктен bc азайтылады",
+          "steps": [
+            "Екінші ретті матрицаның бас диагоналінде a мен d орналасқан, сондықтан олардың көбейтіндісі ad болады.",
+            "Жанама диагональда b мен c орналасқан, сондықтан олардың көбейтіндісі bc болады.",
+            "Анықтама бойынша det(A)=ad−bc: бас диагональ көбейтіндісінен жанама диагональ көбейтіндісі азайтылады."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "[[2,1],[3,4]] матрицасының анықтауышын есептеңіз.",
+          "solution_steps": [
+            "Элементтерді сәйкестендірейік: a=2, b=1, c=3, d=4.",
+            "Бас диагональ элементтерінің көбейтіндісін есептейік: ad=2·4=8.",
+            "Жанама диагональ элементтерінің көбейтіндісін есептейік: bc=1·3=3.",
+            "Азайтамыз: det(A)=8−3=5."
+          ],
+          "answer": "det(A)=5. Анықтауыш нөлге тең емес, сондықтан матрица қайтымды."
+        },
+        {
+          "problem": "[[3,6],[1,2]] матрицасының анықтауышын есептеп, нәтижені түсіндіріңіз.",
+          "solution_steps": [
+            "Элементтерді сәйкестендірейік: a=3, b=6, c=1, d=2.",
+            "Бас диагональ бойынша ad=3·2=6.",
+            "Жанама диагональ бойынша bc=6·1=6.",
+            "Азайтамыз: det(A)=6−6=0.",
+            "Екінші жол бірінші жолдың үштен біріне тең: (1,2)=(1/3)·(3,6). Жолдар тәуелді, сондықтан түрлендіру қайтымсыз."
+          ],
+          "answer": "det(A)=0; матрица ерекше және оның кері матрицасы жоқ."
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Осы матрицаның сызықтық түрлендіруі бағдарланған ауданды 5 есе өзгертеді; анықтауыштың таңбасы бағдардың сақталуын немесе өзгеруін көрсетеді.",
+        "suggested_visual": "Бірлік квадрат пен оның матрица арқылы алынған бейнесін түрлендіру."
+      },
+      "common_mistakes": [
+        {
+          "text": "Диагональдардың орнын ауыстыру: дұрыс рет — ad−bc."
+        },
+        {
+          "text": "Көбейтінділерді азайтудың орнына қосу."
+        },
+        {
+          "text": "Тікбұрышты матрицаның анықтауышын іздеу: анықтауыш тек квадрат матрицада болады."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "det([[1,2],[3,5]]) мәнін есептеңіз.",
+          "hint": "1·5−2·3 мәнін есептеңіз."
+        },
+        {
+          "prompt": "det([[4,0],[0,3]]) мәнін есептеңіз.",
+          "hint": "Диагональ матрица үшін диагональ элементтерін көбейтіңіз."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Анықтауышы болуы үшін матрицаның өлшемі қандай болуы керек?",
+          "explanation": "Анықтауыш квадрат матрица үшін анықталады, өйткені ол бірдей өлшемді кеңістіктің сызықтық түрлендіруін бағдарланған көлеммен байланыстырады.",
+          "answer": "Матрица квадрат болуы керек: жолдар саны бағандар санына тең."
+        },
+        {
+          "question": "det([[2,1],[3,4]]) неге тең?",
+          "explanation": "[[a,b],[c,d]] матрицасы үшін ad−bc есептейміз: бас диагональ көбейтіндісінен жанама диагональ көбейтіндісін азайтамыз."
+        }
+      ],
+      "prerequisite_knowledge": [
+        "Сандармен және координаталармен арифметикалық амалдар.",
+        "Сызықтық теңдеу және екі санның көбейтіндісі ұғымдары."
+      ],
+      "practical_applications": [
+        "Анықтауыш сызықтық түрлендірудің бағдарланған ауданды неше есе өзгертетінін көрсетеді.",
+        "Нөлден өзгеше анықтауыш түрлендіруден кейін бастапқы координаталарды қалпына келтіруге болатынын тексеруге мүмкіндік береді."
+      ],
+      "summary": "Матрица өлшемдері амалдардың орындалу шарттарын анықтайды. Квадрат матрицаның анықтауышы сәйкес сызықтық түрлендірудің қайтымдылығын көрсетеді.",
+      "beginner_guide": "m×n өлшемі m жол мен n бағанды білдіреді. AB көбейтіндісі A матрицасының бағандар саны B матрицасының жолдар санына тең болғанда мүмкін; көбейткіштердің орнын әдетте ауыстыруға болмайды.",
+      "legacy_source": {
+        "title": "2×2 матрицасының анықтауышы",
+        "explanation": "A = [[a,b],[c,d]] матрицасының анықтауышы det(A)=ad−bc. Ол сызықтық түрлендірудің бағдарланған ауданды неше есе өзгертетінін көрсетеді. det(A)=0 болса, жолдар сызықтық тәуелді және матрица қайтымсыз.",
+        "example": "[[2,1],[3,4]] үшін: 2·4−1·3=5."
+      }
+    },
+    "en": {
+      "title": "Matrices and determinants",
+      "learning_objectives": [
+        "Explain what a matrix is and how its dimensions are specified.",
+        "Distinguish rectangular, square, zero, and identity matrices.",
+        "Calculate the determinant of a second-order matrix and explain its basic meaning."
+      ],
+      "definition": "A matrix is a rectangular array of numbers or other mathematical elements arranged in m rows and n columns. An A matrix of size m×n is denoted by A=(aᵢⱼ), where aᵢⱼ is the entry in row i and column j. A determinant is defined only for a square matrix.",
+      "explanation": "A matrix can be viewed as an ordered table of data. The first dimension gives the number of rows and the second the number of columns. For a square 2×2 matrix, the determinant is the product of the main diagonal entries minus the product of the other diagonal entries. A nonzero determinant means the corresponding linear transformation is invertible; its absolute value gives the scale factor for oriented area.",
+      "notations": [
+        {
+          "meaning": "A matrix is a rectangular array of elements."
+        },
+        {
+          "meaning": "Matrix dimensions: m rows and n columns."
+        },
+        {
+          "meaning": "The matrix entry in row i and column j."
+        },
+        {
+          "meaning": "The determinant of the square matrix A."
+        },
+        {
+          "meaning": "Rectangular matrix: the numbers of rows and columns differ."
+        },
+        {
+          "meaning": "Square matrix: the number of rows equals the number of columns."
+        },
+        {
+          "meaning": "Zero matrix: every entry is zero."
+        },
+        {
+          "meaning": "Identity matrix: ones on the main diagonal and zeros elsewhere."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Notation for a matrix of size m×n.",
+          "variables": [
+            {
+              "meaning": "Number of rows."
+            },
+            {
+              "meaning": "Number of columns."
+            },
+            {
+              "meaning": "Entry at the intersection of row i and column j."
+            }
+          ],
+          "plain_text": "A = (aᵢⱼ), size m×n"
+        },
+        {
+          "description": "The determinant formula for a second-order matrix.",
+          "variables": [
+            {
+              "meaning": "Entry in the first row and first column."
+            },
+            {
+              "meaning": "Entry in the first row and second column."
+            },
+            {
+              "meaning": "Entry in the second row and first column."
+            },
+            {
+              "meaning": "Entry in the second row and second column."
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Why the formula subtracts bc",
+          "steps": [
+            "In a second-order matrix, the main diagonal contains a and d, so their product is ad.",
+            "The other diagonal contains b and c, so their product is bc.",
+            "By definition det(A)=ad−bc: subtract the product of the other diagonal from the product of the main diagonal."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Calculate the determinant of [[2,1],[3,4]].",
+          "solution_steps": [
+            "Identify the entries: a=2, b=1, c=3, d=4.",
+            "Calculate the product of the main diagonal: ad=2·4=8.",
+            "Calculate the product of the other diagonal: bc=1·3=3.",
+            "Subtract: det(A)=8−3=5."
+          ],
+          "answer": "det(A)=5. The determinant is nonzero, so the matrix is invertible."
+        },
+        {
+          "problem": "Calculate the determinant of [[3,6],[1,2]] and explain the result.",
+          "solution_steps": [
+            "Identify the entries: a=3, b=6, c=1, d=2.",
+            "The main diagonal gives ad=3·2=6.",
+            "The other diagonal gives bc=6·1=6.",
+            "Subtract: det(A)=6−6=0.",
+            "The second row is one third of the first: (1,2)=(1/3)·(3,6). The rows are dependent, so the transformation is not invertible."
+          ],
+          "answer": "det(A)=0; the matrix is singular and has no inverse."
+        }
+      ],
+      "visual_interpretation": {
+        "description": "The linear transformation with this matrix scales oriented area by a factor of 5; the sign of the determinant indicates whether orientation is preserved or reversed.",
+        "suggested_visual": "The transformation of the unit square and its image under the matrix."
+      },
+      "common_mistakes": [
+        {
+          "text": "Switching the diagonals: the correct order is ad−bc."
+        },
+        {
+          "text": "Adding the products instead of subtracting them."
+        },
+        {
+          "text": "Seeking the determinant of a rectangular matrix: only square matrices have determinants."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Calculate det([[1,2],[3,5]]).",
+          "hint": "Calculate 1·5−2·3."
+        },
+        {
+          "prompt": "Calculate det([[4,0],[0,3]]).",
+          "hint": "For a diagonal matrix, multiply the diagonal entries."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "What shape must a matrix have to have a determinant?",
+          "explanation": "The determinant is defined for a square matrix because it relates a linear transformation of a space of the same dimension to oriented volume.",
+          "answer": "The matrix must be square: the number of rows equals the number of columns."
+        },
+        {
+          "question": "What is det([[2,1],[3,4]])?",
+          "explanation": "For [[a,b],[c,d]], compute ad−bc: the product of the main diagonal minus the product of the other diagonal."
+        }
+      ],
+      "prerequisite_knowledge": [
+        "Arithmetic with numbers and coordinates.",
+        "The concepts of a linear equation and the product of two numbers."
+      ],
+      "practical_applications": [
+        "The determinant shows the factor by which a linear transformation changes oriented area.",
+        "A nonzero determinant lets us check whether the original coordinates can be recovered after the transformation."
+      ],
+      "summary": "Matrix dimensions determine which operations are possible. The determinant of a square matrix indicates whether the corresponding linear transformation is invertible.",
+      "beginner_guide": "Size m×n means m rows and n columns. The product AB is possible if the number of columns of A equals the number of rows of B; the order of the factors generally cannot be changed.",
+      "legacy_source": {
+        "title": "Determinant of a 2×2 matrix",
+        "explanation": "For the matrix A = [[a,b],[c,d]], the determinant is det(A)=ad−bc. It shows the factor by which the linear transformation changes oriented area. If det(A)=0, the rows are linearly dependent and the matrix is singular.",
+        "example": "For [[2,1],[3,4]]: 2·4−1·3=5."
+      }
+    }
+  }
 }

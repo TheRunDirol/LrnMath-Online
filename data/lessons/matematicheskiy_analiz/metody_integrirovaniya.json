@@ -143,5 +143,235 @@
   "estimated_minutes": 30,
   "summary": "Выбирайте замену для композиции с производной внутренней функции, а интегрирование по частям — для произведения, которое упрощается после дифференцирования одной части.",
   "status": "complete",
-  "beginner_guide": "Для замены найдите внутреннюю функцию вместе с её производной; для интегрирования по частям выбирайте u, производная которого проще. После вычисления продифференцируйте ответ."
+  "beginner_guide": "Для замены найдите внутреннюю функцию вместе с её производной; для интегрирования по частям выбирайте u, производная которого проще. После вычисления продифференцируйте ответ.",
+  "translations": {
+    "kk": {
+      "title": "Интегралдау әдістері",
+      "learning_objectives": [
+        "«Интегралдау әдістері» тақырыбының анықтамасы мен белгілеулерін түсіндіру.",
+        "Формулалардың қолданылу шарттарын тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Анықталған интегралдар.",
+        "Дифференциалдау ережелері."
+      ],
+      "definition": "u=g(x) болғанда айнымалыны ауыстыру ∫f(g(x))g′(x)dx=∫f(u)du ережесімен интегралды түрлендіреді. Бөліктеп интегралдау көбейтіндінің туындысынан шығады: ∫u dv=uv−∫v du.",
+      "explanation": "Ауыстыру үшін туындысы өрнекте дерлік бар ішкі функцияны іздеңіз. Бөліктеп интегралдауда туындысы қарапайымдау болатын u және оңай интегралданатын dv таңдаңыз. Анықталған интегралда айнымалы ауысқанда шектерді де өзгертіңіз.",
+      "notations": [
+        {
+          "meaning": "таңдалған функция"
+        },
+        {
+          "meaning": "интегралданатын бөлік"
+        },
+        {
+          "meaning": "dv үшін алғашқы функция"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "таңдалған функция"
+            },
+            {
+              "meaning": "интегралданатын бөлік"
+            },
+            {
+              "meaning": "dv үшін алғашқы функция"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Бастапқы деректерді, аймақты және есеп шарттарын анықтаңыз.",
+            "Қолданылатын қатынасты жазыңыз: ∫u dv=uv−∫v du.",
+            "Нәтижені есептеп, оны орнына қою, туынды алу немесе геометриялық мағынасы арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "∫₀¹ 2x/(1+x²) dx есептеңіз.",
+          "solution_steps": [
+            "u=1+x², du=2x dx деп ауыстырамыз.",
+            "u шектері: 1-ден 2-ге дейін.",
+            "∫₁² du/u=ln 2 интегралы."
+          ],
+          "answer": "ln 2"
+        },
+        {
+          "problem": "∫₀¹ x eˣ dx есептеңіз.",
+          "solution_steps": [
+            "u=x, dv=eˣdx аламыз; du=dx, v=eˣ.",
+            "Бөліктеп интегралдау: [xeˣ]₀¹−∫₀¹eˣdx=e−(e−1)."
+          ],
+          "answer": "1"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Құрама функциялар мен функциялар көбейтіндісі үшін жинақталған шаманы есептеу."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Айнымалыны ауыстырғанда g′(x) көбейткішін ұмыту."
+        },
+        {
+          "text": "Орнына қою кезінде анықталған интегралдың шектерін өзгертпеу."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "∫₀¹2x dx есептеңіз.",
+          "hint": "Алғашқы функция x²; шектердегі мәндер айырмасы 1."
+        },
+        {
+          "prompt": "∫₀¹ 2x/(1+x²) dx есептеңіз.",
+          "hint": "u=1+x² ауыстыруы ∫₁²du/u=ln 2 теңдігін береді."
+        },
+        {
+          "prompt": "∫₀¹ x eˣ dx есептеңіз.",
+          "hint": "Бөліктеп интегралдау: [xeˣ−eˣ]₀¹=0−(−1)=1."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "∫₀¹2x dx есептеңіз.",
+          "answer": "1",
+          "explanation": "Алғашқы функция x²; шектердегі мәндер айырмасы 1."
+        },
+        {
+          "question": "∫₀¹ 2x/(1+x²) dx есептеңіз.",
+          "answer": "log(2)",
+          "explanation": "u=1+x² ауыстыруы ∫₁²du/u=ln 2 теңдігін береді."
+        },
+        {
+          "question": "∫₀¹ x eˣ dx есептеңіз.",
+          "answer": "1",
+          "explanation": "Бөліктеп интегралдау: [xeˣ−eˣ]₀¹=0−(−1)=1."
+        }
+      ],
+      "summary": "Ішкі функцияның туындысы бар композиция үшін ауыстыруды, ал бір көбейткішін дифференциалдағанда жеңілдейтін көбейтінді үшін бөліктеп интегралдауды таңдаңыз.",
+      "beginner_guide": "Ауыстыру үшін ішкі функцияны оның туындысымен бірге табыңыз; бөліктеп интегралдау үшін туындысы қарапайым u таңдаңыз. Есептегеннен кейін жауапты дифференциалдаңыз."
+    },
+    "en": {
+      "title": "Methods of integration",
+      "learning_objectives": [
+        "Explain the definition and notation of integration methods.",
+        "Solve problems on the topic while checking the conditions for applying formulas."
+      ],
+      "prerequisite_knowledge": [
+        "Definite integrals.",
+        "Rules of differentiation."
+      ],
+      "definition": "Substitution transforms an integral by ∫f(g(x))g′(x)dx=∫f(u)du when u=g(x). Integration by parts follows from the product rule: ∫u dv=uv−∫v du.",
+      "explanation": "For substitution, look for an inner function whose derivative is already present up to a factor. For integration by parts, choose u with a simpler derivative and dv that is easy to integrate. Change the bounds as well when substituting in a definite integral.",
+      "notations": [
+        {
+          "meaning": "selected function"
+        },
+        {
+          "meaning": "part to integrate"
+        },
+        {
+          "meaning": "antiderivative of dv"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "selected function"
+            },
+            {
+              "meaning": "part to integrate"
+            },
+            {
+              "meaning": "antiderivative of dv"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the given data, domain, and conditions of the problem.",
+            "Write the relation used: ∫u dv=uv−∫v du.",
+            "Calculate the result and check it by substitution, differentiation, or its geometric meaning."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Calculate ∫₀¹ 2x/(1+x²) dx.",
+          "solution_steps": [
+            "Substitute u=1+x², du=2x dx.",
+            "The bounds for u are 1 to 2.",
+            "The integral ∫₁² du/u=ln 2."
+          ],
+          "answer": "ln 2"
+        },
+        {
+          "problem": "Calculate ∫₀¹ x eˣ dx.",
+          "solution_steps": [
+            "Take u=x, dv=eˣdx; du=dx, v=eˣ.",
+            "By parts: [xeˣ]₀¹−∫₀¹eˣdx=e−(e−1)."
+          ],
+          "answer": "1"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Calculate accumulated quantities for composite functions and products of functions."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Forget the factor g′(x) in a substitution."
+        },
+        {
+          "text": "Fail to change the bounds of a definite integral when substituting."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Calculate ∫₀¹2x dx.",
+          "hint": "An antiderivative is x²; the difference at the bounds is 1."
+        },
+        {
+          "prompt": "Calculate ∫₀¹ 2x/(1+x²) dx.",
+          "hint": "The substitution u=1+x² gives ∫₁²du/u=ln 2."
+        },
+        {
+          "prompt": "Calculate ∫₀¹ x eˣ dx.",
+          "hint": "By parts: [xeˣ−eˣ]₀¹=0−(−1)=1."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Calculate ∫₀¹2x dx.",
+          "answer": "1",
+          "explanation": "An antiderivative is x²; the difference at the bounds is 1."
+        },
+        {
+          "question": "Calculate ∫₀¹ 2x/(1+x²) dx.",
+          "answer": "log(2)",
+          "explanation": "The substitution u=1+x² gives ∫₁²du/u=ln 2."
+        },
+        {
+          "question": "Calculate ∫₀¹ x eˣ dx.",
+          "answer": "1",
+          "explanation": "By parts: [xeˣ−eˣ]₀¹=0−(−1)=1."
+        }
+      ],
+      "summary": "Choose substitution for a composition containing the inner derivative, and integration by parts for a product simplified by differentiating one factor.",
+      "beginner_guide": "For substitution, find the inner function and its derivative; for integration by parts, choose u with a simpler derivative. Differentiate the answer to check it."
+    }
+  }
 }

@@ -142,5 +142,233 @@
   "estimated_minutes": 30,
   "summary": "Выборка даёт оценки параметров совокупности. Проверка гипотез требует заранее заданной нулевой гипотезы, статистики и порога решения.",
   "status": "complete",
-  "beginner_guide": "Сначала сформулируйте нулевую и альтернативную гипотезы и выберите уровень значимости. p-значение оценивают при условии H₀; оно не является вероятностью истинности самой H₀."
+  "beginner_guide": "Сначала сформулируйте нулевую и альтернативную гипотезы и выберите уровень значимости. p-значение оценивают при условии H₀; оно не является вероятностью истинности самой H₀.",
+  "translations": {
+    "kk": {
+      "title": "Таңдамалық әдіс және гипотезаларды тексеру",
+      "learning_objectives": [
+        "«Таңдамалық әдіс және гипотезаларды тексеру» тақырыбының негізгі ұғымдарын түсіндіру.",
+        "Бастапқы деректерді жазып, формула шектеулерін тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Математикалық күтім және дисперсия.",
+        "Қалыпты үлестірім."
+      ],
+      "definition": "Таңдама — бас жиынтықтан алынған бақылаулар. Таңдама ортасы x̄=(x₁+…+xₙ)/n жиынтықтың орташа мәнін бағалайды. Гипотезаларды тексеру бақылау деректерін алдын ала таңдалған ереже бойынша H₀ нөлдік гипотезасымен салыстырады.",
+      "explanation": "Алдымен H₀ мен H₁ баламасын тұжырымдап, нәтижені көрмей тұрып статистика мен маңыздылық деңгейін таңдаңыз. H₀ теріске шығарылса, деректер таңдалған ереже бойынша онымен нашар үйлеседі; бұл H₁ ақиқаттығын толық дәлелдемейді. Таңдама шашырауын бағалау үшін жиі n−1 санына бөлінетін түзетілген дисперсия қолданылады.",
+      "notations": [
+        {
+          "meaning": "i-ші бақылау"
+        },
+        {
+          "meaning": "таңдама көлемі"
+        },
+        {
+          "meaning": "таңдама ортасы"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "i-ші бақылау"
+            },
+            {
+              "meaning": "таңдама көлемі"
+            },
+            {
+              "meaning": "таңдама ортасы"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Кездейсоқ шаманы, оқиғаны немесе бағаланатын параметрді анықтаңыз.",
+            "Бастапқы деректерді және x̄=(1/n)Σxᵢ формуласын жазыңыз.",
+            "Мәндерді қойып, шектеулерді тексеріңіз: ықтималдықтар 0 мен 1 арасында, бөлімдер нөлден өзгеше."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "2,4,6 таңдама ортасын табыңыз.",
+          "solution_steps": [
+            "Бақылаулар қосындысы 12-ге тең.",
+            "Бақылаулар санына бөлеміз: n=3."
+          ],
+          "answer": "4"
+        },
+        {
+          "problem": "1 және 3 үшін түзетілген таңдама дисперсиясын табыңыз.",
+          "solution_steps": [
+            "Орташа мән 2; ауытқулар квадраттары 1 және 1.",
+            "Қосынды 2; n−1=1 санына бөлеміз."
+          ],
+          "answer": "2"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Араласудан кейін көрсеткіштің орташа мәні өзгергенін тексеру."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Түзетілген таңдама дисперсиясын есептегенде n санына бөлу."
+        },
+        {
+          "text": "p-мәнін H₀ ақиқат болуының ықтималдығы деп санау."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "2,4,6 таңдама ортасын табыңыз.",
+          "hint": "(2+4+6)/3=4."
+        },
+        {
+          "prompt": "1 және 3 үшін түзетілген таңдама дисперсиясын табыңыз.",
+          "hint": "Орташа мән 2, ауытқулар квадраттарының қосындысы 2, n−1=1 санына бөлеміз."
+        },
+        {
+          "prompt": "σ=4, n=4 белгілі, μ₀=10 тексеріледі. x̄=12 болса, z=(x̄−μ₀)/(σ/√n) табыңыз.",
+          "hint": "σ/√n=4/2=2; (12−10)/2=1."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "2,4,6 таңдама ортасын табыңыз.",
+          "answer": "4",
+          "explanation": "(2+4+6)/3=4."
+        },
+        {
+          "question": "1 және 3 үшін түзетілген таңдама дисперсиясын табыңыз.",
+          "answer": "2",
+          "explanation": "Орташа мән 2, ауытқулар квадраттарының қосындысы 2, n−1=1 санына бөлеміз."
+        },
+        {
+          "question": "σ=4, n=4 белгілі, μ₀=10 тексеріледі. x̄=12 болса, z=(x̄−μ₀)/(σ/√n) табыңыз.",
+          "answer": "1",
+          "explanation": "σ/√n=4/2=2; (12−10)/2=1."
+        }
+      ],
+      "summary": "Таңдама жиынтық параметрлерін бағалайды. Гипотезаларды тексеру үшін нөлдік гипотеза, статистика және шешім шегі алдын ала берілуі керек.",
+      "beginner_guide": "Алдымен нөлдік және балама гипотезаларды тұжырымдап, маңыздылық деңгейін таңдаңыз. p-мәні H₀ шарты бойынша бағаланады; ол H₀ ақиқат болуының ықтималдығы емес."
+    },
+    "en": {
+      "title": "Sampling and hypothesis testing",
+      "learning_objectives": [
+        "Explain the main concepts of sampling and hypothesis testing.",
+        "Solve problems on the topic by recording the data and checking the formula's restrictions."
+      ],
+      "prerequisite_knowledge": [
+        "Expected value and variance.",
+        "Normal distribution."
+      ],
+      "definition": "A sample consists of observations from a population. The sample mean x̄=(x₁+…+xₙ)/n estimates the population mean. Hypothesis testing compares observed data with the null hypothesis H₀ using a rule chosen in advance.",
+      "explanation": "First state H₀ and the alternative H₁, then choose the statistic and significance level before viewing the result. Rejecting H₀ means the data fit it poorly under the chosen rule; it does not prove H₁ with absolute certainty. For sample spread, the corrected variance dividing by n−1 is often used.",
+      "notations": [
+        {
+          "meaning": "the i-th observation"
+        },
+        {
+          "meaning": "sample size"
+        },
+        {
+          "meaning": "sample mean"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "the i-th observation"
+            },
+            {
+              "meaning": "sample size"
+            },
+            {
+              "meaning": "sample mean"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the random variable, event, or parameter being estimated.",
+            "Write down the data and the formula x̄=(1/n)Σxᵢ.",
+            "Substitute values and check the restrictions: probabilities lie between 0 and 1, and denominators are nonzero."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Find the mean of the sample 2,4,6.",
+          "solution_steps": [
+            "The sum of observations is 12.",
+            "Divide by the number of observations n=3."
+          ],
+          "answer": "4"
+        },
+        {
+          "problem": "Find the corrected sample variance for 1 and 3.",
+          "solution_steps": [
+            "The mean is 2; the squared deviations are 1 and 1.",
+            "The sum is 2; divide by n−1=1."
+          ],
+          "answer": "2"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Check whether the mean of a measure changed after an intervention."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Divide by n when calculating corrected sample variance."
+        },
+        {
+          "text": "Treat the p-value as the probability that H₀ is true."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the mean of the sample 2,4,6.",
+          "hint": "(2+4+6)/3=4."
+        },
+        {
+          "prompt": "Find the corrected sample variance for 1 and 3.",
+          "hint": "The mean is 2, the sum of squared deviations is 2, and we divide by n−1=1."
+        },
+        {
+          "prompt": "Given σ=4, n=4, test μ₀=10. If x̄=12, find z=(x̄−μ₀)/(σ/√n).",
+          "hint": "σ/√n=4/2=2; (12−10)/2=1."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find the mean of the sample 2,4,6.",
+          "answer": "4",
+          "explanation": "(2+4+6)/3=4."
+        },
+        {
+          "question": "Find the corrected sample variance for 1 and 3.",
+          "answer": "2",
+          "explanation": "The mean is 2, the sum of squared deviations is 2, and we divide by n−1=1."
+        },
+        {
+          "question": "Given σ=4, n=4, test μ₀=10. If x̄=12, find z=(x̄−μ₀)/(σ/√n).",
+          "answer": "1",
+          "explanation": "σ/√n=4/2=2; (12−10)/2=1."
+        }
+      ],
+      "summary": "A sample estimates population parameters. Hypothesis testing requires a null hypothesis, statistic, and decision threshold specified in advance.",
+      "beginner_guide": "First state the null and alternative hypotheses and choose the significance level. The p-value is evaluated under H₀; it is not the probability that H₀ is true."
+    }
+  }
 }

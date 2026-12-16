@@ -135,5 +135,223 @@
   "estimated_minutes": 30,
   "summary": "Обратное преобразование восстанавливает функцию по табличным парам и линейности. Полученный ответ проверяйте прямым преобразованием.",
   "status": "complete",
-  "beginner_guide": "Разложите F(s) на простые выражения, узнаваемые по таблице образов. Сдвиг по s соответствует экспоненциальному множителю по времени; проверьте начальные значения подстановкой."
+  "beginner_guide": "Разложите F(s) на простые выражения, узнаваемые по таблице образов. Сдвиг по s соответствует экспоненциальному множителю по времени; проверьте начальные значения подстановкой.",
+  "translations": {
+    "kk": {
+      "title": "Лапластың кері түрлендіруі",
+      "learning_objectives": [
+        "«Лапластың кері түрлендіруі» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Жинақталу облысы мен бастапқы шарттарды тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Лаплас түрлендіруі.",
+        "Түрлендірудің негізгі қасиеттері."
+      ],
+      "definition": "Лапластың кері түрлендіруі F(s) бейнесі бойынша f(t) бастапқы функциясын түрлендіру бірмәнді болатын функциялар класында қалпына келтіреді. L{e^{−at}}=1/(s+a) кестелік жұбы қарапайым бейнелерді тануға көмектеседі.",
+      "explanation": "Алдымен F(s) өрнегін стандартты кестелік өрнектердің қосындысына келтіріңіз, қажет болса рационал бөлшекті жай бөлшектерге жіктеңіз. Сызықтылық бойынша әр мүшені жеке кері түрлендіріп, нәтижені тура түрлендірумен тексеріңіз.",
+      "notations": [
+        {
+          "meaning": "тұрақты параметр"
+        },
+        {
+          "meaning": "бастапқы айнымалы"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі қатынас",
+          "variables": [
+            {
+              "meaning": "тұрақты параметр"
+            },
+            {
+              "meaning": "бастапқы айнымалы"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Бастапқы функцияны немесе теңдеуді таңдап, белгілі бастапқы деректерді жазыңыз.",
+            "L⁻¹{1/(s+a)}=e⁻ᵃᵗ қатынасын қолданыңыз.",
+            "Бейненің не бастапқы функцияның мәнін тауып, нәтижені кері амалмен тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "F(s)=1/(s+2) үшін f(0) табыңыз.",
+          "solution_steps": [
+            "Кесте бойынша f(t)=e⁻²ᵗ.",
+            "t=0 кезінде экспонента 1-ге тең."
+          ],
+          "answer": "1"
+        },
+        {
+          "problem": "F(s)=2/(s+1) үшін f(ln2) табыңыз.",
+          "solution_steps": [
+            "Сызықтылық бойынша f(t)=2e⁻ᵗ.",
+            "t=ln2 кезінде e⁻ˡⁿ²=1/2.",
+            "Нәтиже 2·1/2."
+          ],
+          "answer": "1"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "ОДТ шешімін s облысынан уақыт функциясына қайтару."
+      ],
+      "common_mistakes": [
+        {
+          "text": "L⁻¹{1/(s+a)} өрнегін e^{−at} орнына e^{at} деп санау."
+        },
+        {
+          "text": "Сызықтылықты қолданғанда сандық көбейткішті ұмыту."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "F(s)=1/(s+2) үшін f(0) табыңыз.",
+          "hint": "f(t)=e⁻²ᵗ, сондықтан f(0)=1."
+        },
+        {
+          "prompt": "F(s)=1/(s+2) үшін f(ln 2) табыңыз.",
+          "hint": "e^(−2ln2)=1/4."
+        },
+        {
+          "prompt": "F(s)=2/(s+1) үшін f(ln 2) табыңыз.",
+          "hint": "2e^(−ln2)=1."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "F(s)=1/(s+2) үшін f(0) табыңыз.",
+          "answer": "1",
+          "explanation": "f(t)=e⁻²ᵗ, сондықтан f(0)=1."
+        },
+        {
+          "question": "F(s)=1/(s+2) үшін f(ln 2) табыңыз.",
+          "answer": "1/4",
+          "explanation": "e^(−2ln2)=1/4."
+        },
+        {
+          "question": "F(s)=2/(s+1) үшін f(ln 2) табыңыз.",
+          "answer": "1",
+          "explanation": "2e^(−ln2)=1."
+        }
+      ],
+      "summary": "Кері түрлендіру функцияны кестелік жұптар мен сызықтылық арқылы қалпына келтіреді. Жауапты тура түрлендірумен тексеріңіз.",
+      "beginner_guide": "F(s) өрнегін бейнелер кестесінен танылатын қарапайым өрнектерге жіктеңіз. s бойынша ығысу уақыт бойынша экспоненциал көбейткішке сәйкес келеді; бастапқы мәндерді орнына қою арқылы тексеріңіз."
+    },
+    "en": {
+      "title": "Inverse Laplace transform",
+      "learning_objectives": [
+        "Understand the definition and notation of the inverse Laplace transform.",
+        "Solve problems while checking the region of convergence and initial conditions."
+      ],
+      "prerequisite_knowledge": [
+        "Laplace transform.",
+        "Basic properties of the transform."
+      ],
+      "definition": "The inverse Laplace transform recovers the original function f(t) from its transform F(s) in a class where the transform is unique. The table pair L{e^{−at}}=1/(s+a) helps identify simple transforms.",
+      "explanation": "First express F(s) as a sum of standard table entries, decomposing a rational fraction into partial fractions if needed. Invert each term by linearity and check the result with the forward transform.",
+      "notations": [
+        {
+          "meaning": "constant parameter"
+        },
+        {
+          "meaning": "original variable"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main relation",
+          "variables": [
+            {
+              "meaning": "constant parameter"
+            },
+            {
+              "meaning": "original variable"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Choose the original function or equation and write down the known initial data.",
+            "Use L⁻¹{1/(s+a)}=e⁻ᵃᵗ.",
+            "Find the transform or original function and check the result by the inverse operation."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "For F(s)=1/(s+2), find f(0).",
+          "solution_steps": [
+            "From the table, f(t)=e⁻²ᵗ.",
+            "At t=0 the exponential equals 1."
+          ],
+          "answer": "1"
+        },
+        {
+          "problem": "For F(s)=2/(s+1), find f(ln2).",
+          "solution_steps": [
+            "By linearity, f(t)=2e⁻ᵗ.",
+            "At t=ln2, e⁻ˡⁿ²=1/2.",
+            "The result is 2·1/2."
+          ],
+          "answer": "1"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Return an ODE solution from the s domain to a function of time."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Take L⁻¹{1/(s+a)} as e^{at} instead of e^{−at}."
+        },
+        {
+          "text": "Forget the numerical factor when applying linearity."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "For F(s)=1/(s+2), find f(0).",
+          "hint": "f(t)=e⁻²ᵗ, so f(0)=1."
+        },
+        {
+          "prompt": "For F(s)=1/(s+2), find f(ln 2).",
+          "hint": "e^(−2ln2)=1/4."
+        },
+        {
+          "prompt": "For F(s)=2/(s+1), find f(ln 2).",
+          "hint": "2e^(−ln2)=1."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "For F(s)=1/(s+2), find f(0).",
+          "answer": "1",
+          "explanation": "f(t)=e⁻²ᵗ, so f(0)=1."
+        },
+        {
+          "question": "For F(s)=1/(s+2), find f(ln 2).",
+          "answer": "1/4",
+          "explanation": "e^(−2ln2)=1/4."
+        },
+        {
+          "question": "For F(s)=2/(s+1), find f(ln 2).",
+          "answer": "1",
+          "explanation": "2e^(−ln2)=1."
+        }
+      ],
+      "summary": "The inverse transform recovers a function using table pairs and linearity. Check the answer with the forward transform.",
+      "beginner_guide": "Decompose F(s) into simple expressions recognizable from the transform table. A shift in s corresponds to an exponential factor in time; check initial values by substitution."
+    }
+  }
 }

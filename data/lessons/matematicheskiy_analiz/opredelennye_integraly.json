@@ -136,5 +136,225 @@
   "estimated_minutes": 30,
   "summary": "Определённый интеграл находят по разности значений первообразной на границах. Он учитывает знак функции.",
   "status": "complete",
-  "beginner_guide": "Определённый интеграл — знаковая площадь с накоплением по отрезку. По формуле Ньютона–Лейбница сначала найдите первообразную, затем вычислите разность на концах."
+  "beginner_guide": "Определённый интеграл — знаковая площадь с накоплением по отрезку. По формуле Ньютона–Лейбница сначала найдите первообразную, затем вычислите разность на концах.",
+  "translations": {
+    "kk": {
+      "title": "Анықталған интегралдар",
+      "learning_objectives": [
+        "«Анықталған интегралдар» тақырыбының анықтамасы мен белгілеулерін түсіндіру.",
+        "Формулалардың қолданылу шарттарын тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Анықталмаған интегралдар.",
+        "Функциялардың шектері."
+      ],
+      "definition": "∫ₐᵇ f(x)dx анықталған интегралы — бөлу ұсақталғанда f(xᵢ)Δxᵢ қосындыларының шегі, егер ол бар болса. Үздіксіз f үшін ол F алғашқы функциясы арқылы есептеледі: ∫ₐᵇ f(x)dx=F(b)−F(a).",
+      "explanation": "Интеграл функцияның таңбасын ескереді: x осінен төмен аймақ теріс үлес береді. Алдымен алғашқы функцияны табыңыз, содан кейін жоғарғы шектегі мәннен төменгі шектегі мәнді азайтыңыз. Шектердің орнын ауыстыру таңбаны өзгертеді.",
+      "notations": [
+        {
+          "meaning": "f функциясының алғашқы функциясы"
+        },
+        {
+          "meaning": "интегралдау шектері"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "f функциясының алғашқы функциясы"
+            },
+            {
+              "meaning": "интегралдау шектері"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Бастапқы деректерді, аймақты және есеп шарттарын анықтаңыз.",
+            "Қолданылатын қатынасты жазыңыз: ∫ₐᵇf(x)dx=F(b)−F(a).",
+            "Нәтижені есептеп, оны орнына қою, туынды алу немесе геометриялық мағынасы арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "∫₀¹2x dx есептеңіз.",
+          "solution_steps": [
+            "Алғашқы функция x².",
+            "Шекараларды қоямыз: 1²−0²."
+          ],
+          "answer": "1"
+        },
+        {
+          "problem": "∫₁³2x dx есептеңіз.",
+          "solution_steps": [
+            "Алғашқы функция x².",
+            "3²−1²=9−1."
+          ],
+          "answer": "8"
+        }
+      ],
+      "visual_interpretation": {
+        "description": "a-дан b-ға дейін график пен x осі арасындағы таңбалы аудан."
+      },
+      "practical_applications": [
+        "Өзгеру жылдамдығы бойынша шаманың жинақталуы."
+      ],
+      "common_mistakes": [
+        {
+          "text": "F(b)−F(a) орнына F(a)−F(b) есептеу."
+        },
+        {
+          "text": "Анықталған интегралды әрқашан оң геометриялық аудан деп санау."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "∫₀¹2x dx есептеңіз.",
+          "hint": "[x²]₀¹=1."
+        },
+        {
+          "prompt": "∫₁³2x dx есептеңіз.",
+          "hint": "[x²]₁³=9−1=8."
+        },
+        {
+          "prompt": "∫₀²(3x²−2x)dx есептеңіз.",
+          "hint": "Алғашқы функция x³−x²; 2 кезінде 8−4=4 аламыз."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "∫₀¹2x dx есептеңіз.",
+          "answer": "1",
+          "explanation": "[x²]₀¹=1."
+        },
+        {
+          "question": "∫₁³2x dx есептеңіз.",
+          "answer": "8",
+          "explanation": "[x²]₁³=9−1=8."
+        },
+        {
+          "question": "∫₀²(3x²−2x)dx есептеңіз.",
+          "answer": "4",
+          "explanation": "Алғашқы функция x³−x²; 2 кезінде 8−4=4 аламыз."
+        }
+      ],
+      "summary": "Анықталған интегралды алғашқы функцияның шекаралардағы мәндерінің айырмасымен табады. Ол функцияның таңбасын ескереді.",
+      "beginner_guide": "Анықталған интеграл — кесінді бойымен жинақталатын таңбалы аудан. Ньютон–Лейбниц формуласы бойынша алдымен алғашқы функцияны тауып, содан кейін шеткі мәндерінің айырмасын есептеңіз."
+    },
+    "en": {
+      "title": "Definite integrals",
+      "learning_objectives": [
+        "Explain the definition and notation of definite integrals.",
+        "Solve problems on the topic while checking the conditions for applying formulas."
+      ],
+      "prerequisite_knowledge": [
+        "Indefinite integrals.",
+        "Limits of functions."
+      ],
+      "definition": "The definite integral ∫ₐᵇ f(x)dx is the limit of sums f(xᵢ)Δxᵢ as the partition is refined, if that limit exists. For continuous f, use an antiderivative F: ∫ₐᵇ f(x)dx=F(b)−F(a).",
+      "explanation": "The integral accounts for the sign of the function: a region below the x axis contributes negatively. Find an antiderivative, evaluate it at the upper bound, and subtract its value at the lower bound. Reversing the bounds changes the sign.",
+      "notations": [
+        {
+          "meaning": "antiderivative of f"
+        },
+        {
+          "meaning": "integration bounds"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "antiderivative of f"
+            },
+            {
+              "meaning": "integration bounds"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the given data, domain, and conditions of the problem.",
+            "Write the relation used: ∫ₐᵇf(x)dx=F(b)−F(a).",
+            "Calculate the result and check it by substitution, differentiation, or its geometric meaning."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Calculate ∫₀¹2x dx.",
+          "solution_steps": [
+            "An antiderivative is x².",
+            "Substitute the bounds: 1²−0²."
+          ],
+          "answer": "1"
+        },
+        {
+          "problem": "Calculate ∫₁³2x dx.",
+          "solution_steps": [
+            "An antiderivative is x².",
+            "3²−1²=9−1."
+          ],
+          "answer": "8"
+        }
+      ],
+      "visual_interpretation": {
+        "description": "The signed area between the graph and the x axis from a to b."
+      },
+      "practical_applications": [
+        "Accumulation of a quantity from its rate of change."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Calculate F(a)−F(b) instead of F(b)−F(a)."
+        },
+        {
+          "text": "Assume a definite integral is always a positive geometric area."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Calculate ∫₀¹2x dx.",
+          "hint": "[x²]₀¹=1."
+        },
+        {
+          "prompt": "Calculate ∫₁³2x dx.",
+          "hint": "[x²]₁³=9−1=8."
+        },
+        {
+          "prompt": "Calculate ∫₀²(3x²−2x)dx.",
+          "hint": "An antiderivative is x³−x²; at 2 we obtain 8−4=4."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Calculate ∫₀¹2x dx.",
+          "answer": "1",
+          "explanation": "[x²]₀¹=1."
+        },
+        {
+          "question": "Calculate ∫₁³2x dx.",
+          "answer": "8",
+          "explanation": "[x²]₁³=9−1=8."
+        },
+        {
+          "question": "Calculate ∫₀²(3x²−2x)dx.",
+          "answer": "4",
+          "explanation": "An antiderivative is x³−x²; at 2 we obtain 8−4=4."
+        }
+      ],
+      "summary": "A definite integral is the difference of the antiderivative's values at the bounds. It accounts for the sign of the function.",
+      "beginner_guide": "A definite integral is signed area accumulated over an interval. By the Newton–Leibniz formula, first find an antiderivative, then calculate the difference at the endpoints."
+    }
+  }
 }

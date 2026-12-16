@@ -11,7 +11,21 @@
       "expected_answer": "1",
       "hint": "[−1/x]₁ᴿ=1−1/R→1.",
       "explanation": "[−1/x]₁ᴿ=1−1/R→1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "∫₁∞1/x² dx мәнін есептеңіз.",
+          "hint": "[−1/x]₁ᴿ=1−1/R→1.",
+          "explanation": "[−1/x]₁ᴿ=1−1/R→1.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Calculate ∫₁∞1/x² dx.",
+          "hint": "[−1/x]₁ᴿ=1−1/R→1.",
+          "explanation": "[−1/x]₁ᴿ=1−1/R→1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "nesobstvennye_integraly_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "1/2",
       "hint": "[−1/(2x²)]₁ᴿ→1/2.",
       "explanation": "[−1/(2x²)]₁ᴿ→1/2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "∫₁∞1/x³ dx мәнін есептеңіз.",
+          "hint": "[−1/(2x²)]₁ᴿ→1/2.",
+          "explanation": "[−1/(2x²)]₁ᴿ→1/2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Calculate ∫₁∞1/x³ dx.",
+          "hint": "[−1/(2x²)]₁ᴿ→1/2.",
+          "explanation": "[−1/(2x²)]₁ᴿ→1/2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "nesobstvennye_integraly_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "1/2",
       "hint": "Первообразная −exp(−2x)/2; на бесконечности экспонента стремится к нулю.",
       "explanation": "Первообразная −exp(−2x)/2; на бесконечности экспонента стремится к нулю.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "∫₀∞exp(−2x) dx мәнін есептеңіз.",
+          "hint": "Алғашқы функция −exp(−2x)/2; шексіздікте экспонента нөлге ұмтылады.",
+          "explanation": "Алғашқы функция −exp(−2x)/2; шексіздікте экспонента нөлге ұмтылады.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Calculate ∫₀∞exp(−2x) dx.",
+          "hint": "An antiderivative is −exp(−2x)/2; at infinity the exponential tends to zero.",
+          "explanation": "An antiderivative is −exp(−2x)/2; at infinity the exponential tends to zero.",
+          "options": []
+        }
+      }
     }
   ]
 }

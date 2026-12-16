@@ -11,7 +11,21 @@
       "expected_answer": "1",
       "hint": "Значение дано начальным условием.",
       "explanation": "Значение дано начальным условием.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y′=y, y(0)=1 берілгенде y(0) табыңыз.",
+          "hint": "Мән бастапқы шартпен берілген.",
+          "explanation": "Мән бастапқы шартпен берілген.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given y′=y, y(0)=1, find y(0).",
+          "hint": "The value is given by the initial condition.",
+          "explanation": "The value is given by the initial condition.",
+          "options": []
+        }
+      }
     },
     {
       "id": "uravneniya_s_razdelyayushchimisya_peremennymi_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "4",
       "hint": "y=2eˣ, значит y(ln2)=4.",
       "explanation": "y=2eˣ, значит y(ln2)=4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y′=y, y(0)=2 берілгенде y(ln 2) табыңыз.",
+          "hint": "y=2eˣ, демек y(ln2)=4.",
+          "explanation": "y=2eˣ, демек y(ln2)=4.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given y′=y, y(0)=2, find y(ln 2).",
+          "hint": "y=2eˣ, so y(ln2)=4.",
+          "explanation": "y=2eˣ, so y(ln2)=4.",
+          "options": []
+        }
+      }
     },
     {
       "id": "uravneniya_s_razdelyayushchimisya_peremennymi_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "E",
       "hint": "После разделения y=e^(x²), поэтому y(1)=e.",
       "explanation": "После разделения y=e^(x²), поэтому y(1)=e.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y′=2xy, y(0)=1 берілгенде y(1) табыңыз.",
+          "hint": "Айнымалыларды бөлгеннен кейін y=e^(x²), сондықтан y(1)=e.",
+          "explanation": "Айнымалыларды бөлгеннен кейін y=e^(x²), сондықтан y(1)=e.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given y′=2xy, y(0)=1, find y(1).",
+          "hint": "After separation, y=e^(x²), so y(1)=e.",
+          "explanation": "After separation, y=e^(x²), so y(1)=e.",
+          "options": []
+        }
+      }
     }
   ]
 }

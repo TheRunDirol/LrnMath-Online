@@ -11,7 +11,21 @@
       "expected_answer": "1",
       "hint": "f(t)=e⁻²ᵗ, поэтому f(0)=1.",
       "explanation": "f(t)=e⁻²ᵗ, поэтому f(0)=1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "F(s)=1/(s+2) берілгенде f(0) табыңыз.",
+          "hint": "f(t)=e⁻²ᵗ, сондықтан f(0)=1.",
+          "explanation": "f(t)=e⁻²ᵗ, сондықтан f(0)=1.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given F(s)=1/(s+2), find f(0).",
+          "hint": "f(t)=e⁻²ᵗ, so f(0)=1.",
+          "explanation": "f(t)=e⁻²ᵗ, so f(0)=1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "obratnoe_preobrazovanie_laplasa_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "1/4",
       "hint": "e^(−2ln2)=1/4.",
       "explanation": "e^(−2ln2)=1/4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "F(s)=1/(s+2) берілгенде f(ln 2) табыңыз.",
+          "hint": "e^(−2ln2)=1/4.",
+          "explanation": "e^(−2ln2)=1/4.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given F(s)=1/(s+2), find f(ln 2).",
+          "hint": "e^(−2ln2)=1/4.",
+          "explanation": "e^(−2ln2)=1/4.",
+          "options": []
+        }
+      }
     },
     {
       "id": "obratnoe_preobrazovanie_laplasa_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "1",
       "hint": "2e^(−ln2)=1.",
       "explanation": "2e^(−ln2)=1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "F(s)=2/(s+1) берілгенде f(ln 2) табыңыз.",
+          "hint": "2e^(−ln2)=1.",
+          "explanation": "2e^(−ln2)=1.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given F(s)=2/(s+1), find f(ln 2).",
+          "hint": "2e^(−ln2)=1.",
+          "explanation": "2e^(−ln2)=1.",
+          "options": []
+        }
+      }
     }
   ]
 }

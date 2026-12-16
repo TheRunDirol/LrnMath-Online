@@ -11,7 +11,21 @@
       "expected_answer": "4",
       "hint": "a²=16, значит a=4.",
       "explanation": "a²=16, значит a=4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x²/16+y²/9=1 эллипсінің үлкен жарты осін табыңыз.",
+          "hint": "a²=16, демек a=4.",
+          "explanation": "a²=16, демек a=4.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the semi-major axis of the ellipse x²/16+y²/9=1.",
+          "hint": "a²=16, so a=4.",
+          "explanation": "a²=16, so a=4.",
+          "options": []
+        }
+      }
     },
     {
       "id": "ellips_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "4",
       "hint": "c²=25−9=16.",
       "explanation": "c²=25−9=16.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x²/25+y²/9=1 эллипсі үшін c мәнін табыңыз.",
+          "hint": "c²=25−9=16.",
+          "explanation": "c²=25−9=16.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find c for the ellipse x²/25+y²/9=1.",
+          "hint": "c²=25−9=16.",
+          "explanation": "c²=25−9=16.",
+          "options": []
+        }
+      }
     },
     {
       "id": "ellips_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "16",
       "hint": "c²=100−36=64, c=8; расстояние между фокусами 2c=16.",
       "explanation": "c²=100−36=64, c=8; расстояние между фокусами 2c=16.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x²/100+y²/36=1 эллипсінің фокустары арасындағы қашықтықты табыңыз.",
+          "hint": "c²=100−36=64, c=8; Фокустар арасындағы қашықтық 2c=16.",
+          "explanation": "c²=100−36=64, c=8; Фокустар арасындағы қашықтық 2c=16.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the distance between the foci of the ellipse x²/100+y²/36=1.",
+          "hint": "c²=100−36=64, c=8; The distance between the foci 2c=16.",
+          "explanation": "c²=100−36=64, c=8; The distance between the foci 2c=16.",
+          "options": []
+        }
+      }
     }
   ]
 }

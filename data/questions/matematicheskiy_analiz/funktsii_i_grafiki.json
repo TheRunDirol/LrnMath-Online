@@ -11,7 +11,21 @@
       "expected_answer": "9",
       "hint": "3²=9.",
       "explanation": "3²=9.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f(x)=x² болса, f(3) мәнін табыңыз.",
+          "hint": "3²=9.",
+          "explanation": "3²=9.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find f(3) if f(x)=x².",
+          "hint": "3²=9.",
+          "explanation": "3²=9.",
+          "options": []
+        }
+      }
     },
     {
       "id": "funktsii_i_grafiki_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "5",
       "hint": "2·4−3=5.",
       "explanation": "2·4−3=5.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f(x)=2x²−3 болса, f(−2) мәнін табыңыз.",
+          "hint": "2·4−3=5.",
+          "explanation": "2·4−3=5.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find f(−2) if f(x)=2x²−3.",
+          "hint": "2·4−3=5.",
+          "explanation": "2·4−3=5.",
+          "options": []
+        }
+      }
     },
     {
       "id": "funktsii_i_grafiki_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "2",
       "hint": "Корни x=−3 и x=3.",
       "explanation": "Корни x=−3 и x=3.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f(x)=x²−9 функциясының неше нөлі бар?",
+          "hint": "Түбірлер x=−3 және x=3.",
+          "explanation": "Түбірлер x=−3 және x=3.",
+          "options": []
+        },
+        "en": {
+          "prompt": "How many zeros does the function f(x)=x²−9 have?",
+          "hint": "Roots x=−3 and x=3.",
+          "explanation": "Roots x=−3 and x=3.",
+          "options": []
+        }
+      }
     }
   ]
 }

@@ -153,5 +153,251 @@
     "Представление гармонического сигнала в полярной форме."
   ],
   "summary": "Алгебраическая форма показывает координаты, а тригонометрическая — длину и направление. У нуля аргумент не определён.",
-  "beginner_guide": "Алгебраическая форма показывает координаты, тригонометрическая — модуль и угол. При умножении модулю соответствует произведение, а аргументы складываются."
+  "beginner_guide": "Алгебраическая форма показывает координаты, тригонометрическая — модуль и угол. При умножении модулю соответствует произведение, а аргументы складываются.",
+  "translations": {
+    "kk": {
+      "title": "Комплекс сандар және олардың жазылу түрлері",
+      "learning_objectives": [
+        "Комплекс санның алгебралық түрінен полярлық түріне көшу.",
+        "Ширекті ескеріп, модуль мен аргументті табу."
+      ],
+      "definition": "z=a+bi комплекс саны a нақты және b жорамал бөліктерінен тұрады, мұндағы i²=−1. Оның модулі r=√(a²+b²); z≠0 кезінде санды r(cos φ+i sin φ) түрінде жазуға болады.",
+      "explanation": "Комплекс жазықтықта a — көлденең, b — тік координата. Модуль координаталар басынан қашықтыққа тең. φ аргументі бағытты береді және 2π дәлдікпен анықталады; нөлдің аргументі анықталмаған.",
+      "notations": [
+        {
+          "meaning": "a нақты бөлігі"
+        },
+        {
+          "meaning": "b жорамал бөлігі"
+        },
+        {
+          "meaning": "нөлден өзге санның аргументі"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Комплекс жазықтық",
+          "variables": []
+        },
+        {
+          "description": "Тригонометриялық түр",
+          "variables": [
+            {
+              "meaning": "комплекс санның модулі"
+            },
+            {
+              "meaning": "аргумент"
+            }
+          ],
+          "plain_text": "Тригонометриялық түр."
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Полярлық түрге көшу",
+          "steps": [
+            "Жазықтықта a=r cos φ және b=r sin φ.",
+            "z=a+bi өрнегіне қоямыз.",
+            "r көбейткішін жақша сыртына шығарамыз: z=r(cos φ+i sin φ)."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "z=3+4i модулін табыңыз.",
+          "solution_steps": [
+            "Нақты бөлік a=3, жорамал бөлік b=4.",
+            "Пифагор теоремасы бойынша r=√(3²+4²)=5."
+          ],
+          "answer": "5"
+        },
+        {
+          "problem": "1+i санын тригонометриялық түрде жазыңыз.",
+          "solution_steps": [
+            "Модулі r=√(1²+1²)=√2.",
+            "Нүкте бірінші ширекте жатыр; аргумент φ=π/4.",
+            "r мен φ мәндерін полярлық түрге қоямыз."
+          ],
+          "answer": "√2(cos(π/4)+i sin(π/4))"
+        }
+      ],
+      "visual_interpretation": null,
+      "common_mistakes": [
+        {
+          "text": "a+bi модулін a+b мәніне теңестіру."
+        },
+        {
+          "text": "Ширекті ескермей, аргументті тек arctan(b/a) арқылы таңдау."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "3+4i санының модулін табыңыз.",
+          "hint": "√(3²+4²)=5."
+        },
+        {
+          "prompt": "−5+12i санының модулін табыңыз.",
+          "hint": "√(25+144)=13."
+        },
+        {
+          "prompt": "(3+4i)(5−12i) көбейтіндісінің модулін табыңыз.",
+          "hint": "Көбейтіндінің модулі модульдер көбейтіндісіне тең: 5·13=65."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "3+4i санының модулін табыңыз.",
+          "answer": "5",
+          "explanation": "√(3²+4²)=5."
+        },
+        {
+          "question": "−5+12i санының модулін табыңыз.",
+          "answer": "13",
+          "explanation": "√(25+144)=13."
+        },
+        {
+          "question": "(3+4i)(5−12i) көбейтіндісінің модулін табыңыз.",
+          "answer": "65",
+          "explanation": "Көбейтіндінің модулі модульдер көбейтіндісіне тең: 5·13=65."
+        }
+      ],
+      "prerequisite_knowledge": [
+        "Жазықтықтағы нүктенің координаталары.",
+        "Пифагор теоремасы, синус және косинус."
+      ],
+      "practical_applications": [
+        "Жазықтықтағы бұрылу мен созылуды модуль және аргумент арқылы сипаттау.",
+        "Гармоникалық сигналды полярлық түрде көрсету."
+      ],
+      "summary": "Алгебралық түр координаталарды, ал тригонометриялық түр ұзындық пен бағытты көрсетеді. Нөлдің аргументі анықталмаған.",
+      "beginner_guide": "Алгебралық түр координаталарды, тригонометриялық түр модуль мен бұрышты көрсетеді. Көбейткенде модульдер көбейтіліп, аргументтер қосылады.",
+      "legacy_source": {
+        "title": "Комплекс жазықтық",
+        "explanation": "z=a+bi комплекс саны нақты координаталар жұбымен беріледі. Модулі |z|=√(a²+b²), ал аргументі бағытты көрсетеді. e^{iφ} санына көбейту векторды φ бұрышына бұрады.",
+        "example": "z=3+4i үшін модуль 5 тең."
+      }
+    },
+    "en": {
+      "title": "Complex numbers and their representations",
+      "learning_objectives": [
+        "Convert a complex number from algebraic to polar form.",
+        "Find the modulus and argument, accounting for the quadrant."
+      ],
+      "definition": "A complex number z=a+bi has real part a and imaginary part b, where i²=−1. Its modulus is r=√(a²+b²); for z≠0 it can be written r(cos φ+i sin φ).",
+      "explanation": "In the complex plane, a is the horizontal coordinate and b the vertical. The modulus is the distance from the origin. The argument φ specifies direction modulo 2π; zero has no defined argument.",
+      "notations": [
+        {
+          "meaning": "real part a"
+        },
+        {
+          "meaning": "imaginary part b"
+        },
+        {
+          "meaning": "argument of a nonzero number"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Complex plane",
+          "variables": []
+        },
+        {
+          "description": "Trigonometric form",
+          "variables": [
+            {
+              "meaning": "modulus of a complex number"
+            },
+            {
+              "meaning": "argument"
+            }
+          ],
+          "plain_text": "Trigonometric form."
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Conversion to polar form",
+          "steps": [
+            "In the plane, a=r cos φ and b=r sin φ.",
+            "Substitute into z=a+bi.",
+            "Factor out r: z=r(cos φ+i sin φ)."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Find the modulus of z=3+4i.",
+          "solution_steps": [
+            "The real part is a=3, the imaginary part b=4.",
+            "By the Pythagorean theorem, r=√(3²+4²)=5."
+          ],
+          "answer": "5"
+        },
+        {
+          "problem": "Write 1+i in trigonometric form.",
+          "solution_steps": [
+            "The modulus is r=√(1²+1²)=√2.",
+            "The point is in the first quadrant; its argument is φ=π/4.",
+            "Substitute r and φ into polar form."
+          ],
+          "answer": "√2(cos(π/4)+i sin(π/4))"
+        }
+      ],
+      "visual_interpretation": null,
+      "common_mistakes": [
+        {
+          "text": "Set the modulus of a+bi equal to a+b."
+        },
+        {
+          "text": "Choose the argument solely from arctan(b/a) without considering the quadrant."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the modulus of 3+4i.",
+          "hint": "√(3²+4²)=5."
+        },
+        {
+          "prompt": "Find the modulus of −5+12i.",
+          "hint": "√(25+144)=13."
+        },
+        {
+          "prompt": "Find the modulus of (3+4i)(5−12i).",
+          "hint": "The modulus of a product is the product of the moduli: 5·13=65."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find the modulus of 3+4i.",
+          "answer": "5",
+          "explanation": "√(3²+4²)=5."
+        },
+        {
+          "question": "Find the modulus of −5+12i.",
+          "answer": "13",
+          "explanation": "√(25+144)=13."
+        },
+        {
+          "question": "Find the modulus of (3+4i)(5−12i).",
+          "answer": "65",
+          "explanation": "The modulus of a product is the product of the moduli: 5·13=65."
+        }
+      ],
+      "prerequisite_knowledge": [
+        "Coordinates of a point in the plane.",
+        "The Pythagorean theorem, sine, and cosine."
+      ],
+      "practical_applications": [
+        "Describe rotation and scaling in the plane using modulus and argument.",
+        "Represent a harmonic signal in polar form."
+      ],
+      "summary": "Algebraic form shows coordinates, while trigonometric form shows length and direction. Zero has no defined argument.",
+      "beginner_guide": "Algebraic form shows coordinates, and trigonometric form shows modulus and angle. In multiplication, moduli multiply and arguments add.",
+      "legacy_source": {
+        "title": "Complex plane",
+        "explanation": "A complex number z=a+bi is specified by a pair of real coordinates. Its modulus is |z|=√(a²+b²), and its argument specifies direction. Multiplication by e^{iφ} rotates the vector by φ.",
+        "example": "For z=3+4i the modulus is 5."
+      }
+    }
+  }
 }

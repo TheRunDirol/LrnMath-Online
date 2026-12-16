@@ -11,7 +11,21 @@
       "expected_answer": "1",
       "hint": "Вторая строка равна удвоенной первой, поэтому независима только одна строка.",
       "explanation": "Вторая строка равна удвоенной первой, поэтому независима только одна строка.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "[[1,2],[2,4]] матрицасының рангін табыңыз.",
+          "hint": "Екінші жол бірінші жолдың екі есесіне тең, сондықтан тек бір жол тәуелсіз.",
+          "explanation": "Екінші жол бірінші жолдың екі есесіне тең, сондықтан тек бір жол тәуелсіз.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the rank of the matrix [[1,2],[2,4]].",
+          "hint": "The second row equals twice the first, so only one row is independent.",
+          "explanation": "The second row equals twice the first, so only one row is independent.",
+          "options": []
+        }
+      }
     },
     {
       "id": "rang_matritsy_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "2",
       "hint": "Обе строки линейно независимы.",
       "explanation": "Обе строки линейно независимы.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "[[1,0],[0,1]] матрицасының рангін табыңыз.",
+          "hint": "Екі жол да сызықтық тәуелсіз.",
+          "explanation": "Екі жол да сызықтық тәуелсіз.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the rank of the matrix [[1,0],[0,1]].",
+          "hint": "Both rows are linearly independent.",
+          "explanation": "Both rows are linearly independent.",
+          "options": []
+        }
+      }
     },
     {
       "id": "rang_matritsy_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "2",
       "hint": "Две ненулевые независимые строки.",
       "explanation": "Две ненулевые независимые строки.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "[[1,0,0],[0,0,0],[0,0,2]] диагональ матрицасының рангін табыңыз.",
+          "hint": "Екі нөлден өзге тәуелсіз жол.",
+          "explanation": "Екі нөлден өзге тәуелсіз жол.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the rank of the diagonal matrix [[1,0,0],[0,0,0],[0,0,2]].",
+          "hint": "Two nonzero independent rows.",
+          "explanation": "Two nonzero independent rows.",
+          "options": []
+        }
+      }
     }
   ]
 }

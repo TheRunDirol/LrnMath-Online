@@ -11,7 +11,21 @@
       "expected_answer": "1/2",
       "hint": "1·1/2+0·1/2=1/2.",
       "explanation": "1·1/2+0·1/2=1/2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "X шамасы 1 мәнін 1/2 ықтималдықпен, 0 мәнін 1/2 ықтималдықпен қабылдайды. E[X] мәнін табыңыз.",
+          "hint": "1·1/2+0·1/2=1/2.",
+          "explanation": "1·1/2+0·1/2=1/2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "X equals 1 with probability 1/2 and 0 with probability 1/2. Find E[X].",
+          "hint": "1·1/2+0·1/2=1/2.",
+          "explanation": "1·1/2+0·1/2=1/2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "matematicheskoe_ozhidanie_i_dispersiya_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "1/4",
       "hint": "E[X²]=1/2; вычитаем (1/2)².",
       "explanation": "E[X²]=1/2; вычитаем (1/2)².",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "Сол шаманың Var(X) мәнін табыңыз.",
+          "hint": "E[X²]=1/2; азайтамыз (1/2)².",
+          "explanation": "E[X²]=1/2; азайтамыз (1/2)².",
+          "options": []
+        },
+        "en": {
+          "prompt": "For the same variable, find Var(X).",
+          "hint": "E[X²]=1/2; subtract (1/2)².",
+          "explanation": "E[X²]=1/2; subtract (1/2)².",
+          "options": []
+        }
+      }
     },
     {
       "id": "matematicheskoe_ozhidanie_i_dispersiya_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "3/16",
       "hint": "Для Бернулли Var(X)=p(1−p)=1/4·3/4=3/16.",
       "explanation": "Для Бернулли Var(X)=p(1−p)=1/4·3/4=3/16.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "Бернулли үлестіріміндегі X үшін P(X=1)=1/4. Var(X) мәнін табыңыз.",
+          "hint": "Бернулли үлестірімі үшін Var(X)=p(1−p)=1/4·3/4=3/16.",
+          "explanation": "Бернулли үлестірімі үшін Var(X)=p(1−p)=1/4·3/4=3/16.",
+          "options": []
+        },
+        "en": {
+          "prompt": "For a Bernoulli variable X, P(X=1)=1/4. Find Var(X).",
+          "hint": "For a Bernoulli variable, Var(X)=p(1−p)=1/4·3/4=3/16.",
+          "explanation": "For a Bernoulli variable, Var(X)=p(1−p)=1/4·3/4=3/16.",
+          "options": []
+        }
+      }
     }
   ]
 }

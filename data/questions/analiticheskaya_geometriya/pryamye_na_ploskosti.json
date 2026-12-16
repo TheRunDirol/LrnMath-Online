@@ -11,7 +11,21 @@
       "expected_answer": "3",
       "hint": "Коэффициент при x равен наклону.",
       "explanation": "Коэффициент при x равен наклону.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y=3x+2 түзуінің көлбеулігін табыңыз.",
+          "hint": "x коэффициенті көлбеулікке тең.",
+          "explanation": "x коэффициенті көлбеулікке тең.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the slope of the line y=3x+2.",
+          "hint": "The coefficient of x equals the slope.",
+          "explanation": "The coefficient of x equals the slope.",
+          "options": []
+        }
+      }
     },
     {
       "id": "pryamye_na_ploskosti_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "2",
       "hint": "(6−2)/(3−1)=2.",
       "explanation": "(6−2)/(3−1)=2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(1,2) және (3,6) арқылы өтетін түзудің көлбеулігін табыңыз.",
+          "hint": "(6−2)/(3−1)=2.",
+          "explanation": "(6−2)/(3−1)=2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the slope of the line through (1,2) and (3,6).",
+          "hint": "(6−2)/(3−1)=2.",
+          "explanation": "(6−2)/(3−1)=2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "pryamye_na_ploskosti_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "-5",
       "hint": "1=2·3+b, значит b=−5.",
       "explanation": "1=2·3+b, значит b=−5.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(3,1) арқылы өтетін y=2x+b түзуі үшін b мәнін табыңыз.",
+          "hint": "1=2·3+b, демек b=−5.",
+          "explanation": "1=2·3+b, демек b=−5.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find b for the line y=2x+b passing through (3,1).",
+          "hint": "1=2·3+b, so b=−5.",
+          "explanation": "1=2·3+b, so b=−5.",
+          "options": []
+        }
+      }
     }
   ]
 }

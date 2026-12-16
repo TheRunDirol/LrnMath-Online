@@ -11,7 +11,21 @@
       "expected_answer": "2",
       "hint": "(1+i)²=2i, модуль равен 2.",
       "explanation": "(1+i)²=2i, модуль равен 2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f(z)=z² үшін f(1+i) модулін табыңыз.",
+          "hint": "(1+i)²=2i, модуль тең 2.",
+          "explanation": "(1+i)²=2i, модуль тең 2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "For f(z)=z², find the modulus of f(1+i).",
+          "hint": "(1+i)²=2i, modulus equals 2.",
+          "explanation": "(1+i)²=2i, modulus equals 2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "funktsii_kompleksnogo_peremennogo_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "3",
       "hint": "(2+i)²=3+4i.",
       "explanation": "(2+i)²=3+4i.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f(z)=z² үшін f(2+i) нақты бөлігін табыңыз.",
+          "hint": "(2+i)²=3+4i.",
+          "explanation": "(2+i)²=3+4i.",
+          "options": []
+        },
+        "en": {
+          "prompt": "For f(z)=z², find the real part of f(2+i).",
+          "hint": "(2+i)²=3+4i.",
+          "explanation": "(2+i)²=3+4i.",
+          "options": []
+        }
+      }
     },
     {
       "id": "funktsii_kompleksnogo_peremennogo_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "4*sqrt(2)",
       "hint": "f(2+i)=4+4i; модуль √(16+16)=4√2.",
       "explanation": "f(2+i)=4+4i; модуль √(16+16)=4√2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f(z)=z²+1 үшін f(2+i) модулін табыңыз.",
+          "hint": "f(2+i)=4+4i; модуль √(16+16)=4√2.",
+          "explanation": "f(2+i)=4+4i; модуль √(16+16)=4√2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "For f(z)=z²+1, find the modulus of f(2+i).",
+          "hint": "f(2+i)=4+4i; modulus √(16+16)=4√2.",
+          "explanation": "f(2+i)=4+4i; modulus √(16+16)=4√2.",
+          "options": []
+        }
+      }
     }
   ]
 }

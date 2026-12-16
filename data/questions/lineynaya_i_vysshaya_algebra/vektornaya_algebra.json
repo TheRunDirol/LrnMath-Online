@@ -11,7 +11,21 @@
       "expected_answer": "5",
       "hint": "По теореме Пифагора √(9+16)=5.",
       "explanation": "По теореме Пифагора √(9+16)=5.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(3,4) векторының ұзындығын табыңыз.",
+          "hint": "Пифагор теоремасы бойынша √(9+16)=5.",
+          "explanation": "Пифагор теоремасы бойынша √(9+16)=5.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the length of the vector (3,4).",
+          "hint": "By the Pythagorean theorem, √(9+16)=5.",
+          "explanation": "By the Pythagorean theorem, √(9+16)=5.",
+          "options": []
+        }
+      }
     },
     {
       "id": "vektornaya_algebra_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "2*sqrt(13)",
       "hint": "Сумма (4,6), её длина √(16+36)=2√13.",
       "explanation": "Сумма (4,6), её длина √(16+36)=2√13.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(1,2) және (3,4) векторлары қосындысының ұзындығын табыңыз.",
+          "hint": "Қосынды (4,6), оның ұзындығы √(16+36)=2√13.",
+          "explanation": "Қосынды (4,6), оның ұзындығы √(16+36)=2√13.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the length of the sum of the vectors (1,2) and (3,4).",
+          "hint": "The sum is (4,6), and its length is √(16+36)=2√13.",
+          "explanation": "The sum is (4,6), and its length is √(16+36)=2√13.",
+          "options": []
+        }
+      }
     },
     {
       "id": "vektornaya_algebra_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "3/5",
       "hint": "Длина (6,8) равна 10; 6/10=3/5.",
       "explanation": "Длина (6,8) равна 10; 6/10=3/5.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(6,8) бағытындағы бірлік вектордың x компонентін табыңыз.",
+          "hint": "Ұзындық (6,8) тең 10; 6/10=3/5.",
+          "explanation": "Ұзындық (6,8) тең 10; 6/10=3/5.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the x-component of the unit vector in the direction (6,8).",
+          "hint": "Length (6,8) equals 10; 6/10=3/5.",
+          "explanation": "Length (6,8) equals 10; 6/10=3/5.",
+          "options": []
+        }
+      }
     }
   ]
 }

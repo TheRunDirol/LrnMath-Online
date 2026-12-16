@@ -1,4 +1,5 @@
 """Edit account education and country through the existing authenticated API."""
+from ui.i18n import bind_message as _bind_ui_message, tr as _ui_tr
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import QComboBox, QCompleter, QDialog, QFormLayout, QLabel, QPushButton, QVBoxLayout
 
@@ -28,7 +29,7 @@ class ProfileDetailsDialog(QDialog):
 
     def __init__(self,client,profile,parent=None):
         super().__init__(parent);self.client=client;self.worker=None;self.profile=profile;self._pending_saved=False
-        self.setWindowTitle("Образование и страна");self.setMinimumWidth(400)
+        _bind_ui_message(self, "Образование и страна", setter='setWindowTitle');self.setMinimumWidth(400)
         language=load_preferences(client.database)["language"]
         layout=QVBoxLayout(self);fields=QFormLayout();layout.addLayout(fields)
         self.education=QComboBox();self.education.addItem("Не указано","")
@@ -65,13 +66,13 @@ class ProfileDetailsDialog(QDialog):
         education=self.education.currentData() or ""
         course=self.course.currentText().strip() if self.course.isEnabled() else ""
         if EDUCATION_COURSES.get(education) and not course:
-            self.status.setText("Выберите класс или курс.");return
+            _bind_ui_message(self.status, "Выберите класс или курс.", setter='setText');return
         if education and course and not valid_education_course(education,course):
-            self.status.setText("Выберите подходящий класс или курс. Для другого срока введите «Другое: …».");return
+            _bind_ui_message(self.status, "Выберите подходящий класс или курс. Для другого срока введите «Другое: …».", setter='setText');return
         country=self.country.currentData()
         if self.country.currentText().strip() and country is None and self.country.currentIndex()!=0:
-            self.status.setText("Выберите страну из списка.");return
-        self.save_button.setEnabled(False);self.status.setText("Сохраняем…")
+            _bind_ui_message(self.status, "Выберите страну из списка.", setter='setText');return
+        self.save_button.setEnabled(False);_bind_ui_message(self.status, "Сохраняем…", setter='setText')
         self.worker=ProfileDetailsWorker(self.client,{"education":education,"study_course":course,"country_code":country},self)
         self.worker.saved.connect(self._saved);self.worker.failed.connect(self._failed)
         self.worker.finished.connect(self._finished);self.worker.start()
@@ -95,5 +96,5 @@ class ProfileDetailsDialog(QDialog):
 
     def reject(self):
         if self.worker and self.worker.isRunning():
-            self.status.setText("Дождитесь завершения сохранения.");return
+            _bind_ui_message(self.status, "Дождитесь завершения сохранения.", setter='setText');return
         super().reject()

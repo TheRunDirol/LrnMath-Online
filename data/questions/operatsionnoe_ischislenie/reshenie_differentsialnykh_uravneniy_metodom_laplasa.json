@@ -11,7 +11,21 @@
       "expected_answer": "1",
       "hint": "Начальное условие задаёт значение 1.",
       "explanation": "Начальное условие задаёт значение 1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y′+y=0, y(0)=1 берілгенде y(0) табыңыз.",
+          "hint": "Бастапқы шарт 1 мәнін береді.",
+          "explanation": "Бастапқы шарт 1 мәнін береді.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given y′+y=0, y(0)=1, find y(0).",
+          "hint": "The initial condition gives the value 1.",
+          "explanation": "The initial condition gives the value 1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "reshenie_differentsialnykh_uravneniy_metodom_laplasa_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "1/2",
       "hint": "Y=1/(s+1), y=e⁻ᵗ.",
       "explanation": "Y=1/(s+1), y=e⁻ᵗ.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y′+y=0, y(0)=1 берілгенде y(ln2) табыңыз.",
+          "hint": "Y=1/(s+1), y=e⁻ᵗ.",
+          "explanation": "Y=1/(s+1), y=e⁻ᵗ.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given y′+y=0, y(0)=1, find y(ln2).",
+          "hint": "Y=1/(s+1), y=e⁻ᵗ.",
+          "explanation": "Y=1/(s+1), y=e⁻ᵗ.",
+          "options": []
+        }
+      }
     },
     {
       "id": "reshenie_differentsialnykh_uravneniy_metodom_laplasa_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "1/2",
       "hint": "Y=1/[s(s+1)], y=1−e⁻ᵗ.",
       "explanation": "Y=1/[s(s+1)], y=1−e⁻ᵗ.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y′+y=1, y(0)=0 берілгенде y(ln2) табыңыз.",
+          "hint": "Y=1/[s(s+1)], y=1−e⁻ᵗ.",
+          "explanation": "Y=1/[s(s+1)], y=1−e⁻ᵗ.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given y′+y=1, y(0)=0, find y(ln2).",
+          "hint": "Y=1/[s(s+1)], y=1−e⁻ᵗ.",
+          "explanation": "Y=1/[s(s+1)], y=1−e⁻ᵗ.",
+          "options": []
+        }
+      }
     }
   ]
 }

@@ -136,5 +136,227 @@
   "estimated_minutes": 30,
   "summary": "Знаки производной показывают рост и убывание. Для экстремума найдите критическую точку и проверьте изменение знака.",
   "status": "complete",
-  "beginner_guide": "Разбейте область определения критическими точками и точками разрыва. Знак первой производной показывает рост или убывание на каждом интервале."
+  "beginner_guide": "Разбейте область определения критическими точками и точками разрыва. Знак первой производной показывает рост или убывание на каждом интервале.",
+  "translations": {
+    "kk": {
+      "title": "Функцияларды зерттеу",
+      "learning_objectives": [
+        "«Функцияларды зерттеу» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Формулалардың қолданылу шарттарын тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Туындылар.",
+        "Функциялар және графиктер."
+      ],
+      "definition": "Функцияны зерттеуге анықталу облысы, нөлдер, өсу және кему аралықтары, экстремумдар мен графиктің әрекеті кіреді. Туындының таңбасы монотондылықты анықтайды: f′>0 — өсу, f′<0 — кему.",
+      "explanation": "Алдымен анықталу облысын, содан кейін f′=0 болатын немесе туынды жоқ сындық нүктелерді табыңыз. Осьті осы нүктелермен бөліп, әр аралықта туындының таңбасын анықтаңыз. Таңбаның плюстен минусқа ауысуы жергілікті максимумды, кері ауысуы минимумды береді.",
+      "notations": [
+        {
+          "meaning": "туынды"
+        },
+        {
+          "meaning": "қарастырылатын аралықтағы аргумент"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "туынды"
+            },
+            {
+              "meaning": "қарастырылатын аралықтағы аргумент"
+            }
+          ],
+          "plain_text": "f′(x)>0 ⇒ f өседі"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Есепте қандай деректер мен шарттар берілгенін анықтаңыз.",
+            "Сәйкес қатынасты таңдаңыз: f′(x)>0 ⇒ f өседі.",
+            "Есептеп, нәтижені орнына қою немесе кері амал арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "f(x)=x²−4x функциясының минимум нүктесін табыңыз.",
+          "solution_steps": [
+            "f′(x)=2x−4; сындық нүкте x=2.",
+            "Туындының таңбасы минустан плюсқа ауысады."
+          ],
+          "answer": "2"
+        },
+        {
+          "problem": "f(x)=−x²+4 функциясының ең үлкен мәнін табыңыз.",
+          "solution_steps": [
+            "f′(x)=−2x, максимум x=0 кезінде.",
+            "f(0)=4."
+          ],
+          "answer": "4"
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Графикте минимум кемуден өсуге ауысуға сәйкес келеді."
+      },
+      "practical_applications": [
+        "Қарапайым модельде оңтайлы параметрді іздеу."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Таңбаның ауысуын тексермей, кез келген f′=0 нүктесін экстремум деп санау."
+        },
+        {
+          "text": "Экстремумды іздегенде анықталу облысын ұмыту."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "f(x)=x² үшін жергілікті минимум болатын x мәнін табыңыз.",
+          "hint": "f′=2x таңбасы 0 нүктесінде минустан плюсқа ауысады."
+        },
+        {
+          "prompt": "f(x)=x²−4x үшін минимум болатын x мәнін табыңыз.",
+          "hint": "f′=2x−4=0 теңдеуінен x=2 шығады."
+        },
+        {
+          "prompt": "f(x)=x²−6x+5 функциясының ең кіші мәнін табыңыз.",
+          "hint": "Төбесі x=3 кезінде; f(3)=9−18+5=−4."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "f(x)=x² үшін жергілікті минимум болатын x мәнін табыңыз.",
+          "answer": "0",
+          "explanation": "f′=2x таңбасы 0 нүктесінде минустан плюсқа ауысады."
+        },
+        {
+          "question": "f(x)=x²−4x үшін минимум болатын x мәнін табыңыз.",
+          "answer": "2",
+          "explanation": "f′=2x−4=0 теңдеуінен x=2 шығады."
+        },
+        {
+          "question": "f(x)=x²−6x+5 функциясының ең кіші мәнін табыңыз.",
+          "answer": "-4",
+          "explanation": "Төбесі x=3 кезінде; f(3)=9−18+5=−4."
+        }
+      ],
+      "summary": "Туындының таңбалары өсу мен кемуді көрсетеді. Экстремум үшін сындық нүктені тауып, таңбаның өзгеруін тексеріңіз.",
+      "beginner_guide": "Анықталу облысын сындық және үзіліс нүктелерімен бөліңіз. Бірінші туындының таңбасы әр аралықта өсу немесе кемуді көрсетеді."
+    },
+    "en": {
+      "title": "Analyzing functions",
+      "learning_objectives": [
+        "Understand the definition and notation used in analyzing functions.",
+        "Solve problems on the topic while checking the conditions for applying formulas."
+      ],
+      "prerequisite_knowledge": [
+        "Derivatives.",
+        "Functions and graphs."
+      ],
+      "definition": "Function analysis includes the domain, zeros, intervals of increase and decrease, extrema, and graph behavior. The derivative's sign determines monotonicity: f′>0 means increasing and f′<0 decreasing.",
+      "explanation": "First find the domain, then the critical points where f′=0 or the derivative does not exist. Divide the axis at these points and determine the derivative's sign on each interval. A change from positive to negative gives a local maximum; the reverse gives a minimum.",
+      "notations": [
+        {
+          "meaning": "derivative"
+        },
+        {
+          "meaning": "argument in the interval under consideration"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "derivative"
+            },
+            {
+              "meaning": "argument in the interval under consideration"
+            }
+          ],
+          "plain_text": "f′(x)>0 ⇒ f is increasing"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the data and conditions given in the problem.",
+            "Choose the corresponding relation: f′(x)>0 ⇒ f is increasing.",
+            "Calculate and check the result by substitution or an inverse operation."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Find the minimum point of f(x)=x²−4x.",
+          "solution_steps": [
+            "f′(x)=2x−4; the critical point is x=2.",
+            "The derivative changes sign from negative to positive."
+          ],
+          "answer": "2"
+        },
+        {
+          "problem": "Find the maximum value of f(x)=−x²+4.",
+          "solution_steps": [
+            "f′(x)=−2x, with a maximum at x=0.",
+            "f(0)=4."
+          ],
+          "answer": "4"
+        }
+      ],
+      "visual_interpretation": {
+        "description": "On the graph, a minimum corresponds to a change from decreasing to increasing."
+      },
+      "practical_applications": [
+        "Find an optimal parameter in a simple model."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Treat every point with f′=0 as an extremum without checking the sign change."
+        },
+        {
+          "text": "Forget the domain when seeking an extremum."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "For f(x)=x², find the x at which the local minimum occurs.",
+          "hint": "f′=2x changes sign from negative to positive at 0."
+        },
+        {
+          "prompt": "For f(x)=x²−4x, find the x at the minimum.",
+          "hint": "f′=2x−4=0 gives x=2."
+        },
+        {
+          "prompt": "Find the minimum value of f(x)=x²−6x+5.",
+          "hint": "The vertex is at x=3; f(3)=9−18+5=−4."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "For f(x)=x², find the x at which the local minimum occurs.",
+          "answer": "0",
+          "explanation": "f′=2x changes sign from negative to positive at 0."
+        },
+        {
+          "question": "For f(x)=x²−4x, find the x at the minimum.",
+          "answer": "2",
+          "explanation": "f′=2x−4=0 gives x=2."
+        },
+        {
+          "question": "Find the minimum value of f(x)=x²−6x+5.",
+          "answer": "-4",
+          "explanation": "The vertex is at x=3; f(3)=9−18+5=−4."
+        }
+      ],
+      "summary": "The signs of the derivative show increase and decrease. To find an extremum, locate a critical point and check the sign change.",
+      "beginner_guide": "Divide the domain at critical points and discontinuities. The sign of the first derivative shows increase or decrease on each interval."
+    }
+  }
 }

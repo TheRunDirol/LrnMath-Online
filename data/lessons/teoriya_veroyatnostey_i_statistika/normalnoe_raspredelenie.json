@@ -144,5 +144,237 @@
   "estimated_minutes": 30,
   "summary": "Нормальное распределение определяется центром μ и масштабом σ. Стандартизация переводит наблюдение в число стандартных отклонений от центра.",
   "status": "complete",
-  "beginner_guide": "Среднее μ задаёт центр колокола, σ — масштаб разброса. Стандартизация переводит наблюдение в число стандартных отклонений от среднего."
+  "beginner_guide": "Среднее μ задаёт центр колокола, σ — масштаб разброса. Стандартизация переводит наблюдение в число стандартных отклонений от среднего.",
+  "translations": {
+    "kk": {
+      "title": "Қалыпты үлестірім",
+      "learning_objectives": [
+        "«Қалыпты үлестірім» тақырыбының негізгі ұғымдарын түсіндіру.",
+        "Бастапқы деректерді жазып, формула шектеулерін тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Математикалық күтім және дисперсия.",
+        "Үздіксіз шаманың тығыздығы."
+      ],
+      "definition": "N(μ,σ²) қалыпты үлестірімі μ орташа мәнімен және σ>0 стандартты ауытқуымен беріледі. Оның тығыздығы μ қатысты симметриялы және қоңырау пішінді.",
+      "explanation": "μ параметрі ортаны жылжытады, σ үлестірімнің енін анықтайды. x мәнін әртүрлі қалыпты үлестірімдермен салыстыру үшін оны стандарттаңыз: z=(x−μ)/σ. z мәні ортадан неше стандартты ауытқу қашықтықта тұрғанын көрсетеді.",
+      "notations": [
+        {
+          "meaning": "математикалық күтім"
+        },
+        {
+          "meaning": "стандартты ауытқу, σ>0"
+        },
+        {
+          "meaning": "стандартталған мән"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "математикалық күтім"
+            },
+            {
+              "meaning": "стандартты ауытқу, σ>0"
+            },
+            {
+              "meaning": "стандартталған мән"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Кездейсоқ шаманы, оқиғаны немесе бағаланатын параметрді анықтаңыз.",
+            "Бастапқы деректерді және z=(x−μ)/σ формуласын жазыңыз.",
+            "Мәндерді қойып, шектеулерді тексеріңіз: ықтималдықтар 0 мен 1 арасында, бөлімдер нөлден өзгеше."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "μ=10, σ=2, x=14 үшін z табыңыз.",
+          "solution_steps": [
+            "Орташа мәнді азайтамыз: 14−10=4.",
+            "σ=2 шамасына бөлеміз."
+          ],
+          "answer": "2"
+        },
+        {
+          "problem": "μ=100, σ=10, z=−1 үшін x табыңыз.",
+          "solution_steps": [
+            "z=(x−μ)/σ формуласынан x=μ+zσ шығады.",
+            "100−10 мәнін қоямыз."
+          ],
+          "answer": "90"
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Қоңырау тәрізді қисық μ қатысты симметриялы; σ артқанда ол кеңейеді."
+      },
+      "practical_applications": [
+        "Орташа мәндері мен масштабтары әртүрлі өлшемдерді салыстыру."
+      ],
+      "common_mistakes": [
+        {
+          "text": "σ стандартты ауытқуының орнына σ² дисперсиясына бөлу."
+        },
+        {
+          "text": "Стандартталған z мәнін ықтималдық деп санау."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "μ=10, σ=2, x=14 үшін z табыңыз.",
+          "hint": "(14−10)/2=2."
+        },
+        {
+          "prompt": "μ=100, σ=10, x=85 үшін z табыңыз.",
+          "hint": "(85−100)/10=−1.5."
+        },
+        {
+          "prompt": "μ=50, σ=4 және z=−3/2 үшін x табыңыз.",
+          "hint": "x=μ+zσ=50−6=44."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "μ=10, σ=2, x=14 үшін z табыңыз.",
+          "answer": "2",
+          "explanation": "(14−10)/2=2."
+        },
+        {
+          "question": "μ=100, σ=10, x=85 үшін z табыңыз.",
+          "answer": "-3/2",
+          "explanation": "(85−100)/10=−1.5."
+        },
+        {
+          "question": "μ=50, σ=4 және z=−3/2 үшін x табыңыз.",
+          "answer": "44",
+          "explanation": "x=μ+zσ=50−6=44."
+        }
+      ],
+      "summary": "Қалыпты үлестірімді μ ортасы және σ масштабы анықтайды. Стандарттау бақылауды ортадан неше стандартты ауытқу қашықтықта екенін көрсететін санға айналдырады.",
+      "beginner_guide": "μ орташа мәні қоңыраудың ортасын, σ шашырау масштабын береді. Стандарттау бақылауды ортадан неше стандартты ауытқу қашықтықта екенін көрсететін санға айналдырады."
+    },
+    "en": {
+      "title": "Normal distribution",
+      "learning_objectives": [
+        "Explain the main concepts of the normal distribution.",
+        "Solve problems on the topic by recording the data and checking the formula's restrictions."
+      ],
+      "prerequisite_knowledge": [
+        "Expected value and variance.",
+        "Density of a continuous variable."
+      ],
+      "definition": "The normal distribution N(μ,σ²) is specified by its mean μ and standard deviation σ>0. Its density is symmetric about μ and bell-shaped.",
+      "explanation": "The parameter μ shifts the center, and σ determines the width. To compare x across normal distributions, standardize it: z=(x−μ)/σ. The value z measures the number of standard deviations from the mean.",
+      "notations": [
+        {
+          "meaning": "expected value"
+        },
+        {
+          "meaning": "standard deviation, σ>0"
+        },
+        {
+          "meaning": "standardized value"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "expected value"
+            },
+            {
+              "meaning": "standard deviation, σ>0"
+            },
+            {
+              "meaning": "standardized value"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the random variable, event, or parameter being estimated.",
+            "Write down the data and the formula z=(x−μ)/σ.",
+            "Substitute values and check the restrictions: probabilities lie between 0 and 1, and denominators are nonzero."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "For μ=10, σ=2, x=14, find z.",
+          "solution_steps": [
+            "Subtract the mean: 14−10=4.",
+            "Divide by σ=2."
+          ],
+          "answer": "2"
+        },
+        {
+          "problem": "For μ=100, σ=10, z=−1, find x.",
+          "solution_steps": [
+            "From z=(x−μ)/σ we obtain x=μ+zσ.",
+            "Substitute 100−10."
+          ],
+          "answer": "90"
+        }
+      ],
+      "visual_interpretation": {
+        "description": "The bell-shaped curve is symmetric about μ; increasing σ makes it wider."
+      },
+      "practical_applications": [
+        "Compare measurements with different means and scales."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Divide by the variance σ² instead of the standard deviation σ."
+        },
+        {
+          "text": "Treat the standardized value z as a probability."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "For μ=10, σ=2, x=14, find z.",
+          "hint": "(14−10)/2=2."
+        },
+        {
+          "prompt": "For μ=100, σ=10, x=85, find z.",
+          "hint": "(85−100)/10=−1.5."
+        },
+        {
+          "prompt": "For μ=50, σ=4 and z=−3/2, find x.",
+          "hint": "x=μ+zσ=50−6=44."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "For μ=10, σ=2, x=14, find z.",
+          "answer": "2",
+          "explanation": "(14−10)/2=2."
+        },
+        {
+          "question": "For μ=100, σ=10, x=85, find z.",
+          "answer": "-3/2",
+          "explanation": "(85−100)/10=−1.5."
+        },
+        {
+          "question": "For μ=50, σ=4 and z=−3/2, find x.",
+          "answer": "44",
+          "explanation": "x=μ+zσ=50−6=44."
+        }
+      ],
+      "summary": "A normal distribution is determined by its center μ and scale σ. Standardization expresses an observation in standard deviations from the center.",
+      "beginner_guide": "The mean μ sets the bell's center, and σ its spread. Standardization expresses an observation in standard deviations from the mean."
+    }
+  }
 }

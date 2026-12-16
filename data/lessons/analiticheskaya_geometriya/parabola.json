@@ -136,5 +136,215 @@
   "estimated_minutes": 30,
   "summary": "Парабола задаётся равноудалённостью от фокуса и директрисы. В форме y²=4px фокус равен (p,0).",
   "status": "complete",
-  "beginner_guide": "Сначала отметьте фокус и директрису, затем найдите точки, равноудалённые от них. Параметр p определяет расстояние между фокусом и директрисой, а знак выбирает направление раскрытия."
+  "beginner_guide": "Сначала отметьте фокус и директрису, затем найдите точки, равноудалённые от них. Параметр p определяет расстояние между фокусом и директрисой, а знак выбирает направление раскрытия.",
+  "translations": {
+    "kk": {
+      "title": "Парабола",
+      "definition": "Парабола — фокус пен директрисаға дейінгі қашықтықтары тең болатын нүктелер жиыны. y²=4px түрінде фокус (p,0), директриса x=−p болады, мұнда p>0.",
+      "explanation": "Парабола центрі фокус пен директрисаның ортасында, координаталар басында орналасқан. p өскен сайын қисық кеңейеді.",
+      "summary": "Парабола фокус пен директрисаға тең қашықтық арқылы анықталады. y²=4px түрінде фокус (p,0) болады.",
+      "beginner_guide": "Алдымен фокус пен директрисаны белгілеңіз, содан кейін олардан бірдей қашықтықтағы нүктелерді табыңыз. p параметрі фокус пен директриса арасындағы қашықтықты анықтайды, ал таңба ашылу бағытын таңдайды.",
+      "learning_objectives": [
+        "Парабола тақырыбының геометриялық мағынасын танып, түсіндіру.",
+        "Recognize and explain the geometric meaning of a parabola."
+      ],
+      "prerequisite_knowledge": [
+        "Нүктеден түзуге дейінгі қашықтық.",
+        "Жазықтықтағы координаталар."
+      ],
+      "practical_applications": [
+        "Параллель сәулелерді фокусқа бағыттайтын шағылдырғыштың профилі."
+      ],
+      "notations": [
+        {
+          "meaning": "Төбеден фокусқа дейінгі қашықтық"
+        },
+        {
+          "meaning": "Фокус"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "text": "x алдындағы коэффициентті 4p орнына p деп алу."
+        },
+        {
+          "text": "Фокус координатасы p мен директрисаның −p орнын шатастыру."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "Төбеден фокусқа дейінгі қашықтық"
+            },
+            {
+              "meaning": "Фокус"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Теңдеумен жұмыс істеу реті",
+          "steps": [
+            "Стандарт түрін жазып, ізделетін параметрлерге сәйкес коэффициенттерді анықтаңыз.",
+            "Шартты y²=4px теңдеуімен салыстырыңыз.",
+            "Оң геометриялық параметрлерді есептеп, орнына қою арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Төбені, (p,0) фокусын, x=−p директрисасын және қисық нүктесінен оларға дейінгі тең қашықтықтарды белгілеңіз."
+      },
+      "examples": [
+        {
+          "problem": "y²=8x үшін p табыңыз.",
+          "solution_steps": [
+            "Коэффициентті 4p-мен салыстырамыз.",
+            "4p=8, демек p=2."
+          ]
+        },
+        {
+          "problem": "y²=12x үшін y=6 болатын нүктенің x координатасын табыңыз.",
+          "solution_steps": [
+            "y=6 мәнін қоямыз: 36=12x.",
+            "12-ге бөлеміз."
+          ]
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "y²=4x параболасы үшін p табыңыз.",
+          "hint": "4p=4."
+        },
+        {
+          "prompt": "y²=12x үшін y=6 болғанда x табыңыз.",
+          "hint": "36=12x, сондықтан x=3."
+        },
+        {
+          "prompt": "y²=20x үшін фокус пен директриса арасындағы қашықтықты табыңыз.",
+          "hint": "p=5; фокус x=5, директриса x=−5, қашықтық 10."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "y²=4x параболасы үшін p табыңыз.",
+          "explanation": "4p=4."
+        },
+        {
+          "question": "y²=12x үшін y=6 болғанда x табыңыз.",
+          "explanation": "36=12x, сондықтан x=3."
+        },
+        {
+          "question": "y²=20x үшін фокус пен директриса арасындағы қашықтықты табыңыз.",
+          "explanation": "p=5; фокус x=5, директриса x=−5, қашықтық 10."
+        }
+      ]
+    },
+    "en": {
+      "title": "Parabola",
+      "definition": "A parabola is the set of points equidistant from a focus and a directrix. In the form y²=4px the focus is (p,0) and the directrix is x=−p, where p>0.",
+      "explanation": "The vertex lies halfway between the focus and directrix, at the origin. The larger p is, the wider the curve.",
+      "summary": "A parabola is defined by equal distances to the focus and directrix. For y²=4px the focus is (p,0).",
+      "beginner_guide": "Mark the focus and directrix first, then find points equidistant from them. The parameter p determines the distance between focus and directrix, and the sign determines the opening direction.",
+      "learning_objectives": [
+        "Recognize and explain the geometric meaning of a parabola.",
+        "Solve problems by substitution into the defining equation and check the result."
+      ],
+      "prerequisite_knowledge": [
+        "Distance from a point to a line.",
+        "Coordinates in the plane."
+      ],
+      "practical_applications": [
+        "The profile of a reflector directing parallel rays toward a focus."
+      ],
+      "notations": [
+        {
+          "meaning": "Distance from vertex to focus"
+        },
+        {
+          "meaning": "Focus"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "text": "Equating the coefficient of x to p instead of 4p."
+        },
+        {
+          "text": "Confusing focus coordinate p with the directrix position −p."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "Distance from vertex to focus"
+            },
+            {
+              "meaning": "Focus"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Procedure for working with the equation",
+          "steps": [
+            "Write the standard form and identify the coefficients of the required parameters.",
+            "Compare the condition with y²=4px.",
+            "Calculate the positive geometric parameters and check by substitution."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Mark the vertex, focus (p,0), directrix x=−p and the equal distances from a point on the curve."
+      },
+      "examples": [
+        {
+          "problem": "For y²=8x find p.",
+          "solution_steps": [
+            "Compare the coefficient with 4p.",
+            "4p=8, so p=2."
+          ]
+        },
+        {
+          "problem": "For y²=12x find x when y=6.",
+          "solution_steps": [
+            "Substitute y=6: 36=12x.",
+            "Divide by 12."
+          ]
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "For y²=4x find p.",
+          "hint": "4p=4."
+        },
+        {
+          "prompt": "For y²=12x find x when y=6.",
+          "hint": "36=12x, so x=3."
+        },
+        {
+          "prompt": "For y²=20x find the distance between focus and directrix.",
+          "hint": "p=5; focus x=5, directrix x=−5, distance 10."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "For y²=4x find p.",
+          "explanation": "4p=4."
+        },
+        {
+          "question": "For y²=12x find x when y=6.",
+          "explanation": "36=12x, so x=3."
+        },
+        {
+          "question": "For y²=20x find the distance between focus and directrix.",
+          "explanation": "p=5; focus x=5, directrix x=−5, distance 10."
+        }
+      ]
+    }
+  }
 }

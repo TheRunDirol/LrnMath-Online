@@ -136,5 +136,217 @@
   "estimated_minutes": 30,
   "summary": "Уравнение окружности получается из формулы расстояния до центра. Радиус всегда положителен.",
   "status": "complete",
-  "beginner_guide": "Сравните квадрат расстояния от точки до центра с r². Координаты центра сдвигают начало отсчёта; радиус r должен быть неотрицательным."
+  "beginner_guide": "Сравните квадрат расстояния от точки до центра с r². Координаты центра сдвигают начало отсчёта; радиус r должен быть неотрицательным.",
+  "translations": {
+    "kk": {
+      "title": "Шеңбер",
+      "definition": "Шеңбер — жазықтықтағы (a,b) центрінен R>0 тұрақты қашықтықта жатқан нүктелер жиыны. Оның теңдеуі (x−a)²+(y−b)²=R².",
+      "explanation": "Центр координаталарын азайту санақ басын шеңбер центріне көшіреді. Айырмалар квадраттарының қосындысы — нүктеден центрге дейінгі қашықтықтың квадраты. Ол R²-қа тең болса, нүкте шеңберде жатады.",
+      "summary": "Шеңбер теңдеуі центрге дейінгі қашықтық формуласынан шығады. Радиус әрқашан оң.",
+      "beginner_guide": "Нүктеден центрге дейінгі қашықтықтың квадратын r²-пен салыстырыңыз. Центр координаталары санақ басын ығыстырады, ал r радиусы теріс болмауы керек.",
+      "learning_objectives": [
+        "Шеңбер тақырыбының анықтамасын және белгілеулерінің мағынасын түсіндіру.",
+        "Explain the definition and notation of a circle."
+      ],
+      "prerequisite_knowledge": [
+        "Жазықтықтағы нүктелер арасындағы қашықтық.",
+        "Екімүшенің квадраты."
+      ],
+      "practical_applications": [
+        "Картадағы нүктеден тұрақты қашықтықтағы аймақты анықтау."
+      ],
+      "notations": [
+        {
+          "meaning": "Центр"
+        },
+        {
+          "meaning": "Оң радиус"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "text": "R шамасын R²-қа тең деп санау."
+        },
+        {
+          "text": "y+b жақшасынан центр координатасын қате оқу: ол −b-ға тең."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "Центр"
+            },
+            {
+              "meaning": "Оң радиус"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Теңдеумен жұмыс істеу реті",
+          "steps": [
+            "Стандарт түрін жазып, ізделетін параметрлерге сәйкес коэффициенттерді анықтаңыз.",
+            "(x−a)²+(y−b)²=R² қатынасын қолданыңыз.",
+            "Оң геометриялық параметрлерді есептеп, орнына қою арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "(a,b) центрі, R радиусы және шеңбердегі кез келген (x,y) нүктесі тікбұрышты үшбұрыш құрайды."
+      },
+      "examples": [
+        {
+          "problem": "(x−2)²+(y+1)²=9 шеңберінің радиусын табыңыз.",
+          "solution_steps": [
+            "Теңдеуді стандарт түрімен салыстырамыз.",
+            "R²=9, сондықтан R=3."
+          ]
+        },
+        {
+          "problem": "(3,4) нүктесі x²+y²=25 шеңберінде жата ма?",
+          "solution_steps": [
+            "Орнына қоямыз: 3²+4²=9+16=25.",
+            "Теңдік орындалады."
+          ],
+          "answer": "Иә"
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "x²+y²=16 шеңберінің радиусын табыңыз.",
+          "hint": "R²=16, оң радиус R=4."
+        },
+        {
+          "prompt": "(x−3)²+(y+2)²=25 шеңбері центрінің x координатасын табыңыз.",
+          "hint": "Жақшада x−a тұр, сондықтан a=3."
+        },
+        {
+          "prompt": "x²+y²−4x+6y−12=0 шеңберінің радиусын табыңыз.",
+          "hint": "Толық квадратқа келтіреміз: (x−2)²+(y+3)²=25, демек R=5."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "x²+y²=16 шеңберінің радиусын табыңыз.",
+          "explanation": "R²=16, оң радиус R=4."
+        },
+        {
+          "question": "(x−3)²+(y+2)²=25 шеңбері центрінің x координатасын табыңыз.",
+          "explanation": "Жақшада x−a тұр, сондықтан a=3."
+        },
+        {
+          "question": "x²+y²−4x+6y−12=0 шеңберінің радиусын табыңыз.",
+          "explanation": "Толық квадратқа келтіреміз: (x−2)²+(y+3)²=25, демек R=5."
+        }
+      ]
+    },
+    "en": {
+      "title": "Circle",
+      "definition": "A circle is the set of points in a plane at a fixed distance R>0 from the center (a,b). Its equation is (x−a)²+(y−b)²=R².",
+      "explanation": "Subtracting the center coordinates moves the origin to the center of the circle. The sum of the squared differences is the squared distance from the point to the center. If it equals R², the point lies on the circle.",
+      "summary": "The circle equation follows from the distance formula to the center. The radius is always positive.",
+      "beginner_guide": "Compare the squared distance from the point to the center with r². The center coordinates shift the origin, and the radius r must be nonnegative.",
+      "learning_objectives": [
+        "Explain the definition and notation of a circle.",
+        "Solve basic and multi-step problems on circles."
+      ],
+      "prerequisite_knowledge": [
+        "Distance between points in the plane.",
+        "Square of a binomial."
+      ],
+      "practical_applications": [
+        "Determining the region at a fixed distance from a point on a map."
+      ],
+      "notations": [
+        {
+          "meaning": "Center"
+        },
+        {
+          "meaning": "Positive radius"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "text": "Taking R to equal R²."
+        },
+        {
+          "text": "Misreading the center coordinate in y+b: it equals −b."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "Center"
+            },
+            {
+              "meaning": "Positive radius"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Procedure for working with the equation",
+          "steps": [
+            "Write the standard form and identify the coefficients of the required parameters.",
+            "Use the relation (x−a)²+(y−b)²=R².",
+            "Calculate the positive geometric parameters and check by substitution."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "The center (a,b), radius R and an arbitrary point (x,y) on the circle form a right triangle."
+      },
+      "examples": [
+        {
+          "problem": "Find the radius of (x−2)²+(y+1)²=9.",
+          "solution_steps": [
+            "Compare the equation with its standard form.",
+            "R²=9, so R=3."
+          ]
+        },
+        {
+          "problem": "Does (3,4) lie on x²+y²=25?",
+          "solution_steps": [
+            "Substitute: 3²+4²=9+16=25.",
+            "The equality holds."
+          ],
+          "answer": "Yes"
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the radius of x²+y²=16.",
+          "hint": "R²=16, so the positive radius is R=4."
+        },
+        {
+          "prompt": "Find the x-coordinate of the center of (x−3)²+(y+2)²=25.",
+          "hint": "The bracket is x−a, so a=3."
+        },
+        {
+          "prompt": "Find the radius of x²+y²−4x+6y−12=0.",
+          "hint": "Complete the squares: (x−2)²+(y+3)²=25, so R=5."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find the radius of x²+y²=16.",
+          "explanation": "R²=16, so the positive radius is R=4."
+        },
+        {
+          "question": "Find the x-coordinate of the center of (x−3)²+(y+2)²=25.",
+          "explanation": "The bracket is x−a, so a=3."
+        },
+        {
+          "question": "Find the radius of x²+y²−4x+6y−12=0.",
+          "explanation": "Complete the squares: (x−2)²+(y+3)²=25, so R=5."
+        }
+      ]
+    }
+  }
 }

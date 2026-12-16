@@ -11,7 +11,21 @@
       "expected_answer": "6",
       "hint": "Подставьте x=3 в правую часть.",
       "explanation": "Подставьте x=3 в правую часть.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y′=2x берілгенде y′(3) табыңыз.",
+          "hint": "x=3 мәнін оң жаққа қойыңыз.",
+          "explanation": "x=3 мәнін оң жаққа қойыңыз.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given y′=2x, find y′(3).",
+          "hint": "Substitute x=3 into the right-hand side.",
+          "explanation": "Substitute x=3 into the right-hand side.",
+          "options": []
+        }
+      }
     },
     {
       "id": "uravneniya_pervogo_poryadka_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "5",
       "hint": "y=x²+1.",
       "explanation": "y=x²+1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y′=2x, y(0)=1 берілгенде y(2) табыңыз.",
+          "hint": "y=x²+1.",
+          "explanation": "y=x²+1.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given y′=2x, y(0)=1, find y(2).",
+          "hint": "y=x²+1.",
+          "explanation": "y=x²+1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "uravneniya_pervogo_poryadka_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "9",
       "hint": "y=x³+C; C=1; y(2)=9.",
       "explanation": "y=x³+C; C=1; y(2)=9.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y′=3x², y(1)=2 берілгенде y(2) табыңыз.",
+          "hint": "y=x³+C; C=1; y(2)=9.",
+          "explanation": "y=x³+C; C=1; y(2)=9.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given y′=3x², y(1)=2, find y(2).",
+          "hint": "y=x³+C; C=1; y(2)=9.",
+          "explanation": "y=x³+C; C=1; y(2)=9.",
+          "options": []
+        }
+      }
     }
   ]
 }

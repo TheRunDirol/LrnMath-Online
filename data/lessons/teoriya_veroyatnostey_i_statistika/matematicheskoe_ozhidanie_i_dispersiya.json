@@ -135,5 +135,223 @@
   "estimated_minutes": 30,
   "summary": "Ожидание задаёт центр распределения, дисперсия — разброс вокруг него. Дисперсию удобно считать через E[X²]−(E[X])².",
   "status": "complete",
-  "beginner_guide": "Ожидание — взвешенный средний результат, дисперсия — средний квадрат отклонения от него. Стандартное отклонение возвращает меру разброса к исходным единицам."
+  "beginner_guide": "Ожидание — взвешенный средний результат, дисперсия — средний квадрат отклонения от него. Стандартное отклонение возвращает меру разброса к исходным единицам.",
+  "translations": {
+    "kk": {
+      "title": "Математикалық күтім және дисперсия",
+      "learning_objectives": [
+        "«Математикалық күтім және дисперсия» тақырыбының негізгі ұғымдарын түсіндіру.",
+        "Бастапқы деректерді жазып, формула шектеулерін тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Дискретті кездейсоқ шамалар.",
+        "Арифметикалық орта."
+      ],
+      "definition": "E[X] математикалық күтімі — ықтималдықтар ескерілген кездейсоқ шаманың орташа мәні. Var(X)=E[(X−E[X])²] дисперсиясы осы ортадан ауытқудың орташа квадратын өлшейді.",
+      "explanation": "Дискретті X үшін алдымен E[X], содан кейін E[X²] табыңыз. Есептеуге ыңғайлы формула Var(X)=E[X²]−(E[X])². Дисперсия теріс емес; оның өлшем бірлігі X өлшем бірлігінің квадраты.",
+      "notations": [
+        {
+          "meaning": "математикалық күтім"
+        },
+        {
+          "meaning": "дисперсия"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "математикалық күтім"
+            },
+            {
+              "meaning": "дисперсия"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Кездейсоқ шаманы, оқиғаны немесе бағаланатын параметрді анықтаңыз.",
+            "Бастапқы деректерді және Var(X)=E[X²]−(E[X])² формуласын жазыңыз.",
+            "Мәндерді қойып, шектеулерді тексеріңіз: ықтималдықтар 0 мен 1 арасында, бөлімдер нөлден өзгеше."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Әділ тиын: елтаңбада X=1, санда 0. E[X] табыңыз.",
+          "solution_steps": [
+            "Екі нәтиженің де ықтималдығы 1/2.",
+            "E[X]=1·1/2+0·1/2."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "Сол шама үшін Var(X) табыңыз.",
+          "solution_steps": [
+            "E[X²]=1²·1/2+0²·1/2=1/2.",
+            " (E[X])²=(1/2)²=1/4 шамасын азайтамыз.",
+            "Var(X)=1/2−1/4."
+          ],
+          "answer": "1/4"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Екі кездейсоқ процестің орташа нәтижесі мен шашырауын салыстыру."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Дисперсия формуласында квадраттың орнына E[X] шамасын азайту."
+        },
+        {
+          "text": "Дөңгелектеу қатесінен дисперсияны теріс деп санау."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "X=1 ықтималдығы 1/2, X=0 ықтималдығы 1/2. E[X] табыңыз.",
+          "hint": "1·1/2+0·1/2=1/2."
+        },
+        {
+          "prompt": "Сол шама үшін Var(X) табыңыз.",
+          "hint": "E[X²]=1/2; (1/2)² шамасын азайтамыз."
+        },
+        {
+          "prompt": "Бернулли шамасы үшін P(X=1)=1/4. Var(X) табыңыз.",
+          "hint": "Бернулли үшін Var(X)=p(1−p)=1/4·3/4=3/16."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "X=1 ықтималдығы 1/2, X=0 ықтималдығы 1/2. E[X] табыңыз.",
+          "answer": "1/2",
+          "explanation": "1·1/2+0·1/2=1/2."
+        },
+        {
+          "question": "Сол шама үшін Var(X) табыңыз.",
+          "answer": "1/4",
+          "explanation": "E[X²]=1/2; (1/2)² шамасын азайтамыз."
+        },
+        {
+          "question": "Бернулли шамасы үшін P(X=1)=1/4. Var(X) табыңыз.",
+          "answer": "3/16",
+          "explanation": "Бернулли үшін Var(X)=p(1−p)=1/4·3/4=3/16."
+        }
+      ],
+      "summary": "Күтім үлестірімнің ортасын, дисперсия оның айналасындағы шашырауды сипаттайды. Дисперсияны E[X²]−(E[X])² арқылы есептеу ыңғайлы.",
+      "beginner_guide": "Күтім — салмақталған орташа нәтиже, дисперсия — одан ауытқудың орташа квадраты. Стандартты ауытқу шашырау өлшемін бастапқы бірліктерге қайтарады."
+    },
+    "en": {
+      "title": "Expected value and variance",
+      "learning_objectives": [
+        "Explain the main concepts of expected value and variance.",
+        "Solve problems on the topic by recording the data and checking the formula's restrictions."
+      ],
+      "prerequisite_knowledge": [
+        "Discrete random variables.",
+        "Arithmetic mean."
+      ],
+      "definition": "The expectation E[X] is the mean of a random variable weighted by probabilities. The variance Var(X)=E[(X−E[X])²] measures the mean squared deviation from that mean.",
+      "explanation": "For discrete X, first find E[X], then E[X²]. A useful computational formula is Var(X)=E[X²]−(E[X])². Variance is nonnegative and has units equal to the square of X's units.",
+      "notations": [
+        {
+          "meaning": "expected value"
+        },
+        {
+          "meaning": "variance"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "expected value"
+            },
+            {
+              "meaning": "variance"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the random variable, event, or parameter being estimated.",
+            "Write down the data and the formula Var(X)=E[X²]−(E[X])².",
+            "Substitute values and check the restrictions: probabilities lie between 0 and 1, and denominators are nonzero."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Fair coin: X=1 for heads and 0 for tails. Find E[X].",
+          "solution_steps": [
+            "Both outcomes have probability 1/2.",
+            "E[X]=1·1/2+0·1/2."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "For the same variable, find Var(X).",
+          "solution_steps": [
+            "E[X²]=1²·1/2+0²·1/2=1/2.",
+            "Subtract (E[X])²=(1/2)²=1/4.",
+            "Var(X)=1/2−1/4."
+          ],
+          "answer": "1/4"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Compare the mean result and spread of two random processes."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Subtract E[X] rather than its square in the variance formula."
+        },
+        {
+          "text": "Take variance to be negative because of a rounding error."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "X=1 with probability 1/2 and 0 with probability 1/2. Find E[X].",
+          "hint": "1·1/2+0·1/2=1/2."
+        },
+        {
+          "prompt": "For the same variable, find Var(X).",
+          "hint": "E[X²]=1/2; subtract (1/2)²."
+        },
+        {
+          "prompt": "A Bernoulli variable has P(X=1)=1/4. Find Var(X).",
+          "hint": "For Bernoulli, Var(X)=p(1−p)=1/4·3/4=3/16."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "X=1 with probability 1/2 and 0 with probability 1/2. Find E[X].",
+          "answer": "1/2",
+          "explanation": "1·1/2+0·1/2=1/2."
+        },
+        {
+          "question": "For the same variable, find Var(X).",
+          "answer": "1/4",
+          "explanation": "E[X²]=1/2; subtract (1/2)²."
+        },
+        {
+          "question": "A Bernoulli variable has P(X=1)=1/4. Find Var(X).",
+          "answer": "3/16",
+          "explanation": "For Bernoulli, Var(X)=p(1−p)=1/4·3/4=3/16."
+        }
+      ],
+      "summary": "Expectation gives the center of a distribution and variance its spread around that center. Compute variance using E[X²]−(E[X])².",
+      "beginner_guide": "Expectation is the weighted mean result, and variance is the mean squared deviation from it. Standard deviation expresses spread in the original units."
+    }
+  }
 }

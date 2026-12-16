@@ -11,7 +11,21 @@
       "expected_answer": "1",
       "hint": "Неопределённость 0/0; после дифференцирования cos x/1→1.",
       "explanation": "Неопределённость 0/0; после дифференцирования cos x/1→1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x→0 кезіндегі sin x/x өрнегінің lim шегін табыңыз.",
+          "hint": "Анықталмағандық 0/0; дифференциалдағаннан кейін cos x/1→1.",
+          "explanation": "Анықталмағандық 0/0; дифференциалдағаннан кейін cos x/1→1.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the limit of sin x/x as x→0.",
+          "hint": "The form is 0/0; after differentiation, cos x/1→1.",
+          "explanation": "The form is 0/0; after differentiation, cos x/1→1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "pravilo_lopitalya_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "1",
       "hint": "После Лопиталя eˣ/1→1.",
       "explanation": "После Лопиталя eˣ/1→1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x→0 кезіндегі (eˣ−1)/x өрнегінің lim шегін табыңыз.",
+          "hint": "Лопиталь ережесін қолданғаннан кейін eˣ/1→1.",
+          "explanation": "Лопиталь ережесін қолданғаннан кейін eˣ/1→1.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the limit of (eˣ−1)/x as x→0.",
+          "hint": "After applying L'Hôpital's rule, eˣ/1→1.",
+          "explanation": "After applying L'Hôpital's rule, eˣ/1→1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "pravilo_lopitalya_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "1/2",
       "hint": "Дважды примените правило: sin x/(2x)→cos x/2→1/2.",
       "explanation": "Дважды примените правило: sin x/(2x)→cos x/2→1/2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x→0 кезіндегі (1−cos x)/x² өрнегінің lim шегін табыңыз.",
+          "hint": "Ережені екі рет қолданыңыз: sin x/(2x)→cos x/2→1/2.",
+          "explanation": "Ережені екі рет қолданыңыз: sin x/(2x)→cos x/2→1/2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the limit of (1−cos x)/x² as x→0.",
+          "hint": "Apply the rule twice: sin x/(2x)→cos x/2→1/2.",
+          "explanation": "Apply the rule twice: sin x/(2x)→cos x/2→1/2.",
+          "options": []
+        }
+      }
     }
   ]
 }

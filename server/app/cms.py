@@ -12,6 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from core.lesson_ids import stable_id
 from core.youtube import youtube_video_id
 from core.content_language import validate_translations
+from core.lesson_language import apply_lesson_translation
 
 from .extensions import db
 from .models import (Achievement, AuditLog, ContentRevision, ExamResult, Lesson, Question,
@@ -128,6 +129,11 @@ def validate_snapshot(kind, snapshot):
             if not localized:continue
             blocks=localized.get("blocks")
             source=content.get("blocks")
+            if blocks is None and source is None:
+                if apply_lesson_translation(content, localized) != localized:
+                    raise ValueError("Перевод изменил структуру, формулу или ответ урока")
+                validate_blocks(localized)
+                continue
             if not isinstance(blocks,list) or not isinstance(source,list) or len(blocks)!=len(source):
                 raise ValueError("Перевод должен сохранять порядок блоков урока")
             text_fields={"heading":{"text"},"text":{"text"},"definition":{"term","text"},

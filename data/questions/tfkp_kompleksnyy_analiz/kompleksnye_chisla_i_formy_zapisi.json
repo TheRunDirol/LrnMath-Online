@@ -11,7 +11,21 @@
       "expected_answer": "5",
       "hint": "√(3²+4²)=5.",
       "explanation": "√(3²+4²)=5.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "3+4i санының модулін табыңыз.",
+          "hint": "√(3²+4²)=5.",
+          "explanation": "√(3²+4²)=5.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the modulus of the number 3+4i.",
+          "hint": "√(3²+4²)=5.",
+          "explanation": "√(3²+4²)=5.",
+          "options": []
+        }
+      }
     },
     {
       "id": "kompleksnye_chisla_i_formy_zapisi_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "13",
       "hint": "√(25+144)=13.",
       "explanation": "√(25+144)=13.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "−5+12i санының модулін табыңыз.",
+          "hint": "√(25+144)=13.",
+          "explanation": "√(25+144)=13.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the modulus of the number −5+12i.",
+          "hint": "√(25+144)=13.",
+          "explanation": "√(25+144)=13.",
+          "options": []
+        }
+      }
     },
     {
       "id": "kompleksnye_chisla_i_formy_zapisi_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "65",
       "hint": "Модуль произведения равен произведению модулей: 5·13=65.",
       "explanation": "Модуль произведения равен произведению модулей: 5·13=65.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(3+4i)(5−12i) көбейтіндісінің модулін табыңыз.",
+          "hint": "Көбейтіндінің модулі модульдердің көбейтіндісіне тең: 5·13=65.",
+          "explanation": "Көбейтіндінің модулі модульдердің көбейтіндісіне тең: 5·13=65.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the modulus of the product (3+4i)(5−12i).",
+          "hint": "The modulus of a product equals the product of the moduli: 5·13=65.",
+          "explanation": "The modulus of a product equals the product of the moduli: 5·13=65.",
+          "options": []
+        }
+      }
     }
   ]
 }

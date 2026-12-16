@@ -143,5 +143,225 @@
   "estimated_minutes": 30,
   "summary": "Координаты задают положение точки. Расстояние находят по разностям координат и теореме Пифагора; середину отрезка — усреднением координат.",
   "status": "complete",
-  "beginner_guide": "Точка задаётся упорядоченной парой (x,y): сначала перемещение по горизонтали, затем по вертикали. Для расстояния постройте прямоугольный треугольник с катетами-разностями координат."
+  "beginner_guide": "Точка задаётся упорядоченной парой (x,y): сначала перемещение по горизонтали, затем по вертикали. Для расстояния постройте прямоугольный треугольник с катетами-разностями координат.",
+  "translations": {
+    "kk": {
+      "title": "Жазықтықтағы координаталар",
+      "definition": "Координаталық жазықтықтағы нүкте (x,y) түрінде жазылады: x — горизонталь, y — вертикаль координата. A(x₁,y₁) мен B(x₂,y₂) арасындағы қашықтық — AB кесіндісінің ұзындығы.",
+      "explanation": "Алдымен x мәнін горизонталь ось бойымен, содан кейін y мәнін вертикаль ось бойымен белгілеңіз. Координаталар айырмалары тікбұрышты үшбұрыштың катеттерін құрайды, қашықтық Пифагор теоремасымен табылады. Айырмалар квадратталатындықтан, олардың таңбасы ұзындыққа әсер етпейді.",
+      "summary": "Координаталар нүктенің орнын береді. Қашықтық координаталар айырмалары мен Пифагор теоремасы арқылы, ал кесіндінің ортасы координаталардың орташа мәні арқылы табылады.",
+      "beginner_guide": "Нүкте реттелген (x,y) жұбымен беріледі: алдымен горизонталь, кейін вертикаль орын ауыстыру. Қашықтықты табу үшін катеттері координаталар айырмалары болатын тікбұрышты үшбұрыш салыңыз.",
+      "learning_objectives": [
+        "Жазықтықтағы координаталардың анықтамасын және белгілеулерінің мағынасын түсіндіру.",
+        "Explain the definition and notation of coordinates in the plane."
+      ],
+      "prerequisite_knowledge": [
+        "Сан түзуі және тікбұрышты үшбұрыш."
+      ],
+      "practical_applications": [
+        "Жазық картадағы нысандар арасындағы қашықтықты өлшеу."
+      ],
+      "notations": [
+        {
+          "meaning": "Нүктелер арасындағы қашықтық"
+        },
+        {
+          "meaning": "Бірінші нүктенің координаталары"
+        },
+        {
+          "meaning": "Екінші нүктенің координаталары"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "text": "Айырмалардың орнына нүктелер координаталарын қосу."
+        },
+        {
+          "text": "Квадраттар қосындысынан кейін квадрат түбір алуды ұмыту."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "Нүктелер арасындағы қашықтық"
+            },
+            {
+              "meaning": "Бірінші нүктенің координаталары"
+            },
+            {
+              "meaning": "Екінші нүктенің координаталары"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Теңдеумен жұмыс істеу реті",
+          "steps": [
+            "Стандарт түрін жазып, ізделетін параметрлерге сәйкес коэффициенттерді анықтаңыз.",
+            "d=√((x₂−x₁)²+(y₂−y₁)²) қатынасын қолданыңыз.",
+            "Оң геометриялық параметрлерді есептеп, орнына қою арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Координаталық жазықтықтағы катеттері "
+      },
+      "examples": [
+        {
+          "problem": "(0,0) және (3,4) арасындағы қашықтықты табыңыз.",
+          "solution_steps": [
+            "Координаталар айырмалары 3 және 4.",
+            "Пифагор теоремасы бойынша d=√(3²+4²)=√25."
+          ]
+        },
+        {
+          "problem": "(2,−1) мен (6,3) арасындағы кесіндінің ортасын табыңыз.",
+          "solution_steps": [
+            "Абсциссалардың орташа мәні: (2+6)/2=4.",
+            "Ординаталардың орташа мәні: (−1+3)/2=1."
+          ]
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "(0,0) және (3,4) арасындағы қашықтықты табыңыз.",
+          "hint": "Координаталар айырмалары 3 және 4; √(9+16)=5."
+        },
+        {
+          "prompt": "(1,2) және (4,6) арасындағы қашықтықты табыңыз.",
+          "hint": "Айырмалар 3 және 4; √(9+16)=5."
+        },
+        {
+          "prompt": "(−2,1) және (4,9) арасындағы қашықтықты табыңыз.",
+          "hint": "Айырмалар 6 және 8; √(36+64)=10."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "(0,0) және (3,4) арасындағы қашықтықты табыңыз.",
+          "explanation": "Координаталар айырмалары 3 және 4; √(9+16)=5."
+        },
+        {
+          "question": "(1,2) және (4,6) арасындағы қашықтықты табыңыз.",
+          "explanation": "Айырмалар 3 және 4; √(9+16)=5."
+        },
+        {
+          "question": "(−2,1) және (4,9) арасындағы қашықтықты табыңыз.",
+          "explanation": "Айырмалар 6 және 8; √(36+64)=10."
+        }
+      ]
+    },
+    "en": {
+      "title": "Coordinates in the plane",
+      "definition": "A point in the coordinate plane is written as (x,y): x is the horizontal coordinate and y the vertical coordinate. The distance between A(x₁,y₁) and B(x₂,y₂) is the length of segment AB.",
+      "explanation": "Mark x along the horizontal axis, then y along the vertical axis. The coordinate differences form the legs of a right triangle, and the distance follows from the Pythagorean theorem. The signs of the differences do not affect the length because they are squared.",
+      "summary": "Coordinates specify a point's position. Find distance using coordinate differences and the Pythagorean theorem, and the midpoint by averaging coordinates.",
+      "beginner_guide": "A point is given by an ordered pair (x,y): move horizontally first, then vertically. To find distance, construct a right triangle whose legs are the coordinate differences.",
+      "learning_objectives": [
+        "Explain the definition and notation of coordinates in the plane.",
+        "Solve basic and multi-step problems on coordinates in the plane."
+      ],
+      "prerequisite_knowledge": [
+        "The number line and a right triangle."
+      ],
+      "practical_applications": [
+        "Measuring distance between objects on a flat map."
+      ],
+      "notations": [
+        {
+          "meaning": "Distance between points"
+        },
+        {
+          "meaning": "Coordinates of the first point"
+        },
+        {
+          "meaning": "Coordinates of the second point"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "text": "Adding point coordinates instead of taking their differences."
+        },
+        {
+          "text": "Forgetting the square root after summing the squares."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "Distance between points"
+            },
+            {
+              "meaning": "Coordinates of the first point"
+            },
+            {
+              "meaning": "Coordinates of the second point"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Procedure for working with the equation",
+          "steps": [
+            "Write the standard form and identify the coefficients of the required parameters.",
+            "Use the relation d=√((x₂−x₁)²+(y₂−y₁)²).",
+            "Calculate the positive geometric parameters and check by substitution."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "A right triangle in the coordinate plane with legs |x₂−x₁| and |y₂−y₁|."
+      },
+      "examples": [
+        {
+          "problem": "Find the distance between (0,0) and (3,4).",
+          "solution_steps": [
+            "The coordinate differences are 3 and 4.",
+            "By the Pythagorean theorem d=√(3²+4²)=√25."
+          ]
+        },
+        {
+          "problem": "Find the midpoint of the segment from (2,−1) to (6,3).",
+          "solution_steps": [
+            "Average the x-coordinates: (2+6)/2=4.",
+            "Average the y-coordinates: (−1+3)/2=1."
+          ]
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the distance between (0,0) and (3,4).",
+          "hint": "The coordinate differences are 3 and 4; √(9+16)=5."
+        },
+        {
+          "prompt": "Find the distance between (1,2) and (4,6).",
+          "hint": "The differences are 3 and 4; √(9+16)=5."
+        },
+        {
+          "prompt": "Find the distance between (−2,1) and (4,9).",
+          "hint": "The differences are 6 and 8; √(36+64)=10."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find the distance between (0,0) and (3,4).",
+          "explanation": "The coordinate differences are 3 and 4; √(9+16)=5."
+        },
+        {
+          "question": "Find the distance between (1,2) and (4,6).",
+          "explanation": "The differences are 3 and 4; √(9+16)=5."
+        },
+        {
+          "question": "Find the distance between (−2,1) and (4,9).",
+          "explanation": "The differences are 6 and 8; √(36+64)=10."
+        }
+      ]
+    }
+  }
 }

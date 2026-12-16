@@ -134,5 +134,221 @@
   "estimated_minutes": 30,
   "summary": "Контурный интеграл вычисляют через параметризацию. Для функции с первообразной он зависит только от концов пути.",
   "status": "complete",
-  "beginner_guide": "Параметризуйте путь z(t), найдите z′(t) и замените dz на z′(t)dt. Следите за ориентацией контура: смена направления меняет знак интеграла."
+  "beginner_guide": "Параметризуйте путь z(t), найдите z′(t) и замените dz на z′(t)dt. Следите за ориентацией контура: смена направления меняет знак интеграла.",
+  "translations": {
+    "kk": {
+      "title": "Комплекс контур бойынша интеграл",
+      "learning_objectives": [
+        "«Комплекс контур бойынша интеграл» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Тақырыптың негізгі және құрама есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Анықталған интегралдар.",
+        "Комплекс функциялар."
+      ],
+      "definition": "∫ᵧf(z)dz контурлық интегралы z(t), a≤t≤b параметрлеуі арқылы есептеледі: ∫ₐᵇf(z(t))z′(t)dt. Оның мәні жол мен айналып өту бағытына тәуелді болуы мүмкін.",
+      "explanation": "Алдымен жолды параметр функциясы ретінде беріп, z′(t) табыңыз. Содан кейін dz орнына z′(t)dt қойыңыз. Облыста f алғашқы функцияға ие болса, интеграл тек шеткі нүктелерге тәуелді; тұйық контур үшін ол нөлге тең.",
+      "notations": [
+        {
+          "meaning": "бағытталған контур"
+        },
+        {
+          "meaning": "контурды параметрлеу"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "бағытталған контур"
+            },
+            {
+              "meaning": "контурды параметрлеу"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Комплекс функцияны, облысты және ерекше нүктелерді анықтаңыз.",
+            "Қолданылатын қатынасты жазыңыз: ∫ᵧf(z)dz=∫ₐᵇf(z(t))z′(t)dt.",
+            "Комплекс бағыттарды, жолды немесе полюстердің орнын ескеріп есептеңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Түзу кесінді бойымен z функциясының 0-ден 1-ге дейінгі ∫ z dz интегралын есептеңіз.",
+          "solution_steps": [
+            "Параметрлеу z=t, 0≤t≤1.",
+            "∫₀¹ t dt=1/2 интегралы."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "Тұйық контур бойынша ∮z dz есептеңіз.",
+          "solution_steps": [
+            "z²/2 алғашқы функциясы барлық жерде анықталған.",
+            "Шеткі нүктелер сәйкес келеді, алғашқы функция мәндерінің айырмасы 0 тең."
+          ],
+          "answer": "0"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Комплекс өрістің контур бойындағы циркуляциясын есептеу."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Параметрлеуден кейін z′(t) көбейткішін ұмыту."
+        },
+        {
+          "text": "Ішінде ерекше нүкте болса да, шеңбер бойынша 1/z интегралын нөл деп санау."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Түзу кесінді бойымен z функциясының 0-ден 1-ге дейінгі ∫ z dz интегралын табыңыз.",
+          "hint": "Алғашқы функция z²/2; айырмасы 1/2."
+        },
+        {
+          "prompt": "Кез келген тұйық контур бойынша ∮z dz табыңыз.",
+          "hint": "z функциясының бүкіл жазықтықта z²/2 алғашқы функциясы бар."
+        },
+        {
+          "prompt": "Бірлік шеңбер бойынша сағат тіліне қарсы ∮(1/z)dz интегралының модулін табыңыз.",
+          "hint": "Интеграл 2πi тең, оның модулі 2π."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Түзу кесінді бойымен z функциясының 0-ден 1-ге дейінгі ∫ z dz интегралын табыңыз.",
+          "answer": "1/2",
+          "explanation": "Алғашқы функция z²/2; айырмасы 1/2."
+        },
+        {
+          "question": "Кез келген тұйық контур бойынша ∮z dz табыңыз.",
+          "answer": "0",
+          "explanation": "z функциясының бүкіл жазықтықта z²/2 алғашқы функциясы бар."
+        },
+        {
+          "question": "Бірлік шеңбер бойынша сағат тіліне қарсы ∮(1/z)dz интегралының модулін табыңыз.",
+          "answer": "2*pi",
+          "explanation": "Интеграл 2πi тең, оның модулі 2π."
+        }
+      ],
+      "summary": "Контурлық интеграл параметрлеу арқылы есептеледі. Алғашқы функциясы бар функция үшін ол тек жолдың шеткі нүктелеріне тәуелді.",
+      "beginner_guide": "Жолды z(t) түрінде параметрлеп, z′(t) табыңыз және dz орнына z′(t)dt қойыңыз. Контур бағытын қадағалаңыз: бағытты өзгерту интеграл таңбасын өзгертеді."
+    },
+    "en": {
+      "title": "Integral over a complex contour",
+      "learning_objectives": [
+        "Understand the definition and notation of an integral over a complex contour.",
+        "Solve basic and compound problems on the topic."
+      ],
+      "prerequisite_knowledge": [
+        "Definite integrals.",
+        "Complex functions."
+      ],
+      "definition": "Compute the contour integral ∫ᵧf(z)dz using the parametrization z(t), a≤t≤b: ∫ₐᵇf(z(t))z′(t)dt. Its value may depend on the path and direction.",
+      "explanation": "First parametrize the path and find z′(t). Replace dz with z′(t)dt. If f has an antiderivative in the region, the integral depends only on the endpoints and is zero for a closed contour.",
+      "notations": [
+        {
+          "meaning": "oriented contour"
+        },
+        {
+          "meaning": "contour parametrization"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "oriented contour"
+            },
+            {
+              "meaning": "contour parametrization"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the complex function, domain, and singular points.",
+            "Write the relation used: ∫ᵧf(z)dz=∫ₐᵇf(z(t))z′(t)dt.",
+            "Calculate while accounting for complex directions, the path, or the locations of poles."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Calculate ∫ z dz for the function z along the straight segment from 0 to 1.",
+          "solution_steps": [
+            "The parametrization is z=t, 0≤t≤1.",
+            "The integral ∫₀¹ t dt=1/2."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "Calculate ∮z dz over a closed contour.",
+          "solution_steps": [
+            "The antiderivative z²/2 is defined everywhere.",
+            "The endpoints coincide, so the difference of antiderivative values is 0."
+          ],
+          "answer": "0"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Calculate the circulation of a complex field around a contour."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Forget the factor z′(t) after parametrization."
+        },
+        {
+          "text": "Take the integral of 1/z around a circle to be zero even though there is a singularity inside."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find ∫ z dz for the function z along the straight segment from 0 to 1.",
+          "hint": "The antiderivative is z²/2; the difference is 1/2."
+        },
+        {
+          "prompt": "Find ∮z dz over any closed contour.",
+          "hint": "The function z has antiderivative z²/2 on the whole plane."
+        },
+        {
+          "prompt": "Find the modulus of ∮(1/z)dz around the unit circle counterclockwise.",
+          "hint": "The integral equals 2πi and its modulus is 2π."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find ∫ z dz for the function z along the straight segment from 0 to 1.",
+          "answer": "1/2",
+          "explanation": "The antiderivative is z²/2; the difference is 1/2."
+        },
+        {
+          "question": "Find ∮z dz over any closed contour.",
+          "answer": "0",
+          "explanation": "The function z has antiderivative z²/2 on the whole plane."
+        },
+        {
+          "question": "Find the modulus of ∮(1/z)dz around the unit circle counterclockwise.",
+          "answer": "2*pi",
+          "explanation": "The integral equals 2πi and its modulus is 2π."
+        }
+      ],
+      "summary": "A contour integral is calculated by parametrization. For a function with an antiderivative, it depends only on the endpoints.",
+      "beginner_guide": "Parametrize the path as z(t), find z′(t), and replace dz with z′(t)dt. Watch the contour's orientation: reversing it changes the sign of the integral."
+    }
+  }
 }

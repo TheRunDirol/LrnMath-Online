@@ -142,5 +142,233 @@
   "estimated_minutes": 30,
   "summary": "Преобразование Лапласа — несобственный интеграл с экспоненциальным множителем. Результат зависит от s и существует только в области сходимости.",
   "status": "complete",
-  "beginner_guide": "Преобразование Лапласа переводит задачу по времени в алгебру по переменной s. Проверьте область сходимости и начните с образов простейших функций 1 и t."
+  "beginner_guide": "Преобразование Лапласа переводит задачу по времени в алгебру по переменной s. Проверьте область сходимости и начните с образов простейших функций 1 и t.",
+  "translations": {
+    "kk": {
+      "title": "Лаплас түрлендіруі",
+      "learning_objectives": [
+        "«Лаплас түрлендіруі» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Жинақталу облысы мен бастапқы шарттарды тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Меншікті емес интегралдар.",
+        "Экспонента."
+      ],
+      "definition": "t≥0 үшін f(t) функциясының Лаплас түрлендіруі — меншікті емес интеграл жинақталатын жерде F(s)=∫₀∞e^(−st)f(t)dt функциясы. Ол уақыт облысындағы есепті s айнымалысы бойынша есепке айналдырады.",
+      "explanation": "s жеткілікті үлкен болғанда e^(−st) көбейткіші t-нің алыс мәндерін басады. f(t)=1 үшін интеграл s>0 кезінде жинақталып, 1/s тең. f(t)=t үшін нәтиже s>0 кезінде 1/s² тең.",
+      "notations": [
+        {
+          "meaning": "уақыт немесе бастапқы айнымалы"
+        },
+        {
+          "meaning": "түрлендіру параметрі"
+        },
+        {
+          "meaning": "f функциясының бейнесі"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі қатынас",
+          "variables": [
+            {
+              "meaning": "уақыт немесе бастапқы айнымалы"
+            },
+            {
+              "meaning": "түрлендіру параметрі"
+            },
+            {
+              "meaning": "f функциясының бейнесі"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Бастапқы функцияны немесе теңдеуді таңдап, белгілі бастапқы деректерді жазыңыз.",
+            "F(s)=∫₀∞e⁻ˢᵗf(t)dt қатынасын қолданыңыз.",
+            "Бейненің не бастапқы функцияның мәнін тауып, нәтижені кері амалмен тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "f(t)=1 үшін F(2) табыңыз.",
+          "solution_steps": [
+            "s>0 кезінде L{1}=1/s.",
+            "s=2 мәнін қоямыз."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "f(t)=t үшін F(2) табыңыз.",
+          "solution_steps": [
+            "Кесте бойынша L{t}=1/s².",
+            "s=2 кезінде 1/4 аламыз."
+          ],
+          "answer": "1/4"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Сызықтық ОДТ-ны алгебралық теңдеулерге түрлендіру."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Интегралдың жинақталу облысын тексеруді ұмыту."
+        },
+        {
+          "text": "Мән қою кезінде t және s айнымалыларын шатастыру."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "f(t)=1 үшін L{f}(2) табыңыз.",
+          "hint": "L{1}=1/s, s=2 кезінде нәтиже 1/2."
+        },
+        {
+          "prompt": "f(t)=t үшін L{f}(2) табыңыз.",
+          "hint": "L{t}=1/s², s=2 кезінде бұл 1/4."
+        },
+        {
+          "prompt": "f(t)=t² үшін L{f}(2) табыңыз.",
+          "hint": "L{t²}=2/s³, s=2 кезінде 2/8=1/4 аламыз."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "f(t)=1 үшін L{f}(2) табыңыз.",
+          "answer": "1/2",
+          "explanation": "L{1}=1/s, s=2 кезінде нәтиже 1/2."
+        },
+        {
+          "question": "f(t)=t үшін L{f}(2) табыңыз.",
+          "answer": "1/4",
+          "explanation": "L{t}=1/s², s=2 кезінде бұл 1/4."
+        },
+        {
+          "question": "f(t)=t² үшін L{f}(2) табыңыз.",
+          "answer": "1/4",
+          "explanation": "L{t²}=2/s³, s=2 кезінде 2/8=1/4 аламыз."
+        }
+      ],
+      "summary": "Лаплас түрлендіруі — экспоненциал көбейткіші бар меншікті емес интеграл. Нәтиже s шамасына тәуелді және тек жинақталу облысында бар.",
+      "beginner_guide": "Лаплас түрлендіруі уақыт бойынша есепті s айнымалысы бойынша алгебраға айналдырады. Жинақталу облысын тексеріп, 1 және t қарапайым функцияларының бейнелерінен бастаңыз."
+    },
+    "en": {
+      "title": "Laplace transform",
+      "learning_objectives": [
+        "Understand the definition and notation of the Laplace transform.",
+        "Solve problems while checking the region of convergence and initial conditions."
+      ],
+      "prerequisite_knowledge": [
+        "Improper integrals.",
+        "Exponential function."
+      ],
+      "definition": "The Laplace transform of f(t), t≥0, is F(s)=∫₀∞e^(−st)f(t)dt where the improper integral converges. It turns a problem in time into one in the variable s.",
+      "explanation": "For sufficiently large s, the factor e^(−st) suppresses contributions from large t. For f(t)=1 the integral converges for s>0 and equals 1/s. For f(t)=t the result is 1/s² for s>0.",
+      "notations": [
+        {
+          "meaning": "time or original variable"
+        },
+        {
+          "meaning": "transform parameter"
+        },
+        {
+          "meaning": "transform of f"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main relation",
+          "variables": [
+            {
+              "meaning": "time or original variable"
+            },
+            {
+              "meaning": "transform parameter"
+            },
+            {
+              "meaning": "transform of f"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Choose the original function or equation and write down the known initial data.",
+            "Use F(s)=∫₀∞e⁻ˢᵗf(t)dt.",
+            "Find the transform or original function and check the result by the inverse operation."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "For f(t)=1, find F(2).",
+          "solution_steps": [
+            "For s>0, L{1}=1/s.",
+            "Substitute s=2."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "For f(t)=t, find F(2).",
+          "solution_steps": [
+            "From the table, L{t}=1/s².",
+            "At s=2 we obtain 1/4."
+          ],
+          "answer": "1/4"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Transform linear ODEs into algebraic equations."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Forget to check the region of convergence of the integral."
+        },
+        {
+          "text": "Confuse the variables t and s during substitution."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "For f(t)=1, find L{f}(2).",
+          "hint": "L{1}=1/s, giving 1/2 at s=2."
+        },
+        {
+          "prompt": "For f(t)=t, find L{f}(2).",
+          "hint": "L{t}=1/s², which is 1/4 at s=2."
+        },
+        {
+          "prompt": "For f(t)=t², find L{f}(2).",
+          "hint": "L{t²}=2/s³; at s=2 we obtain 2/8=1/4."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "For f(t)=1, find L{f}(2).",
+          "answer": "1/2",
+          "explanation": "L{1}=1/s, giving 1/2 at s=2."
+        },
+        {
+          "question": "For f(t)=t, find L{f}(2).",
+          "answer": "1/4",
+          "explanation": "L{t}=1/s², which is 1/4 at s=2."
+        },
+        {
+          "question": "For f(t)=t², find L{f}(2).",
+          "answer": "1/4",
+          "explanation": "L{t²}=2/s³; at s=2 we obtain 2/8=1/4."
+        }
+      ],
+      "summary": "The Laplace transform is an improper integral with an exponential factor. The result depends on s and exists only in the region of convergence.",
+      "beginner_guide": "The Laplace transform turns a time-domain problem into algebra in s. Check the region of convergence and start with transforms of the simplest functions 1 and t."
+    }
+  }
 }

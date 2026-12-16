@@ -11,7 +11,21 @@
       "expected_answer": "1/2",
       "hint": "Длина благоприятного отрезка 1, полная длина 2.",
       "explanation": "Длина благоприятного отрезка 1, полная длина 2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "X шамасы [0,2] аралығында біркелкі таралған. P(0≤X≤1) мәнін табыңыз.",
+          "hint": "Қолайлы кесіндінің ұзындығы 1, толық ұзындық 2.",
+          "explanation": "Қолайлы кесіндінің ұзындығы 1, толық ұзындық 2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "X is uniform on [0,2]. Find P(0≤X≤1).",
+          "hint": "The favorable segment has length 1; the total length is 2.",
+          "explanation": "The favorable segment has length 1; the total length is 2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "nepreryvnye_sluchaynye_velichiny_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "1/2",
       "hint": "Длины 2 и 4; отношение 1/2.",
       "explanation": "Длины 2 и 4; отношение 1/2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "X шамасы [−1,3] аралығында біркелкі таралған. P(0≤X≤2) мәнін табыңыз.",
+          "hint": "Ұзындықтар 2 және 4; олардың қатынасы 1/2.",
+          "explanation": "Ұзындықтар 2 және 4; олардың қатынасы 1/2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "X is uniform on [−1,3]. Find P(0≤X≤2).",
+          "hint": "The lengths are 2 and 4; their ratio is 1/2.",
+          "explanation": "The lengths are 2 and 4; their ratio is 1/2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "nepreryvnye_sluchaynye_velichiny_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "1/4",
       "hint": "∫₀¹ᐟ²2x dx=[x²]₀¹ᐟ²=1/4.",
       "explanation": "∫₀¹ᐟ²2x dx=[x²]₀¹ᐟ²=1/4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "Тығыздық f(x)=2x, [0,1] аралығында берілген. P(X≤1/2) мәнін табыңыз.",
+          "hint": "∫₀¹ᐟ²2x dx=[x²]₀¹ᐟ²=1/4.",
+          "explanation": "∫₀¹ᐟ²2x dx=[x²]₀¹ᐟ²=1/4.",
+          "options": []
+        },
+        "en": {
+          "prompt": "The density is f(x)=2x on [0,1]. Find P(X≤1/2).",
+          "hint": "∫₀¹ᐟ²2x dx=[x²]₀¹ᐟ²=1/4.",
+          "explanation": "∫₀¹ᐟ²2x dx=[x²]₀¹ᐟ²=1/4.",
+          "options": []
+        }
+      }
     }
   ]
 }

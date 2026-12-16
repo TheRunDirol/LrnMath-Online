@@ -11,7 +11,21 @@
       "expected_answer": "5",
       "hint": "Разности координат 3 и 4; √(9+16)=5.",
       "explanation": "Разности координат 3 и 4; √(9+16)=5.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(0,0) және (3,4) нүктелерінің арасындағы қашықтықты табыңыз.",
+          "hint": "Координаталар айырмалары 3 және 4; √(9+16)=5.",
+          "explanation": "Координаталар айырмалары 3 және 4; √(9+16)=5.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the distance between (0,0) and (3,4).",
+          "hint": "The coordinate differences are 3 and 4; √(9+16)=5.",
+          "explanation": "The coordinate differences are 3 and 4; √(9+16)=5.",
+          "options": []
+        }
+      }
     },
     {
       "id": "koordinaty_na_ploskosti_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "5",
       "hint": "Разности равны 3 и 4; √(9+16)=5.",
       "explanation": "Разности равны 3 и 4; √(9+16)=5.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(1,2) және (4,6) нүктелерінің арасындағы қашықтықты табыңыз.",
+          "hint": "Айырмалар 3 және 4 тең; √(9+16)=5.",
+          "explanation": "Айырмалар 3 және 4 тең; √(9+16)=5.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the distance between (1,2) and (4,6).",
+          "hint": "The differences are 3 and 4; √(9+16)=5.",
+          "explanation": "The differences are 3 and 4; √(9+16)=5.",
+          "options": []
+        }
+      }
     },
     {
       "id": "koordinaty_na_ploskosti_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "10",
       "hint": "Разности равны 6 и 8; √(36+64)=10.",
       "explanation": "Разности равны 6 и 8; √(36+64)=10.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(−2,1) және (4,9) нүктелерінің арасындағы қашықтықты табыңыз.",
+          "hint": "Айырмалар 6 және 8 тең; √(36+64)=10.",
+          "explanation": "Айырмалар 6 және 8 тең; √(36+64)=10.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the distance between (−2,1) and (4,9).",
+          "hint": "The differences are 6 and 8; √(36+64)=10.",
+          "explanation": "The differences are 6 and 8; √(36+64)=10.",
+          "options": []
+        }
+      }
     }
   ]
 }

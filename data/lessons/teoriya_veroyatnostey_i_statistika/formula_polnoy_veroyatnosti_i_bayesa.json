@@ -134,5 +134,221 @@
   "estimated_minutes": 30,
   "summary": "Сначала найдите полную вероятность наблюдения, затем разделите вклад нужной гипотезы на эту величину.",
   "status": "complete",
-  "beginner_guide": "Разбейте исходы на несовместные исчерпывающие гипотезы. Полная вероятность суммирует условные шансы события, а формула Байеса обращает условие после наблюдения события."
+  "beginner_guide": "Разбейте исходы на несовместные исчерпывающие гипотезы. Полная вероятность суммирует условные шансы события, а формула Байеса обращает условие после наблюдения события.",
+  "translations": {
+    "kk": {
+      "title": "Толық ықтималдық және Байес формулалары",
+      "learning_objectives": [
+        "«Толық ықтималдық және Байес формулалары» тақырыбының негізгі ұғымдарын түсіндіру.",
+        "Бастапқы деректерді жазып, формула шектеулерін тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Шартты ықтималдық.",
+        "Қосу және көбейту теоремалары."
+      ],
+      "definition": "H₁,…,Hₙ гипотезалары үйлесімсіз әрі барлық жағдайды қамтыса, P(A)=ΣP(Hᵢ)P(A|Hᵢ). Байес формуласы A оқиғасынан кейін гипотеза ықтималдығын қайта есептейді: P(Hᵢ|A)=P(Hᵢ)P(A|Hᵢ)/P(A).",
+      "explanation": "Барлық мүмкін жағдайларды қиылыспайтын гипотезаларға бөліңіз. Оқиға ықтималдығы — әр гипотеза ішіндегі ықтималдықтардың сол гипотеза салмағымен алынған қосындысы. A байқалғаннан кейін нақты гипотезаның жалпы P(A) ішіндегі үлесі оның жаңа ықтималдығы болады.",
+      "notations": [
+        {
+          "meaning": "гипотеза"
+        },
+        {
+          "meaning": "бақыланатын оқиға"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "гипотеза"
+            },
+            {
+              "meaning": "бақыланатын оқиға"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Кездейсоқ шаманы, оқиғаны немесе бағаланатын параметрді анықтаңыз.",
+            "Бастапқы деректерді және P(Hᵢ|A)=P(Hᵢ)P(A|Hᵢ)/P(A) формуласын жазыңыз.",
+            "Мәндерді қойып, шектеулерді тексеріңіз: ықтималдықтар 0 мен 1 арасында, бөлімдер нөлден өзгеше."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "P(H₁)=1/2, P(A|H₁)=1/4, P(A|H₂)=3/4. P(A) табыңыз.",
+          "solution_steps": [
+            "P(H₂)=1/2.",
+            "Толық ықтималдық бойынша P(A)=1/2·1/4+1/2·3/4=1/2."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "Сол деректер үшін P(H₁|A) табыңыз.",
+          "solution_steps": [
+            "H₁ үлесі 1/2·1/4=1/8.",
+            "P(A)=1/2 шамасына бөлеміз: (1/8)/(1/2)=1/4."
+          ],
+          "answer": "1/4"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Диагностикалық нәтижеден кейін себеп ықтималдығын жаңарту."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Байес нәтижесін толық P(A) ықтималдығына бөлуді ұмыту."
+        },
+        {
+          "text": "Қиылысатын немесе барлық нәтижелерді қамтымайтын гипотезаларды қолдану."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "P(H₁)=P(H₂)=1/2, P(A|H₁)=1/4, P(A|H₂)=3/4. P(A) табыңыз.",
+          "hint": "1/2·1/4+1/2·3/4=1/2."
+        },
+        {
+          "prompt": "Сол деректер үшін P(H₁|A) табыңыз.",
+          "hint": "(1/2·1/4)/(1/2)=1/4."
+        },
+        {
+          "prompt": "P(H₁)=3/4, P(A|H₁)=1/3, P(A|H₂)=1. P(H₁|A) табыңыз.",
+          "hint": "P(A)=3/4·1/3+1/4·1=1/2; H₁ үлесі=1/4, нәтиже 1/2."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "P(H₁)=P(H₂)=1/2, P(A|H₁)=1/4, P(A|H₂)=3/4. P(A) табыңыз.",
+          "answer": "1/2",
+          "explanation": "1/2·1/4+1/2·3/4=1/2."
+        },
+        {
+          "question": "Сол деректер үшін P(H₁|A) табыңыз.",
+          "answer": "1/4",
+          "explanation": "(1/2·1/4)/(1/2)=1/4."
+        },
+        {
+          "question": "P(H₁)=3/4, P(A|H₁)=1/3, P(A|H₂)=1. P(H₁|A) табыңыз.",
+          "answer": "1/2",
+          "explanation": "P(A)=3/4·1/3+1/4·1=1/2; H₁ үлесі=1/4, нәтиже 1/2."
+        }
+      ],
+      "summary": "Алдымен бақылаудың толық ықтималдығын табыңыз, содан кейін қажетті гипотезаның үлесін осы шамаға бөліңіз.",
+      "beginner_guide": "Нәтижелерді үйлесімсіз және барлық жағдайды қамтитын гипотезаларға бөліңіз. Толық ықтималдық оқиғаның шартты ықтималдықтарын қосады, ал Байес формуласы оқиға байқалғаннан кейін шартты кері бағытта есептейді."
+    },
+    "en": {
+      "title": "Total probability and Bayes' formula",
+      "learning_objectives": [
+        "Explain the main concepts of total probability and Bayes' formula.",
+        "Solve problems on the topic by recording the data and checking the formula's restrictions."
+      ],
+      "prerequisite_knowledge": [
+        "Conditional probability.",
+        "Addition and multiplication theorems."
+      ],
+      "definition": "If hypotheses H₁,…,Hₙ are mutually exclusive and exhaustive, P(A)=ΣP(Hᵢ)P(A|Hᵢ). Bayes' formula updates a hypothesis after observing A: P(Hᵢ|A)=P(Hᵢ)P(A|Hᵢ)/P(A).",
+      "explanation": "Partition the possibilities into disjoint hypotheses. The event's probability is the sum of its conditional probabilities weighted by each hypothesis. After observing A, a hypothesis's share of the total probability of A is its new probability.",
+      "notations": [
+        {
+          "meaning": "hypothesis"
+        },
+        {
+          "meaning": "observed event"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "hypothesis"
+            },
+            {
+              "meaning": "observed event"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the random variable, event, or parameter being estimated.",
+            "Write down the data and P(Hᵢ|A)=P(Hᵢ)P(A|Hᵢ)/P(A).",
+            "Substitute values and check the restrictions: probabilities lie between 0 and 1, and denominators are nonzero."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "P(H₁)=1/2, P(A|H₁)=1/4, P(A|H₂)=3/4. Find P(A).",
+          "solution_steps": [
+            "P(H₂)=1/2.",
+            "By total probability, P(A)=1/2·1/4+1/2·3/4=1/2."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "For the same data, find P(H₁|A).",
+          "solution_steps": [
+            "The contribution of H₁ is 1/2·1/4=1/8.",
+            "Divide by P(A)=1/2: (1/8)/(1/2)=1/4."
+          ],
+          "answer": "1/4"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Update the probability of a cause after a diagnostic result."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Forget to normalize the Bayes result by the total probability P(A)."
+        },
+        {
+          "text": "Use hypotheses that overlap or fail to cover all outcomes."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "P(H₁)=P(H₂)=1/2, P(A|H₁)=1/4, P(A|H₂)=3/4. Find P(A).",
+          "hint": "1/2·1/4+1/2·3/4=1/2."
+        },
+        {
+          "prompt": "For the same data, find P(H₁|A).",
+          "hint": "(1/2·1/4)/(1/2)=1/4."
+        },
+        {
+          "prompt": "P(H₁)=3/4, P(A|H₁)=1/3, P(A|H₂)=1. Find P(H₁|A).",
+          "hint": "P(A)=3/4·1/3+1/4·1=1/2; the contribution of H₁ is 1/4, giving 1/2."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "P(H₁)=P(H₂)=1/2, P(A|H₁)=1/4, P(A|H₂)=3/4. Find P(A).",
+          "answer": "1/2",
+          "explanation": "1/2·1/4+1/2·3/4=1/2."
+        },
+        {
+          "question": "For the same data, find P(H₁|A).",
+          "answer": "1/4",
+          "explanation": "(1/2·1/4)/(1/2)=1/4."
+        },
+        {
+          "question": "P(H₁)=3/4, P(A|H₁)=1/3, P(A|H₂)=1. Find P(H₁|A).",
+          "answer": "1/2",
+          "explanation": "P(A)=3/4·1/3+1/4·1=1/2; the contribution of H₁ is 1/4, giving 1/2."
+        }
+      ],
+      "summary": "First find the total probability of the observation, then divide the contribution of the desired hypothesis by it.",
+      "beginner_guide": "Partition outcomes into mutually exclusive, exhaustive hypotheses. Total probability sums the weighted conditional probabilities of an event, and Bayes' formula reverses the conditioning after observing it."
+    }
+  }
 }

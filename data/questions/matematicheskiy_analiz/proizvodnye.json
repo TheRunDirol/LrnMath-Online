@@ -11,7 +11,21 @@
       "expected_answer": "2*x",
       "hint": "По степенному правилу (x²)′=2x.",
       "explanation": "По степенному правилу (x²)′=2x.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x² функциясының туындысын табыңыз.",
+          "hint": "Дәрежелік ереже бойынша (x²)′=2x.",
+          "explanation": "Дәрежелік ереже бойынша (x²)′=2x.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the derivative of the function x².",
+          "hint": "By the power rule, (x²)′=2x.",
+          "explanation": "By the power rule, (x²)′=2x.",
+          "options": []
+        }
+      }
     },
     {
       "id": "proizvodnye_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "3*x^2-2",
       "hint": "Дифференцируем слагаемые отдельно: 3x²−2.",
       "explanation": "Дифференцируем слагаемые отдельно: 3x²−2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x³−2x функциясының туындысын табыңыз.",
+          "hint": "Қосылғыштарды жеке-жеке дифференциалдаймыз: 3x²−2.",
+          "explanation": "Қосылғыштарды жеке-жеке дифференциалдаймыз: 3x²−2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the derivative of the function x³−2x.",
+          "hint": "Differentiate the terms separately: 3x²−2.",
+          "explanation": "Differentiate the terms separately: 3x²−2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "proizvodnye_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "20",
       "hint": "f′(x)=4x³−6x; f′(2)=32−12=20.",
       "explanation": "f′(x)=4x³−6x; f′(2)=32−12=20.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x=2 кезіндегі x⁴−3x² функциясы туындысының мәнін табыңыз.",
+          "hint": "f′(x)=4x³−6x; f′(2)=32−12=20.",
+          "explanation": "f′(x)=4x³−6x; f′(2)=32−12=20.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the derivative of x⁴−3x² at x=2.",
+          "hint": "f′(x)=4x³−6x; f′(2)=32−12=20.",
+          "explanation": "f′(x)=4x³−6x; f′(2)=32−12=20.",
+          "options": []
+        }
+      }
     }
   ]
 }

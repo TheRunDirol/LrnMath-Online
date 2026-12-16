@@ -134,5 +134,223 @@
   "estimated_minutes": 30,
   "summary": "Нулевой градиент указывает на кандидата. Тип экстремума нужно проверять отдельно; сумма квадратов часто даёт прямое доказательство минимума.",
   "status": "complete",
-  "beginner_guide": "Сначала найдите стационарные точки из условия нулевого градиента. Затем классифицируйте каждую точку по вторым производным или анализу значений рядом."
+  "beginner_guide": "Сначала найдите стационарные точки из условия нулевого градиента. Затем классифицируйте каждую точку по вторым производным или анализу значений рядом.",
+  "translations": {
+    "kk": {
+      "title": "Бірнеше айнымалының экстремумдары",
+      "learning_objectives": [
+        "«Бірнеше айнымалының экстремумдары» тақырыбының анықтамасы мен белгілеулерін түсіндіру.",
+        "Формулалардың қолданылу шарттарын тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Дербес туындылар.",
+        "Екімүшенің квадраты."
+      ],
+      "definition": "f(x,y) функциясының жергілікті минимумы — маңайдағы функция мәндері сол нүктедегі мәннен кем болмайтын нүкте. Тегіс функцияның ішкі экстремум нүктесі үшін fₓ=0 және fᵧ=0 шарттары қажет.",
+      "explanation": "Нөлдік градиент тек ықтимал нүктені көрсетеді. Оны жіктеу үшін функцияның маңайдағы әрекетін немесе екінші туындыларын зерттеңіз. Квадраттар қосындысы әрқашан теріс емес, сондықтан оның минимумы тікелей көрінеді.",
+      "notations": [
+        {
+          "meaning": "функцияның градиенті"
+        },
+        {
+          "meaning": "дербес туындылар"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "функцияның градиенті"
+            },
+            {
+              "meaning": "дербес туындылар"
+            }
+          ],
+          "plain_text": "∇f=(fₓ,fᵧ)=(0,0) ішкі экстремумға үміткер нүктеде"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Бастапқы деректерді, аймақты және есеп шарттарын анықтаңыз.",
+            "Қолданылатын қатынасты жазыңыз: ішкі экстремумға үміткер нүктеде ∇f=(fₓ,fᵧ)=(0,0).",
+            "Нәтижені есептеп, оны орнына қою, туынды алу немесе геометриялық мағынасы арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "f=x²+y² функциясының минимумын табыңыз.",
+          "solution_steps": [
+            "Әрбір квадрат теріс емес.",
+            "x=y=0 болғанда екеуі де бір мезгілде нөлге тең."
+          ],
+          "answer": "0"
+        },
+        {
+          "problem": "f=(x−2)²+(y+3)²+5 функциясының минимумын табыңыз.",
+          "solution_steps": [
+            "Екі квадраттың қосындысы теріс емес.",
+            "x=2,y=−3 болғанда квадраттар нөлге тең."
+          ],
+          "answer": "5"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Екі параметрлі функцияны оңтайландыру."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Әрбір ∇f=0 нүктесін минимум деп санау."
+        },
+        {
+          "text": "Экстремум ізделетін аймақтың шекарасын елемеу."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "x²+y² өрнегінің ең кіші мәнін табыңыз.",
+          "hint": "Квадраттар қосындысы теріс емес және координаталар басында 0-ге тең."
+        },
+        {
+          "prompt": "(x−2)²+(y+3)²+5 өрнегінің ең кіші мәнін табыңыз.",
+          "hint": "Квадраттар (2,−3) нүктесінде нөлге айналады."
+        },
+        {
+          "prompt": "x²+y²−4x+6y өрнегінің ең кіші мәнін табыңыз.",
+          "hint": "Толық квадраттарға келтіріңіз: (x−2)²+(y+3)²−13."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "x²+y² өрнегінің ең кіші мәнін табыңыз.",
+          "answer": "0",
+          "explanation": "Квадраттар қосындысы теріс емес және координаталар басында 0-ге тең."
+        },
+        {
+          "question": "(x−2)²+(y+3)²+5 өрнегінің ең кіші мәнін табыңыз.",
+          "answer": "5",
+          "explanation": "Квадраттар (2,−3) нүктесінде нөлге айналады."
+        },
+        {
+          "question": "x²+y²−4x+6y өрнегінің ең кіші мәнін табыңыз.",
+          "answer": "-13",
+          "explanation": "Толық квадраттарға келтіріңіз: (x−2)²+(y+3)²−13."
+        }
+      ],
+      "summary": "Нөлдік градиент ықтимал нүктені көрсетеді. Экстремум түрін бөлек тексеру керек, ал квадраттар қосындысы минимумды жиі тікелей дәлелдейді.",
+      "beginner_guide": "Алдымен градиенттің нөлге тең болу шартынан стационар нүктелерді табыңыз. Содан кейін әр нүктені екінші туындылармен немесе маңайдағы мәндерді талдау арқылы жіктеңіз."
+    },
+    "en": {
+      "title": "Extrema of several variables",
+      "learning_objectives": [
+        "Explain the definition and notation of extrema of several variables.",
+        "Solve problems on the topic while checking the conditions for applying formulas."
+      ],
+      "prerequisite_knowledge": [
+        "Partial derivatives.",
+        "Square of a binomial."
+      ],
+      "definition": "A local minimum of f(x,y) is a point where nearby function values are no smaller than the value at the point. For a smooth function at an interior extremum, fₓ=0 and fᵧ=0 are necessary.",
+      "explanation": "A zero gradient gives only a candidate. To classify it, examine the function nearby or its second derivatives. A sum of squares is always nonnegative, so its minimum can be seen directly.",
+      "notations": [
+        {
+          "meaning": "gradient of the function"
+        },
+        {
+          "meaning": "partial derivatives"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "gradient of the function"
+            },
+            {
+              "meaning": "partial derivatives"
+            }
+          ],
+          "plain_text": "∇f=(fₓ,fᵧ)=(0,0) at a candidate interior extremum"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the given data, domain, and conditions of the problem.",
+            "Write the relation used: ∇f=(fₓ,fᵧ)=(0,0) at a candidate interior extremum.",
+            "Calculate the result and check it by substitution, differentiation, or its geometric meaning."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Find the minimum of f=x²+y².",
+          "solution_steps": [
+            "Each square is nonnegative.",
+            "Both are zero simultaneously at x=y=0."
+          ],
+          "answer": "0"
+        },
+        {
+          "problem": "Find the minimum of f=(x−2)²+(y+3)²+5.",
+          "solution_steps": [
+            "The sum of two squares is nonnegative.",
+            "At x=2,y=−3 both squares are zero."
+          ],
+          "answer": "5"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Optimization of a function of two parameters."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Treat every point with ∇f=0 as a minimum."
+        },
+        {
+          "text": "Ignore the boundary of the region where the extremum is sought."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the minimum value of x²+y².",
+          "hint": "The sum of squares is nonnegative and equals 0 at the origin."
+        },
+        {
+          "prompt": "Find the minimum value of (x−2)²+(y+3)²+5.",
+          "hint": "The squares vanish at (2,−3)."
+        },
+        {
+          "prompt": "Find the minimum value of x²+y²−4x+6y.",
+          "hint": "Complete the squares: (x−2)²+(y+3)²−13."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find the minimum value of x²+y².",
+          "answer": "0",
+          "explanation": "The sum of squares is nonnegative and equals 0 at the origin."
+        },
+        {
+          "question": "Find the minimum value of (x−2)²+(y+3)²+5.",
+          "answer": "5",
+          "explanation": "The squares vanish at (2,−3)."
+        },
+        {
+          "question": "Find the minimum value of x²+y²−4x+6y.",
+          "answer": "-13",
+          "explanation": "Complete the squares: (x−2)²+(y+3)²−13."
+        }
+      ],
+      "summary": "A zero gradient indicates a candidate. Check the type of extremum separately, though a sum of squares often proves a minimum directly.",
+      "beginner_guide": "First find stationary points by setting the gradient to zero. Then classify each point using second derivatives or by analyzing nearby values."
+    }
+  }
 }

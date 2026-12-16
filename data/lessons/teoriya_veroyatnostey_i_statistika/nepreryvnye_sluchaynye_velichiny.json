@@ -136,5 +136,225 @@
   "estimated_minutes": 30,
   "summary": "Для непрерывной величины вероятность — площадь под плотностью. Вероятность отдельной точки равна нулю.",
   "status": "complete",
-  "beginner_guide": "Плотность задаёт вероятность как площадь под графиком на интервале, а не вероятность отдельной точки. Проверьте, что плотность неотрицательна и интеграл по всей оси равен единице."
+  "beginner_guide": "Плотность задаёт вероятность как площадь под графиком на интервале, а не вероятность отдельной точки. Проверьте, что плотность неотрицательна и интеграл по всей оси равен единице.",
+  "translations": {
+    "kk": {
+      "title": "Үздіксіз кездейсоқ шамалар",
+      "learning_objectives": [
+        "«Үздіксіз кездейсоқ шамалар» тақырыбының негізгі ұғымдарын түсіндіру.",
+        "Бастапқы деректерді жазып, формула шектеулерін тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Анықталған интеграл.",
+        "Геометриялық ықтималдық."
+      ],
+      "definition": "Үздіксіз кездейсоқ шама бүкіл түзу бойынша интегралы 1-ге тең f(x)≥0 тығыздығымен сипатталады. [a,b] аралығына түсу ықтималдығы ∫ₐᵇ f(x)dx интегралына тең.",
+      "explanation": "Тығыздық бір нүктенің ықтималдығы емес: үздіксіз үлестірім үшін P(X=a)=0. Ықтималдық қажетті аралықтағы тығыздық графигінің астындағы ауданға сәйкес келеді. [u,v] аралығындағы бірқалыпты үлестірімнің тығыздығы тұрақты және 1/(v−u) тең.",
+      "notations": [
+        {
+          "meaning": "тығыздық"
+        },
+        {
+          "meaning": "қарастырылатын аралық"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "тығыздық"
+            },
+            {
+              "meaning": "қарастырылатын аралық"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Кездейсоқ шаманы, оқиғаны немесе бағаланатын параметрді анықтаңыз.",
+            "Бастапқы деректерді және P(a≤X≤b)=∫ₐᵇf(x)dx формуласын жазыңыз.",
+            "Мәндерді қойып, шектеулерді тексеріңіз: ықтималдықтар 0 мен 1 арасында, бөлімдер нөлден өзгеше."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "X [0,2] аралығында бірқалыпты үлестірілген. P(0≤X≤1) табыңыз.",
+          "solution_steps": [
+            "[0,2] аралығында тығыздық 1/2 тең.",
+            "Ені 1, биіктігі 1/2 тіктөртбұрыштың ауданы 1/2 тең."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "[0,1] аралығында тығыздық f(x)=2x. P(X≤1/2) табыңыз.",
+          "solution_steps": [
+            "∫₀¹ᐟ²2x dx интегралын есептейміз.",
+            "x² алғашқы функциясы (1/2)²−0 мәнін береді."
+          ],
+          "answer": "1/4"
+        }
+      ],
+      "visual_interpretation": {
+        "description": "a мен b арасындағы тығыздық қисығының астындағы аудан осы аралыққа түсу ықтималдығын көрсетеді."
+      },
+      "practical_applications": [
+        "Рұқсат етілген аралыққа түсетін өлшемдер үлесін есептеу."
+      ],
+      "common_mistakes": [
+        {
+          "text": "f(a) мәнін P(X=a) ықтималдығы деп қабылдау."
+        },
+        {
+          "text": "Тығыздықты оның анықталу облысынан тыс интегралдау."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "X [0,2] аралығында бірқалыпты үлестірілген. P(0≤X≤1) табыңыз.",
+          "hint": "Қолайлы кесіндінің ұзындығы 1, толық ұзындық 2."
+        },
+        {
+          "prompt": "X [−1,3] аралығында бірқалыпты үлестірілген. P(0≤X≤2) табыңыз.",
+          "hint": "Ұзындықтар 2 және 4; қатынас 1/2."
+        },
+        {
+          "prompt": "[0,1] аралығында f(x)=2x тығыздығы берілген. P(X≤1/2) табыңыз.",
+          "hint": "∫₀¹ᐟ²2x dx=[x²]₀¹ᐟ²=1/4."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "X [0,2] аралығында бірқалыпты үлестірілген. P(0≤X≤1) табыңыз.",
+          "answer": "1/2",
+          "explanation": "Қолайлы кесіндінің ұзындығы 1, толық ұзындық 2."
+        },
+        {
+          "question": "X [−1,3] аралығында бірқалыпты үлестірілген. P(0≤X≤2) табыңыз.",
+          "answer": "1/2",
+          "explanation": "Ұзындықтар 2 және 4; қатынас 1/2."
+        },
+        {
+          "question": "[0,1] аралығында f(x)=2x тығыздығы берілген. P(X≤1/2) табыңыз.",
+          "answer": "1/4",
+          "explanation": "∫₀¹ᐟ²2x dx=[x²]₀¹ᐟ²=1/4."
+        }
+      ],
+      "summary": "Үздіксіз шама үшін ықтималдық — тығыздық астындағы аудан. Жеке нүктенің ықтималдығы нөлге тең.",
+      "beginner_guide": "Тығыздық ықтималдықты жеке нүктеде емес, аралықта график астындағы аудан ретінде береді. Тығыздықтың теріс емес екенін және бүкіл ось бойынша интегралы бірге тең екенін тексеріңіз."
+    },
+    "en": {
+      "title": "Continuous random variables",
+      "learning_objectives": [
+        "Explain the main concepts of continuous random variables.",
+        "Solve problems on the topic by recording the data and checking the formula's restrictions."
+      ],
+      "prerequisite_knowledge": [
+        "Definite integral.",
+        "Geometric probability."
+      ],
+      "definition": "A continuous random variable is described by a density f(x)≥0 whose integral over the real line is 1. The probability of falling in [a,b] is ∫ₐᵇ f(x)dx.",
+      "explanation": "Density is not the probability of a single point: for a continuous distribution P(X=a)=0. Probability is the area under the density on the desired interval. For a uniform distribution on [u,v], the density is constant and equals 1/(v−u).",
+      "notations": [
+        {
+          "meaning": "density"
+        },
+        {
+          "meaning": "interval of interest"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "density"
+            },
+            {
+              "meaning": "interval of interest"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the random variable, event, or parameter being estimated.",
+            "Write down the data and the formula P(a≤X≤b)=∫ₐᵇf(x)dx.",
+            "Substitute values and check the restrictions: probabilities lie between 0 and 1, and denominators are nonzero."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "X is uniform on [0,2]. Find P(0≤X≤1).",
+          "solution_steps": [
+            "The density is 1/2 on [0,2].",
+            "A rectangle of width 1 and height 1/2 has area 1/2."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "On [0,1] the density is f(x)=2x. Find P(X≤1/2).",
+          "solution_steps": [
+            "Calculate the integral ∫₀¹ᐟ²2x dx.",
+            "The antiderivative x² gives (1/2)²−0."
+          ],
+          "answer": "1/4"
+        }
+      ],
+      "visual_interpretation": {
+        "description": "The area under the density curve between a and b gives the probability of falling in that interval."
+      },
+      "practical_applications": [
+        "Calculate the fraction of measurements within an acceptable range."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Take f(a) to be the probability P(X=a)."
+        },
+        {
+          "text": "Integrate the density outside its domain."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "X is uniform on [0,2]. Find P(0≤X≤1).",
+          "hint": "The favorable segment has length 1 and the total length is 2."
+        },
+        {
+          "prompt": "X is uniform on [−1,3]. Find P(0≤X≤2).",
+          "hint": "The lengths are 2 and 4; their ratio is 1/2."
+        },
+        {
+          "prompt": "The density is f(x)=2x on [0,1]. Find P(X≤1/2).",
+          "hint": "∫₀¹ᐟ²2x dx=[x²]₀¹ᐟ²=1/4."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "X is uniform on [0,2]. Find P(0≤X≤1).",
+          "answer": "1/2",
+          "explanation": "The favorable segment has length 1 and the total length is 2."
+        },
+        {
+          "question": "X is uniform on [−1,3]. Find P(0≤X≤2).",
+          "answer": "1/2",
+          "explanation": "The lengths are 2 and 4; their ratio is 1/2."
+        },
+        {
+          "question": "The density is f(x)=2x on [0,1]. Find P(X≤1/2).",
+          "answer": "1/4",
+          "explanation": "∫₀¹ᐟ²2x dx=[x²]₀¹ᐟ²=1/4."
+        }
+      ],
+      "summary": "For a continuous variable, probability is area under the density. The probability of an individual point is zero.",
+      "beginner_guide": "A density gives probability as area over an interval. Check that the density is nonnegative and its integral over the whole axis equals one."
+    }
+  }
 }

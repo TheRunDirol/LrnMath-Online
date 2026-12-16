@@ -1,4 +1,7 @@
 """Interactive, compact 3D geometry workspace for Math Lab."""
+from ui.i18n import bind_message as _bind_ui_message, tr as _ui_tr
+from ui.i18n import language_state, message, retranslate_widgets, tr
+from ui.geometry_copy import geometry_text
 
 import numpy as np
 import json
@@ -17,11 +20,11 @@ from PySide6.QtWidgets import (
 )
 
 from core.geometry3d import SHAPES, build_custom_geometry, build_geometry, default_parameters, validate_constructions
-from core.preferences import load_preferences
 
 
 def user_error_message(error, fallback):
-    return str(error) if isinstance(error, ValueError) and str(error) else fallback
+    detail=str(error) if isinstance(error, ValueError) else ""
+    return tr(detail) if detail and (language_state.language=="ru" or tr(detail)!=detail) else tr(fallback)
 
 
 def _card(title=None, parent=None):
@@ -72,6 +75,17 @@ PROPERTY_LABELS = {
     "Объём":("Көлем","Volume"),
     "Объём замкнутого многогранника":("Тұйық көпжақтың көлемі","Closed polyhedron volume"),
     "Центр масс однородного тела":("Біртекті дененің масса центрі","Uniform solid centroid"),
+    "Сторона":("Қабырға","Side"),"Стороны":("Қабырғалар","Sides"),"Площадь":("Аудан","Area"),
+    "Периметр":("Периметр","Perimeter"),"Плоскость":("Жазықтық","Plane"),
+    "Основание и высота":("Табан және биіктік","Base and height"),"Периметр модели":("Модель периметрі","Model perimeter"),
+    "Радиус":("Радиус","Radius"),"Длина окружности":("Шеңбер ұзындығы","Circumference"),
+    "Площадь круга":("Дөңгелек ауданы","Disk area"),"Ребро":("Қыр","Edge"),
+    "Диагональ грани":("Жақ диагоналі","Face diagonal"),"Пространственная диагональ":("Кеңістік диагоналі","Space diagonal"),
+    "Размеры":("Өлшемдер","Dimensions"),"Основание":("Табан","Base"),"Длина призмы":("Призма ұзындығы","Prism length"),
+    "Сторона основания":("Табан қабырғасы","Base side"),"Высота":("Биіктік","Height"),
+    "Апофема":("Апофема","Slant height"),"Радиус и высота":("Радиус және биіктік","Radius and height"),
+    "Образующая":("Жасаушы","Slant height"),"Площадь сферы":("Сфера ауданы","Sphere surface area"),
+    "Объём шара":("Шар көлемі","Ball volume"),
 }
 SHAPE_NAMES = {
     "Квадрат":("Шаршы","Square"),"Прямоугольник":("Тіктөртбұрыш","Rectangle"),
@@ -186,14 +200,15 @@ class Geometry3DWidget(QWidget):
         self._mode_changed()
         self._language=None
         self._update_language()
+        language_state.changed.connect(self._update_language)
         self.redraw()
 
     def _tr(self,key):
-        code=load_preferences(self.db)["language"] if self.db else "ru"
+        code=language_state.language
         return TRANSLATIONS.get(code,TRANSLATIONS["ru"]).get(key,TRANSLATIONS["ru"].get(key,key))
 
-    def _update_language(self):
-        code=load_preferences(self.db)["language"] if self.db else "ru"
+    def _update_language(self, *_):
+        code=language_state.language
         if code==self._language:return
         self._language=code
         self.mode.setItemText(0,self._tr("ready"));self.mode.setItemText(1,self._tr("free"))
@@ -221,6 +236,9 @@ class Geometry3DWidget(QWidget):
                 if original in STATIC_LABELS:widget.setProperty("geometry_original_text",original)
             if original in STATIC_LABELS:
                 widget.setText(original if code=="ru" else STATIC_LABELS[original][0 if code=="kk" else 1])
+        retranslate_widgets(self, code)
+        if hasattr(self,"model") and self.model is not None:
+            self._show_properties(self.model)
 
     def showEvent(self,event):
         previous=self._language
@@ -370,7 +388,7 @@ class Geometry3DWidget(QWidget):
         row=self.points_table.rowCount();previous=self.points_table.blockSignals(True);self.points_table.insertRow(row)
         for column,value in enumerate((name,*coordinates)):
             item=QTableWidgetItem(str(value));self.points_table.setItem(row,column,item)
-        remove=QPushButton("×");remove.setToolTip(f"Удалить точку {name}");remove.clicked.connect(lambda _=False,button=remove:self._delete_point(next((index for index in range(self.points_table.rowCount()) if self.points_table.cellWidget(index,4) is button),-1)))
+        remove=QPushButton("×");_bind_ui_message(remove,"Удалить точку {name}",setter="setToolTip",name=name);remove.clicked.connect(lambda _=False,button=remove:self._delete_point(next((index for index in range(self.points_table.rowCount()) if self.points_table.cellWidget(index,4) is button),-1)))
         self.points_table.setCellWidget(row,4,remove);self.points_table.blockSignals(previous);self._previous_point_names=self._table_point_names()
         self._point_colors.append("#f1f6ff")
 
@@ -423,12 +441,12 @@ class Geometry3DWidget(QWidget):
         if kind=="plane":
             names=[value.strip() for value in self.face_vertices.text().replace(";",",").split(",") if value.strip()]
             if len(names)!=3 or len(set(names))!=3 or any(value not in self._table_point_names() for value in names):
-                self.custom_status.setText("Для плоскости укажите ровно три разные точки в поле порядка вершин.");return
+                _bind_ui_message(self.custom_status, "Для плоскости укажите ровно три разные точки в поле порядка вершин.", setter='setText');return
             try:build_custom_geometry(self._custom_points(),faces=[names])
             except (ValueError,KeyError) as error:self.custom_status.setText(str(error));return
             self._objects.append({"kind":"plane","points":names,"color":"#5bc7d9"})
         else:
-            if not a or not b or a==b:self.custom_status.setText("Выберите две разные точки.");return
+            if not a or not b or a==b:_bind_ui_message(self.custom_status, "Выберите две разные точки.", setter='setText');return
             try:
                 points=self._custom_points();build_custom_geometry(points)
                 if np.linalg.norm(np.asarray(points[b])-np.asarray(points[a]))<=1e-12:raise ValueError("Точки совпадают в пространстве.")
@@ -463,12 +481,12 @@ class Geometry3DWidget(QWidget):
         elif 0<=self.points_table.currentRow()<self.points_table.rowCount():
             while len(self._point_colors)<self.points_table.rowCount():self._point_colors.append("#f1f6ff")
             self._point_colors[self.points_table.currentRow()]=color.name()
-        else:self.custom_status.setText("Выберите отрезок, грань или построение для изменения цвета.");return
+        else:_bind_ui_message(self.custom_status, "Выберите отрезок, грань или построение для изменения цвета.", setter='setText');return
         self.redraw()
 
     def _add_face(self):
         face=[value.strip() for value in self.face_vertices.text().replace(";",",").split(",") if value.strip()]
-        if len(face)<3:self.custom_status.setText("Грань должна содержать минимум три вершины в заданном порядке.");return
+        if len(face)<3:_bind_ui_message(self.custom_status, "Грань должна содержать минимум три вершины в заданном порядке.", setter='setText');return
         try:build_custom_geometry(self._custom_points(),self._custom_edges,[*self._custom_faces,face])
         except (ValueError,KeyError) as error:self.custom_status.setText(user_error_message(error,"Проверьте данные модели."));return
         self._custom_faces.append(face);self._face_colors.append("#5bc7d9");self.face_vertices.clear();self._refresh_relation_lists();self.redraw()
@@ -538,7 +556,7 @@ class Geometry3DWidget(QWidget):
         self.saved_models.blockSignals(False)
 
     def _save_custom_model(self):
-        if not self.db:self.custom_status.setText("Локальное хранилище недоступно.");return
+        if not self.db:_bind_ui_message(self.custom_status, "Локальное хранилище недоступно.", setter='setText');return
         try:model=self._custom_document();self._validate_document(model)
         except (ValueError,KeyError) as error:self.custom_status.setText(user_error_message(error,"Проверьте данные модели."));return
         name,ok=QInputDialog.getText(self,"Сохранить 3D-модель","Название модели:",text=model["name"])
@@ -546,19 +564,19 @@ class Geometry3DWidget(QWidget):
         name=name.strip()
         if not name:self.custom_status.setText("Укажите название модели.");return
         model["name"]=name;models=self._saved_model_data();models[name]=model;self.db.set_json_setting("math_lab_saved_3d_models_v1",models)
-        self._refresh_saved_models();self.saved_models.setCurrentText(name);self.custom_status.setText(f"Модель «{name}» сохранена на этом устройстве.")
+        self._refresh_saved_models();self.saved_models.setCurrentText(name);_bind_ui_message(self.custom_status,"Модель «{name}» сохранена на этом устройстве.",name=name)
 
     def _open_saved_model(self):
         model=self._saved_model_data().get(self.saved_models.currentText())
         if not isinstance(model,dict):self.custom_status.setText("Сохранённая модель не найдена.");return
         try:self._validate_document(model)
-        except (ValueError,KeyError) as error:self.custom_status.setText(f"Не удалось открыть модель. {user_error_message(error,'Проверьте выбранный файл.')}");return
+        except (ValueError,KeyError) as error:self.custom_status.setText(message("Не удалось открыть модель. {reason}",reason=user_error_message(error,"Проверьте выбранный файл.")));return
         self._load_document(model)
 
     def _delete_saved_model(self):
         name=self.saved_models.currentText();models=self._saved_model_data()
         if name not in models:return
-        if QMessageBox.question(self,"Удалить модель",f"Удалить сохранённую модель «{name}»?")==QMessageBox.StandardButton.Yes:
+        if QMessageBox.question(self,tr("Удалить модель"),message("Удалить сохранённую модель «{name}»?",name=name))==QMessageBox.StandardButton.Yes:
             del models[name];self.db.set_json_setting("math_lab_saved_3d_models_v1",models);self._refresh_saved_models()
 
     def _export_custom_model(self):
@@ -579,7 +597,7 @@ class Geometry3DWidget(QWidget):
             model=json.loads(source_path.read_text(encoding="utf-8"))
             if not isinstance(model,dict) or model.get("version")!=1:raise ValueError("Неизвестная версия файла модели.")
             self._validate_document(model)
-        except (OSError,json.JSONDecodeError,ValueError,KeyError) as error:self.custom_status.setText(f"Импорт не выполнен. {user_error_message(error,'Выберите корректный JSON-файл модели.')}");return
+        except (OSError,json.JSONDecodeError,ValueError,KeyError) as error:self.custom_status.setText(message("Импорт не выполнен. {reason}",reason=user_error_message(error,"Выберите корректный JSON-файл модели.")));return
         self._load_document(model)
 
     def set_viewport_height(self, height):
@@ -643,8 +661,8 @@ class Geometry3DWidget(QWidget):
                 validate_constructions(points,self._objects)
                 self._point_names=list(points)
                 self.model=model;self._draw_model(model);self._show_properties(model)
-                self.custom_status.setText("Модель обновлена автоматически. Порядок вершин грани берётся из списка слева.")
-                self.render_status.setText("Модель обновлена · ЛКМ — вращение · ПКМ — перемещение камеры · колесо — масштаб.")
+                _bind_ui_message(self.custom_status, "Модель обновлена автоматически. Порядок вершин грани берётся из списка слева.", setter='setText')
+                _bind_ui_message(self.render_status, "Модель обновлена · ЛКМ — вращение · ПКМ — перемещение камеры · колесо — масштаб.", setter='setText')
                 return
             except (ValueError,KeyError,OverflowError) as error:
                 message=user_error_message(error,"Не удалось построить модель. Проверьте координаты и связи.");self.custom_status.setText(message);self.render_status.setText(message);self.render_status.setStyleSheet("color:#ff9b88");return
@@ -652,7 +670,7 @@ class Geometry3DWidget(QWidget):
         try:
             model=build_geometry(self._shape_name(),self.parameters())
             self.model=model; self._draw_model(model); self._show_properties(model)
-            self.render_status.setText("Модель обновлена. ЛКМ — вращение, ПКМ — перемещение камеры, колёсико и кнопки — масштаб.")
+            _bind_ui_message(self.render_status, "Модель обновлена. ЛКМ — вращение, ПКМ — перемещение камеры, колёсико и кнопки — масштаб.", setter='setText')
             self.render_status.setStyleSheet("color:#69dcb2")
         except (ValueError,KeyError,OverflowError) as error:
             self.render_status.setText(user_error_message(error,"Не удалось обновить модель. Проверьте геометрические данные.")); self.render_status.setStyleSheet("color:#ff9b88")
@@ -748,18 +766,26 @@ class Geometry3DWidget(QWidget):
         self.figure.tight_layout(pad=1.0); self.canvas.draw_idle()
 
     def _show_properties(self, model):
-        code=load_preferences(self.db)["language"] if self.db else "ru"
+        code=language_state.language
         self.title.setText(model.name if code=="ru" or model.name not in SHAPE_NAMES else SHAPE_NAMES[model.name][0 if code=="kk" else 1])
-        self.definition.setText(model.definition)
+        self.definition.setText(geometry_text(model.definition,code))
         def label(value):
             if code=="ru":return value
             if value.startswith("Площадь грани "):
                 return ("Жақ ауданы " if code=="kk" else "Face area ")+value.removeprefix("Площадь грани ")
             variants=PROPERTY_LABELS.get(value)
             return variants[0 if code=="kk" else 1] if variants else value
-        self.counts.setText(f"{label('Вершины')}: {model.vertex_count}    ·    {label('Рёбра')}: {model.edge_count}    ·    {label('Грани')}: {model.face_count}")
+        count_labels={"бесконечно много":("шексіз көп","infinitely many"),"нет":("жоқ","none"),
+            "непрерывная кривая":("үздіксіз қисық","continuous curve"),"1 плоская":("1 жазық","1 planar"),
+            "1 плоская область":("1 жазық аймақ","1 planar region"),"1 криволинейная поверхность":("1 қисық бет","1 curved surface"),
+            "2 окружности (цилиндр); 1 окружность (конус)":("2 шеңбер (цилиндр); 1 шеңбер (конус)","2 circles (cylinder); 1 circle (cone)"),
+            "3 поверхности (цилиндр); 2 поверхности (конус)":("3 бет (цилиндр); 2 бет (конус)","3 surfaces (cylinder); 2 surfaces (cone)")}
+        def count_text(value):
+            pair=count_labels.get(value) if isinstance(value,str) else None
+            return pair[0 if code=="kk" else 1] if pair and code!="ru" else value
+        self.counts.setText(f"{label('Вершины')}: {count_text(model.vertex_count)}    ·    {label('Рёбра')}: {count_text(model.edge_count)}    ·    {label('Грани')}: {count_text(model.face_count)}")
         values="\n".join(f"{label(key)}: {value}" for key,value in model.properties)
-        explanations="\n".join("• "+line for line in model.formula_explanations)
+        explanations="\n".join("• "+geometry_text(line,code) for line in model.formula_explanations)
         self.formulas.setText(values+"\n\n"+explanations)
 
     def _zoom(self,factor):

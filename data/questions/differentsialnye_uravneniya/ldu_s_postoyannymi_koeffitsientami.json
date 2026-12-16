@@ -11,7 +11,21 @@
       "expected_answer": "2",
       "hint": "(r−1)(r−2)=0.",
       "explanation": "(r−1)(r−2)=0.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "r²−3r+2=0 теңдеуінің үлкен түбірін табыңыз.",
+          "hint": "(r−1)(r−2)=0.",
+          "explanation": "(r−1)(r−2)=0.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the larger root of r²−3r+2=0.",
+          "hint": "(r−1)(r−2)=0.",
+          "explanation": "(r−1)(r−2)=0.",
+          "options": []
+        }
+      }
     },
     {
       "id": "ldu_s_postoyannymi_koeffitsientami_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "1",
       "hint": "r²−1=0, корни ±1.",
       "explanation": "r²−1=0, корни ±1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y″−y=0 теңдеуінің сипаттамалық теңдеуінің оң түбірін табыңыз.",
+          "hint": "r²−1=0, түбірлер ±1.",
+          "explanation": "r²−1=0, түбірлер ±1.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the positive root of the characteristic equation for y″−y=0.",
+          "hint": "r²−1=0, roots ±1.",
+          "explanation": "r²−1=0, roots ±1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "ldu_s_postoyannymi_koeffitsientami_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "2",
       "hint": "y=e²ˣ−eˣ; при ln2 получаем 4−2=2.",
       "explanation": "y=e²ˣ−eˣ; при ln2 получаем 4−2=2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y″−3y′+2y=0, y(0)=0, y′(0)=1 берілгенде y(ln 2) табыңыз.",
+          "hint": "ln2 болғанда y=e²ˣ−eˣ; өрнегінен 4−2=2 аламыз.",
+          "explanation": "ln2 болғанда y=e²ˣ−eˣ; өрнегінен 4−2=2 аламыз.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given y″−3y′+2y=0, y(0)=0, y′(0)=1, find y(ln 2).",
+          "hint": "At ln2, y=e²ˣ−eˣ; gives 4−2=2.",
+          "explanation": "At ln2, y=e²ˣ−eˣ; gives 4−2=2.",
+          "options": []
+        }
+      }
     }
   ]
 }

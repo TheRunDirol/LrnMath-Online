@@ -11,7 +11,21 @@
       "expected_answer": "2",
       "hint": "u=x²−y², uₓ=2x=2.",
       "explanation": "u=x²−y², uₓ=2x=2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f(z)=z² функциясы үшін z=1+i нүктесіндегі uₓ мәнін табыңыз.",
+          "hint": "u=x²−y², uₓ=2x=2.",
+          "explanation": "u=x²−y², uₓ=2x=2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "For f(z)=z², find uₓ at z=1+i.",
+          "hint": "u=x²−y², uₓ=2x=2.",
+          "explanation": "u=x²−y², uₓ=2x=2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "differentsirovanie_i_usloviya_koshi_rimana_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "4",
       "hint": "v=2xy, vᵧ=2x=4.",
       "explanation": "v=2xy, vᵧ=2x=4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f(z)=z² функциясы үшін z=2+i нүктесіндегі vᵧ мәнін табыңыз.",
+          "hint": "v=2xy, vᵧ=2x=4.",
+          "explanation": "v=2xy, vᵧ=2x=4.",
+          "options": []
+        },
+        "en": {
+          "prompt": "For f(z)=z², find vᵧ at z=2+i.",
+          "hint": "v=2xy, vᵧ=2x=4.",
+          "explanation": "v=2xy, vᵧ=2x=4.",
+          "options": []
+        }
+      }
     },
     {
       "id": "differentsirovanie_i_usloviya_koshi_rimana_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "-4",
       "hint": "u=x²−y², uᵧ=−2y=−4.",
       "explanation": "u=x²−y², uᵧ=−2y=−4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f(z)=z² функциясы үшін z=1+2i нүктесіндегі uᵧ мәнін табыңыз.",
+          "hint": "u=x²−y², uᵧ=−2y=−4.",
+          "explanation": "u=x²−y², uᵧ=−2y=−4.",
+          "options": []
+        },
+        "en": {
+          "prompt": "For f(z)=z², find uᵧ at z=1+2i.",
+          "hint": "u=x²−y², uᵧ=−2y=−4.",
+          "explanation": "u=x²−y², uᵧ=−2y=−4.",
+          "options": []
+        }
+      }
     }
   ]
 }

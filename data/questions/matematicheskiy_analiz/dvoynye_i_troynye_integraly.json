@@ -11,7 +11,21 @@
       "expected_answer": "1",
       "hint": "Площадь единичного квадрата равна 1.",
       "explanation": "Площадь единичного квадрата равна 1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "∬1 dA интегралын бірлік шаршы бойынша есептеңіз.",
+          "hint": "Бірлік шаршының ауданы 1 тең.",
+          "explanation": "Бірлік шаршының ауданы 1 тең.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Calculate ∬1 dA over the unit square.",
+          "hint": "The area of the unit square equals 1.",
+          "explanation": "The area of the unit square equals 1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "dvoynye_i_troynye_integraly_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "1",
       "hint": "Интегралы от x и y равны по 1/2.",
       "explanation": "Интегралы от x и y равны по 1/2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "∬(x+y)dA интегралын бірлік шаршы бойынша есептеңіз.",
+          "hint": "x және y функцияларының интегралдарының әрқайсысы 1/2 тең.",
+          "explanation": "x және y функцияларының интегралдарының әрқайсысы 1/2 тең.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Calculate ∬(x+y)dA over the unit square.",
+          "hint": "The integrals of x and y each equal 1/2.",
+          "explanation": "The integrals of x and y each equal 1/2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "dvoynye_i_troynye_integraly_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "1/2",
       "hint": "Интегралы по x,y равны 1, по z — 1/2.",
       "explanation": "Интегралы по x,y равны 1, по z — 1/2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "∭z dV интегралын бірлік текше бойынша есептеңіз.",
+          "hint": "x,y бойынша интегралдар 1 тең, z бойынша — 1/2.",
+          "explanation": "x,y бойынша интегралдар 1 тең, z бойынша — 1/2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Calculate ∭z dV over the unit cube.",
+          "hint": "The integrals over x,y equal 1, and over z equal 1/2.",
+          "explanation": "The integrals over x,y equal 1, and over z equal 1/2.",
+          "options": []
+        }
+      }
     }
   ]
 }

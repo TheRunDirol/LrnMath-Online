@@ -144,5 +144,113 @@
   "estimated_minutes": 30,
   "summary": "Эллипс описывается двумя полуосями. Для горизонтальной большой оси фокусы находятся на расстоянии c=√(a²−b²) от центра.",
   "status": "complete",
-  "beginner_guide": "Начните с двух расстояний от точки до фокусов: для эллипса их сумма постоянна. Полуоси задают растяжение по двум направлениям; сначала определите, какая из них длиннее, и только затем выбирайте ось фокусов."
+  "beginner_guide": "Начните с двух расстояний от точки до фокусов: для эллипса их сумма постоянна. Полуоси задают растяжение по двум направлениям; сначала определите, какая из них длиннее, и только затем выбирайте ось фокусов.",
+  "translations": {
+    "kk": {
+      "title": "Эллипс",
+      "learning_objectives": [
+        "«Эллипс» тақырыбының геометриялық мағынасын танып, түсіндіру.",
+        "Негізгі теңдеуге мәндерді қою арқылы есептер шығарып, нәтижені тексеру."
+      ],
+      "prerequisite_knowledge": ["Шеңбер.", "Нүктелер арасындағы қашықтық."],
+      "definition": "Эллипс — екі бекітілген фокусқа дейінгі қашықтықтарының қосындысы тұрақты болатын нүктелер жиыны. Центрі координаталар басында, ал осьтері координата осьтері бойында жатса, оның теңдеуі x²/a²+y²/b²=1, мұнда a≥b>0.",
+      "explanation": "a және b сандары — жарты осьтер: төбелері центрден a және b қашықтықтарында орналасады. a>b болса, фокустар горизонталь осьте центрден c қашықтықта жатады, мұнда c²=a²−b². a=b болса, эллипс шеңберге айналады.",
+      "notations": [
+        {"meaning": "үлкен жарты ось"},
+        {"meaning": "кіші жарты ось"},
+        {"meaning": "центрден фокусқа дейінгі қашықтық"}
+      ],
+      "formulas": [{
+        "description": "Негізгі теңдеу",
+        "variables": [
+          {"meaning": "үлкен жарты ось"},
+          {"meaning": "кіші жарты ось"},
+          {"meaning": "центрден фокусқа дейінгі қашықтық"}
+        ]
+      }],
+      "derivations": [{
+        "title": "Теңдеумен жұмыс істеу реті",
+        "steps": [
+          "Стандарт түрін жазып, ізделетін параметрлерге қай коэффициенттер сәйкес келетінін анықтаңыз.",
+          "Шартты x²/a²+y²/b²=1 теңдеуімен салыстырыңыз.",
+          "Оң геометриялық параметрлерді есептеп, орнына қою арқылы тексеріңіз."
+        ]
+      }],
+      "examples": [
+        {"problem": "x²/25+y²/9=1 эллипсінің үлкен жарты осін табыңыз.", "solution_steps": ["Канондық теңдеумен салыстырамыз.", "a²=25, оң жарты ось a=5."]},
+        {"problem": "x²/25+y²/9=1 эллипсі үшін центрден фокусқа дейінгі қашықтықты табыңыз.", "solution_steps": ["Мұнда a²=25, b²=9.", "c²=a²−b²=16, сондықтан c=4."]}
+      ],
+      "visual_interpretation": {"description": "Сызбада центрді, ±a және ±b төбелерін, үлкен осьтегі екі фокусты белгілеңіз."},
+      "practical_applications": ["Эллипстік орбитаны геометриялық қисық ретінде сипаттау."],
+      "common_mistakes": [
+        {"text": "a жарты осін a² шамасымен шатастыру."},
+        {"text": "Эллипстің фокусын тапқанда a² пен b² шамаларын қате қосу."}
+      ],
+      "practice_tasks": [
+        {"prompt": "x²/16+y²/9=1 эллипсінің үлкен жарты осін табыңыз.", "hint": "a²=16, демек a=4."},
+        {"prompt": "x²/25+y²/9=1 эллипсі үшін c мәнін табыңыз.", "hint": "c²=25−9=16."},
+        {"prompt": "x²/100+y²/36=1 эллипсі үшін фокустар арасындағы қашықтықты табыңыз.", "hint": "c²=100−36=64, c=8; фокустар арасындағы қашықтық 2c=16."}
+      ],
+      "self_check": [
+        {"question": "x²/16+y²/9=1 эллипсінің үлкен жарты осін табыңыз.", "explanation": "a²=16, демек a=4."},
+        {"question": "x²/25+y²/9=1 эллипсі үшін c мәнін табыңыз.", "explanation": "c²=25−9=16."},
+        {"question": "x²/100+y²/36=1 эллипсі үшін фокустар арасындағы қашықтықты табыңыз.", "explanation": "c²=100−36=64, c=8; фокустар арасындағы қашықтық 2c=16."}
+      ],
+      "summary": "Эллипс екі жарты осьпен сипатталады. Үлкен ось горизонталь болса, фокустар центрден c=√(a²−b²) қашықтықта жатады.",
+      "beginner_guide": "Алдымен нүктеден екі фокусқа дейінгі қашықтықтарды қарастырыңыз: эллипс үшін олардың қосындысы тұрақты. Жарты осьтер қисықтың екі бағыттағы созылуын анықтайды; алдымен қайсысы ұзынырақ екенін тауып, содан кейін фокустар осін таңдаңыз."
+    },
+    "en": {
+      "title": "Ellipse",
+      "learning_objectives": [
+        "Recognize and explain the geometric meaning of an ellipse.",
+        "Solve problems by substituting into the defining equation and check the result."
+      ],
+      "prerequisite_knowledge": ["The circle.", "Distance between points."],
+      "definition": "An ellipse is the set of points for which the sum of the distances to two fixed foci is constant. If its center is at the origin and its axes lie along the coordinate axes, its equation is x²/a²+y²/b²=1, where a≥b>0.",
+      "explanation": "The numbers a and b are the semiaxes: the vertices are at distances a and b from the center. When a>b, the foci lie on the horizontal axis at distance c from the center, where c²=a²−b². When a=b, the ellipse becomes a circle.",
+      "notations": [
+        {"meaning": "semimajor axis"},
+        {"meaning": "semiminor axis"},
+        {"meaning": "distance from the center to a focus"}
+      ],
+      "formulas": [{
+        "description": "Standard equation",
+        "variables": [
+          {"meaning": "semimajor axis"},
+          {"meaning": "semiminor axis"},
+          {"meaning": "distance from the center to a focus"}
+        ]
+      }],
+      "derivations": [{
+        "title": "Procedure for working with the equation",
+        "steps": [
+          "Write the standard form and identify which coefficients determine the required parameters.",
+          "Compare the given condition with x²/a²+y²/b²=1.",
+          "Calculate the positive geometric parameters and check them by substitution."
+        ]
+      }],
+      "examples": [
+        {"problem": "Find the semimajor axis of the ellipse x²/25+y²/9=1.", "solution_steps": ["Compare with the canonical equation.", "a²=25, so the positive semiaxis is a=5."]},
+        {"problem": "Find the distance from the center to a focus for x²/25+y²/9=1.", "solution_steps": ["Here a²=25 and b²=9.", "c²=a²−b²=16, so c=4."]}
+      ],
+      "visual_interpretation": {"description": "On a sketch, mark the center, the vertices ±a and ±b, and the two foci on the major axis."},
+      "practical_applications": ["Describing an elliptical orbit as a geometric curve."],
+      "common_mistakes": [
+        {"text": "Confusing the semiaxis a with a²."},
+        {"text": "Incorrectly adding a² and b² when finding a focus of an ellipse."}
+      ],
+      "practice_tasks": [
+        {"prompt": "Find the semimajor axis of the ellipse x²/16+y²/9=1.", "hint": "a²=16, hence a=4."},
+        {"prompt": "Find c for the ellipse x²/25+y²/9=1.", "hint": "c²=25−9=16."},
+        {"prompt": "For the ellipse x²/100+y²/36=1, find the distance between the foci.", "hint": "c²=100−36=64, c=8; the distance between the foci is 2c=16."}
+      ],
+      "self_check": [
+        {"question": "Find the semimajor axis of the ellipse x²/16+y²/9=1.", "explanation": "a²=16, hence a=4."},
+        {"question": "Find c for the ellipse x²/25+y²/9=1.", "explanation": "c²=25−9=16."},
+        {"question": "For the ellipse x²/100+y²/36=1, find the distance between the foci.", "explanation": "c²=100−36=64, c=8; the distance between the foci is 2c=16."}
+      ],
+      "summary": "An ellipse is described by two semiaxes. For a horizontal major axis, the foci are at distance c=√(a²−b²) from the center.",
+      "beginner_guide": "Start with the two distances from a point to the foci: their sum is constant for an ellipse. The semiaxes determine the extent in two directions; first determine which is longer, then select the axis containing the foci."
+    }
+  }
 }

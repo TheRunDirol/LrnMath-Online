@@ -15,6 +15,7 @@ from ui.style import build_stylesheet
 from ui.icons import icon, icon_size
 from core.preferences import load_preferences, resolve_theme
 from core.runtime_environment import load_runtime_environment
+from ui.i18n import install_language_support, language_state, tr
 
 class Welcome(QDialog):
     def __init__(self,db):
@@ -48,6 +49,7 @@ class Welcome(QDialog):
 def main():
     load_runtime_environment()
     app=QApplication(sys.argv); app.setApplicationName("LrnMath"); app.setOrganizationName("LrnMath")
+    install_language_support()
     if sys.platform=="win32":
         kernel=ctypes.WinDLL("kernel32",use_last_error=True)
         kernel.CreateMutexW.argtypes=(ctypes.c_void_p,ctypes.c_bool,ctypes.c_wchar_p)
@@ -72,6 +74,7 @@ def main():
     # The first-run dialog must use the same palette as the post-logout dialog.
     app.setStyleSheet(build_stylesheet("dark",100,13))
     db=Database()
+    language_state.set_language(load_preferences(db)["language"])
     online=OnlineClient(db)
     cloud_profile=None
     offline_startup=False

@@ -11,7 +11,21 @@
       "expected_answer": "1",
       "hint": "Первообразная x²; значение на границах 1.",
       "explanation": "Первообразная x²; значение на границах 1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "∫₀¹2x dx мәнін есептеңіз.",
+          "hint": "Алғашқы функция x²; шекаралардағы мәндерінің айырмасы 1.",
+          "explanation": "Алғашқы функция x²; шекаралардағы мәндерінің айырмасы 1.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Calculate ∫₀¹2x dx.",
+          "hint": "An antiderivative is x²; the difference at the bounds is 1.",
+          "explanation": "An antiderivative is x²; the difference at the bounds is 1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "metody_integrirovaniya_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "log(2)",
       "hint": "Подстановка u=1+x² даёт ∫₁²du/u=ln 2.",
       "explanation": "Подстановка u=1+x² даёт ∫₁²du/u=ln 2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "∫₀¹ 2x/(1+x²) dx мәнін есептеңіз.",
+          "hint": "u=1+x² деп алмастырсақ, ∫₁²du/u=ln 2 шығады.",
+          "explanation": "u=1+x² деп алмастырсақ, ∫₁²du/u=ln 2 шығады.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Calculate ∫₀¹ 2x/(1+x²) dx.",
+          "hint": "The substitution u=1+x² gives ∫₁²du/u=ln 2.",
+          "explanation": "The substitution u=1+x² gives ∫₁²du/u=ln 2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "metody_integrirovaniya_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "1",
       "hint": "По частям: [xeˣ−eˣ]₀¹=0−(−1)=1.",
       "explanation": "По частям: [xeˣ−eˣ]₀¹=0−(−1)=1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "∫₀¹ x eˣ dx мәнін есептеңіз.",
+          "hint": "Бөліктеп интегралдасақ: [xeˣ−eˣ]₀¹=0−(−1)=1.",
+          "explanation": "Бөліктеп интегралдасақ: [xeˣ−eˣ]₀¹=0−(−1)=1.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Calculate ∫₀¹ x eˣ dx.",
+          "hint": "Integrating by parts: [xeˣ−eˣ]₀¹=0−(−1)=1.",
+          "explanation": "Integrating by parts: [xeˣ−eˣ]₀¹=0−(−1)=1.",
+          "options": []
+        }
+      }
     }
   ]
 }

@@ -171,33 +171,31 @@ class CatalogStore:
                 "skipped":skipped}
 
     def questions_for_topic(self,subject,topic):
-        from core.content_language import translated
+        from core.content_language import localize_question, question_versions
         try:
             selected=json.loads(self.conn.execute("SELECT value FROM settings WHERE key='ui_preferences'").fetchone()[0]).get("language","ru")
         except (TypeError,ValueError,IndexError,AttributeError,sqlite3.Error):
             selected="ru"
-        merged={q.id:q for q in bundled_questions_for_topic(subject,topic)}
+        merged={q.id:localize_question(q,selected) for q in bundled_questions_for_topic(subject,topic)}
         rows=self.conn.execute("SELECT snapshot FROM desktop_catalog_questions WHERE subject_id=? AND topic_id=?",
             (stable_id(subject),stable_id(topic)))
         for (encoded,) in rows:
             row=json.loads(encoded)
-            row=translated(row,row.get("translations"),selected,("prompt","explanation","hint"))
             options=tuple(row.get("options") or ())
             option_ids={str(option["text"]):str(option["id"]) for option in options}
-            labels=(row.get("translations") or {}).get(selected,{}).get("options")
-            if isinstance(labels,list) and len(labels)==len(options):
-                options=tuple({**option,"text":labels[index] or option["text"]} for index,option in enumerate(options))
             kind=row["answer_type"];key=row.get("answer_key")
             if kind=="choice":expected=option_ids.get(str(key),str(key))
             elif kind=="multi_choice":expected="|".join(option_ids.get(str(value),str(value)) for value in key or [])
             else:expected=key
-            merged[row["id"]]=Question(id=row["id"],subject=subject,topic=topic,
+            question=Question(id=row["id"],subject=subject,topic=topic,
                 prompt=row["prompt"],answer_type=kind,expected_answer=expected,
                 explanation=row.get("explanation") or "",difficulty=row.get("difficulty") or "medium",
                 hint=row.get("hint") or "",options=options,image=row.get("image_path") or row.get("image_url"),
                 materials=tuple(row.get("formulas") or ()),source="cloud",
                 tolerance=float(str(row.get("validator") or "numeric:1e-6").partition(":")[2] or "1e-6") if kind=="numeric" else 1e-6,
-                source_prompt=(json.loads(encoded).get("prompt") or row["prompt"]))
+                source_prompt=row["prompt"],translations=question_versions(row["prompt"],row.get("hint"),
+                    row.get("explanation"),options,row.get("translations")))
+            merged[row["id"]]=localize_question(question,selected)
         return list(merged.values())
 
     def questions_for_subject(self,subject):

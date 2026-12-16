@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from core.lesson_ids import lesson_id, stable_id
+from core.lesson_language import localized_lesson
 from core.lesson_validator import validate_lesson, validate_unique_lesson_ids
 
 
@@ -26,13 +27,13 @@ class LessonLoader:
                 return next((topic for topic in subject["topics"] if stable_id(topic) == topic_id), None)
         return None
 
-    def load(self, subject_name, topic_name):
+    def load(self, subject_name, topic_name, language="ru"):
         """Return a valid lesson for an exact catalog entry, or None."""
         if not any(item["name"] == subject_name and topic_name in item["topics"] for item in self.subjects):
             return None
         path = self.path_for(subject_name, topic_name)
         cache_key=str(path)
-        if cache_key in self._lesson_cache:return self._lesson_cache[cache_key]
+        if cache_key in self._lesson_cache:return localized_lesson(self._lesson_cache[cache_key], language)
         if not path.is_file():
             self._lesson_cache[cache_key]=None; return None
         try:
@@ -42,7 +43,7 @@ class LessonLoader:
         if any(issue["severity"] == "error" for issue in validate_lesson(lesson, self.subjects)):
             self._lesson_cache[cache_key]=None; return None
         self._lesson_cache[cache_key]=lesson
-        return lesson
+        return localized_lesson(lesson, language)
 
     def audit_catalog(self):
         """Report status for each topic plus any malformed or invalid files."""

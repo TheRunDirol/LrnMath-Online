@@ -205,5 +205,309 @@
   "estimated_minutes": 35,
   "status": "complete",
   "summary": "Комплексное число задаётся двумя действительными координатами. При вычислениях используйте i²=−1, а модуль находите по теореме Пифагора.",
-  "beginner_guide": "Собирайте действительные и мнимые части отдельно, используя i²=−1. Геометрически a+bi — точка (a,b), а модуль — её расстояние от начала координат."
+  "beginner_guide": "Собирайте действительные и мнимые части отдельно, используя i²=−1. Геометрически a+bi — точка (a,b), а модуль — её расстояние от начала координат.",
+  "translations": {
+    "kk": {
+      "title": "Комплекс сандар",
+      "learning_objectives": [
+        "a+bi түріндегі сандармен амалдар орындау.",
+        "Модуль мен түйіндес санды табу.",
+        "Тригонометриялық түрге көшіп, Муавр формуласын қолдану."
+      ],
+      "prerequisite_knowledge": [
+        "Квадрат теңдеулер және тригонометрия.",
+        "Жазықтықтағы координаталар."
+      ],
+      "definition": "Комплекс сан z=a+bi түрінде жазылады, мұндағы a,b∈R және i²=−1. a саны нақты бөлік, b жорамал бөлік деп аталады. Комплекс жазықтықта z саны (a,b) нүктесімен кескінделеді.",
+      "explanation": "Комплекс сандар нақты сандар жиынын x²+1=0 теңдеуінің шешімдері болатындай кеңейтеді. Есептегенде i² орнына −1 қойып, нақты және жорамал бөліктерді бөлек жинаймыз. Геометриялық тұрғыдан санға көбейту нүктені бұрып, масштабын өзгертеді; полярлық түр бұл түрлендіруді көрнекі етеді.",
+      "notations": [
+        {
+          "meaning": "Нақты бөлік."
+        },
+        {
+          "meaning": "i алдындағы коэффициент."
+        },
+        {
+          "meaning": "Түйіндес комплекс сан."
+        },
+        {
+          "meaning": "z нүктесінің координаталар басынан қашықтығы."
+        },
+        {
+          "meaning": "Аргумент: Re осінің оң бағытымен жасалатын бұрыш."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "i²=−1 теңдігін ескеретін көбейту ережесі.",
+          "variables": [
+            {
+              "meaning": "Нақты сандар."
+            }
+          ]
+        },
+        {
+          "description": "Модуль — (a,b) нүктесінің евклидтік ұзындығы.",
+          "variables": [
+            {
+              "meaning": "Re(z)."
+            },
+            {
+              "meaning": "Im(z)."
+            }
+          ]
+        },
+        {
+          "description": "r=|z|>0 болғандағы тригонометриялық түр.",
+          "variables": [
+            {
+              "meaning": "Санның модулі."
+            },
+            {
+              "meaning": "Аргумент."
+            }
+          ]
+        },
+        {
+          "description": "Муавр формуласы бүтін n үшін.",
+          "variables": [
+            {
+              "meaning": "Бүтін сан."
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Комплекс санға бөлу",
+          "steps": [
+            "Бөлімнен i таңбасын жою үшін алым мен бөлімді түйіндес c−di санына көбейтеміз.",
+            "(c+di)(c−di)=c²+d² көбейтіндісі — нақты сан.",
+            "c²+d²≠0 болса, (a+bi)/(c+di)=((a+bi)(c−di))/(c²+d²) шығады.",
+            "Содан кейін нақты және жорамал бөліктерді топтаймыз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "(2+3i)(1−2i) мәнін есептеңіз.",
+          "solution_steps": [
+            "Жақшаларды ашамыз: 2−4i+3i−6i².",
+            "i²=−1 болғандықтан, 2−i+6 аламыз.",
+            "Нақты және жорамал бөліктерді жинаймыз."
+          ]
+        },
+        {
+          "problem": "z=−1+√3 i санының модулі мен тригонометриялық түрін табыңыз.",
+          "solution_steps": [
+            "r=√(1+3)=2 — санның модулі.",
+            "Нүкте II ширекте жатыр; cosφ=−1/2, sinφ=√3/2, сондықтан φ=2π/3.",
+            "r мен φ мәндерін z=r(cosφ+i sinφ) өрнегіне қоямыз."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Комплекс сандар нақты сандар жиынын x²+1=0 теңдеуінің шешімдері болатындай кеңейтеді. Есептегенде i² орнына −1 қойып, нақты және жорамал бөліктерді бөлек жинаймыз. Геометриялық тұрғыдан санға көбейту нүктені бұрып, масштабын өзгертеді; полярлық түр бұл түрлендіруді көрнекі етеді.",
+        "suggested_visual": "Комплекс жазықтықты, нақты оське қатысты шағылу ретіндегі түйіндестіруді және масштабпен бірге бұрылу ретіндегі көбейтуді көрсету."
+      },
+      "practical_applications": [
+        "Комплекс сандар айнымалы сигналдың амплитудасы мен фазасын сипаттайды.",
+        "Көпмүшелердің түбірлері мен тербелмелі шешімдері бар сызықтық жүйелерді C жиынында талдау ыңғайлы."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Жақшаларды ашқанда i²=−1 екенін ұмыту."
+        },
+        {
+          "text": "Im(a+bi)=b орнына bi деп есептеу."
+        },
+        {
+          "text": "Ширекті ескермей аргументті таңдау."
+        },
+        {
+          "text": "Аргументі анықталмаған z=0 үшін аргумент формуласын қолдану."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "(3−i)+(−1+4i) мәнін есептеңіз."
+        },
+        {
+          "prompt": "(1+i)/(1−i) мәнін табыңыз."
+        },
+        {
+          "prompt": "8 санының комплекс түрдегі барлық куб түбірлерін табыңыз."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "4−7i санына түйіндес сан қандай?",
+          "explanation": "Түйіндестіру жорамал бөліктің таңбасын өзгертеді."
+        },
+        {
+          "question": "Неліктен |z| теріс емес?",
+          "explanation": "Қашықтық координаталар квадраттарының қосындысынан алынған түбір ретінде есептеледі.",
+          "answer": "Ол координаталар басына дейінгі қашықтыққа тең."
+        },
+        {
+          "question": "Комплекс жазықтықта i санына көбейту қандай өзгеріс жасайды?",
+          "explanation": "i=cos(π/2)+i sin(π/2), яғни модулі 1 және аргументі π/2.",
+          "answer": "Векторды сағат тіліне қарсы 90° бұрады."
+        }
+      ],
+      "summary": "Комплекс сан екі нақты координатамен беріледі. Есептегенде i²=−1 теңдігін қолданыңыз, ал модульді Пифагор теоремасымен табыңыз.",
+      "beginner_guide": "i²=−1 теңдігін пайдаланып, нақты және жорамал бөліктерді бөлек жинаңыз. Геометриялық тұрғыдан a+bi — (a,b) нүктесі, ал модуль — оның координаталар басынан қашықтығы."
+    },
+    "en": {
+      "title": "Complex numbers",
+      "learning_objectives": [
+        "Perform operations on numbers of the form a+bi.",
+        "Find the modulus and complex conjugate.",
+        "Convert to trigonometric form and apply de Moivre's formula."
+      ],
+      "prerequisite_knowledge": [
+        "Quadratic equations and trigonometry.",
+        "Coordinates in the plane."
+      ],
+      "definition": "A complex number has the form z=a+bi, where a,b∈R and i²=−1. The number a is the real part and b the imaginary part. In the complex plane, z is represented by the point (a,b).",
+      "explanation": "Complex numbers extend the real numbers so that x²+1=0 has solutions. In calculations, replace i² by −1 and collect real and imaginary parts separately. Geometrically, multiplication by a number scales and rotates a point; polar form makes this transformation visible.",
+      "notations": [
+        {
+          "meaning": "Real part."
+        },
+        {
+          "meaning": "Coefficient of i."
+        },
+        {
+          "meaning": "Complex conjugate."
+        },
+        {
+          "meaning": "Distance of the point z from the origin."
+        },
+        {
+          "meaning": "Argument: the angle with the positive direction of the Re axis."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Multiplication rule using i²=−1.",
+          "variables": [
+            {
+              "meaning": "Real numbers."
+            }
+          ]
+        },
+        {
+          "description": "The modulus is the Euclidean length of the point (a,b).",
+          "variables": [
+            {
+              "meaning": "Re(z)."
+            },
+            {
+              "meaning": "Im(z)."
+            }
+          ]
+        },
+        {
+          "description": "Trigonometric form when r=|z|>0.",
+          "variables": [
+            {
+              "meaning": "Modulus of the number."
+            },
+            {
+              "meaning": "Argument."
+            }
+          ]
+        },
+        {
+          "description": "De Moivre's formula for integer n.",
+          "variables": [
+            {
+              "meaning": "Integer."
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Division by a complex number",
+          "steps": [
+            "To remove i from the denominator, multiply numerator and denominator by the conjugate c−di.",
+            "The product (c+di)(c−di)=c²+d² is real.",
+            "This gives (a+bi)/(c+di)=((a+bi)(c−di))/(c²+d²) if c²+d²≠0.",
+            "Then group the real and imaginary parts."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Calculate (2+3i)(1−2i).",
+          "solution_steps": [
+            "Expand the brackets: 2−4i+3i−6i².",
+            "Since i²=−1, we obtain 2−i+6.",
+            "Collect the real and imaginary parts."
+          ]
+        },
+        {
+          "problem": "Find the modulus and trigonometric form of z=−1+√3 i.",
+          "solution_steps": [
+            "The modulus is r=√(1+3)=2.",
+            "The point lies in quadrant II; cosφ=−1/2 and sinφ=√3/2, so φ=2π/3.",
+            "Substitute r and φ into z=r(cosφ+i sinφ)."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Complex numbers extend the real numbers so that x²+1=0 has solutions. In calculations, replace i² by −1 and collect real and imaginary parts separately. Geometrically, multiplication by a number scales and rotates a point; polar form makes this transformation visible.",
+        "suggested_visual": "Show the complex plane, conjugation as reflection across the real axis, and multiplication as rotation with scaling."
+      },
+      "practical_applications": [
+        "Complex numbers describe the amplitude and phase of an alternating signal.",
+        "Polynomial roots and linear systems with oscillatory solutions are convenient to analyze in C."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Forgetting that i²=−1 when expanding brackets."
+        },
+        {
+          "text": "Taking Im(a+bi)=bi instead of b."
+        },
+        {
+          "text": "Choosing the argument without considering the quadrant."
+        },
+        {
+          "text": "Using the argument formula for z=0, whose argument is undefined."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Calculate (3−i)+(−1+4i)."
+        },
+        {
+          "prompt": "Find (1+i)/(1−i)."
+        },
+        {
+          "prompt": "Find all cube roots of 8 in complex form."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "What is the conjugate of 4−7i?",
+          "explanation": "Conjugation changes the sign of the imaginary part."
+        },
+        {
+          "question": "Why is |z| nonnegative?",
+          "explanation": "The distance is the square root of the sum of the squared coordinates.",
+          "answer": "It is the distance to the origin."
+        },
+        {
+          "question": "What does multiplication by i do in the complex plane?",
+          "explanation": "i=cos(π/2)+i sin(π/2), so its modulus is 1 and its argument is π/2.",
+          "answer": "It rotates the vector 90° counterclockwise."
+        }
+      ],
+      "summary": "A complex number is specified by two real coordinates. Use i²=−1 in calculations and find the modulus with the Pythagorean theorem.",
+      "beginner_guide": "Collect real and imaginary parts separately using i²=−1. Geometrically, a+bi is the point (a,b), and the modulus is its distance from the origin."
+    }
+  }
 }

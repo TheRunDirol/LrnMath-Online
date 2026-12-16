@@ -188,5 +188,285 @@
   "estimated_minutes": 35,
   "status": "complete",
   "summary": "Вектор имеет длину и направление. Координаты позволяют складывать векторы, умножать их на число и проверять геометрические соотношения.",
-  "beginner_guide": "Вектор описывает смещение, поэтому его компоненты складываются по координатам. Длина вычисляется по Пифагору, а направление сохраняется при умножении на положительный скаляр."
+  "beginner_guide": "Вектор описывает смещение, поэтому его компоненты складываются по координатам. Длина вычисляется по Пифагору, а направление сохраняется при умножении на положительный скаляр.",
+  "translations": {
+    "kk": {
+      "title": "Векторлық алгебра",
+      "learning_objectives": [
+        "Векторларды координаталармен жазып, сызықтық амалдарды орындау.",
+        "Ұзындық пен бірлік векторды табу.",
+        "Координаталардың пропорционалдығы арқылы коллинеарлықты тексеру."
+      ],
+      "prerequisite_knowledge": [
+        "Координаталық жазықтық және кеңістіктегі координаталар.",
+        "Квадрат түбір және Пифагор теоремасы."
+      ],
+      "definition": "Вектор — ұзындығы мен бағыты бар бағытталған кесінді. Rⁿ кеңістігінде ол (v₁,…,vₙ) реттелген компоненттер жиынымен беріледі. Тең векторлардың бастапқы нүктесіне қарамастан компоненттері бірдей болады.",
+      "explanation": "Вектор координаталары әр ось бойымен қанша бірлікке жылжу керегін көрсетеді. Қосу орын ауыстыруларды бірінен соң бірін орындауды білдіреді, ал санға көбейту ұзындықты және теріс сан болғанда бағытты өзгертеді. Норма — Пифагор теоремасы арқылы табылатын вектор ұзындығы.",
+      "notations": [
+        {
+          "meaning": "Координаталары vᵢ болатын вектор."
+        },
+        {
+          "meaning": "Вектордың евклидтік ұзындығы (нормасы)."
+        },
+        {
+          "meaning": "Нөлдік вектор."
+        },
+        {
+          "meaning": "Бірі екіншісінің скаляр еселігі болса, векторлар коллинеар."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Қосу координаталар бойынша орындалады.",
+          "variables": [
+            {
+              "meaning": "Векторлардың компоненттері."
+            }
+          ]
+        },
+        {
+          "description": "Векторды скалярға көбейту.",
+          "variables": [
+            {
+              "meaning": "Нақты сан."
+            }
+          ]
+        },
+        {
+          "description": "Пифагор теоремасынан шығатын евклидтік норма.",
+          "variables": [
+            {
+              "meaning": "Вектор координаталары."
+            }
+          ]
+        },
+        {
+          "description": "Нөлден өзгеше векторлардың коллинеарлық критерийі.",
+          "variables": [
+            {
+              "meaning": "Пропорционалдық коэффициенті."
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Кеңістіктегі вектор ұзындығының формуласы",
+          "steps": [
+            "Соңғы нүктесі (x,y,z), бастапқы нүктесі координаталар басында болатын кесінді тікбұрышты үшбұрыштың гипотенузасы болады.",
+            "Ұзындықтың квадраты x² пен xy жазықтығындағы проекциядан координаталар басына дейінгі қашықтық квадратының қосындысына тең.",
+            "Жазықтықтағы қашықтық √(x²+y²), сондықтан ‖v‖²=x²+y²+z².",
+            "Теріс емес түбірді аламыз: ‖v‖=√(x²+y²+z²)."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "u=(−2,3), v=(4,1) үшін 2u−v және ‖u‖ табыңыз.",
+          "solution_steps": [
+            "2u=(−4,6).",
+            "2u−v=(−4−4,6−1)=(−8,5).",
+            "‖u‖=√((-2)²+3²)=√13."
+          ]
+        },
+        {
+          "problem": "a=(3,−6,9) және b=(1,−2,3) коллинеарлығын тексеріңіз.",
+          "solution_steps": [
+            "Компоненттерді салыстырамыз: 3=3·1, −6=3·(−2), 9=3·3.",
+            "Демек, a=3b, сондықтан векторлар коллинеар және бағыттас."
+          ],
+          "answer": "a мен b коллинеар; λ=3 коэффициенті."
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Вектор координаталары әр ось бойымен қанша бірлікке жылжу керегін көрсетеді. Қосу орын ауыстыруларды бірінен соң бірін орындауды білдіреді, ал санға көбейту ұзындықты және теріс сан болғанда бағытты өзгертеді. Норма — Пифагор теоремасы арқылы табылатын вектор ұзындығы.",
+        "suggested_visual": "Векторлар қосындысын параллелограмм ережесімен және λ-ға көбейткенде ұзындық пен бағыттың өзгеруін көрсетіңіз."
+      },
+      "practical_applications": [
+        "Орын ауыстыру, жылдамдық және күш векторлармен беріледі.",
+        "Координаталық векторлар компьютерлік графика мен робот техникасында орынды сипаттау үшін қолданылады."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Сәйкес координаталардың орнына ұзындықтарды қосу."
+        },
+        {
+          "text": "Теріс санға көбейткенде бағыт сақталады деп санау."
+        },
+        {
+          "text": "Нүкте координаталарын екі нүкте арасындағы вектор координаталарымен шатастыру: AB=B−A."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "a=(1,−3,2), b=(2,0,−1) үшін a+b табыңыз."
+        },
+        {
+          "prompt": "(2,−1,2) векторының ұзындығын табыңыз."
+        },
+        {
+          "prompt": "(2,4) және (−1,−2) коллинеар ма?"
+        }
+      ],
+      "self_check": [
+        {
+          "question": "AB векторының координаталарын қалай табуға болады?",
+          "explanation": "Орын ауыстыру бастапқы A нүктесінен соңғы B нүктесіне бағытталған.",
+          "answer": "B координаталарынан A координаталарын азайту."
+        },
+        {
+          "question": "(0,−5) ұзындығы неге тең?",
+          "explanation": "Норма теріс емес және √25 ретінде есептеледі."
+        },
+        {
+          "question": "−1-ге көбейткенде бағыт қалай өзгереді?",
+          "explanation": "Ұзындық сақталады, әр координатаның таңбасы өзгереді.",
+          "answer": "Ол қарама-қарсы таңбаға өзгереді."
+        }
+      ],
+      "summary": "Вектордың ұзындығы мен бағыты бар. Координаталар векторларды қосуға, санға көбейтуге және геометриялық қатынастарды тексеруге мүмкіндік береді.",
+      "beginner_guide": "Вектор орын ауыстыруды сипаттайды, сондықтан оның компоненттері координаталар бойынша қосылады. Ұзындық Пифагор теоремасымен есептеледі, ал оң скалярға көбейткенде бағыт сақталады."
+    },
+    "en": {
+      "title": "Vector algebra",
+      "learning_objectives": [
+        "Write vectors in coordinates and perform linear operations.",
+        "Find the length and unit vector.",
+        "Check collinearity using proportional coordinates."
+      ],
+      "prerequisite_knowledge": [
+        "The coordinate plane and spatial coordinates.",
+        "Square roots and the Pythagorean theorem."
+      ],
+      "definition": "A vector is a directed segment with length and direction. In Rⁿ it is specified by an ordered list of components (v₁,…,vₙ). Equal vectors have identical components regardless of their initial points.",
+      "explanation": "A vector's coordinates give the displacement along each axis. Addition means performing displacements successively, while multiplication by a number changes length and, for a negative number, direction. The norm is the vector's length obtained from the Pythagorean theorem.",
+      "notations": [
+        {
+          "meaning": "Vector with coordinates vᵢ."
+        },
+        {
+          "meaning": "Euclidean length (norm) of the vector."
+        },
+        {
+          "meaning": "Zero vector."
+        },
+        {
+          "meaning": "Vectors are collinear if one is a scalar multiple of the other."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Addition is componentwise.",
+          "variables": [
+            {
+              "meaning": "Vector components."
+            }
+          ]
+        },
+        {
+          "description": "Multiplication of a vector by a scalar.",
+          "variables": [
+            {
+              "meaning": "A real number."
+            }
+          ]
+        },
+        {
+          "description": "Euclidean norm from the Pythagorean theorem.",
+          "variables": [
+            {
+              "meaning": "Vector coordinates."
+            }
+          ]
+        },
+        {
+          "description": "Collinearity criterion for nonzero vectors.",
+          "variables": [
+            {
+              "meaning": "Constant of proportionality."
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Length of a vector in space",
+          "steps": [
+            "The segment from the origin to (x,y,z) is the hypotenuse of a right triangle.",
+            "The squared length is x² plus the squared distance from the projection to the origin in the xy plane.",
+            "The distance in the plane is √(x²+y²), so ‖v‖²=x²+y²+z².",
+            "Take the nonnegative root: ‖v‖=√(x²+y²+z²)."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "For u=(−2,3), v=(4,1), find 2u−v and ‖u‖.",
+          "solution_steps": [
+            "2u=(−4,6).",
+            "2u−v=(−4−4,6−1)=(−8,5).",
+            "‖u‖=√((-2)²+3²)=√13."
+          ]
+        },
+        {
+          "problem": "Check collinearity of a=(3,−6,9) and b=(1,−2,3).",
+          "solution_steps": [
+            "Compare components: 3=3·1, −6=3·(−2), 9=3·3.",
+            "Thus a=3b, so the vectors are collinear and point in the same direction."
+          ],
+          "answer": "a and b are collinear; the coefficient is λ=3."
+        }
+      ],
+      "visual_interpretation": {
+        "description": "A vector's coordinates give the displacement along each axis. Addition means performing displacements successively, while multiplication by a number changes length and, for a negative number, direction. The norm is the vector's length obtained from the Pythagorean theorem.",
+        "suggested_visual": "Show vector addition by the parallelogram rule and changes in length and direction under multiplication by λ."
+      },
+      "practical_applications": [
+        "Displacement, velocity and force are represented by vectors.",
+        "Coordinate vectors describe position in computer graphics and robotics."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Adding lengths instead of corresponding coordinates."
+        },
+        {
+          "text": "Assuming multiplication by a negative number preserves direction."
+        },
+        {
+          "text": "Confusing point coordinates with the coordinates of the vector between two points: AB=B−A."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "For a=(1,−3,2), b=(2,0,−1), find a+b."
+        },
+        {
+          "prompt": "Find the length of (2,−1,2)."
+        },
+        {
+          "prompt": "Are (2,4) and (−1,−2) collinear?"
+        }
+      ],
+      "self_check": [
+        {
+          "question": "How do you find the coordinates of AB?",
+          "explanation": "The displacement goes from the initial point A to the final point B.",
+          "answer": "Subtract the coordinates of A from those of B."
+        },
+        {
+          "question": "What is the length of (0,−5)?",
+          "explanation": "The norm is nonnegative and is computed as √25."
+        },
+        {
+          "question": "What happens to direction when multiplying by −1?",
+          "explanation": "Length is preserved and each coordinate changes sign.",
+          "answer": "It changes to its opposite."
+        }
+      ],
+      "summary": "A vector has length and direction. Coordinates let us add vectors, multiply them by numbers and check geometric relations.",
+      "beginner_guide": "A vector describes displacement, so its components are added coordinate by coordinate. Length follows from Pythagoras, and direction is preserved under multiplication by a positive scalar."
+    }
+  }
 }

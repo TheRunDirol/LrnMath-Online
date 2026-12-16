@@ -154,5 +154,253 @@
     "Оценка вероятности попадания равномерно выбранной точки в заданную область."
   ],
   "summary": "Вероятность равна доле благоприятных равновозможных исходов или доле благоприятной геометрической области. Перед расчётом проверьте равномерность выбора.",
-  "beginner_guide": "Классическая формула работает только при равновозможных исходах. В геометрической модели делите длину, площадь или объём благоприятной области на размер всей области."
+  "beginner_guide": "Классическая формула работает только при равновозможных исходах. В геометрической модели делите длину, площадь или объём благоприятной области на размер всей области.",
+  "translations": {
+    "kk": {
+      "title": "Ықтималдықтың классикалық және геометриялық анықтамалары",
+      "learning_objectives": [
+        "Тең мүмкін нәтижелер үшін классикалық ықтималдықты есептеу.",
+        "Геометриялық ықтималдықты ұзындықтар немесе аудандар қатынасы ретінде табу."
+      ],
+      "definition": "Ақырлы тең мүмкін нәтижелер жиынында P(A)=m/n, мұндағы m — қолайлы нәтижелер саны, n — барлық нәтижелер саны. Нүкте Ω аймағынан біркелкі таңдалса, геометриялық ықтималдық P(A)=мера(A)/мера(Ω).",
+      "explanation": "Алдымен нәтижелердің шынымен тең мүмкін екенін тексеріңіз. Текше үшін жақтарды, кездейсоқ нүкте үшін ұзындықтарды, аудандарды не көлемдерді санау ыңғайлы. Ықтималдық 0 мен 1 арасында болады, ал қолайлы аймақ бүкіл аймақтың бөлігі болуы керек.",
+      "notations": [
+        {
+          "meaning": "оқиға"
+        },
+        {
+          "meaning": "барлық мүмкін нәтижелер жиыны"
+        },
+        {
+          "meaning": "A оқиғасының ықтималдығы"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Классикалық ықтималдық",
+          "variables": []
+        },
+        {
+          "description": "Тең мүмкін нәтижелер кезіндегі классикалық ықтималдық.",
+          "variables": [
+            {
+              "meaning": "қолайлы нәтижелер саны"
+            },
+            {
+              "meaning": "барлық нәтижелер саны"
+            }
+          ],
+          "plain_text": "Тең мүмкін нәтижелер кезіндегі классикалық ықтималдық."
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Жұп сан ықтималдығы неліктен 1/2-ге тең",
+          "steps": [
+            "Әділ текшенің 6 тең мүмкін жағы бар.",
+            "Қолайлы нәтижелер — 2, 4 және 6, яғни 3 жақ.",
+            "3 санын 6-ға бөліп, 1/2 аламыз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Әділ текше: жұп сан ықтималдығын табыңыз.",
+          "solution_steps": [
+            "Барлығы 6 тең мүмкін нәтиже бар.",
+            "Жұп нәтижелер 3: 2, 4, 6.",
+            "3 санын 6-ға бөлеміз."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "[0,10] кесіндісінен нүкте біркелкі таңдалады. [2,5] аралығына түсу ықтималдығын табыңыз.",
+          "solution_steps": [
+            "Бүкіл кесіндінің ұзындығы 10-ға тең.",
+            "Қолайлы кесіндінің ұзындығы 5−2=3.",
+            "Ұзындықтар қатынасы 3/10-ға тең."
+          ],
+          "answer": "3/10"
+        }
+      ],
+      "visual_interpretation": null,
+      "common_mistakes": [
+        {
+          "text": "Нәтижелер тең мүмкін болмағанда m/n формуласын қолдану."
+        },
+        {
+          "text": "Геометриялық ықтималдықта ұзындықтар немесе аудандар орнына координаталарды бөлу."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Әділ текшеде жұп санның ықтималдығы қандай?",
+          "hint": "Қолайлысы 2, 4, 6: 6 нәтиженің 3-еуі."
+        },
+        {
+          "prompt": "[0,10] аралығынан нүкте біркелкі таңдалады. [2,5] аралығына түсу ықтималдығы қандай?",
+          "hint": "Қолайлы кесінді ұзындығы 3, толық ұзындық 10."
+        },
+        {
+          "prompt": "Нүкте қабырғасы 4 квадраттан біркелкі таңдалады. Қабырғасы 2 орталық квадратқа түсу ықтималдығы қандай?",
+          "hint": "Аудандар 4 және 16; қатынас 4/16=1/4."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Әділ текшеде жұп санның ықтималдығы қандай?",
+          "answer": "1/2",
+          "explanation": "Қолайлысы 2, 4, 6: 6 нәтиженің 3-еуі."
+        },
+        {
+          "question": "[0,10] аралығынан нүкте біркелкі таңдалады. [2,5] аралығына түсу ықтималдығы қандай?",
+          "answer": "3/10",
+          "explanation": "Қолайлы кесінді ұзындығы 3, толық ұзындық 10."
+        },
+        {
+          "question": "Нүкте қабырғасы 4 квадраттан біркелкі таңдалады. Қабырғасы 2 орталық квадратқа түсу ықтималдығы қандай?",
+          "answer": "1/4",
+          "explanation": "Аудандар 4 және 16; қатынас 4/16=1/4."
+        }
+      ],
+      "prerequisite_knowledge": [
+        "Бөлшектер және шамалар қатынастары.",
+        "Нәтижелерді санау, кесінді ұзындығы және фигура ауданы."
+      ],
+      "practical_applications": [
+        "Әділ текшені лақтырғандағы оқиға ықтималдығын есептеу.",
+        "Біркелкі таңдалған нүктенің берілген аймаққа түсу ықтималдығын бағалау."
+      ],
+      "summary": "Ықтималдық қолайлы тең мүмкін нәтижелердің үлесіне немесе қолайлы геометриялық аймақтың үлесіне тең. Есептеу алдында таңдаудың біркелкілігін тексеріңіз.",
+      "beginner_guide": "Классикалық формула тек тең мүмкін нәтижелер үшін орындалады. Геометриялық модельде қолайлы аймақтың ұзындығын, ауданын не көлемін бүкіл аймақтың сәйкес өлшеміне бөліңіз.",
+      "legacy_source": {
+        "title": "Классикалық ықтималдық",
+        "explanation": "Барлық нәтижелер тең мүмкін болса, оқиға ықтималдығы қолайлы нәтижелер санының барлық нәтижелер санына қатынасына тең. Мәні 0 мен 1 арасында жатады.",
+        "example": "Әділ текше үшін P(жұп)=3/6=1/2."
+      }
+    },
+    "en": {
+      "title": "Classical and geometric definitions of probability",
+      "learning_objectives": [
+        "Calculate classical probability for equally likely outcomes.",
+        "Find geometric probability as a ratio of lengths or areas."
+      ],
+      "definition": "For a finite set of equally likely outcomes, P(A)=m/n, where m counts favorable outcomes and n all outcomes. If a point is chosen uniformly in Ω, geometric probability is P(A)=measure(A)/measure(Ω).",
+      "explanation": "First check that outcomes are equally likely. For a die, count faces; for a random point, use lengths, areas, or volumes. Probability lies between 0 and 1, and the favorable region must be part of the whole.",
+      "notations": [
+        {
+          "meaning": "event"
+        },
+        {
+          "meaning": "set of all possible outcomes"
+        },
+        {
+          "meaning": "probability of event A"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Classical probability",
+          "variables": []
+        },
+        {
+          "description": "Classical probability for equally likely outcomes.",
+          "variables": [
+            {
+              "meaning": "number of favorable outcomes"
+            },
+            {
+              "meaning": "number of all outcomes"
+            }
+          ],
+          "plain_text": "Classical probability for equally likely outcomes."
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Why the probability of an even number is 1/2",
+          "steps": [
+            "A fair die has 6 equally likely faces.",
+            "The favorable outcomes are 2, 4, and 6, or 3 faces.",
+            "Divide 3 by 6 to obtain 1/2."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Fair die: find the probability of an even number.",
+          "solution_steps": [
+            "There are 6 equally likely outcomes.",
+            "There are 3 even outcomes: 2, 4, 6.",
+            "Divide 3 by 6."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "A point is chosen uniformly on [0,10]. Find the probability of landing in [2,5].",
+          "solution_steps": [
+            "The whole segment has length 10.",
+            "The favorable segment has length 5−2=3.",
+            "The ratio of lengths is 3/10."
+          ],
+          "answer": "3/10"
+        }
+      ],
+      "visual_interpretation": null,
+      "common_mistakes": [
+        {
+          "text": "Use m/n when outcomes are not equally likely."
+        },
+        {
+          "text": "For geometric probability, divide coordinates instead of lengths or areas."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "What is the probability of an even number on a fair die?",
+          "hint": "The favorable outcomes are 2, 4, 6: 3 of 6 outcomes."
+        },
+        {
+          "prompt": "A point is chosen uniformly on [0,10]. What is the probability of landing in [2,5]?",
+          "hint": "The favorable length is 3 and the total length is 10."
+        },
+        {
+          "prompt": "A point is chosen uniformly in a square of side 4. What is the probability of landing in the central square of side 2?",
+          "hint": "The areas are 4 and 16; their ratio is 4/16=1/4."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "What is the probability of an even number on a fair die?",
+          "answer": "1/2",
+          "explanation": "The favorable outcomes are 2, 4, 6: 3 of 6 outcomes."
+        },
+        {
+          "question": "A point is chosen uniformly on [0,10]. What is the probability of landing in [2,5]?",
+          "answer": "3/10",
+          "explanation": "The favorable length is 3 and the total length is 10."
+        },
+        {
+          "question": "A point is chosen uniformly in a square of side 4. What is the probability of landing in the central square of side 2?",
+          "answer": "1/4",
+          "explanation": "The areas are 4 and 16; their ratio is 4/16=1/4."
+        }
+      ],
+      "prerequisite_knowledge": [
+        "Fractions and ratios of quantities.",
+        "Counting outcomes, segment length, and area of a figure."
+      ],
+      "practical_applications": [
+        "Calculate an event's probability when rolling a fair die.",
+        "Estimate the probability that a uniformly chosen point lands in a given region."
+      ],
+      "summary": "Probability equals the fraction of favorable equally likely outcomes or the fraction of the favorable geometric region. Check uniformity before calculating.",
+      "beginner_guide": "The classical formula applies only to equally likely outcomes. In a geometric model, divide the favorable length, area, or volume by the corresponding measure of the whole region.",
+      "legacy_source": {
+        "title": "Classical probability",
+        "explanation": "If all outcomes are equally likely, the probability of an event is the ratio of favorable outcomes to all outcomes. Its value lies between 0 and 1.",
+        "example": "For a fair die, P(even)=3/6=1/2."
+      }
+    }
+  }
 }

@@ -248,15 +248,16 @@ def admin_ai_analytics():
     period=request.args.get("period","7")
     operation=request.args.get("operation","").strip()
     status=request.args.get("status","").strip()
-    if period not in {"today","7","30","all"}:
-        return jsonify(error="Период должен быть today, 7, 30 или all"),400
+    if period not in {"today","7","30","90","all"}:
+        return jsonify(error="Период должен быть today, 7, 30, 90 или all"),400
     if status and status not in {"success","failed"}:
         return jsonify(error="Недопустимый статус диагностики"),400
     if len(operation)>80 or any(not (char.isalnum() or char in "_.:/ -") for char in operation):
         return jsonify(error="Недопустимый тип операции"),400
     now=datetime.now(timezone.utc)
-    cutoff=(datetime.combine(now.date(),time.min,tzinfo=timezone.utc) if period=="today" else
-            now-timedelta(days=int(period)) if period in {"7","30"} else None)
+    cutoff=(datetime.combine(now.astimezone(ZoneInfo("Asia/Almaty")).date(),time.min,
+                             tzinfo=ZoneInfo("Asia/Almaty")).astimezone(timezone.utc) if period=="today" else
+            now-timedelta(days=int(period)) if period in {"7","30","90"} else None)
     query=UserActivity.query.filter_by(event_type="ai_diagnostic")
     if cutoff is not None:query=query.filter(UserActivity.occurred_at>=cutoff)
     operation_expr=UserActivity.payload["operation"].as_string()

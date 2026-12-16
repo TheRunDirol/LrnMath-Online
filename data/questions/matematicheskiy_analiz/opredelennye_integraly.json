@@ -11,7 +11,21 @@
       "expected_answer": "1",
       "hint": "[x²]₀¹=1.",
       "explanation": "[x²]₀¹=1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "∫₀¹2x dx мәнін есептеңіз.",
+          "hint": "[x²]₀¹=1.",
+          "explanation": "[x²]₀¹=1.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Calculate ∫₀¹2x dx.",
+          "hint": "[x²]₀¹=1.",
+          "explanation": "[x²]₀¹=1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "opredelennye_integraly_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "8",
       "hint": "[x²]₁³=9−1=8.",
       "explanation": "[x²]₁³=9−1=8.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "∫₁³2x dx мәнін есептеңіз.",
+          "hint": "[x²]₁³=9−1=8.",
+          "explanation": "[x²]₁³=9−1=8.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Calculate ∫₁³2x dx.",
+          "hint": "[x²]₁³=9−1=8.",
+          "explanation": "[x²]₁³=9−1=8.",
+          "options": []
+        }
+      }
     },
     {
       "id": "opredelennye_integraly_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "4",
       "hint": "Первообразная x³−x²; при 2 получаем 8−4=4.",
       "explanation": "Первообразная x³−x²; при 2 получаем 8−4=4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "∫₀²(3x²−2x)dx мәнін есептеңіз.",
+          "hint": "Алғашқы функция x³−x²; 2 кезінде 8−4=4 аламыз.",
+          "explanation": "Алғашқы функция x³−x²; 2 кезінде 8−4=4 аламыз.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Calculate ∫₀²(3x²−2x)dx.",
+          "hint": "An antiderivative is x³−x²; at 2 we obtain 8−4=4.",
+          "explanation": "An antiderivative is x³−x²; at 2 we obtain 8−4=4.",
+          "options": []
+        }
+      }
     }
   ]
 }

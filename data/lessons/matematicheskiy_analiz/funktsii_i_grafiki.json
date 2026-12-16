@@ -136,5 +136,225 @@
   "estimated_minutes": 30,
   "summary": "Функция связывает каждый допустимый аргумент с одним значением. График состоит из точек (x,f(x)), а нули лежат на оси x.",
   "status": "complete",
-  "beginner_guide": "Область определения ограничивает допустимые x. Чтобы понять график, сначала отметьте нули, знаки, симметрию и поведение на границах области."
+  "beginner_guide": "Область определения ограничивает допустимые x. Чтобы понять график, сначала отметьте нули, знаки, симметрию и поведение на границах области.",
+  "translations": {
+    "kk": {
+      "title": "Функциялар және графиктер",
+      "learning_objectives": [
+        "«Функциялар және графиктер» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Формулалардың қолданылу шарттарын тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Жазықтықтағы координаталар.",
+        "Өрнекке мән қою."
+      ],
+      "definition": "f функциясы анықталу облысындағы әрбір x мәніне бір ғана y=f(x) мәнін сәйкестендіреді. График — (x,f(x)) нүктелерінің жиыны. Функцияның нөлдері — f(x)=0 болатын x мәндері.",
+      "explanation": "Мәнді есептемес бұрын аргументтің анықталу облысына кіретінін тексеріңіз. График салу үшін осьтермен қиылысулар мен бірнеше сипаттық нүктені табу ыңғайлы. c>0 болса, y=f(x)+c графигі c шамасына жоғары жылжиды.",
+      "notations": [
+        {
+          "meaning": "аргумент"
+        },
+        {
+          "meaning": "функцияның мәні"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "аргумент"
+            },
+            {
+              "meaning": "функцияның мәні"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Есепте қандай деректер мен шарттар берілгенін анықтаңыз.",
+            "Сәйкес қатынасты таңдаңыз: y=f(x).",
+            "Есептеп, нәтижені орнына қою немесе кері амал арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "f(x)=x²−1 үшін f(3) мәнін табыңыз.",
+          "solution_steps": [
+            "x=3 мәнін қоямыз.",
+            "3²−1=8."
+          ],
+          "answer": "8"
+        },
+        {
+          "problem": "x²−4 функциясының нөлдер санын табыңыз.",
+          "solution_steps": [
+            "x²−4=0 теңдеуін шешеміз.",
+            "x²=4, түбірлері −2 және 2."
+          ],
+          "answer": "2"
+        }
+      ],
+      "visual_interpretation": {
+        "description": "График нүктелерінің координаталары (x,f(x)); нөлдер — көлденең осьпен қиылысулар."
+      },
+      "practical_applications": [
+        "Нәтиженің кіріс параметріне тәуелділік графигін салу."
+      ],
+      "common_mistakes": [
+        {
+          "text": "x кездесетін орындардың бәріне санды қоймау."
+        },
+        {
+          "text": "f(x)=0 теңдеуінің түбірін f(0) мәнімен шатастыру."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "f(x)=x² болса, f(3) мәнін табыңыз.",
+          "hint": "3²=9."
+        },
+        {
+          "prompt": "f(x)=2x²−3 болса, f(−2) мәнін табыңыз.",
+          "hint": "2·4−3=5."
+        },
+        {
+          "prompt": "f(x)=x²−9 функциясының неше нөлі бар?",
+          "hint": "Түбірлері x=−3 және x=3."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "f(x)=x² болса, f(3) мәнін табыңыз.",
+          "answer": "9",
+          "explanation": "3²=9."
+        },
+        {
+          "question": "f(x)=2x²−3 болса, f(−2) мәнін табыңыз.",
+          "answer": "5",
+          "explanation": "2·4−3=5."
+        },
+        {
+          "question": "f(x)=x²−9 функциясының неше нөлі бар?",
+          "answer": "2",
+          "explanation": "Түбірлері x=−3 және x=3."
+        }
+      ],
+      "summary": "Функция әрбір рұқсат етілген аргументке бір мәнді сәйкестендіреді. График (x,f(x)) нүктелерінен тұрады, ал нөлдері x осінде жатады.",
+      "beginner_guide": "Анықталу облысы рұқсат етілген x мәндерін шектейді. Графикті түсіну үшін алдымен нөлдерді, таңбаларды, симметрияны және облыс шекарасындағы әрекетті белгілеңіз."
+    },
+    "en": {
+      "title": "Functions and graphs",
+      "learning_objectives": [
+        "Understand the definition and notation of functions and graphs.",
+        "Solve problems on the topic while checking the conditions for applying formulas."
+      ],
+      "prerequisite_knowledge": [
+        "Coordinates in the plane.",
+        "Substitution into an expression."
+      ],
+      "definition": "A function f assigns exactly one value y=f(x) to each x in its domain. Its graph is the set of points (x,f(x)). The zeros are the values of x for which f(x)=0.",
+      "explanation": "Before evaluating, check that the argument lies in the domain. To plot the graph, find its intercepts and several characteristic points. The graph y=f(x)+c shifts upward by c when c>0.",
+      "notations": [
+        {
+          "meaning": "argument"
+        },
+        {
+          "meaning": "function value"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "argument"
+            },
+            {
+              "meaning": "function value"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the data and conditions given in the problem.",
+            "Choose the corresponding relation: y=f(x).",
+            "Calculate and check the result by substitution or an inverse operation."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "For f(x)=x²−1, find f(3).",
+          "solution_steps": [
+            "Substitute x=3.",
+            "3²−1=8."
+          ],
+          "answer": "8"
+        },
+        {
+          "problem": "Find the number of zeros of x²−4.",
+          "solution_steps": [
+            "Solve x²−4=0.",
+            "x²=4, with roots −2 and 2."
+          ],
+          "answer": "2"
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Points on the graph have coordinates (x,f(x)); the zeros are intersections with the horizontal axis."
+      },
+      "practical_applications": [
+        "Plot the dependence of a result on an input parameter."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Fail to substitute the number for every occurrence of x."
+        },
+        {
+          "text": "Confuse a root of f(x)=0 with the value f(0)."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find f(3) if f(x)=x².",
+          "hint": "3²=9."
+        },
+        {
+          "prompt": "Find f(−2) if f(x)=2x²−3.",
+          "hint": "2·4−3=5."
+        },
+        {
+          "prompt": "How many zeros does f(x)=x²−9 have?",
+          "hint": "The roots are x=−3 and x=3."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find f(3) if f(x)=x².",
+          "answer": "9",
+          "explanation": "3²=9."
+        },
+        {
+          "question": "Find f(−2) if f(x)=2x²−3.",
+          "answer": "5",
+          "explanation": "2·4−3=5."
+        },
+        {
+          "question": "How many zeros does f(x)=x²−9 have?",
+          "answer": "2",
+          "explanation": "The roots are x=−3 and x=3."
+        }
+      ],
+      "summary": "A function associates each permitted argument with one value. Its graph consists of points (x,f(x)), and its zeros lie on the x axis.",
+      "beginner_guide": "The domain restricts the permitted x values. To understand the graph, first mark the zeros, signs, symmetry, and behavior at the domain boundaries."
+    }
+  }
 }

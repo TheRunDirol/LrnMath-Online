@@ -1,8 +1,10 @@
 """Discipline-wide, untimed 15-question exam with persistent per-subject cooldown."""
+from ui.i18n import bind_message as _bind_ui_message, tr as _ui_tr
 
 import json
 import random
-from core.date_format import format_ru_datetime
+from ui.i18n import bind_message, format_datetime as format_ru_datetime, language_state, message, on_language_changed, topic_title, tr
+from core.content_language import localize_question
 from collections import defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -81,11 +83,11 @@ def select_exam_questions(pool, *, count=EXAM_QUESTION_COUNT, minimum_topics=MIN
 
 def _question_count_message(pool, required=EXAM_QUESTION_COUNT, minimum_topics=MIN_EXAM_TOPICS):
     topics={item.topic for item in pool}
-    details=f"Доступно {len(pool)} вопросов; требуется {required}."
+    details=message("Доступно {count} вопросов; требуется {required}.",count=len(pool),required=required)
     if len(pool)>=required and len(topics)<minimum_topics:
-        details+=f" Они охватывают {len(topics)} тему; для экзамена минимум из {minimum_topics} тем."
+        details+=" "+message("Они охватывают {count} тем; для экзамена минимум из {required} тем.",count=len(topics),required=minimum_topics)
     elif len(pool)>=required:
-        details+=f" Банк охватывает {len(topics)} тем."
+        details+=" "+message("Банк охватывает {count} тем.",count=len(topics))
     return details
 
 
@@ -109,6 +111,11 @@ class ExamPage(QWidget):
         self.session_widget=None; self.gate_page=None; self.countdown=None; self.start_button=None
         self.current_definition=None
         self.refresh_gate()
+        on_language_changed(self,self._change_language)
+
+    def _change_language(self, language):
+        if self.gate_page is not None and self.stack.currentWidget() is self.gate_page:
+            self.refresh_gate()
 
     def _pool(self):
         try:
@@ -144,14 +151,14 @@ class ExamPage(QWidget):
         self.mode="lock" if wait else "idle"
         page=QWidget(); outer=QVBoxLayout(page); outer.setContentsMargins(0,8,0,0); outer.setSpacing(12)
         header=QFrame(); header.setObjectName("Hero"); h=QVBoxLayout(header); h.setContentsMargins(18,16,18,16)
-        title=QLabel(f"Экзамен · {self.subject}"); title.setObjectName("Title"); title.setWordWrap(True); h.addWidget(title)
+        title=QLabel(message("Экзамен · {subject}",subject=tr(self.subject))); title.setObjectName("Title"); title.setWordWrap(True); h.addWidget(title)
         intro=QLabel("15 случайных заданий из разных тем дисциплины · без лимита времени · ответы и пояснения открываются после завершения.")
         intro.setWordWrap(True); intro.setObjectName("Muted"); h.addWidget(intro); outer.addWidget(header)
         if definitions:
             published,published_layout=self._card("Экзамены Website Admin"); outer.addWidget(published)
             for definition in definitions:
                 count=int(definition.get("question_count") or 0)
-                row=QHBoxLayout(); label=QLabel(f"{definition.get('title') or 'Экзамен'} · {count} заданий · {definition.get('duration_minutes') or 0} мин. · проверка сервером")
+                row=QHBoxLayout(); label=QLabel(message("{title} · заданий: {count} · {minutes} мин. · проверка сервером",title=definition.get("title") or tr("Экзамен"),count=count,minutes=definition.get("duration_minutes") or 0))
                 label.setWordWrap(True); row.addWidget(label,1)
                 button=QPushButton("Начать"); button.setEnabled(self.online_client is not None and wait==0)
                 button.clicked.connect(lambda _=False,exam=definition:self.start_published_exam(exam))
@@ -161,7 +168,8 @@ class ExamPage(QWidget):
         self.availability=QLabel(coverage); self.availability.setWordWrap(True); bank_layout.addWidget(self.availability)
         if ready:
             available_topics=len({question.topic for question in pool})
-            status=QLabel(f"Экзамен сформируется из {self.question_count} вопросов по {available_topics} темам. Внутри попытки вопросы не повторяются.")
+            status=QLabel(message("Экзамен сформируется из {count} вопросов по {topics} темам. Внутри попытки вопросы не повторяются.",
+                count=self.question_count,topics=available_topics))
             status.setStyleSheet("color:#65dfb1"); status.setWordWrap(True); bank_layout.addWidget(status)
         else:
             status=QLabel("Экзамен пока недоступен. Пополняйте банки тем этой дисциплины; задания из других дисциплин не используются.")
@@ -179,12 +187,14 @@ class ExamPage(QWidget):
             for record in history:
                 row=QFrame(); row.setObjectName("Card"); row_layout=QHBoxLayout(row)
                 percent=round(record["correct"]*100/record["total"]) if record["total"] else 0
-                label=QLabel(f"{record['finished_at'].replace('T',' ')} · {record['correct']}/{record['total']} · {percent}% · оценка {record['grade']}")
+                label=QLabel(message("{date} · {correct}/{total} · {percent}% · оценка {grade}",date=format_ru_datetime(record["finished_at"]),correct=record["correct"],total=record["total"],percent=percent,grade=record["grade"]))
                 label.setWordWrap(True); row_layout.addWidget(label,1)
                 view=QPushButton("Разбор"); view.clicked.connect(lambda _=False,exam_id=record["id"]:self.review_exam(exam_id)); row_layout.addWidget(view)
                 history_layout.addWidget(row)
             history_layout.addStretch(1); history_scroll.setWidget(host); outer.addWidget(history_scroll,1)
         else: outer.addStretch(1)
+        from ui.i18n import retranslate_widgets
+        retranslate_widgets(page,language_state.language)
         self.gate_page=page; self.stack.addWidget(page); self.stack.setCurrentWidget(page)
         self._refresh_countdown()
         if self.mode=="lock": self.timer.start()
@@ -193,7 +203,7 @@ class ExamPage(QWidget):
     def _card(title=None):
         frame=QFrame(); frame.setObjectName("Card"); layout=QVBoxLayout(frame); layout.setContentsMargins(14,12,14,14); layout.setSpacing(9)
         if title:
-            label=QLabel(title); label.setStyleSheet("font-size:14px;font-weight:750"); layout.addWidget(label)
+            label=bind_message(QLabel(),title); label.setStyleSheet("font-size:14px;font-weight:750"); layout.addWidget(label)
         return frame,layout
 
     def _refresh_countdown(self):
@@ -203,10 +213,10 @@ class ExamPage(QWidget):
         if remaining:
             finished=datetime.fromisoformat(last["finished_at"])
             available=finished+RETAKE_DELAY
-            self.countdown.setText(f"Повторная сдача доступна {format_ru_datetime(available)} · осталось {remaining//3600:02d}:{remaining%3600//60:02d}:{remaining%60:02d}. Просмотр результатов и истории доступен.")
+            self.countdown.setText(message("Повторная сдача доступна {date} · осталось {time}. Просмотр результатов и истории доступен.",date=format_ru_datetime(available),time=f"{remaining//3600:02d}:{remaining%3600//60:02d}:{remaining%60:02d}"))
             if self.start_button: self.start_button.setEnabled(False)
         else:
-            self.countdown.setText("12-часовой интервал завершён. Можно начать новую попытку.")
+            _bind_ui_message(self.countdown, "12-часовой интервал завершён. Можно начать новую попытку.", setter='setText')
             if self.start_button: self.start_button.setEnabled(bool(select_exam_questions(self._pool(),count=self.question_count,minimum_topics=self.minimum_topics)))
             self.mode="idle"; self.timer.stop()
 
@@ -271,10 +281,10 @@ class ExamPage(QWidget):
 
     def _exam_failed(self,message):
         if self.pending_result is not None and self.session_widget:
-            self.session_widget.server_submission_failed("Не удалось проверить экзамен: "+message)
+            self.session_widget.server_submission_failed(_ui_tr("Не удалось проверить экзамен. Попробуйте ещё раз."))
             self.pending_result=None
         elif self.gate_page:
-            self.countdown.setText("Не удалось начать экзамен: "+message)
+            _bind_ui_message(self.countdown,"Не удалось начать экзамен. Попробуйте ещё раз.")
 
     def _exam_started(self,response):
         definition=self.current_definition
@@ -291,9 +301,11 @@ class ExamPage(QWidget):
                             expected_answer=None,explanation="",difficulty=row.get("difficulty") or "medium",
                             options=tuple(row.get("options") or ()),image=row.get("image_url"),
                             materials=tuple(row.get("formulas") or ()),source="server_exam",
+                            translations=row.get("display_translations") or {},
                             visualization={"match_prompts":row.get("match_prompts") or [],
                                            "match_choices":row.get("match_choices") or []})
                    for row in response["questions"]]
+        questions=[localize_question(question,language_state.language) for question in questions]
         source=f"website:{definition['id']}:{response['id']}"
         self._open_session(questions,source=source,shuffle=False,
                            duration_minutes=definition.get("duration_minutes"))
@@ -395,7 +407,7 @@ class ExamPage(QWidget):
         back=QPushButton("← Назад"); back.clicked.connect(lambda:self.stack.setCurrentWidget(self.session_widget or self.gate_page)); layout.addWidget(back,0,Qt.AlignmentFlag.AlignLeft)
         for row in history:
             line=QHBoxLayout(); percent=round(row["correct"]*100/row["total"]) if row["total"] else 0
-            label=QLabel(f"{row['finished_at'].replace('T',' ')} · {row['correct']}/{row['total']} · {percent}% · оценка {row['grade']}"); label.setWordWrap(True); line.addWidget(label,1)
+            label=QLabel(message("{date} · {correct}/{total} · {percent}% · оценка {grade}",date=format_ru_datetime(row["finished_at"]),correct=row["correct"],total=row["total"],percent=percent,grade=row["grade"])); label.setWordWrap(True); line.addWidget(label,1)
             button=QPushButton("Открыть результат"); button.clicked.connect(lambda _=False,exam_id=row["id"]:self.review_exam(exam_id)); line.addWidget(button); layout.addLayout(line)
         if not history: layout.addWidget(QLabel("Завершённых попыток пока нет."))
         self.stack.addWidget(page); self.stack.setCurrentWidget(page)

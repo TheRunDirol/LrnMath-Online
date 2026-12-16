@@ -136,5 +136,225 @@
   "estimated_minutes": 30,
   "summary": "Дифференциал — первая линейная оценка изменения функции: dy=f′(x)dx. Его точность зависит от малости dx.",
   "status": "complete",
-  "beginner_guide": "Линеаризация заменяет малое изменение функции касательной плоскостью. Дифференциал точен для линейной части, а ошибка обычно становится меньше быстрее, чем само приращение."
+  "beginner_guide": "Линеаризация заменяет малое изменение функции касательной плоскостью. Дифференциал точен для линейной части, а ошибка обычно становится меньше быстрее, чем само приращение.",
+  "translations": {
+    "kk": {
+      "title": "Дифференциал",
+      "learning_objectives": [
+        "«Дифференциал» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Формулалардың қолданылу шарттарын тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Туындылар.",
+        "Функциялардың шектері."
+      ],
+      "definition": "Дифференциалданатын y=f(x) функциясы үшін dy=f′(x)dx — dx аз өсімшесі кезіндегі функция өзгерісінің сызықтық бөлігі. dx аз болғанда Δy≈dy.",
+      "explanation": "Дифференциал ақырлы өзгерістің дәл мәнін емес, жуықтауын береді. Алдымен таңдалған нүктеде туындыны тауып, оны аргументтің аз өсімшесіне көбейтіңіз. Өсімше азайған сайын сызықтық жуықтау әдетте дәлірек болады.",
+      "notations": [
+        {
+          "meaning": "аргументтің аз өсімшесі"
+        },
+        {
+          "meaning": "y өзгерісінің сызықтық жуықтауы"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "аргументтің аз өсімшесі"
+            },
+            {
+              "meaning": "y өзгерісінің сызықтық жуықтауы"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Есепте қандай деректер мен шарттар берілгенін анықтаңыз.",
+            "Сәйкес қатынасты таңдаңыз: dy=f′(x)dx.",
+            "Есептеп, нәтижені орнына қою немесе кері амал арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "y=x² үшін x=3 және dx=0.1 болғанда dy табыңыз.",
+          "solution_steps": [
+            "f′(x)=2x туындысы 3 нүктесінде 6-ға тең.",
+            "dy=6·0.1."
+          ],
+          "answer": "0.6"
+        },
+        {
+          "problem": "y=3x+1 және dx=2 үшін dy табыңыз.",
+          "solution_steps": [
+            "Туынды тұрақты және 3-ке тең.",
+            "dy=3·2=6."
+          ],
+          "answer": "6"
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Графикке жанама функция өзгерісінің сызықтық жуықтауын береді."
+      },
+      "practical_applications": [
+        "Есептелген мәннің қателігін жылдам бағалау."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Ақырлы dx кезінде dy шамасын дәл Δy деп қабылдау."
+        },
+        {
+          "text": "f′(x) туындысын берілген нүктеде есептемеу."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "y=x² үшін x=2 және dx=1 болғанда dy табыңыз.",
+          "hint": "f′(2)=4, сондықтан dy=4·1."
+        },
+        {
+          "prompt": "y=x² үшін x=3 және dx=1/10 болғанда dy табыңыз.",
+          "hint": "f′(3)=6; 6/10=3/5."
+        },
+        {
+          "prompt": "y=x³ үшін x=2 және dx=1/4 болғанда dy табыңыз.",
+          "hint": "f′(2)=12; 12·1/4=3."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "y=x² үшін x=2 және dx=1 болғанда dy табыңыз.",
+          "answer": "4",
+          "explanation": "f′(2)=4, сондықтан dy=4·1."
+        },
+        {
+          "question": "y=x² үшін x=3 және dx=1/10 болғанда dy табыңыз.",
+          "answer": "3/5",
+          "explanation": "f′(3)=6; 6/10=3/5."
+        },
+        {
+          "question": "y=x³ үшін x=2 және dx=1/4 болғанда dy табыңыз.",
+          "answer": "3",
+          "explanation": "f′(2)=12; 12·1/4=3."
+        }
+      ],
+      "summary": "Дифференциал — функция өзгерісінің алғашқы сызықтық бағасы: dy=f′(x)dx. Оның дәлдігі dx шамасының аздығына байланысты.",
+      "beginner_guide": "Сызықтандыру функцияның аз өзгерісін жанама жазықтықпен алмастырады. Дифференциал сызықтық бөлік үшін дәл, ал қателік әдетте өсімшенің өзінен жылдамырақ азаяды."
+    },
+    "en": {
+      "title": "Differential",
+      "learning_objectives": [
+        "Understand the definition and notation of the differential.",
+        "Solve problems on the topic while checking the conditions for applying formulas."
+      ],
+      "prerequisite_knowledge": [
+        "Derivatives.",
+        "Limits of functions."
+      ],
+      "definition": "For a differentiable function y=f(x), the differential dy=f′(x)dx is the linear part of the change for a small increment dx. For small dx, Δy≈dy.",
+      "explanation": "The differential approximates the finite change. First find the derivative at the chosen point, then multiply by the small increment of the argument. Smaller increments usually give a more accurate linear approximation.",
+      "notations": [
+        {
+          "meaning": "small increment of the argument"
+        },
+        {
+          "meaning": "linear approximation to the change in y"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "small increment of the argument"
+            },
+            {
+              "meaning": "linear approximation to the change in y"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the data and conditions given in the problem.",
+            "Choose the corresponding relation: dy=f′(x)dx.",
+            "Calculate and check the result by substitution or an inverse operation."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "For y=x², find dy when x=3 and dx=0.1.",
+          "solution_steps": [
+            "The derivative f′(x)=2x equals 6 at 3.",
+            "dy=6·0.1."
+          ],
+          "answer": "0.6"
+        },
+        {
+          "problem": "Find dy for y=3x+1 and dx=2.",
+          "solution_steps": [
+            "The derivative is constant and equals 3.",
+            "dy=3·2=6."
+          ],
+          "answer": "6"
+        }
+      ],
+      "visual_interpretation": {
+        "description": "The tangent to the graph gives a linear approximation to the change in the function."
+      },
+      "practical_applications": [
+        "Quickly estimate the error in a calculated value."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Treat dy as the exact Δy for a finite dx."
+        },
+        {
+          "text": "Evaluate f′(x) at a point other than the one specified."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "For y=x², find dy when x=2 and dx=1.",
+          "hint": "f′(2)=4, so dy=4·1."
+        },
+        {
+          "prompt": "For y=x², find dy when x=3 and dx=1/10.",
+          "hint": "f′(3)=6; 6/10=3/5."
+        },
+        {
+          "prompt": "For y=x³, find dy when x=2 and dx=1/4.",
+          "hint": "f′(2)=12; 12·1/4=3."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "For y=x², find dy when x=2 and dx=1.",
+          "answer": "4",
+          "explanation": "f′(2)=4, so dy=4·1."
+        },
+        {
+          "question": "For y=x², find dy when x=3 and dx=1/10.",
+          "answer": "3/5",
+          "explanation": "f′(3)=6; 6/10=3/5."
+        },
+        {
+          "question": "For y=x³, find dy when x=2 and dx=1/4.",
+          "answer": "3",
+          "explanation": "f′(2)=12; 12·1/4=3."
+        }
+      ],
+      "summary": "The differential is the first-order linear estimate of a function's change: dy=f′(x)dx. Its accuracy depends on dx being small.",
+      "beginner_guide": "Linearization replaces a small change in the function by its tangent plane. The differential is exact for the linear part, and the error usually decreases faster than the increment itself."
+    }
+  }
 }

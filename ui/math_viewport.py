@@ -1,4 +1,5 @@
 """Reusable bounded Matplotlib viewport with zoom and mouse panning."""
+from ui.i18n import bind_message as _bind_ui_message, tr as _ui_tr
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout
@@ -29,15 +30,15 @@ class MathPlotViewport(QFrame):
         self.reset_button = QPushButton("Сбросить масштаб")
         self.rotate_left = QPushButton("↶")
         self.rotate_right = QPushButton("↷")
-        self.rotate_left.setToolTip("Повернуть 3D-график влево")
-        self.rotate_right.setToolTip("Повернуть 3D-график вправо")
+        _bind_ui_message(self.rotate_left, "Повернуть 3D-график влево", setter='setToolTip')
+        _bind_ui_message(self.rotate_right, "Повернуть 3D-график вправо", setter='setToolTip')
         for button in (self.zoom_out, self.zoom_in, self.reset_button, self.rotate_left, self.rotate_right):
             button.setFixedHeight(28)
             bar.addWidget(button)
         self.rotate_left.hide(); self.rotate_right.hide()
         self.scale_label = QLabel("100%")
         self.scale_label.setObjectName("Muted")
-        self.scale_label.setToolTip("Перетаскивайте график мышью для перемещения")
+        _bind_ui_message(self.scale_label, "Перетаскивайте график мышью для перемещения", setter='setToolTip')
         bar.addWidget(self.scale_label, 1, Qt.AlignmentFlag.AlignRight)
         layout.addLayout(bar)
         self.canvas.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)

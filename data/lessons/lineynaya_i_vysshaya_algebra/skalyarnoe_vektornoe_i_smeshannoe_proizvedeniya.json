@@ -201,5 +201,311 @@
   "estimated_minutes": 35,
   "status": "complete",
   "summary": "Скалярное произведение измеряет связь направлений, векторное даёт перпендикулярный вектор, смешанное — ориентированный объём. Выбирайте операцию по смыслу задачи.",
-  "beginner_guide": "Скалярное произведение даёт число и выявляет угол. Векторное произведение даёт перпендикулярный вектор, а смешанное произведение — ориентированный объём параллелепипеда."
+  "beginner_guide": "Скалярное произведение даёт число и выявляет угол. Векторное произведение даёт перпендикулярный вектор, а смешанное произведение — ориентированный объём параллелепипеда.",
+  "translations": {
+    "kk": {
+      "title": "Скаляр, векторлық және аралас көбейтінділер",
+      "learning_objectives": [
+        "Скаляр көбейтіндіні координаталар және бұрыш арқылы есептеу.",
+        "Векторлық көбейтіндіні аудан мен нормальды табуға қолдану.",
+        "Аралас көбейтіндіні бағдарланған көлем ретінде түсіндіру."
+      ],
+      "prerequisite_knowledge": [
+        "Координаталар және вектор ұзындығы.",
+        "Тригонометрия және 3×3 анықтауышы."
+      ],
+      "definition": "Екі вектордың скаляр көбейтіндісі — u·v=‖u‖‖v‖cosφ саны. R³ кеңістігіндегі u×v векторлық көбейтіндісі u мен v векторларына перпендикуляр, ұзындығы ‖u‖‖v‖sinφ болатын вектор. [u,v,w]=(u×v)·w аралас көбейтіндісі — параллелепипедтің бағдарланған көлеміне тең сан.",
+      "explanation": "Скаляр көбейтінді бір вектордың екіншісі бойымен қаншалық бағытталғанын өлшейді: нөл перпендикулярлықты білдіреді. Векторлық көбейтінді перпендикуляр нормаль береді, оның ұзындығы параллелограмның ауданына тең. Аралас көбейтінді үшінші векторды қосып, көлемді өлшейді; нөл векторлардың компланар екенін білдіреді.",
+      "notations": [
+        {
+          "meaning": "Скаляр көбейтінді, нәтижесі — сан."
+        },
+        {
+          "meaning": "R³ кеңістігіндегі векторлық көбейтінді."
+        },
+        {
+          "meaning": "Аралас көбейтінді."
+        },
+        {
+          "meaning": "Нөлдік емес векторлар арасындағы бұрыш."
+        },
+        {
+          "meaning": "Оң бағытталған ортонормаль координаталар жүйесі."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Скаляр көбейтіндінің координаталық формуласы.",
+          "variables": [
+            {
+              "meaning": "Векторлардың координаталары."
+            }
+          ]
+        },
+        {
+          "description": "Скаляр көбейтіндінің геометриялық формуласы.",
+          "variables": [
+            {
+              "meaning": "0≤φ≤π бұрышы."
+            }
+          ]
+        },
+        {
+          "description": "Векторлық көбейтіндінің ұзындығы — параллелограмның ауданы.",
+          "variables": [
+            {
+              "meaning": "Векторлық көбейтінді."
+            }
+          ]
+        },
+        {
+          "description": "Аралас көбейтінді, оның модулі көлемге тең.",
+          "variables": [
+            {
+              "meaning": "Үш вектор."
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Проекция арқылы скаляр көбейтінді",
+          "steps": [
+            "v векторының u бағытына проекциясы ‖v‖cosφ ұзындығына ие.",
+            "Осы проекцияны u ұзындығына көбейтсек, ‖u‖‖v‖cosφ шығады.",
+            "Ортонормаль базисте координаталар бойынша есептеу сәйкес компоненттер көбейтінділерінің қосындысын береді."
+          ]
+        },
+        {
+          "title": "Векторлық көбейтінді арқылы аудан",
+          "steps": [
+            "Параллелограмның ауданы табан мен биіктіктің көбейтіндісіне тең.",
+            "Табан ‖u‖ болса, биіктік ‖v‖sinφ болады.",
+            "Сондықтан аудан да, u×v нормасы да ‖u‖‖v‖sinφ мәніне тең."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "u=(1,2,2) және v=(2,1,−2) арасындағы бұрышты табыңыз.",
+          "solution_steps": [
+            "u·v=1·2+2·1+2·(−2)=0.",
+            "Екі вектор да нөлдік емес, ал скаляр көбейтіндінің нөл болуы cosφ=0 екенін білдіреді.",
+            "0≤φ≤π аралығында бұдан φ=π/2 шығады."
+          ],
+          "answer": "Векторлар перпендикуляр; бұрыш 90°."
+        },
+        {
+          "problem": "a=(1,0,0), b=(0,2,0) векторларынан құралған параллелограмның ауданын және c=(0,0,3) векторы бар параллелепипедтің көлемін табыңыз.",
+          "solution_steps": [
+            "a×b=(0,0,2), сондықтан параллелограмның ауданы ‖a×b‖=2.",
+            "Аралас көбейтінді (a×b)·c=(0,0,2)·(0,0,3)=6.",
+            "Көлем аралас көбейтіндінің модуліне тең: 6."
+          ],
+          "answer": "Аудан 2; көлем 6."
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Скаляр көбейтінді бір вектордың екіншісі бойымен қаншалық бағытталғанын өлшейді: нөл перпендикулярлықты білдіреді. Векторлық көбейтінді перпендикуляр нормаль береді, оның ұзындығы параллелограмның ауданына тең. Аралас көбейтінді үшінші векторды қосып, көлемді өлшейді; нөл векторлардың компланар екенін білдіреді.",
+        "suggested_visual": "Скаляр көбейтінді үшін бұрыш пен проекцияны, векторлық көбейтінді үшін параллелограмды, аралас көбейтінді үшін параллелепипедті көрсету."
+      },
+      "practical_applications": [
+        "Скаляр көбейтінді тұрақты күштің жұмысын есептейді: F·s.",
+        "Векторлық көбейтінді күш моменті мен беттердің нормальдарын, ал аралас көбейтінді көлемді және компланарлық шартын береді."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Скаляр көбейтіндіні (сан) векторлық көбейтіндімен (вектор) шатастыру."
+        },
+        {
+          "text": "Аудан мен көлемді есептегенде модульді ұмыту: аудан мен көлем теріс болмайды."
+        },
+        {
+          "text": "Векторлық көбейтіндінің ретін ауыстыру: v×u=−(u×v)."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "(1,−2,3)·(4,0,−1) мәнін есептеңіз."
+        },
+        {
+          "prompt": "(1,0,0) және (0,0,5) векторларынан құралған параллелограмның ауданын табыңыз."
+        },
+        {
+          "prompt": "Үш вектордың компланар екенін қандай шарт көрсетеді?"
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Екі нөлдік емес вектор қашан перпендикуляр болады?",
+          "explanation": "u·v=‖u‖‖v‖cosφ теңдігінен cosφ=0 шығады.",
+          "answer": "Олардың скаляр көбейтіндісі нөлге тең болғанда."
+        },
+        {
+          "question": "‖u×v‖ нені өлшейді?",
+          "explanation": "Биіктік екінші вектордың ұзындығын бұрыштың синусына көбейткенге тең.",
+          "answer": "u және v векторларынан құралған параллелограмның ауданы."
+        },
+        {
+          "question": "[u,v,w]=0 нені білдіреді?",
+          "explanation": "Параллелепипедтің бағдарланған көлемі нөлге тең.",
+          "answer": "Векторлар сызықтық тәуелді және бір жазықтықта жатады."
+        }
+      ],
+      "summary": "Скаляр көбейтінді бағыттардың байланысын өлшейді, векторлық көбейтінді перпендикуляр векторды, ал аралас көбейтінді бағдарланған көлемді береді. Амалды есептің мағынасына қарай таңдаңыз.",
+      "beginner_guide": "Скаляр көбейтінді сан береді және бұрышты анықтауға көмектеседі. Векторлық көбейтінді перпендикуляр векторды, ал аралас көбейтінді параллелепипедтің бағдарланған көлемін береді."
+    },
+    "en": {
+      "title": "Dot, cross, and scalar triple products",
+      "learning_objectives": [
+        "Calculate the dot product from coordinates and from the angle.",
+        "Use the cross product to find area and a normal vector.",
+        "Interpret the scalar triple product as oriented volume."
+      ],
+      "prerequisite_knowledge": [
+        "Coordinates and vector length.",
+        "Trigonometry and the 3×3 determinant."
+      ],
+      "definition": "The dot product of two vectors is the number u·v=‖u‖‖v‖cosφ. The cross product u×v in R³ is a vector perpendicular to u and v with length ‖u‖‖v‖sinφ. The scalar triple product [u,v,w]=(u×v)·w is the number equal to the oriented volume of the parallelepiped.",
+      "explanation": "The dot product measures how much one vector points along another: zero means perpendicularity for nonzero vectors. The cross product gives a perpendicular normal whose length is the parallelogram's area. The scalar triple product adds a third vector and measures volume; zero means the vectors are coplanar.",
+      "notations": [
+        {
+          "meaning": "Dot product; the result is a number."
+        },
+        {
+          "meaning": "Cross product in R³."
+        },
+        {
+          "meaning": "Scalar triple product."
+        },
+        {
+          "meaning": "Angle between nonzero vectors."
+        },
+        {
+          "meaning": "Right-handed orthonormal coordinate system."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Coordinate formula for the dot product.",
+          "variables": [
+            {
+              "meaning": "Coordinates of the vectors."
+            }
+          ]
+        },
+        {
+          "description": "Geometric formula for the dot product.",
+          "variables": [
+            {
+              "meaning": "Angle 0≤φ≤π."
+            }
+          ]
+        },
+        {
+          "description": "The length of the cross product is the area of the parallelogram.",
+          "variables": [
+            {
+              "meaning": "Cross product."
+            }
+          ]
+        },
+        {
+          "description": "Scalar triple product; its absolute value is the volume.",
+          "variables": [
+            {
+              "meaning": "Three vectors."
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "The dot product from projection",
+          "steps": [
+            "The projection of v onto the direction of u has signed length ‖v‖cosφ.",
+            "Multiplying this projection by the length of u gives ‖u‖‖v‖cosφ.",
+            "In an orthonormal basis, the coordinate calculation gives the sum of the products of corresponding components."
+          ]
+        },
+        {
+          "title": "Area from the cross product",
+          "steps": [
+            "The area of a parallelogram is its base times its height.",
+            "If the base is ‖u‖, the height is ‖v‖sinφ.",
+            "Thus both the area and the norm of u×v equal ‖u‖‖v‖sinφ."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Find the angle between u=(1,2,2) and v=(2,1,−2).",
+          "solution_steps": [
+            "u·v=1·2+2·1+2·(−2)=0.",
+            "Both vectors are nonzero, and a zero dot product means cosφ=0.",
+            "In the range 0≤φ≤π this gives φ=π/2."
+          ],
+          "answer": "The vectors are perpendicular; the angle is 90°."
+        },
+        {
+          "problem": "Find the area of the parallelogram spanned by a=(1,0,0), b=(0,2,0) and the volume of the parallelepiped with c=(0,0,3).",
+          "solution_steps": [
+            "a×b=(0,0,2), so the parallelogram's area is ‖a×b‖=2.",
+            "The scalar triple product is (a×b)·c=(0,0,2)·(0,0,3)=6.",
+            "The volume is the absolute value of the scalar triple product: 6."
+          ],
+          "answer": "Area 2; volume 6."
+        }
+      ],
+      "visual_interpretation": {
+        "description": "The dot product measures how much one vector points along another: zero means perpendicularity for nonzero vectors. The cross product gives a perpendicular normal whose length is the parallelogram's area. The scalar triple product adds a third vector and measures volume; zero means the vectors are coplanar.",
+        "suggested_visual": "Show the angle and projection for the dot product, a parallelogram for the cross product, and a parallelepiped for the triple product."
+      },
+      "practical_applications": [
+        "The dot product calculates the work of a constant force: F·s.",
+        "The cross product gives torque and surface normals; the scalar triple product gives volume and tests coplanarity."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Confusing the dot product (a number) with the cross product (a vector)."
+        },
+        {
+          "text": "Forgetting the absolute value in area or volume: both are nonnegative."
+        },
+        {
+          "text": "Reversing the cross product: v×u=−(u×v)."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Calculate (1,−2,3)·(4,0,−1)."
+        },
+        {
+          "prompt": "Find the area of the parallelogram spanned by (1,0,0) and (0,0,5)."
+        },
+        {
+          "prompt": "What test shows that three vectors are coplanar?"
+        }
+      ],
+      "self_check": [
+        {
+          "question": "When are two nonzero vectors perpendicular?",
+          "explanation": "From u·v=‖u‖‖v‖cosφ it follows that cosφ=0.",
+          "answer": "When their dot product is zero."
+        },
+        {
+          "question": "What does ‖u×v‖ measure?",
+          "explanation": "The height is the length of the second vector times the sine of the angle.",
+          "answer": "The area of the parallelogram spanned by u and v."
+        },
+        {
+          "question": "What does [u,v,w]=0 mean?",
+          "explanation": "The oriented volume of the parallelepiped is zero.",
+          "answer": "The vectors are linearly dependent and lie in one plane."
+        }
+      ],
+      "summary": "The dot product measures the relation between directions, the cross product gives a perpendicular vector, and the scalar triple product gives oriented volume. Choose the operation that fits the problem.",
+      "beginner_guide": "The dot product gives a number and helps determine the angle. The cross product gives a perpendicular vector, while the scalar triple product gives the oriented volume of the parallelepiped."
+    }
+  }
 }

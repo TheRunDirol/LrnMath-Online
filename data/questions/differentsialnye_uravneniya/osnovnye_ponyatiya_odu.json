@@ -11,7 +11,21 @@
       "expected_answer": "1",
       "hint": "Наибольшая производная — первая.",
       "explanation": "Наибольшая производная — первая.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y′+y=0 теңдеуінің реті қандай?",
+          "hint": "Ең жоғары туынды — бірінші.",
+          "explanation": "Ең жоғары туынды — бірінші.",
+          "options": []
+        },
+        "en": {
+          "prompt": "What is the order of the equation y′+y=0?",
+          "hint": "The highest derivative is the first.",
+          "explanation": "The highest derivative is the first.",
+          "options": []
+        }
+      }
     },
     {
       "id": "osnovnye_ponyatiya_odu_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "3",
       "hint": "Наибольшая производная имеет третий порядок.",
       "explanation": "Наибольшая производная имеет третий порядок.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y‴+y=0 теңдеуінің реті қандай?",
+          "hint": "Ең жоғары туындының реті үшке тең.",
+          "explanation": "Ең жоғары туындының реті үшке тең.",
+          "options": []
+        },
+        "en": {
+          "prompt": "What is the order of the equation y‴+y=0?",
+          "hint": "The highest derivative is of order three.",
+          "explanation": "The highest derivative is of order three.",
+          "options": []
+        }
+      }
     },
     {
       "id": "osnovnye_ponyatiya_odu_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "5",
       "hint": "y=x²+1, поэтому y(2)=5.",
       "explanation": "y=x²+1, поэтому y(2)=5.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y′=2x және y(0)=1 берілгенде y(2) табыңыз.",
+          "hint": "y=x²+1, сондықтан y(2)=5.",
+          "explanation": "y=x²+1, сондықтан y(2)=5.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given y′=2x and y(0)=1, find y(2).",
+          "hint": "y=x²+1, so y(2)=5.",
+          "explanation": "y=x²+1, so y(2)=5.",
+          "options": []
+        }
+      }
     }
   ]
 }

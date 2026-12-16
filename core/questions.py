@@ -1,6 +1,6 @@
 """Question bank loaders and compatibility adapters for legacy tuple questions."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 import json
 from pathlib import Path
 import random
@@ -52,6 +52,9 @@ class Question:
     source: str = "local"
     tolerance: float = 1e-6
     source_prompt: str = ""
+    translations: dict = field(default_factory=dict, compare=False, repr=False)
+    translation_fallback: bool = False
+    source_language: str = "ru"
 
     def as_dict(self):
         return {
@@ -62,6 +65,8 @@ class Question:
             "options": list(self.options), "visualization": self.visualization, "image": self.image,
             "materials":list(self.materials),"source":self.source,"tolerance":self.tolerance,
             "source_prompt":self.source_prompt,
+            "translations":self.translations,"translation_fallback":self.translation_fallback,
+            "source_language":self.source_language,
         }
 
 
@@ -77,12 +82,16 @@ def question_path(subject, topic, question_root=None):
 
 
 def _from_record(subject, topic, record):
+    from core.content_language import question_versions
+    options=tuple(record.get("options", []))
     question = Question(
         id=record["id"], subject=subject, topic=topic, prompt=record["prompt"],
         answer_type=record["answer_type"], expected_answer=str(record["expected_answer"]),
         explanation=record["explanation"], difficulty=record["difficulty"],
-        hint=record.get("hint", ""), options=tuple(record.get("options", [])),
+        hint=record.get("hint", ""), options=options,
         visualization=record.get("visualization"), image=record.get("image"),
+        translations=question_versions(record["prompt"],record.get("hint"),record["explanation"],
+                                       options,record.get("translations")),
     )
     if question.answer_type not in QUESTION_TYPES:
         raise ValueError(f"Неизвестный тип задания: {question.answer_type}")

@@ -1,6 +1,7 @@
 """Interactive Fibonacci square tiling and its connected quarter-circle spiral."""
 
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+from ui.i18n import bind_message, message, on_language_changed, tr
 from matplotlib.figure import Figure
 from matplotlib.patches import Arc, Rectangle
 from PySide6.QtCore import Qt, QTimer
@@ -24,6 +25,7 @@ class FibonacciGoldenWidget(QWidget):
         self.count=8; self.visible_count=0
         self.timer=QTimer(self); self.timer.timeout.connect(self._add_next)
         self._build_ui(); self.draw()
+        on_language_changed(self, self.draw)
 
     @staticmethod
     def _card(title=None):
@@ -90,7 +92,7 @@ class FibonacciGoldenWidget(QWidget):
     def _speed_changed(self,value):
         speed_names={1:"Медленно",4:"Спокойно",7:"Быстро",10:"Очень быстро"}
         name=max((key for key in speed_names if key<=value),default=1)
-        self.speed_label.setText(speed_names[name])
+        bind_message(self.speed_label,speed_names[name])
         if self.timer.isActive(): self.timer.setInterval(self._interval())
 
     def _interval(self): return max(160,1460-(self.speed.value()-1)*140)
@@ -100,7 +102,7 @@ class FibonacciGoldenWidget(QWidget):
         self.pause_button.setEnabled(True); self.resume_button.setEnabled(False); self.animation_status.setText("Построение: добавляются квадраты Фибоначчи."); self.draw()
 
     def pause(self):
-        if self.timer.isActive(): self.timer.stop(); self.pause_button.setEnabled(False); self.resume_button.setEnabled(True); self.animation_status.setText(f"Пауза после {self.visible_count} из {self.count} квадратов.")
+        if self.timer.isActive(): self.timer.stop(); self.pause_button.setEnabled(False); self.resume_button.setEnabled(True); self.animation_status.setText(message("Пауза после {count} из {total} квадратов.",count=self.visible_count,total=self.count))
 
     def resume(self):
         if self.visible_count<self.count:
@@ -113,7 +115,7 @@ class FibonacciGoldenWidget(QWidget):
     def _add_next(self):
         self.visible_count=min(self.count,self.visible_count+1); self.draw()
         if self.visible_count>=self.count:
-            self.timer.stop(); self.pause_button.setEnabled(False); self.resume_button.setEnabled(False); self.animation_status.setText(f"Построено {self.count} квадратов.")
+            self.timer.stop(); self.pause_button.setEnabled(False); self.resume_button.setEnabled(False); self.animation_status.setText(message("Построено квадратов: {count}.",count=self.count))
 
     def draw(self,*_):
         self.count=self.count_box.value() if hasattr(self,"count_box") else self.count
@@ -139,13 +141,13 @@ class FibonacciGoldenWidget(QWidget):
             if self.visible_count>=2:
                 terms=fibonacci_values(self.visible_count+1); numerator,denominator=terms[-1],terms[-2]
                 ratio=numerator/denominator; error=abs(self.PHI-ratio)
-                self.ratio_value.setText(f"Fₙ₊₁ / Fₙ = {numerator} / {denominator} = {ratio:.10f}\nφ ≈ {self.PHI:.10f}  ·  разница {error:.3g}")
+                bind_message(self.ratio_value,"Fₙ₊₁ / Fₙ = {numerator} / {denominator} = {ratio}\nφ ≈ {phi} · разница {error}",numerator=numerator,denominator=denominator,ratio=f"{ratio:.10f}",phi=f"{self.PHI:.10f}",error=f"{error:.3g}")
             else:
-                self.ratio_value.setText(f"1 / 1 = {bounds['ratio']:.10f}\nС добавлением квадратов отношение начнёт сходиться к φ ≈ {self.PHI:.10f}.")
+                bind_message(self.ratio_value,"1 / 1 = {ratio}\nС добавлением квадратов отношение начнёт сходиться к φ ≈ {phi}.",ratio=f"{bounds['ratio']:.10f}",phi=f"{self.PHI:.10f}")
         else:
             ax.set_xlim(-1,1); ax.set_ylim(-1,1); ax.set_aspect("equal",adjustable="box"); ax.axis("off")
-            self.ratio_value.setText(f"φ = (1 + √5) / 2 ≈ {self.PHI:.10f}")
-        ax.set_title("Прямоугольник Фибоначчи",color="#aeb8ca",fontsize=10,pad=8)
+            bind_message(self.ratio_value,"φ = (1 + √5) / 2 ≈ {phi}",phi=f"{self.PHI:.10f}")
+        ax.set_title(tr("Прямоугольник Фибоначчи"),color="#aeb8ca",fontsize=10,pad=8)
         self.figure.tight_layout(pad=1.1); self.viewport.set_axes(ax); self.canvas.draw_idle()
 
     def resizeEvent(self,event):

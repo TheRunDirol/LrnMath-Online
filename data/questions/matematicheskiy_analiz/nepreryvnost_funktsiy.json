@@ -11,7 +11,21 @@
       "expected_answer": "5",
       "hint": "Линейная функция непрерывна: 3+2=5.",
       "explanation": "Линейная функция непрерывна: 3+2=5.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x→3 кезіндегі x+2 өрнегінің lim шегін табыңыз.",
+          "hint": "Сызықтық функция үзіліссіз: 3+2=5.",
+          "explanation": "Сызықтық функция үзіліссіз: 3+2=5.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the limit of x+2 as x→3.",
+          "hint": "The linear function is continuous: 3+2=5.",
+          "explanation": "The linear function is continuous: 3+2=5.",
+          "options": []
+        }
+      }
     },
     {
       "id": "nepreryvnost_funktsiy_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "2",
       "hint": "Сокращаем x−1 и получаем x+1→2.",
       "explanation": "Сокращаем x−1 и получаем x+1→2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x≠1 кезінде f(x)=(x²−1)/(x−1) функциясы берілген. x→1 кезіндегі шекті табыңыз.",
+          "hint": "x−1 көбейткішін қысқартып, x+1→2 аламыз.",
+          "explanation": "x−1 көбейткішін қысқартып, x+1→2 аламыз.",
+          "options": []
+        },
+        "en": {
+          "prompt": "For x≠1, the function is f(x)=(x²−1)/(x−1). Find the limit as x→1.",
+          "hint": "Cancel x−1 to obtain x+1→2.",
+          "explanation": "Cancel x−1 to obtain x+1→2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "nepreryvnost_funktsiy_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "4",
       "hint": "Предел после сокращения равен 2+2=4; значение должно совпасть.",
       "explanation": "Предел после сокращения равен 2+2=4; значение должно совпасть.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x≠2 үшін f(x)=(x²−4)/(x−2) және f(2)=c берілген. Үзіліссіздік үшін c мәнін табыңыз.",
+          "hint": "Қысқартқаннан кейінгі шек 2+2=4 тең; мәндер сәйкес келуі керек.",
+          "explanation": "Қысқартқаннан кейінгі шек 2+2=4 тең; мәндер сәйкес келуі керек.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given f(x)=(x²−4)/(x−2) for x≠2 and f(2)=c, find c for continuity.",
+          "hint": "The limit after cancellation equals 2+2=4; the values must agree.",
+          "explanation": "The limit after cancellation equals 2+2=4; the values must agree.",
+          "options": []
+        }
+      }
     }
   ]
 }

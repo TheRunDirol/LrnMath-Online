@@ -11,7 +11,21 @@
       "expected_answer": "2",
       "hint": "Складываем уравнения: 2x=4.",
       "explanation": "Складываем уравнения: 2x=4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x+y=3, x−y=1 жүйесін шешіңіз. x мәнін табыңыз.",
+          "hint": "Теңдеулерді қосамыз: 2x=4.",
+          "explanation": "Теңдеулерді қосамыз: 2x=4.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Solve x+y=3, x−y=1. Find x.",
+          "hint": "Adding the equations gives 2x=4.",
+          "explanation": "Adding the equations gives 2x=4.",
+          "options": []
+        }
+      }
     },
     {
       "id": "sistemy_lineynykh_uravneniy_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "3",
       "hint": "Сложение уравнений даёт 3x=9.",
       "explanation": "Сложение уравнений даёт 3x=9.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "2x+y=7, x−y=2 жүйесін шешіңіз. x мәнін табыңыз.",
+          "hint": "Теңдеулерді қосқанда 3x=9 шығады.",
+          "explanation": "Теңдеулерді қосқанда 3x=9 шығады.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Solve 2x+y=7, x−y=2. Find x.",
+          "hint": "Adding the equations gives 3x=9.",
+          "explanation": "Adding the equations gives 3x=9.",
+          "options": []
+        }
+      }
     },
     {
       "id": "sistemy_lineynykh_uravneniy_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "2",
       "hint": "Из x=y и z=2 получаем 2x+2=6.",
       "explanation": "Из x=y и z=2 получаем 2x+2=6.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x+y+z=6, x−y=0, z=2 жүйесін шешіңіз. x мәнін табыңыз.",
+          "hint": "x=y және z=2 теңдіктерінен 2x+2=6 аламыз.",
+          "explanation": "x=y және z=2 теңдіктерінен 2x+2=6 аламыз.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Solve x+y+z=6, x−y=0, z=2. Find x.",
+          "hint": "From x=y and z=2, we obtain 2x+2=6.",
+          "explanation": "From x=y and z=2, we obtain 2x+2=6.",
+          "options": []
+        }
+      }
     }
   ]
 }

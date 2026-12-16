@@ -136,5 +136,225 @@
   "estimated_minutes": 30,
   "summary": "Метод Лапласа заменяет дифференцирование алгеброй в переменной s. Начальные условия входят в преобразование производных.",
   "status": "complete",
-  "beginner_guide": "Переведите производные в выражения с Y(s), подставляя начальные данные сразу. Решите полученное уравнение, разложите результат на табличные образы и выполните обратное преобразование."
+  "beginner_guide": "Переведите производные в выражения с Y(s), подставляя начальные данные сразу. Решите полученное уравнение, разложите результат на табличные образы и выполните обратное преобразование.",
+  "translations": {
+    "kk": {
+      "title": "Дифференциалдық теңдеулерді Лаплас әдісімен шешу",
+      "learning_objectives": [
+        "«Дифференциалдық теңдеулерді Лаплас әдісімен шешу» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Жинақталу облысы мен бастапқы шарттарды тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Бірінші ретті сызықтық ОДТ.",
+        "Лапластың кері түрлендіруі."
+      ],
+      "definition": "Лаплас әдісі бастапқы шарттары бар сызықтық ОДТ-ны Y(s)=L{y(t)} үшін алгебралық теңдеуге айналдырады. Содан кейін Y(s) ықшамдалып, кері түрлендіру қолданылады.",
+      "explanation": "Әр туындыны бастапқы мәндерін ескеріп түрлендіріңіз. Y(s) үшін алгебралық теңдеуді шешіп, оны кестелік бөліктерге жіктеңіз де, y(t) функциясына оралыңыз. Соңында бастапқы ОДТ мен шарттарды тексеріңіз.",
+      "notations": [
+        {
+          "meaning": "шешімнің бейнесі"
+        },
+        {
+          "meaning": "бастапқы мән"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі қатынас",
+          "variables": [
+            {
+              "meaning": "шешімнің бейнесі"
+            },
+            {
+              "meaning": "бастапқы мән"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Бастапқы функцияны немесе теңдеуді таңдап, белгілі бастапқы деректерді жазыңыз.",
+            "L{y′}=sY(s)−y(0) қатынасын қолданыңыз.",
+            "Бейненің не бастапқы функцияның мәнін тауып, нәтижені кері амалмен тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "y′+y=0, y(0)=1 үшін y(ln2) табыңыз.",
+          "solution_steps": [
+            "Түрлендіреміз: sY−1+Y=0, сондықтан Y=1/(s+1).",
+            "Кері түрлендіру: y=e⁻ᵗ.",
+            "t=ln2 кезінде 1/2 аламыз."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "y′+y=1, y(0)=0 үшін y(ln2) табыңыз.",
+          "solution_steps": [
+            "Түрлендіреміз: (s+1)Y=1/s, сондықтан Y=1/[s(s+1)].",
+            "Y=1/s−1/(s+1) деп жіктейміз, демек y=1−e⁻ᵗ.",
+            "ln2 кезінде нәтиже 1/2."
+          ],
+          "answer": "1/2"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Берілген бастапқы күйі бар сызықтық модельді шешу."
+      ],
+      "common_mistakes": [
+        {
+          "text": "L{y′} өрнегінде бастапқы мәнді ұмыту."
+        },
+        {
+          "text": "Кері түрлендіруді орындамай Y(s) өрнегінде тоқтау."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "y′+y=0, y(0)=1 үшін y(0) табыңыз.",
+          "hint": "Бастапқы шарт 1 мәнін береді."
+        },
+        {
+          "prompt": "y′+y=0, y(0)=1 үшін y(ln2) табыңыз.",
+          "hint": "Y=1/(s+1), y=e⁻ᵗ."
+        },
+        {
+          "prompt": "y′+y=1, y(0)=0 үшін y(ln2) табыңыз.",
+          "hint": "Y=1/[s(s+1)], y=1−e⁻ᵗ."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "y′+y=0, y(0)=1 үшін y(0) табыңыз.",
+          "answer": "1",
+          "explanation": "Бастапқы шарт 1 мәнін береді."
+        },
+        {
+          "question": "y′+y=0, y(0)=1 үшін y(ln2) табыңыз.",
+          "answer": "1/2",
+          "explanation": "Y=1/(s+1), y=e⁻ᵗ."
+        },
+        {
+          "question": "y′+y=1, y(0)=0 үшін y(ln2) табыңыз.",
+          "answer": "1/2",
+          "explanation": "Y=1/[s(s+1)], y=1−e⁻ᵗ."
+        }
+      ],
+      "summary": "Лаплас әдісі дифференциалдауды s айнымалысындағы алгебрамен алмастырады. Бастапқы шарттар туындылардың түрлендіруіне кіреді.",
+      "beginner_guide": "Туындыларды бастапқы деректерді бірден қойып, Y(s) бар өрнектерге айналдырыңыз. Алынған теңдеуді шешіп, нәтижені кестелік бейнелерге жіктеп, кері түрлендіріңіз."
+    },
+    "en": {
+      "title": "Solving differential equations by the Laplace method",
+      "learning_objectives": [
+        "Understand the definition and notation of solving differential equations by the Laplace method.",
+        "Solve problems while checking the region of convergence and initial conditions."
+      ],
+      "prerequisite_knowledge": [
+        "First-order linear ODEs.",
+        "Inverse Laplace transform."
+      ],
+      "definition": "The Laplace method transforms a linear ODE with initial conditions into an algebraic equation for Y(s)=L{y(t)}. Simplify Y(s) and apply the inverse transform.",
+      "explanation": "Transform each derivative using its initial values. Solve the algebraic equation for Y(s), decompose it into table entries, and return to y(t). Finish by checking the original ODE and initial conditions.",
+      "notations": [
+        {
+          "meaning": "transform of the solution"
+        },
+        {
+          "meaning": "initial value"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main relation",
+          "variables": [
+            {
+              "meaning": "transform of the solution"
+            },
+            {
+              "meaning": "initial value"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Choose the original function or equation and write down the known initial data.",
+            "Use L{y′}=sY(s)−y(0).",
+            "Find the transform or original function and check the result by the inverse operation."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "For y′+y=0, y(0)=1, find y(ln2).",
+          "solution_steps": [
+            "Transform: sY−1+Y=0, so Y=1/(s+1).",
+            "Invert: y=e⁻ᵗ.",
+            "At t=ln2 we obtain 1/2."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "For y′+y=1, y(0)=0, find y(ln2).",
+          "solution_steps": [
+            "Transform: (s+1)Y=1/s, so Y=1/[s(s+1)].",
+            "Decompose Y=1/s−1/(s+1), so y=1−e⁻ᵗ.",
+            "At ln2 the result is 1/2."
+          ],
+          "answer": "1/2"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Solve a linear model with a given initial state."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Forget the initial value in L{y′}."
+        },
+        {
+          "text": "Stop at Y(s) without performing the inverse transform."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "For y′+y=0, y(0)=1, find y(0).",
+          "hint": "The initial condition gives the value 1."
+        },
+        {
+          "prompt": "For y′+y=0, y(0)=1, find y(ln2).",
+          "hint": "Y=1/(s+1), y=e⁻ᵗ."
+        },
+        {
+          "prompt": "For y′+y=1, y(0)=0, find y(ln2).",
+          "hint": "Y=1/[s(s+1)], y=1−e⁻ᵗ."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "For y′+y=0, y(0)=1, find y(0).",
+          "answer": "1",
+          "explanation": "The initial condition gives the value 1."
+        },
+        {
+          "question": "For y′+y=0, y(0)=1, find y(ln2).",
+          "answer": "1/2",
+          "explanation": "Y=1/(s+1), y=e⁻ᵗ."
+        },
+        {
+          "question": "For y′+y=1, y(0)=0, find y(ln2).",
+          "answer": "1/2",
+          "explanation": "Y=1/[s(s+1)], y=1−e⁻ᵗ."
+        }
+      ],
+      "summary": "The Laplace method replaces differentiation by algebra in s. Initial conditions enter the transform of derivatives.",
+      "beginner_guide": "Transform derivatives into expressions involving Y(s), inserting the initial data immediately. Solve the resulting equation, decompose the result into table transforms, and invert it."
+    }
+  }
 }

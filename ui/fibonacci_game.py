@@ -1,8 +1,9 @@
 """A small keyboard-playable Fibonacci merge game (not classic 2048)."""
 import random
+from ui.i18n import message
 from PySide6.QtCore import QEasingCurve, QParallelAnimationGroup, QPropertyAnimation, Qt
 from PySide6.QtGui import QFont, QKeySequence, QShortcut
-from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,QPushButton,QFrame
+from PySide6.QtWidgets import QApplication,QWidget,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,QPushButton,QFrame
 
 class FibonacciGame(QWidget):
     TARGET=2584
@@ -22,9 +23,9 @@ class FibonacciGame(QWidget):
         for r in range(4):
             row=[]
             for c in range(4):
-                tile=QLabel(); self._set_tile_font(tile); tile.setFocusPolicy(Qt.FocusPolicy.NoFocus); tile.setAlignment(Qt.AlignmentFlag.AlignCenter); tile.setMinimumSize(78,70); tile.setStyleSheet("background:#132238;border:1px solid #2b3d55;border-radius:11px;font-size:23px;font-weight:700;color:#dbe8f7"); self.grid.addWidget(tile,r,c); row.append(tile)
+                tile=QLabel(); self._set_tile_font(tile); tile.setFocusPolicy(Qt.FocusPolicy.NoFocus); tile.setAlignment(Qt.AlignmentFlag.AlignCenter); tile.setFixedSize(92,78); self.grid.addWidget(tile,r,c); row.append(tile)
             self.labels.append(row)
-        layout.addLayout(self.grid)
+        layout.addLayout(self.grid); layout.setAlignment(self.grid,Qt.AlignmentFlag.AlignHCenter)
         self.status=QLabel(""); self.status.setWordWrap(True); layout.addWidget(self.status)
         buttons=QHBoxLayout()
         for text,dx,dy in [("←",-1,0),("↑",0,-1),("↓",0,1),("→",1,0)]:
@@ -185,10 +186,15 @@ class FibonacciGame(QWidget):
         return False
 
     def render(self):
-        self.score_label.setText(f"Очки: {self.score}"); self.best_label.setText(f"Рекорд: {self.best}")
+        self.score_label.setText(message("Очки: {score}",score=self.score)); self.best_label.setText(message("Рекорд: {score}",score=self.best))
+        app=QApplication.instance(); light=bool(app and app.property("_lrnmath_theme")=="light")
         for r in range(4):
             for c in range(4):
                 value=self.board[r][c]; label=self.labels[r][c]; label.setText(str(value) if value else ""); label.show()
-                colors={0:("#132238","#dbe8f7"),1:("#23455c","#ffffff"),2:("#1a7080","#ffffff"),3:("#168c82","#ffffff"),5:("#478957","#ffffff"),8:("#7e9b41","#ffffff"),13:("#c3913d","#17202b"),21:("#c47745","#ffffff"),34:("#aa6357","#ffffff"),55:("#846197","#ffffff"),89:("#5869a4","#ffffff")}
-                bg,fg=colors.get(value,("#5868aa","#ffffff")); label.setStyleSheet(f"background:{bg};border:1px solid #2b3d55;border-radius:11px;font-size:23px;font-weight:700;color:{fg}")
+                colors=({0:("#ebe6dc","#17242d"),1:("#dce9ed","#17242d"),2:("#b9e5e7","#14313a"),3:("#a9dfd4","#14372e"),5:("#beddb5","#193b28"),8:("#e7d69f","#3b3012"),13:("#efd0a0","#4b2f13"),21:("#e9b9a3","#4b241d"),34:("#d5b8d8","#3c2541"),55:("#b7c6e8","#25365c")}
+                        if light else
+                        {0:("#132238","#dbe8f7"),1:("#23455c","#ffffff"),2:("#1a7080","#ffffff"),3:("#168c82","#ffffff"),5:("#478957","#ffffff"),8:("#7e9b41","#ffffff"),13:("#c3913d","#17202b"),21:("#c47745","#ffffff"),34:("#aa6357","#ffffff"),55:("#846197","#ffffff")})
+                bg,fg=colors.get(value,("#bec4e7","#24315a") if light else ("#5868aa","#ffffff"))
+                border="#c9c1b7" if light else "#2b3d55"
+                label.setStyleSheet(f"background:{bg};border:1px solid {border};border-radius:11px;font-size:23px;font-weight:700;color:{fg}")
 

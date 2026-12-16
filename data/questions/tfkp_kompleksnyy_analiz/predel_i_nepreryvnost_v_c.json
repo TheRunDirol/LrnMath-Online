@@ -11,7 +11,21 @@
       "expected_answer": "2",
       "hint": "Комплексный многочлен непрерывен, подставляем 1.",
       "explanation": "Комплексный многочлен непрерывен, подставляем 1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "z→1 кезіндегі z+1 өрнегінің шегін табыңыз.",
+          "hint": "Комплекс көпмүше үзіліссіз, сондықтан 1 мәнін қоямыз.",
+          "explanation": "Комплекс көпмүше үзіліссіз, сондықтан 1 мәнін қоямыз.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the limit of z+1 as z→1.",
+          "hint": "A complex polynomial is continuous, so substitute 1.",
+          "explanation": "A complex polynomial is continuous, so substitute 1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "predel_i_nepreryvnost_v_c_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "2",
       "hint": "Сокращаем z−1 и получаем z+1→2.",
       "explanation": "Сокращаем z−1 и получаем z+1→2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "z→1 кезіндегі (z²−1)/(z−1) өрнегінің шегін табыңыз.",
+          "hint": "z−1 көбейткішін қысқартып, z+1→2 аламыз.",
+          "explanation": "z−1 көбейткішін қысқартып, z+1→2 аламыз.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the limit of (z²−1)/(z−1) as z→1.",
+          "hint": "Cancel z−1 to obtain z+1→2.",
+          "explanation": "Cancel z−1 to obtain z+1→2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "predel_i_nepreryvnost_v_c_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "3",
       "hint": "z³−1=(z−1)(z²+z+1), после сокращения подставляем 1.",
       "explanation": "z³−1=(z−1)(z²+z+1), после сокращения подставляем 1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "z→1 кезіндегі (z³−1)/(z−1) өрнегінің шегін табыңыз.",
+          "hint": "z³−1=(z−1)(z²+z+1), қысқартқаннан кейін 1 мәнін қоямыз.",
+          "explanation": "z³−1=(z−1)(z²+z+1), қысқартқаннан кейін 1 мәнін қоямыз.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the limit of (z³−1)/(z−1) as z→1.",
+          "hint": "z³−1=(z−1)(z²+z+1); after cancellation, substitute 1.",
+          "explanation": "z³−1=(z−1)(z²+z+1); after cancellation, substitute 1.",
+          "options": []
+        }
+      }
     }
   ]
 }

@@ -87,8 +87,9 @@ def question_generation_prompt(subject, topic, count, difficulty, answer_type, l
 Не используй переменные в числовых заданиях, дроби с нулём в знаменателе, неоднозначные единицы или задания, которые нельзя проверить указанными способами. В смешанном режиме разрешены только expression_value, determinant, linear_equation, expression_choice. Ответы и итог решения должны совпадать с вычислением. Не меняй тему."""
 
 
-def lesson_context_prompt(action, subject, topic, lesson, student_answer="", checked_answer="", student_problem=""):
-    return f"""Помоги студенту в LrnMath. Ответь строго по-русски и верни JSON по схеме.
+def lesson_context_prompt(action, subject, topic, lesson, student_answer="", checked_answer="", student_problem="", language="ru"):
+    output_language={"ru":"русском","kk":"казахском","en":"английском"}.get(language,"русском")
+    return f"""Помоги студенту в LrnMath. Ответь на {output_language} языке и верни JSON по схеме.
 Дисциплина: {subject}. Тема: {topic}. Действие: {action}.
 Материал урока (источник истины; не противоречь определениям и формулам): {lesson}
 Задача, которую разбираем: {student_problem or 'не выбрана'}
@@ -97,8 +98,10 @@ def lesson_context_prompt(action, subject, topic, lesson, student_answer="", che
 Не выдавай непроверенные утверждения как формулы. Если контекста недостаточно, честно укажи это в пояснении."""
 
 
-def additional_content_prompt(subject, topic, lesson, content_type="example"):
+def additional_content_prompt(subject, topic, lesson, content_type="example", language="ru"):
+    output_language={"ru":"русском","kk":"казахском","en":"английском"}.get(language,"русском")
     return f"""Создай один дополнительный учебный материал в JSON заданной схемы.
+Пиши на {output_language} языке.
 Дисциплина: {subject}; тема: {topic}; тип: {content_type}.
 Урок: {lesson}
 Сохраняй обозначения и математические утверждения урока. Не меняй исходный материал. Для примера/задачи дай краткие последовательные шаги решения; если задачу нельзя вычислительно проверить, обозначь это как учебный разбор, а не как тестовый вопрос."""

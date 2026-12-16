@@ -136,5 +136,225 @@
   "estimated_minutes": 30,
   "summary": "Интегрирующий множитель сводит линейное ОДУ к производной произведения. После интегрирования примените начальное условие.",
   "status": "complete",
-  "beginner_guide": "Интегрирующий множитель подбирают так, чтобы левая часть стала производной произведения. После интегрирования примените начальное условие и проверьте исходное уравнение."
+  "beginner_guide": "Интегрирующий множитель подбирают так, чтобы левая часть стала производной произведения. После интегрирования примените начальное условие и проверьте исходное уравнение.",
+  "translations": {
+    "kk": {
+      "title": "Бірінші ретті сызықтық теңдеулер",
+      "learning_objectives": [
+        "«Бірінші ретті сызықтық теңдеулер» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Бастапқы шарттары бар есептерді шешіп, табылған шешімді тексеру."
+      ],
+      "prerequisite_knowledge": [
+        "Бірінші ретті теңдеулер.",
+        "Көбейтінді туындысының ережесі."
+      ],
+      "definition": "Бірінші ретті сызықтық ОДТ түрі y′+p(x)y=q(x). μ(x)=exp(∫p(x)dx) интегралдаушы көбейткішіне көбейткенде сол жағы (μy)′ туындысына айналады.",
+      "explanation": "μ мәнін есептеп, теңдеуді оған көбейтіңіз де, (μy)′=μq теңдігін интегралдаңыз. Содан кейін μ-ге бөліп, бастапқы шартты қолданыңыз. p тұрақты болса, бұл әсіресе оңай.",
+      "notations": [
+        {
+          "meaning": "берілген функциялар"
+        },
+        {
+          "meaning": "интегралдаушы көбейткіш"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "берілген функциялар"
+            },
+            {
+              "meaning": "интегралдаушы көбейткіш"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешімді тексеру",
+          "steps": [
+            "Теңдеудің түріне қарай әдісті таңдап, жалпы шешімді табыңыз.",
+            "Нәтижені (μy)′=μq, μ=exp(∫p dx) қатынасымен салыстырыңыз.",
+            "Бастапқы шарттарды қойып, бастапқы теңдеуді дифференциалдау арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "y′+y=0, y(0)=1 үшін y(ln 2) табыңыз.",
+          "solution_steps": [
+            "Көбейткіш μ=eˣ.",
+            "(eˣy)′=0, демек y=Ce⁻ˣ.",
+            "C=1; ln2 кезінде 1/2 аламыз."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "y′+y=1, y(0)=0 үшін y(ln 2) табыңыз.",
+          "solution_steps": [
+            "Жалпы шешім y=1+Ce⁻ˣ.",
+            "y(0)=0 шартынан C=−1.",
+            "y(ln2)=1−1/2."
+          ],
+          "answer": "1/2"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Тепе-теңдік мәніне жақындау моделі."
+      ],
+      "common_mistakes": [
+        {
+          "text": "μ мәнін экспонентасыз ∫p dx деп санау."
+        },
+        {
+          "text": "Оң жақтағы q функциясын μ-ге көбейтуді ұмыту."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "y′+y=0, y(0)=1 үшін y(0) табыңыз.",
+          "hint": "Бастапқы мән берілген."
+        },
+        {
+          "prompt": "y′+y=0, y(0)=1 үшін y(ln 2) табыңыз.",
+          "hint": "Шешім e⁻ˣ."
+        },
+        {
+          "prompt": "y′+y=1, y(0)=0 үшін y(ln 2) табыңыз.",
+          "hint": "Шешім 1−e⁻ˣ; ln2 кезінде 1/2 аламыз."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "y′+y=0, y(0)=1 үшін y(0) табыңыз.",
+          "answer": "1",
+          "explanation": "Бастапқы мән берілген."
+        },
+        {
+          "question": "y′+y=0, y(0)=1 үшін y(ln 2) табыңыз.",
+          "answer": "1/2",
+          "explanation": "Шешім e⁻ˣ."
+        },
+        {
+          "question": "y′+y=1, y(0)=0 үшін y(ln 2) табыңыз.",
+          "answer": "1/2",
+          "explanation": "Шешім 1−e⁻ˣ; ln2 кезінде 1/2 аламыз."
+        }
+      ],
+      "summary": "Интегралдаушы көбейткіш сызықтық ОДТ-ны көбейтіндінің туындысына келтіреді. Интегралдағаннан кейін бастапқы шартты қолданыңыз.",
+      "beginner_guide": "Интегралдаушы көбейткіш сол жақ көбейтіндінің туындысы болатындай таңдалады. Интегралдағаннан кейін бастапқы шартты қолданып, бастапқы теңдеуді тексеріңіз."
+    },
+    "en": {
+      "title": "First-order linear equations",
+      "learning_objectives": [
+        "Understand the definition and notation of first-order linear equations.",
+        "Solve initial-value problems and check the solution."
+      ],
+      "prerequisite_knowledge": [
+        "First-order equations.",
+        "Product differentiation rule."
+      ],
+      "definition": "A first-order linear ODE has the form y′+p(x)y=q(x). Multiplying by the integrating factor μ(x)=exp(∫p(x)dx) turns the left side into (μy)′.",
+      "explanation": "Calculate μ, multiply the equation by it, and integrate (μy)′=μq. Then divide by μ and apply the initial condition. This is especially simple for constant p.",
+      "notations": [
+        {
+          "meaning": "given functions"
+        },
+        {
+          "meaning": "integrating factor"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "given functions"
+            },
+            {
+              "meaning": "integrating factor"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Checking the solution",
+          "steps": [
+            "Choose a method based on the equation and find the general solution.",
+            "Compare the result with (μy)′=μq, μ=exp(∫p dx).",
+            "Apply the initial conditions and check the original equation by differentiation."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "For y′+y=0, y(0)=1, find y(ln 2).",
+          "solution_steps": [
+            "The factor is μ=eˣ.",
+            "(eˣy)′=0, so y=Ce⁻ˣ.",
+            "C=1; at ln2 we obtain 1/2."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "For y′+y=1, y(0)=0, find y(ln 2).",
+          "solution_steps": [
+            "The general solution is y=1+Ce⁻ˣ.",
+            "From y(0)=0 we have C=−1.",
+            "y(ln2)=1−1/2."
+          ],
+          "answer": "1/2"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "A model of relaxation to equilibrium."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Take μ to be ∫p dx without the exponential."
+        },
+        {
+          "text": "Forget to multiply the right-hand side q by μ."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "For y′+y=0, y(0)=1, find y(0).",
+          "hint": "The initial value is given."
+        },
+        {
+          "prompt": "For y′+y=0, y(0)=1, find y(ln 2).",
+          "hint": "The solution is e⁻ˣ."
+        },
+        {
+          "prompt": "For y′+y=1, y(0)=0, find y(ln 2).",
+          "hint": "The solution is 1−e⁻ˣ; at ln2 we obtain 1/2."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "For y′+y=0, y(0)=1, find y(0).",
+          "answer": "1",
+          "explanation": "The initial value is given."
+        },
+        {
+          "question": "For y′+y=0, y(0)=1, find y(ln 2).",
+          "answer": "1/2",
+          "explanation": "The solution is e⁻ˣ."
+        },
+        {
+          "question": "For y′+y=1, y(0)=0, find y(ln 2).",
+          "answer": "1/2",
+          "explanation": "The solution is 1−e⁻ˣ; at ln2 we obtain 1/2."
+        }
+      ],
+      "summary": "An integrating factor reduces a linear ODE to a product derivative. Apply the initial condition after integration.",
+      "beginner_guide": "Choose the integrating factor so the left side becomes a product derivative. After integration, apply the initial condition and check the original equation."
+    }
+  }
 }

@@ -185,5 +185,285 @@
   "estimated_minutes": 35,
   "status": "complete",
   "summary": "Правило Крамера применимо к квадратной системе с ненулевым определителем. Каждую неизвестную находят как отношение определителя с заменённым столбцом к определителю исходной матрицы.",
-  "beginner_guide": "Правило Крамера применимо к квадратной системе только при det(A)≠0. В каждом числителе замените ровно один столбец матрицы коэффициентов столбцом свободных членов."
+  "beginner_guide": "Правило Крамера применимо к квадратной системе только при det(A)≠0. В каждом числителе замените ровно один столбец матрицы коэффициентов столбцом свободных членов.",
+  "translations": {
+    "kk": {
+      "title": "Крамер әдісі",
+      "learning_objectives": [
+        "Крамер әдісінің қолданылу аймағын түсіну.",
+        "Негізгі және жеке анықтауыштарды есептеу.",
+        "Крамер формулаларымен белгісіздерді тауып, орнына қою арқылы тексеру."
+      ],
+      "prerequisite_knowledge": [
+        "Квадрат матрицалардың анықтауыштары және сызықтық теңдеулер жүйелері."
+      ],
+      "definition": "Крамер әдісі det(A)≠0 болғанда Ax=b квадрат жүйесін шешеді. xᵢ белгісізі үшін A матрицасының i-бағанын b-ға алмастырып Aᵢ матрицасын құрамыз. Сонда xᵢ=det(Aᵢ)/det(A).",
+      "explanation": "det(A)≠0 болса, коэффициенттер бағандары тәуелсіз және жүйенің жалғыз шешімі бар. Анықтауыш әр баған бойынша сызықтық өзгереді. b-ны A бағандарының xᵢ коэффициенттері бар сызықтық комбинациясы түрінде жазсақ, бір бағанды b-ға алмастырғанда тек тиісті коэффициенті бар қосылғыш қалады. Осыдан Крамер формуласы шығады.",
+      "notations": [
+        {
+          "meaning": "Негізгі анықтауыш det(A)."
+        },
+        {
+          "meaning": "i-бағаны b-ға алмастырылған Aᵢ матрицасының анықтауышы."
+        },
+        {
+          "meaning": "i-ші белгісіз."
+        },
+        {
+          "meaning": "i-бағаны оң жақтар векторына алмастырылған матрица."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Крамер формулаларының қолданылу шарты.",
+          "variables": [
+            {
+              "meaning": "Коэффициенттердің квадрат матрицасы."
+            }
+          ]
+        },
+        {
+          "description": "Әр белгісіз үшін Крамер формуласы.",
+          "variables": [
+            {
+              "meaning": "i-бағанды b-ға алмастырғаннан кейінгі анықтауыш."
+            },
+            {
+              "meaning": "Негізгі анықтауыш."
+            }
+          ]
+        },
+        {
+          "description": "Жеке анықтауыштың анықтамасы.",
+          "variables": [
+            {
+              "meaning": "Бағаны алмастырылған матрица."
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Крамер формуласының идеясы",
+          "steps": [
+            "b=x₁a₁+…+xₙaₙ деп жазайық, мұнда aᵢ — A бағандары.",
+            "det(Aᵢ) ішінде i-баған b-ға алмастырылған. Анықтауыштың сызықтылығы бойынша бұл анықтауыштар қосындысы.",
+            "b орнына j≠i кезінде aⱼ бағаны алынған қосылғыштарда екі бірдей баған бар, сондықтан олар нөлге тең.",
+            "xᵢ det(A) қалады, демек det(A)≠0 болса, xᵢ=det(Aᵢ)/det(A)."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "2x+y=7, x−y=2 жүйесін Крамер әдісімен шешіңіз.",
+          "solution_steps": [
+            "A=[[2,1],[1,−1]], b=(7,2). Негізгі анықтауыш Δ=2·(−1)−1·1=−3.",
+            "x үшін бірінші бағанды алмастырамыз: Δₓ=7·(−1)−1·2=−9.",
+            "y үшін екінші бағанды алмастырамыз: Δᵧ=2·2−7·1=−3.",
+            "x=Δₓ/Δ=3, y=Δᵧ/Δ=1.",
+            "Тексеру: 2·3+1=7; 3−1=2."
+          ]
+        },
+        {
+          "problem": "3×3 жүйесін шешіңіз: x+y+z=6, 2x−y+z=3, x+2y−z=2.",
+          "solution_steps": [
+            "A матрицасында Δ=−7, сондықтан шешім жалғыз.",
+            "Бірінші бағанды оң жақтармен алмастырсақ, Δₓ=−7.",
+            "Екінші бағанды алмастырсақ, Δᵧ=−14.",
+            "Үшінші бағанды алмастырсақ, Δ_z=−21.",
+            "Әр жеке анықтауышты −7-ге бөлеміз: x=1, y=2, z=3.",
+            "Тексеру: 1+2+3=6; 2−2+3=3; 1+4−3=2."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "det(A)≠0 болса, коэффициенттер бағандары тәуелсіз және жүйенің жалғыз шешімі бар. Анықтауыш әр баған бойынша сызықтық өзгереді. b-ны A бағандарының xᵢ коэффициенттері бар сызықтық комбинациясы түрінде жазсақ, бір бағанды b-ға алмастырғанда тек тиісті коэффициенті бар қосылғыш қалады. Осыдан Крамер формуласы шығады.",
+        "suggested_visual": "Екі теңдеу үшін бағытталған параллелограммдар аудандарының Δₓ/Δ және Δᵧ/Δ қатынастарын көрсетіңіз."
+      },
+      "practical_applications": [
+        "Оқу есептері мен аналитикалық есептеулерде шағын квадрат жүйелерді дәл шешу.",
+        "Формулалар шешімнің коэффициенттерге айқын тәуелділігін береді, бұл теориялық талдауға пайдалы."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Крамер формулаларын квадрат емес матрицаға қолдану."
+        },
+        {
+          "text": "Δ=0 кезінде әдісті қолдану. Бөлу мүмкін емес, жүйенің шешімі жоқ немесе шексіз көп болуы мүмкін."
+        },
+        {
+          "text": "Тиісті бағанның орнына жолды алмастыру."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "x+2y=5, 3x−y=4 жүйесін Крамер әдісімен шешіңіз."
+        },
+        {
+          "prompt": "Жүйеде Δ=0 және Δ₁=2. Қандай қорытынды жасауға болады?"
+        },
+        {
+          "prompt": "A=[[1,0],[0,2]], b=(3,8) үшін Δ мен жауапты есептеңіз."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Крамер әдісіне қандай негізгі шарт қажет?",
+          "explanation": "Формулаларда негізгі анықтауышқа бөлу бар.",
+          "answer": "Квадрат жүйе және det(A)≠0."
+        },
+        {
+          "question": "A₂ қалай құрылады?",
+          "explanation": "Белгісіздің нөмірі алмастырылатын баған нөміріне сәйкес келеді.",
+          "answer": "A матрицасының екінші бағаны b бағанымен ауыстырылады."
+        },
+        {
+          "question": "Табылған шешімді орнына қою нені дәлелдейді?",
+          "explanation": "Анықтауыштар арифметикалық қателерге сезімтал, сондықтан тексеру міндетті.",
+          "answer": "Есептелген мәндер бастапқы теңдеулерді қанағаттандырады."
+        }
+      ],
+      "summary": "Крамер ережесі анықтауышы нөлден өзгеше квадрат жүйеге қолданылады. Әр белгісіз алмастырылған бағаны бар матрица анықтауышының бастапқы матрица анықтауышына қатынасы арқылы табылады.",
+      "beginner_guide": "Крамер ережесі квадрат жүйеге тек det(A)≠0 болғанда қолданылады. Әр алымда коэффициенттер матрицасының дәл бір бағанын бос мүшелер бағанымен алмастырыңыз."
+    },
+    "en": {
+      "title": "Cramer's rule",
+      "learning_objectives": [
+        "Understand when Cramer's rule applies.",
+        "Compute the main and replacement determinants.",
+        "Find unknowns using Cramer's formulas and verify by substitution."
+      ],
+      "prerequisite_knowledge": [
+        "Determinants of square matrices and systems of linear equations."
+      ],
+      "definition": "Cramer's rule solves a square system Ax=b when det(A)≠0. For unknown xᵢ, form Aᵢ by replacing column i of A with b. Then xᵢ=det(Aᵢ)/det(A).",
+      "explanation": "If det(A)≠0, the coefficient columns are independent and the system has exactly one solution. The determinant is linear in each column. Write b as a linear combination of the columns of A with coefficients xᵢ. Replacing one column by b leaves only the term with the corresponding coefficient, giving Cramer's formula.",
+      "notations": [
+        {
+          "meaning": "Main determinant det(A)."
+        },
+        {
+          "meaning": "Determinant of Aᵢ with column i replaced by b."
+        },
+        {
+          "meaning": "The i-th unknown."
+        },
+        {
+          "meaning": "Matrix obtained by replacing column i with the right-hand side vector."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Condition for applying Cramer's formulas.",
+          "variables": [
+            {
+              "meaning": "Square coefficient matrix."
+            }
+          ]
+        },
+        {
+          "description": "Cramer's formula for each unknown.",
+          "variables": [
+            {
+              "meaning": "Determinant after replacing column i with b."
+            },
+            {
+              "meaning": "Main determinant."
+            }
+          ]
+        },
+        {
+          "description": "Definition of the replacement determinant.",
+          "variables": [
+            {
+              "meaning": "Matrix with the replaced column."
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "The idea behind Cramer's formula",
+          "steps": [
+            "Write b=x₁a₁+…+xₙaₙ, where aᵢ are the columns of A.",
+            "In det(Aᵢ), column i is replaced by b. Linearity of the determinant expresses it as a sum of determinants.",
+            "Terms in which b is replaced by aⱼ for j≠i have two identical columns and vanish.",
+            "The remaining term is xᵢ det(A), so xᵢ=det(Aᵢ)/det(A) when det(A)≠0."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Solve 2x+y=7, x−y=2 using Cramer's rule.",
+          "solution_steps": [
+            "A=[[2,1],[1,−1]], b=(7,2). The main determinant is Δ=2·(−1)−1·1=−3.",
+            "Replace the first column for x: Δₓ=7·(−1)−1·2=−9.",
+            "Replace the second column for y: Δᵧ=2·2−7·1=−3.",
+            "x=Δₓ/Δ=3, y=Δᵧ/Δ=1.",
+            "Check: 2·3+1=7; 3−1=2."
+          ]
+        },
+        {
+          "problem": "Solve the 3×3 system x+y+z=6, 2x−y+z=3, x+2y−z=2.",
+          "solution_steps": [
+            "Matrix A has Δ=−7, so the solution is unique.",
+            "Replacing the first column with the right-hand sides gives Δₓ=−7.",
+            "Replacing the second column gives Δᵧ=−14.",
+            "Replacing the third column gives Δ_z=−21.",
+            "Divide each replacement determinant by −7: x=1, y=2, z=3.",
+            "Check: 1+2+3=6; 2−2+3=3; 1+4−3=2."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "If det(A)≠0, the coefficient columns are independent and the system has exactly one solution. The determinant is linear in each column. Write b as a linear combination of the columns of A with coefficients xᵢ. Replacing one column by b leaves only the term with the corresponding coefficient, giving Cramer's formula.",
+        "suggested_visual": "For two equations, illustrate the ratios of the oriented parallelogram areas Δₓ/Δ and Δᵧ/Δ."
+      },
+      "practical_applications": [
+        "Exact solution of small square systems in exercises and analytical calculations.",
+        "The formulas give explicit dependence of the solution on coefficients, useful in theoretical analysis."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Applying Cramer's formulas to a nonsquare matrix."
+        },
+        {
+          "text": "Using the method when Δ=0. Division is impossible and the system may have no solutions or infinitely many."
+        },
+        {
+          "text": "Replacing a row instead of the corresponding column."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Solve x+2y=5, 3x−y=4 using Cramer's rule."
+        },
+        {
+          "prompt": "A system has Δ=0 and Δ₁=2. What can you conclude?"
+        },
+        {
+          "prompt": "For A=[[1,0],[0,2]], b=(3,8), compute Δ and the solution."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "What key condition does Cramer's rule require?",
+          "explanation": "The formulas divide by the main determinant.",
+          "answer": "A square system and det(A)≠0."
+        },
+        {
+          "question": "How is A₂ constructed?",
+          "explanation": "The index of the unknown matches the index of the column to replace.",
+          "answer": "The second column of A is replaced by b."
+        },
+        {
+          "question": "What does substitution of the solution prove?",
+          "explanation": "Determinants are sensitive to arithmetic errors, so checking is essential.",
+          "answer": "The computed values satisfy the original equations."
+        }
+      ],
+      "summary": "Cramer's rule applies to a square system with nonzero determinant. Each unknown is the ratio of the determinant with a replaced column to the determinant of the original matrix.",
+      "beginner_guide": "Cramer's rule applies to a square system only when det(A)≠0. In each numerator replace exactly one column of the coefficient matrix with the column of constants."
+    }
+  }
 }

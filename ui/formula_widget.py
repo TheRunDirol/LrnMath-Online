@@ -20,6 +20,27 @@ _MATRIX_DELIMITERS = {
     "vmatrix": ("|", "|"), "Vmatrix": ("‖", "‖"), "cases": ("{", ""),
 }
 
+_SUBSCRIPT = {char:str(number) for number,char in enumerate("₀₁₂₃₄₅₆₇₈₉")}
+_SUBSCRIPT.update({"₊":"+","₋":"-","₌":"=","₍":"(","₎":")",
+                   "ₐ":"a","ₑ":"e","ₕ":"h","ᵢ":"i","ⱼ":"j","ₖ":"k",
+                   "ₗ":"l","ₘ":"m","ₙ":"n","ₒ":"o","ₚ":"p","ᵣ":"r",
+                   "ₛ":"s","ₜ":"t","ᵤ":"u","ᵥ":"v","ₓ":"x"})
+_SUPERSCRIPT = {char:str(number) for number,char in enumerate("⁰¹²³⁴⁵⁶⁷⁸⁹")}
+_SUPERSCRIPT.update({"⁺":"+","⁻":"-","⁼":"=","⁽":"(","⁾":")",
+                     "ᵃ":"a","ᵇ":"b","ᶜ":"c","ᵈ":"d","ᵉ":"e","ᶠ":"f",
+                     "ᵍ":"g","ʰ":"h","ⁱ":"i","ʲ":"j","ᵏ":"k","ˡ":"l",
+                     "ᵐ":"m","ⁿ":"n","ᵒ":"o","ᵖ":"p","ʳ":"r","ˢ":"s",
+                     "ᵗ":"t","ᵘ":"u","ᵛ":"v","ʷ":"w","ˣ":"x","ʸ":"y",
+                     "ᶻ":"z","ᵧ":"y"})
+
+
+def _expand_unicode_scripts(value):
+    """Express Unicode scripts in MathText syntax instead of missing font glyphs."""
+    for mapping,prefix in ((_SUBSCRIPT,"_"),(_SUPERSCRIPT,"^")):
+        pattern="["+re.escape("".join(mapping))+"]+"
+        value=re.sub(pattern,lambda match:prefix+"{"+"".join(mapping[char] for char in match.group())+"}",value)
+    return value
+
 
 def normalize_math(latex):
     """Map common LaTeX aliases and text fragments to MathText equivalents."""
@@ -35,7 +56,7 @@ def normalize_math(latex):
         value=value.replace(source,target)
     value=re.sub(r"\\text\{([^{}]*)\}",lambda match:r"\mathrm{"+match.group(1).replace(" ",r"\ ")+"}",value)
     value=value.replace(r"\;",r"\quad ").replace(r"\,",r"\, ")
-    return value
+    return _expand_unicode_scripts(value)
 
 
 def _matrix_parts(latex):

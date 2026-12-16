@@ -11,7 +11,21 @@
       "expected_answer": "1/2",
       "hint": "Благоприятны 2, 4, 6: 3 исхода из 6.",
       "explanation": "Благоприятны 2, 4, 6: 3 исхода из 6.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "Әділ ойын текшесінде жұп сан түсу ықтималдығы қандай?",
+          "hint": "Қолайлы нәтижелер: 2, 4, 6, яғни 6 нәтиженің 3 саны.",
+          "explanation": "Қолайлы нәтижелер: 2, 4, 6, яғни 6 нәтиженің 3 саны.",
+          "options": []
+        },
+        "en": {
+          "prompt": "What is the probability of an even number on a fair die?",
+          "hint": "The favorable outcomes are 2, 4, 6: 3 of the 6 outcomes.",
+          "explanation": "The favorable outcomes are 2, 4, 6: 3 of the 6 outcomes.",
+          "options": []
+        }
+      }
     },
     {
       "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "3/10",
       "hint": "Длина благоприятного отрезка 3, полная длина 10.",
       "explanation": "Длина благоприятного отрезка 3, полная длина 10.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "Нүкте [0,10] аралығынан біркелкі таңдалады. Оның [2,5] аралығына түсу ықтималдығы қандай?",
+          "hint": "Қолайлы кесіндінің ұзындығы 3, толық ұзындық 10.",
+          "explanation": "Қолайлы кесіндінің ұзындығы 3, толық ұзындық 10.",
+          "options": []
+        },
+        "en": {
+          "prompt": "A point is chosen uniformly on [0,10]. What is the probability of landing in [2,5]?",
+          "hint": "The favorable segment has length 3; the total length is 10.",
+          "explanation": "The favorable segment has length 3; the total length is 10.",
+          "options": []
+        }
+      }
     },
     {
       "id": "klassicheskoe_i_geometricheskoe_opredelenie_veroyatnosti_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "1/4",
       "hint": "Площади равны 4 и 16; отношение 4/16=1/4.",
       "explanation": "Площади равны 4 и 16; отношение 4/16=1/4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "Қабырғасы 4 шаршыдан нүкте біркелкі таңдалады. Оның қабырғасы 2 орталық шаршыға түсу ықтималдығы қандай?",
+          "hint": "Аудандар 4 және 16 тең; олардың қатынасы 4/16=1/4.",
+          "explanation": "Аудандар 4 және 16 тең; олардың қатынасы 4/16=1/4.",
+          "options": []
+        },
+        "en": {
+          "prompt": "A point is chosen uniformly in a square of side 4. What is the probability of landing in the central square of side 2?",
+          "hint": "The areas are 4 and 16; their ratio is 4/16=1/4.",
+          "explanation": "The areas are 4 and 16; their ratio is 4/16=1/4.",
+          "options": []
+        }
+      }
     }
   ]
 }

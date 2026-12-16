@@ -1,4 +1,5 @@
 """Startup transition and an event-loop friendly worker for remote reads."""
+from ui.i18n import bind_message as _bind_ui_message, tr as _ui_tr
 from PySide6.QtCore import Qt, QEventLoop, QPropertyAnimation, QEasingCurve, QThread, QTimer, Signal
 from PySide6.QtWidgets import QDialog, QLabel, QProgressBar, QVBoxLayout
 
@@ -20,7 +21,7 @@ class NetworkCall(QThread):
 class StartupSplash(QDialog):
     def __init__(self):
         super().__init__(None)
-        self.setWindowTitle("LrnMath · Загрузка")
+        _bind_ui_message(self, "LrnMath · Загрузка", setter='setWindowTitle')
         self.setMinimumSize(460, 340)
         self.setStyleSheet("""
             QDialog { background:#071019; color:#e5edf5; }

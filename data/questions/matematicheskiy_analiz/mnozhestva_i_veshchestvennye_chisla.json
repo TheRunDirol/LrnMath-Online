@@ -11,7 +11,21 @@
       "expected_answer": "3",
       "hint": "Это 1,2,3.",
       "explanation": "Это 1,2,3.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "[1,3] аралығында неше бүтін сан бар?",
+          "hint": "Бұл — 1,2,3.",
+          "explanation": "Бұл — 1,2,3.",
+          "options": []
+        },
+        "en": {
+          "prompt": "How many integers are in [1,3]?",
+          "hint": "This is 1,2,3.",
+          "explanation": "This is 1,2,3.",
+          "options": []
+        }
+      }
     },
     {
       "id": "mnozhestva_i_veshchestvennye_chisla_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "3",
       "hint": "Строгие границы исключают −2 и 2; остаются −1,0,1.",
       "explanation": "Строгие границы исключают −2 и 2; остаются −1,0,1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(−2,2) аралығында неше бүтін сан бар?",
+          "hint": "Қатаң шекаралар мыналарды қоспайды: −2 және 2; қалады −1,0,1.",
+          "explanation": "Қатаң шекаралар мыналарды қоспайды: −2 және 2; қалады −1,0,1.",
+          "options": []
+        },
+        "en": {
+          "prompt": "How many integers are in (−2,2)?",
+          "hint": "The strict bounds exclude −2 and 2; remain −1,0,1.",
+          "explanation": "The strict bounds exclude −2 and 2; remain −1,0,1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "mnozhestva_i_veshchestvennye_chisla_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "4",
       "hint": "Пересечение (0,4]; целые 1,2,3,4.",
       "explanation": "Пересечение (0,4]; целые 1,2,3,4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "[−3,4]∩(0,5) жиынына неше бүтін сан тиесілі?",
+          "hint": "Қиылысу (0,4]; бүтін сандар 1,2,3,4.",
+          "explanation": "Қиылысу (0,4]; бүтін сандар 1,2,3,4.",
+          "options": []
+        },
+        "en": {
+          "prompt": "How many integers belong to [−3,4]∩(0,5)?",
+          "hint": "Intersection (0,4]; integers 1,2,3,4.",
+          "explanation": "Intersection (0,4]; integers 1,2,3,4.",
+          "options": []
+        }
+      }
     }
   ]
 }

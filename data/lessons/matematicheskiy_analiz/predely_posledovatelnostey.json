@@ -134,5 +134,221 @@
   "estimated_minutes": 30,
   "summary": "Предел последовательности зависит от далёких членов. Для рациональных выражений выделяйте наивысшую степень n.",
   "status": "complete",
-  "beginner_guide": "Индекс n пробегает натуральные значения, а предел описывает поведение хвоста последовательности. Разделите числитель и знаменатель на старшую степень n, если это рациональная дробь."
+  "beginner_guide": "Индекс n пробегает натуральные значения, а предел описывает поведение хвоста последовательности. Разделите числитель и знаменатель на старшую степень n, если это рациональная дробь.",
+  "translations": {
+    "kk": {
+      "title": "Тізбектердің шектері",
+      "learning_objectives": [
+        "«Тізбектердің шектері» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Формулалардың қолданылу шарттарын тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Бөлшектер және дәрежелер.",
+        "Функциялар."
+      ],
+      "definition": "(aₙ) тізбегі — n натурал нөмірінің функциясы. Кез келген ε>0 үшін жеткілікті үлкен барлық индекстерде |aₙ−L|<ε орындалса, L саны оның шегі болады.",
+      "explanation": "Шек алғашқы мүшелерді емес, n→∞ кезіндегі әрекетті сипаттайды. (n+c)/n бөлшегін n-ге бөліп, 1+c/n аламыз, мұндағы c/n нөлге ұмтылады. Алым бөлімнен баяу өссе, бөлшек нөлге ұмтылуы мүмкін.",
+      "notations": [
+        {
+          "meaning": "мүше нөмірі"
+        },
+        {
+          "meaning": "тұрақты сан"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "мүше нөмірі"
+            },
+            {
+              "meaning": "тұрақты сан"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Есепте қандай деректер мен шарттар берілгенін анықтаңыз.",
+            "Сәйкес қатынасты таңдаңыз: lim(n→∞)(n+c)/n=1.",
+            "Есептеп, нәтижені орнына қою немесе кері амал арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "(n+1)/n шегін табыңыз.",
+          "solution_steps": [
+            "Бөлеміз: (n+1)/n=1+1/n.",
+            "1/n→0 болғандықтан, шек 1-ге тең."
+          ],
+          "answer": "1"
+        },
+        {
+          "problem": "3/n шегін табыңыз.",
+          "solution_steps": [
+            "Алым тұрақты, бөлім өседі.",
+            "3/n→0."
+          ],
+          "answer": "0"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Қадамдар саны өскендегі алгоритм әрекетін бағалау."
+      ],
+      "common_mistakes": [
+        {
+          "text": "«∞» таңбасын кәдімгі сан ретінде қою."
+        },
+        {
+          "text": "Шекті алғашқы бірнеше мүше бойынша анықтау."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "n→∞ кезінде 1/n шегін табыңыз.",
+          "hint": "Бөлім шексіз өседі."
+        },
+        {
+          "prompt": "n→∞ кезінде (n+3)/n шегін табыңыз.",
+          "hint": "1+3/n→1."
+        },
+        {
+          "prompt": "n→∞ кезінде (2n²+n)/(n²+1) шегін табыңыз.",
+          "hint": "n²-қа бөлеміз: (2+1/n)/(1+1/n²)→2."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "n→∞ кезінде 1/n шегін табыңыз.",
+          "answer": "0",
+          "explanation": "Бөлім шексіз өседі."
+        },
+        {
+          "question": "n→∞ кезінде (n+3)/n шегін табыңыз.",
+          "answer": "1",
+          "explanation": "1+3/n→1."
+        },
+        {
+          "question": "n→∞ кезінде (2n²+n)/(n²+1) шегін табыңыз.",
+          "answer": "2",
+          "explanation": "n²-қа бөлеміз: (2+1/n)/(1+1/n²)→2."
+        }
+      ],
+      "summary": "Тізбектің шегі кейінгі мүшелерге тәуелді. Рационал өрнектерде n-нің ең жоғары дәрежесін бөліп көрсетіңіз.",
+      "beginner_guide": "n индексі натурал мәндерді қабылдайды, ал шек тізбектің кейінгі мүшелерінің әрекетін сипаттайды. Рационал бөлшекте алым мен бөлімді n-нің ең жоғары дәрежесіне бөліңіз."
+    },
+    "en": {
+      "title": "Limits of sequences",
+      "learning_objectives": [
+        "Understand the definition and notation of limits of sequences.",
+        "Solve problems on the topic while checking the conditions for applying formulas."
+      ],
+      "prerequisite_knowledge": [
+        "Fractions and powers.",
+        "Functions."
+      ],
+      "definition": "A sequence (aₙ) is a function of the natural-number index n. The number L is its limit if for every ε>0 all sufficiently late terms satisfy |aₙ−L|<ε.",
+      "explanation": "The limit describes behavior as n→∞. Divide (n+c)/n by n to get 1+c/n, where c/n tends to zero. If the numerator grows more slowly than the denominator, the fraction may tend to zero.",
+      "notations": [
+        {
+          "meaning": "index of the term"
+        },
+        {
+          "meaning": "constant number"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "index of the term"
+            },
+            {
+              "meaning": "constant number"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the data and conditions given in the problem.",
+            "Choose the corresponding relation: lim(n→∞)(n+c)/n=1.",
+            "Calculate and check the result by substitution or an inverse operation."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Find the limit of (n+1)/n.",
+          "solution_steps": [
+            "Divide: (n+1)/n=1+1/n.",
+            "Since 1/n→0, the limit is 1."
+          ],
+          "answer": "1"
+        },
+        {
+          "problem": "Find the limit of 3/n.",
+          "solution_steps": [
+            "The numerator is constant and the denominator grows.",
+            "3/n→0."
+          ],
+          "answer": "0"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Estimate an algorithm's behavior as the number of steps grows."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Substitute “∞” as an ordinary number."
+        },
+        {
+          "text": "Determine a limit from only the first few terms."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the limit of 1/n as n→∞.",
+          "hint": "The denominator grows without bound."
+        },
+        {
+          "prompt": "Find the limit of (n+3)/n as n→∞.",
+          "hint": "1+3/n→1."
+        },
+        {
+          "prompt": "Find the limit of (2n²+n)/(n²+1) as n→∞.",
+          "hint": "Divide by n²: (2+1/n)/(1+1/n²)→2."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find the limit of 1/n as n→∞.",
+          "answer": "0",
+          "explanation": "The denominator grows without bound."
+        },
+        {
+          "question": "Find the limit of (n+3)/n as n→∞.",
+          "answer": "1",
+          "explanation": "1+3/n→1."
+        },
+        {
+          "question": "Find the limit of (2n²+n)/(n²+1) as n→∞.",
+          "answer": "2",
+          "explanation": "Divide by n²: (2+1/n)/(1+1/n²)→2."
+        }
+      ],
+      "summary": "A sequence's limit depends on its later terms. For rational expressions, factor out the highest power of n.",
+      "beginner_guide": "The index n takes natural-number values, while the limit describes the tail of the sequence. For a rational fraction, divide numerator and denominator by the highest power of n."
+    }
+  }
 }

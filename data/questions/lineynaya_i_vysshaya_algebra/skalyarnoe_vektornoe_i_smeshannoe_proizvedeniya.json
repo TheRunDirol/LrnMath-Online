@@ -11,7 +11,21 @@
       "expected_answer": "11",
       "hint": "1·3+2·4=11.",
       "explanation": "1·3+2·4=11.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(1,2)·(3,4) скаляр көбейтіндісін табыңыз.",
+          "hint": "1·3+2·4=11.",
+          "explanation": "1·3+2·4=11.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the dot product (1,2)·(3,4).",
+          "hint": "1·3+2·4=11.",
+          "explanation": "1·3+2·4=11.",
+          "options": []
+        }
+      }
     },
     {
       "id": "skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "-2",
       "hint": "1·4−2·3=−2.",
       "explanation": "1·4−2·3=−2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(1,2,0)×(3,4,0) векторының z компонентін табыңыз.",
+          "hint": "1·4−2·3=−2.",
+          "explanation": "1·4−2·3=−2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the z-component of (1,2,0)×(3,4,0).",
+          "hint": "1·4−2·3=−2.",
+          "explanation": "1·4−2·3=−2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "skalyarnoe_vektornoe_i_smeshannoe_proizvedeniya_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "1",
       "hint": "Определитель единичной матрицы равен 1.",
       "explanation": "Определитель единичной матрицы равен 1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(1,0,0),(0,1,0),(0,0,1) аралас көбейтіндісін табыңыз.",
+          "hint": "Бірлік матрицаның анықтауышы 1 тең.",
+          "explanation": "Бірлік матрицаның анықтауышы 1 тең.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the scalar triple product (1,0,0),(0,1,0),(0,0,1).",
+          "hint": "The determinant of the identity matrix equals 1.",
+          "explanation": "The determinant of the identity matrix equals 1.",
+          "options": []
+        }
+      }
     }
   ]
 }

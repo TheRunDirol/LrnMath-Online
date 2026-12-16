@@ -21,6 +21,7 @@ from core.lesson_ids import stable_id
 from core.questions import Question
 from core.preferences import load_preferences
 from ui.assessment import AssessmentSessionWidget
+from ui.i18n import bind_combo, bind_message, topic_title, tr
 
 
 CACHE_KEY = "ai_practice_cache_v1"
@@ -262,6 +263,9 @@ class AiPracticeWidget(QWidget):
         self.loading=QProgressBar(); self.loading.setRange(0,0); self.loading.setTextVisible(False); self.loading.setFixedHeight(5); self.loading.hide(); box.addWidget(self.loading)
         layout.addWidget(card); layout.addStretch(1); self.root.addWidget(self.config_page)
         for subject in subjects: self.subject_box.addItem(subject["name"], subject["name"])
+        bind_combo(self.subject_box,lambda name,_:tr(name))
+        bind_combo(self.difficulty_box,lambda key,_:tr({"easy":"Лёгкая","medium":"Средняя","hard":"Сложная"}[key]))
+        bind_combo(self.type_box,lambda key,_:tr({"mixed":"Смешанный","numeric":"Числовой ответ","choice":"Один вариант ответа","multi_choice":"Несколько вариантов"}[key]))
         self.subject_box.setCurrentIndex(max(0,self.subject_box.findData(default_subject)))
         self.subject_box.currentIndexChanged.connect(self._fill_topics)
         self._fill_topics()
@@ -274,6 +278,7 @@ class AiPracticeWidget(QWidget):
         row=next((item for item in self.subjects if item["name"]==name),None)
         if row:
             for topic in row["topics"]: self.topic_box.addItem(topic,topic)
+        bind_combo(self.topic_box,lambda topic,_:topic_title(self.subject_box.currentData(),topic))
 
     def _config(self):
         return (self.subject_box.currentData(),self.topic_box.currentData(),int(self.count_box.currentText()),
@@ -281,28 +286,32 @@ class AiPracticeWidget(QWidget):
 
     def _cache(self): return self.db.get_json_setting(CACHE_KEY,{}) or {}
 
-    @staticmethod
-    def _cache_id_for(config):
+    def _cache_id_for(self,config):
         subject,topic,count,difficulty,kind=config
-        return "|".join((stable_id(subject),stable_id(topic),str(count),difficulty,kind))
+        base="|".join((stable_id(subject),stable_id(topic),str(count),difficulty,kind))
+        language=getattr(self,"pending_language",None) or load_preferences(self.db)["language"]
+        return base if language=="ru" else base+"|"+language
 
     def generate(self):
         if self.worker and self.worker.isRunning(): return
         self.partial_button.hide()
         subject,topic,count,difficulty,kind=self._config()
+        self.pending_language=load_preferences(self.db)["language"]
         self.pending_config=(subject,topic,count,difficulty,kind)
         prior=self._cache().get(self._cache_id_for(self.pending_config),{})
         existing=prior.get("questions",[]) if isinstance(prior,dict) else []
         diverse=len({item.get("answer_type") for item in existing})>=2
-        self.generate_button.setText(f"Догенерировать недостающие задания ({len(existing)}/{count})" if 0<len(existing)<count else "Создать задания и начать")
+        if 0<len(existing)<count:
+            bind_message(self.generate_button,"Догенерировать недостающие задания ({count}/{total})",count=len(existing),total=count)
+        else:bind_message(self.generate_button,"Создать задания и начать")
         if len(existing)>=count and (kind!="mixed" or diverse):
             self._set_state(PracticeState.SAVING,"Открываем ранее сохранённый проверенный набор…")
             try:
-                self._open_payload(prior,self.pending_config); self._set_state(PracticeState.COMPLETED,f"Готово: {count} из {count} заданий из кэша.")
+                self._open_payload(prior,self.pending_config); self._set_state(PracticeState.COMPLETED,"Готово: {count} из {total} заданий из кэша.",count=count,total=count)
             except Exception as exc:self._set_state(PracticeState.FAILED,f"Не удалось открыть кэшированный набор: {exc}")
             return
         if len(existing)>=count:
-            self.partial_button.setText(f"Начать с проверенными заданиями ({count})")
+            bind_message(self.partial_button,"Начать с проверенными заданиями ({count})",count=count)
             self.partial_button.show()
             self._set_state(PracticeState.PARTIAL,
                 f"Проверены все {count} заданий, но в смешанном наборе нет двух разных типов ответа. Сохранённые задания оставлены; можно начать практику с ними.")
@@ -313,17 +322,19 @@ class AiPracticeWidget(QWidget):
             control.setEnabled(False)
         self.request_id=uuid4().hex; self.loading.show()
         self._set_state(PracticeState.REQUESTING,
-            f"Подключаемся к ИИ. Уже проверено {len(existing)} из {count}; нужно получить ещё {count-len(existing)} заданий.")
+            "Подключаемся к ИИ. Уже проверено {count} из {total}; нужно получить ещё {remaining} заданий.",count=len(existing),total=count,remaining=count-len(existing))
         self.worker=GeminiGenerationWorker(self.request_id,subject,topic,count,difficulty,kind,self.gateway_factory,lesson,existing,self,
-                                           language=load_preferences(self.db)["language"])
+                                           language=self.pending_language)
         self.worker.state_changed.connect(self._worker_state_changed)
         self.worker.partial.connect(self._partial); self.worker.generated.connect(self._generated); self.worker.failed.connect(self._failed)
         self.worker.finished.connect(self._worker_finished); self.worker.start()
 
-    def _set_state(self,state,message):
+    def _set_state(self,state,message,**values):
         self.state=state if isinstance(state,PracticeState) else PracticeState(state)
-        self.state_label.setText(f"Состояние: {STATE_LABELS[self.state]}")
-        self.status.setText(message)
+        bind_message(self.state_label,"Состояние: {state}",state=lambda:tr(STATE_LABELS[self.state]))
+        if values or message in STATE_LABELS.values() or tr(message)!=message:
+            bind_message(self.status,message,**values)
+        else:self.status.setText(message)
 
     def _worker_state_changed(self,request_id,state,message):
         if request_id!=self.request_id:return
@@ -342,7 +353,7 @@ class AiPracticeWidget(QWidget):
             self._set_state(PracticeState.SAVING,"Сохраняем и открываем проверенный набор…")
             self.db.set_json_setting(CACHE_KEY,cache)
             self._open_payload(payload,config)
-            self._set_state(PracticeState.COMPLETED,f"Готово: создано {len(payload['questions'])} из {config[2]} заданий.")
+            self._set_state(PracticeState.COMPLETED,"Готово: создано {count} из {total} заданий.",count=len(payload["questions"]),total=config[2])
         except Exception as exc:
             self._set_state(PracticeState.FAILED,f"Не удалось сохранить или открыть проверенные задания: {exc}")
 
@@ -351,7 +362,7 @@ class AiPracticeWidget(QWidget):
         config=getattr(self,"pending_config",self._config())
         try:
             cache={**self._cache(),self._cache_id_for(config):payload}; self.db.set_json_setting(CACHE_KEY,cache)
-            self._set_state(PracticeState.SAVING,f"Проверено {ready} из {total}. Сохраняем эту часть и продолжаем генерацию недостающих заданий.")
+            self._set_state(PracticeState.SAVING,"Проверено {count} из {total}. Сохраняем эту часть и продолжаем генерацию недостающих заданий.",count=ready,total=total)
         except Exception as exc:
             self._set_state(PracticeState.FAILED,f"Ошибка локального сохранения: {exc}")
             if self.worker and self.worker.isRunning():self.worker.requestInterruption()
@@ -382,11 +393,12 @@ class AiPracticeWidget(QWidget):
             detail=f"Проверено {ready} из {config[2]} заданий. "
             detail+=f"Не удалось проверить ещё {missing}. Причина: {reason}. Повторная попытка продолжит с недостающей части." if missing else f"Причина: {reason}."
             self._set_state(PracticeState.PARTIAL,detail)
-            self.generate_button.setText(f"Повторить генерацию недостающих ({ready}/{config[2]})" if missing else "Повторить генерацию для смешанного набора")
-            self.partial_button.setText(f"Начать только с {ready} проверенными заданиями")
+            if missing:bind_message(self.generate_button,"Повторить генерацию недостающих ({count}/{total})",count=ready,total=config[2])
+            else:bind_message(self.generate_button,"Повторить генерацию для смешанного набора")
+            bind_message(self.partial_button,"Начать только с {count} проверенными заданиями",count=ready)
             self.partial_button.show()
         else:
-            self._set_state(PracticeState.FAILED,f"Не удалось создать проверенные задания. Причина: {reason}.")
+            self._set_state(PracticeState.FAILED,"Не удалось создать проверенные задания. Причина: {reason}.",reason=lambda:tr(reason) if tr(reason)!=reason else tr("Произошла непредвиденная ошибка. Попробуйте позже."))
 
     def start_partial(self):
         config=getattr(self,"pending_config",self._config())
@@ -396,7 +408,7 @@ class AiPracticeWidget(QWidget):
             self._open_payload(payload,config,allow_partial=True)
             self.partial_button.hide()
             self._set_state(PracticeState.PARTIAL,
-                f"Открыта сокращённая практика: {len(payload['questions'])} из {config[2]} проверенных заданий. Остальные задания пока не добавлены.")
+                "Открыта сокращённая практика: {count} из {total} проверенных заданий. Остальные задания пока не добавлены.",count=len(payload["questions"]),total=config[2])
         except Exception as exc:self._set_state(PracticeState.FAILED,f"Не удалось открыть проверенные задания: {exc}")
 
     def _worker_finished(self):
@@ -415,7 +427,8 @@ class AiPracticeWidget(QWidget):
             row=item.as_dict(subject=subject,topic=topic)
             questions.append(Question(id=row["id"],subject=subject,topic=topic,prompt=row["prompt"],
                 answer_type=row["answer_type"],expected_answer=row["expected_answer"],explanation=row["explanation"],
-                hint=row["hint"],difficulty=row["difficulty"],options=tuple(row["options"]),visualization=row["visualization"]))
+                hint=row["hint"],difficulty=row["difficulty"],options=tuple(row["options"]),visualization=row["visualization"],
+                source_language=getattr(self,"pending_language",None) or load_preferences(self.db)["language"]))
         self.active_session=AssessmentSessionWidget(self.db,questions,mode="practice",subject=subject,topic=topic,
             source="ai",sound_manager=self.sound_manager,on_mistakes=self.on_mistakes,
             on_topics=self._return_to_config,on_xp_changed=self.on_xp_changed)

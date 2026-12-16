@@ -1,8 +1,9 @@
 """Responsive Math Lab with bounded graph viewports and a teaching solver."""
+from ui.i18n import bind_message as _bind_ui_message, tr as _ui_tr
 
 import json
 import re
-from core.date_format import format_ru_datetime
+from ui.i18n import bind_combo, bind_message, format_datetime as format_ru_datetime, language_state, message, on_language_changed, retranslate_widgets, solver_text, tr
 from datetime import datetime
 
 import numpy as np
@@ -24,6 +25,7 @@ from ui.math_viewport import MathPlotViewport
 from ui.geometry_3d import Geometry3DWidget
 from ui.i18n import tr
 from core.preferences import load_preferences
+from ui.style import adapt_inline_stylesheet
 
 
 EXAMPLES = [
@@ -41,18 +43,19 @@ def _card(title=None, parent=None):
     frame = QFrame(parent); frame.setObjectName("Card")
     layout = QVBoxLayout(frame); layout.setContentsMargins(14, 12, 14, 14); layout.setSpacing(9)
     if title:
-        label = QLabel(title); label.setStyleSheet("font-size:14px;font-weight:750"); layout.addWidget(label)
+        label = bind_message(QLabel(),title); label.setStyleSheet("font-size:14px;font-weight:750"); layout.addWidget(label)
     return frame, layout
 
 
 def _configure_axes(ax, grid=True, show_axes=True):
-    ax.set_facecolor("#11141c")
-    ax.tick_params(colors="#aeb8cb", labelsize=9)
-    for spine in ax.spines.values(): spine.set_color("#3a4150")
-    ax.grid(grid, color="#64708a", alpha=.22, linewidth=.7)
+    app=QApplication.instance(); light=bool(app and app.property("_lrnmath_theme")=="light")
+    ax.set_facecolor("#fffdf9" if light else "#11141c")
+    ax.tick_params(colors="#33444e" if light else "#aeb8cb", labelsize=9)
+    for spine in ax.spines.values(): spine.set_color("#aeb8ba" if light else "#3a4150")
+    ax.grid(grid, color="#8ca2ac" if light else "#64708a", alpha=.3 if light else .22, linewidth=.7)
     if show_axes:
-        ax.axhline(0, color="#d8deeb", linewidth=.8, alpha=.8)
-        ax.axvline(0, color="#d8deeb", linewidth=.8, alpha=.8)
+        ax.axhline(0, color="#506675" if light else "#d8deeb", linewidth=.8, alpha=.8)
+        ax.axvline(0, color="#506675" if light else "#d8deeb", linewidth=.8, alpha=.8)
 
 
 class MathLabWidget(QWidget):
@@ -78,6 +81,8 @@ class MathLabWidget(QWidget):
         self.tabs.addTab(geometry_placeholder, "⬡  3D Геометрия")
         self.tabs.currentChanged.connect(self._ensure_geometry3d)
         self.tabs.currentChanged.connect(lambda _index: QTimer.singleShot(0,self._adapt_current_splitters))
+        retranslate_widgets(self,language_state.language)
+        on_language_changed(self,lambda language:retranslate_widgets(self,language))
 
     def minimumSizeHint(self):
         # Do not let a Matplotlib figure's nominal 8-inch width constrain the app.
@@ -108,7 +113,8 @@ class MathLabWidget(QWidget):
     def _ensure_geometry3d(self,index):
         if index==3 and self.geometry3d is None:
             widget=Geometry3DWidget(self.db); self.geometry3d=widget
-            self.tabs.removeTab(index); self.tabs.insertTab(index,widget,tr("⬡  3D Геометрия",load_preferences(self.db)["language"])); self.tabs.setCurrentIndex(index)
+            self.tabs.removeTab(index); self.tabs.insertTab(index,widget,"⬡  3D Геометрия"); self.tabs.setCurrentIndex(index)
+            retranslate_widgets(self,language_state.language)
             self.adapt_to_width(self.width())
 
     def _workspace_split(self, left, right):
@@ -129,7 +135,7 @@ class MathLabWidget(QWidget):
         controls.addWidget(expression_title)
         expression = QLineEdit("sin(x)*cos(y)" if is_3d else "sin(x) + x^2")
         expression.setClearButtonEnabled(True); expression.setMinimumHeight(40)
-        expression.setPlaceholderText("Введите математическое выражение")
+        _bind_ui_message(expression, "Введите математическое выражение", setter='setPlaceholderText')
         controls.addWidget(expression)
         ranges = QGridLayout(); ranges.addWidget(QLabel("Диапазон X"),0,0)
         low = QDoubleSpinBox(); low.setRange(-100, 100); low.setValue(-5); low.setDecimals(1)
@@ -162,7 +168,8 @@ class MathLabWidget(QWidget):
         heading = QHBoxLayout(); badge=QLabel("⬡" if is_3d else "∿"); badge.setStyleSheet("font-size:20px;color:#00dce9;background:#10252c;padding:8px;border-radius:8px"); heading.addWidget(badge)
         chart_title = QLabel("3D поверхность" if is_3d else "График функции"); chart_title.setStyleSheet("font-size:17px;font-weight:750"); heading.addWidget(chart_title)
         subtitle = QLabel(expression.text()); subtitle.setObjectName("PlotExpression"); subtitle.setStyleSheet("color:#9299a9"); heading.addWidget(subtitle,1); plot_layout.addLayout(heading)
-        figure = Figure(figsize=(8, 4.6), facecolor="#11141c"); canvas = FigureCanvasQTAgg(figure)
+        app=QApplication.instance();light=bool(app and app.property("_lrnmath_theme")=="light")
+        figure = Figure(figsize=(8, 4.6), facecolor="#fffdf9" if light else "#11141c"); canvas = FigureCanvasQTAgg(figure)
         viewport = MathPlotViewport(canvas,height=440); self.viewports.append(viewport); plot_layout.addWidget(viewport)
         metrics = QLabel("Параметры и вычисленные значения появятся после построения."); metrics.setWordWrap(True); metrics.setObjectName("Muted")
         metrics.setStyleSheet("background:#11141c;border:1px solid #252936;border-radius:9px;padding:12px")
@@ -175,12 +182,14 @@ class MathLabWidget(QWidget):
     def _draw_plot(self, is_3d, expression, low, high, low_y, high_y, grid_check, axes_check,
                    status, canvas, figure, viewport, metrics, subtitle_label):
         try:
+            app=QApplication.instance();light=bool(app and app.property("_lrnmath_theme")=="light")
+            figure.patch.set_facecolor("#fffdf9" if light else "#11141c")
             xmin, xmax = low.value(), high.value()
             if xmin >= xmax: raise ValueError("Верхняя граница X должна быть больше нижней.")
             source=expression.text().strip()
-            signature=(is_3d,source,xmin,xmax,low_y.value() if is_3d else None,high_y.value() if is_3d else None,grid_check.isChecked(),axes_check.isChecked())
+            signature=(is_3d,source,xmin,xmax,low_y.value() if is_3d else None,high_y.value() if is_3d else None,grid_check.isChecked(),axes_check.isChecked(),light)
             if getattr(canvas,"_lrnmath_signature",None)==signature and figure.axes:
-                status.setText("График уже построен для этих параметров."); return
+                _bind_ui_message(status, "График уже построен для этих параметров.", setter='setText'); return
             figure.clear()
             if is_3d:
                 ymin, ymax = low_y.value(), high_y.value()
@@ -189,26 +198,26 @@ class MathLabWidget(QWidget):
                 axis = figure.add_subplot(111, projection="3d")
                 axis.plot_surface(xx, yy, zz, cmap="winter", linewidth=0, antialiased=True, alpha=.92)
                 axis.set_xlim(xmin,xmax); axis.set_ylim(ymin,ymax); axis.set_xlabel("x"); axis.set_ylabel("y"); axis.set_zlabel("z")
-                axis.xaxis.label.set_color("#dce4f2"); axis.yaxis.label.set_color("#dce4f2"); axis.zaxis.label.set_color("#dce4f2")
-                axis.tick_params(colors="#aeb8cb",labelsize=8); axis.set_facecolor("#11141c")
+                axis.xaxis.label.set_color("#33444e" if light else "#dce4f2"); axis.yaxis.label.set_color("#33444e" if light else "#dce4f2"); axis.zaxis.label.set_color("#33444e" if light else "#dce4f2")
+                axis.tick_params(colors="#33444e" if light else "#aeb8cb",labelsize=8); axis.set_facecolor("#fffdf9" if light else "#11141c")
                 finite = zz[np.isfinite(zz)]
                 metrics.setText(f"Сетка: {zz.shape[0]} × {zz.shape[1]}   ·   z min = {finite.min():.4g}   ·   z max = {finite.max():.4g}" if finite.size else "На выбранном диапазоне нет конечных значений.")
             else:
                 xx, yy = sample_2d(source, low=xmin, high=xmax, count=500)
                 axis = figure.add_subplot(111); axis.plot(xx, yy, color="#00dce9", linewidth=2.4, label=f"f(x) = {source}")
                 axis.set_xlim(xmin,xmax); _configure_axes(axis,grid_check.isChecked(),axes_check.isChecked())
-                axis.legend(loc="upper right",facecolor="#171a24",edgecolor="#343d4f",labelcolor="#eef3ff",fontsize=9)
+                axis.legend(loc="upper right",facecolor="#fffdf9" if light else "#171a24",edgecolor="#c9c1b7" if light else "#343d4f",labelcolor="#17242d" if light else "#eef3ff",fontsize=9)
                 try:
                     value = parse_expression(source).subs(X,2)
                     slope = parse_expression(source).diff(X).subs(X,2)
                     metrics.setText(f"f(2) = {sp_n(value)}     ·     f′(2) = {sp_n(slope)}     ·     x ∈ [{xmin:g}, {xmax:g}]")
-                except Exception: metrics.setText(f"Диапазон X: [{xmin:g}, {xmax:g}]   ·   Функция построена по безопасному математическому парсеру.")
+                except Exception: bind_message(metrics,"Диапазон X: [{min}, {max}] · Функция построена по безопасному математическому парсеру.",min=f"{xmin:g}",max=f"{xmax:g}")
             subtitle_label.setText(source)
             if is_3d:
                 axis.grid(grid_check.isChecked())
                 axis.set_axis_on() if axes_check.isChecked() else axis.set_axis_off()
             figure.tight_layout(pad=1.4); viewport.set_axes(axis); canvas.draw_idle(); canvas._lrnmath_signature=signature
-            status.setText("График построен. Масштаб меняется внутри области просмотра."); status.setStyleSheet("color:#65dfb1")
+            _bind_ui_message(status, "График построен. Масштаб меняется внутри области просмотра.", setter='setText'); status.setStyleSheet("color:#65dfb1")
         except Exception as exc:
             status.setText(str(exc)); status.setStyleSheet("color:#ff9b88")
 
@@ -217,12 +226,15 @@ class MathLabWidget(QWidget):
         left, left_layout=_card("Задача")
         self.operation=QComboBox()
         for key,label in OPERATIONS.items(): self.operation.addItem(label,key)
+        bind_combo(self.operation,lambda key,_:tr(OPERATIONS[key]))
         left_layout.addWidget(QLabel("Операция")); left_layout.addWidget(self.operation)
         left_layout.addWidget(QLabel("Выражение, уравнение или матрица"))
-        self.input=QPlainTextEdit(); self.input.setPlaceholderText("Например: 2*x + 5 = 13"); self.input.setMinimumHeight(94); self.input.setMaximumHeight(150); left_layout.addWidget(self.input)
+        self.input=QPlainTextEdit(); _bind_ui_message(self.input, "Например: 2*x + 5 = 13", setter='setPlaceholderText'); self.input.setMinimumHeight(94); self.input.setMaximumHeight(150); left_layout.addWidget(self.input)
         self.variable=QComboBox(); self.variable.addItems(["x","y","z"])
         self.value=QLineEdit("2"); self.lower=QLineEdit("0"); self.upper=QLineEdit("1"); self.point=QLineEdit("0")
-        self.direction=QComboBox(); self.direction.addItems(["оба направления","справа","слева"])
+        self.direction=QComboBox()
+        for direction in ("оба направления","справа","слева"):self.direction.addItem(direction,direction)
+        bind_combo(self.direction,lambda key,_:tr(key))
         self.parameter_grid=QGridLayout(); self.parameter_grid.addWidget(QLabel("Переменная"),0,0); self.parameter_grid.addWidget(self.variable,0,1)
         self.parameter_grid.addWidget(QLabel("Значение"),1,0); self.parameter_grid.addWidget(self.value,1,1)
         self.parameter_grid.addWidget(QLabel("Нижний предел"),2,0); self.parameter_grid.addWidget(self.lower,2,1)
@@ -264,8 +276,8 @@ class MathLabWidget(QWidget):
               "point":op=="limit", "direction":op=="limit", "variable":op in {"linear_equation","quadratic_equation","derivative","integral","definite_integral","limit","substitution"}}
         for row, key in enumerate(("variable","value","lower","upper","point","direction")):
             for col in (0,1): self.parameter_grid.itemAtPosition(row,col).widget().setVisible(rows[key])
-        if op=="linear_system": self.input.setPlaceholderText("Например: 2*x + y = 5; x - y = 1")
-        elif op in {"determinant","inverse","rank"}: self.input.setPlaceholderText("Например: [[1, 2], [3, 4]]")
+        if op=="linear_system": _bind_ui_message(self.input, "Например: 2*x + y = 5; x - y = 1", setter='setPlaceholderText')
+        elif op in {"determinant","inverse","rank"}: _bind_ui_message(self.input, "Например: [[1, 2], [3, 4]]", setter='setPlaceholderText')
         else: self.input.setPlaceholderText("Например: 2*x + 5 = 13" if op.endswith("equation") else "Введите математическое выражение")
 
     def _load_example(self, operation, source):
@@ -274,7 +286,7 @@ class MathLabWidget(QWidget):
         self.input.setPlainText(source); self._solve_current()
 
     def _clear_solver(self):
-        self.input.clear(); self.solution_heading.setText("Решение появится здесь")
+        self.input.clear(); _bind_ui_message(self.solution_heading, "Решение появится здесь", setter='setText')
         self._solver_show_message("Введите задачу или выберите пример. История вычислений сохранена.")
         self.copy_button.setEnabled(False)
 
@@ -282,11 +294,11 @@ class MathLabWidget(QWidget):
         try:
             solution=solve(self.operation.currentData(),self.input.toPlainText(),variable=self.variable.currentText(),
                            value=self.value.text(),lower=self.lower.text(),upper=self.upper.text(),point=self.point.text(),
-                           direction=self.direction.currentText())
+                           direction=self.direction.currentData())
         except Exception as exc:
-            self.solution_heading.setText("Не удалось решить задачу")
+            _bind_ui_message(self.solution_heading, "Не удалось решить задачу", setter='setText')
             self._solver_show_message(str(exc), error=True); self.copy_button.setEnabled(False); return
-        self.current_solution=solution; self.solution_heading.setText(solution.operation)
+        self.current_solution=solution; bind_message(self.solution_heading,solution.operation)
         self._render_solution(solution); self.copy_button.setEnabled(True)
         self._store_history(solution)
 
@@ -294,7 +306,7 @@ class MathLabWidget(QWidget):
         while self.solution_layout.count():
             item=self.solution_layout.takeAt(0)
             if item.widget(): item.widget().deleteLater()
-        label=QLabel(message); label.setWordWrap(True); label.setObjectName("Muted")
+        label=QLabel(tr(message)); label.setWordWrap(True); label.setObjectName("Muted")
         if error: label.setStyleSheet("color:#ff9b88;background:#291b20;border:1px solid #663b42;border-radius:8px;padding:12px")
         self.solution_layout.addWidget(label); self.solution_layout.addStretch(1)
 
@@ -309,30 +321,34 @@ class MathLabWidget(QWidget):
         while self.solution_layout.count():
             item=self.solution_layout.takeAt(0)
             if item.widget(): item.widget().deleteLater()
-        intro=QLabel(f"Исходная задача: {solution.original}"); intro.setWordWrap(True); intro.setObjectName("Muted"); self.solution_layout.addWidget(intro)
+        app=QApplication.instance(); theme="light" if app and app.property("_lrnmath_theme")=="light" else "dark"
+        def themed(widget,source):
+            widget.setProperty("_lrnmath_style_source",source)
+            widget.setStyleSheet(adapt_inline_stylesheet(source,theme,load_preferences(self.db)["scale"]))
+        intro=QLabel(); bind_message(intro,"Исходная задача: {value}",value=solution.original); intro.setWordWrap(True); intro.setObjectName("Muted"); self.solution_layout.addWidget(intro)
         self.step_cards=[]
         for index, step in enumerate(solution.steps,1):
             frame,box=_card(parent=self.solution_body)
-            toggle=QToolButton(); toggle.setText(f"Шаг {index}.  {step.action}"); toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+            toggle=QToolButton(); bind_message(toggle,"Шаг {index}.  {action}",index=index,action=lambda step=step:solver_text(step.action)); toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
             toggle.setArrowType(Qt.ArrowType.DownArrow); toggle.setCheckable(True); toggle.setChecked(True); toggle.setStyleSheet("font-weight:750;text-align:left")
             box.addWidget(toggle)
             detail=QWidget(); detail_layout=QVBoxLayout(detail); detail_layout.setContentsMargins(4,2,4,4)
-            why=QLabel(step.why); why.setWordWrap(True); why.setObjectName("Muted"); detail_layout.addWidget(why)
+            why=QLabel(); bind_message(why,"{value}",value=lambda step=step:solver_text(step.why)); why.setWordWrap(True); why.setObjectName("Muted"); detail_layout.addWidget(why)
             rule_text=RULES.get(step.rule,step.rule)
-            rule=QLabel(f"Правило: {rule_text}"); rule.setWordWrap(True); rule.setStyleSheet("color:#6fdbd3;font-size:11px"); detail_layout.addWidget(rule)
+            rule=QLabel(); bind_message(rule,"Правило: {rule}",rule=lambda text=rule_text:tr(text)); rule.setWordWrap(True); themed(rule,"color:#6fdbd3;font-size:11px"); detail_layout.addWidget(rule)
             formula=QLabel(self._pretty_formula(step.formula)); formula.setWordWrap(True); formula.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-            formula.setStyleSheet("font-family:'Cambria Math','Segoe UI';font-size:17px;color:#f3f5fb;background:#11141c;border-radius:7px;padding:9px")
+            themed(formula,"font-family:'Cambria Math','Segoe UI';font-size:17px;color:#f3f5fb;background:#11141c;border-radius:7px;padding:9px")
             detail_layout.addWidget(formula); box.addWidget(detail)
             toggle.toggled.connect(detail.setVisible); toggle.toggled.connect(lambda checked,button=toggle:button.setArrowType(Qt.ArrowType.DownArrow if checked else Qt.ArrowType.RightArrow))
             frame.setVisible(index==1); self.step_cards.append(frame); self.solution_layout.addWidget(frame)
-        final,final_layout=_card("Итоговый ответ",self.solution_body); final.setStyleSheet("QFrame#Card{background:#0c292f;border:1px solid #08727c;border-radius:11px}")
-        answer=QLabel(self._pretty_formula(solution.result)); answer.setWordWrap(True); answer.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        answer.setStyleSheet("font-family:'Cambria Math','Segoe UI';font-size:20px;font-weight:750;color:#4fe2d5;padding:8px")
+        final,final_layout=_card("Итоговый ответ",self.solution_body); themed(final,"QFrame#Card{background:#0c292f;border:1px solid #08727c;border-radius:11px}")
+        answer=QLabel();bind_message(answer,"{value}",value=lambda:self._pretty_formula(solver_text(solution.result))); answer.setWordWrap(True); answer.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        themed(answer,"font-family:'Cambria Math','Segoe UI';font-size:20px;font-weight:750;color:#4fe2d5;padding:8px")
         final_layout.addWidget(answer); self.solution_layout.addWidget(final)
         if solution.verification:
-            check=QLabel("Проверка: "+solution.verification); check.setWordWrap(True); check.setObjectName("Muted"); check.setStyleSheet("background:#11141c;border-radius:8px;padding:10px"); self.solution_layout.addWidget(check)
+            check=QLabel(); bind_message(check,"Проверка: {value}",value=lambda:tr(solution.verification)); check.setWordWrap(True); check.setObjectName("Muted"); themed(check,"color:#a9bac8;background:#11141c;border-radius:8px;padding:10px"); self.solution_layout.addWidget(check)
         if solution.limitations:
-            note=QLabel("Границы объяснения: "+solution.limitations); note.setWordWrap(True); note.setStyleSheet("color:#edc77a;background:#2a2519;border:1px solid #554627;border-radius:8px;padding:10px"); self.solution_layout.addWidget(note)
+            note=QLabel(); bind_message(note,"Границы объяснения: {value}",value=lambda:tr(solution.limitations)); note.setWordWrap(True); themed(note,"color:#edc77a;background:#2a2519;border:1px solid #554627;border-radius:8px;padding:10px"); self.solution_layout.addWidget(note)
         self.solution_layout.addStretch(1); self.revealed_steps=1
         self.next_step.setEnabled(len(self.step_cards)>1); self.show_all.setEnabled(len(self.step_cards)>1)
         if len(self.step_cards)<=1: self.next_step.setEnabled(False)
@@ -378,7 +394,7 @@ class MathLabWidget(QWidget):
         index=self.operation.findData(record.get("operation_id"))
         if index<0: index=self.operation.findText(solution.operation)
         if index>=0: self.operation.setCurrentIndex(index)
-        self.current_solution=solution; self.solution_heading.setText(solution.operation); self._render_solution(solution); self.copy_button.setEnabled(True)
+        self.current_solution=solution; bind_message(self.solution_heading,solution.operation); self._render_solution(solution); self.copy_button.setEnabled(True)
 
 
 def sp_n(value):

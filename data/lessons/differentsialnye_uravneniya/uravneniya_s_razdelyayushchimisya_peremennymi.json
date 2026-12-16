@@ -136,5 +136,227 @@
   "estimated_minutes": 30,
   "summary": "Разделите переменные, проинтегрируйте и найдите постоянную. Отдельно проверьте решения, которые могли быть потеряны при делении.",
   "status": "complete",
-  "beginner_guide": "Перенесите все выражения с y к dy, а выражения с x к dx. Перед делением проверьте нули множителя при dy: соответствующие постоянные решения можно потерять."
+  "beginner_guide": "Перенесите все выражения с y к dy, а выражения с x к dx. Перед делением проверьте нули множителя при dy: соответствующие постоянные решения можно потерять.",
+  "translations": {
+    "kk": {
+      "title": "Айнымалылары ажыратылатын теңдеулер",
+      "learning_objectives": [
+        "«Айнымалылары ажыратылатын теңдеулер» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Бастапқы шарттары бар есептерді шешіп, табылған шешімді тексеру."
+      ],
+      "prerequisite_knowledge": [
+        "Бірінші ретті теңдеулер.",
+        "Логарифм және экспонента."
+      ],
+      "definition": "y′=g(x)h(y) теңдеуі айнымалылары ажыратылатын теңдеу деп аталады. h(y)≠0 болатын аралықтарда оны dy/h(y)=g(x)dx түрінде жазып, екі жағын интегралдайды.",
+      "explanation": "h(y)-ке бөлмес бұрын h(y)=0 болатын тұрақты шешімдерді тексеріңіз, өйткені бөлу оларды жоғалтуы мүмкін. Интегралдағаннан кейін C мәнін бастапқы шарттан тауып, анықталу облысын тексеріңіз.",
+      "notations": [
+        {
+          "meaning": "x-ке тәуелді көбейткіш"
+        },
+        {
+          "meaning": "y-ке тәуелді көбейткіш"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "x-ке тәуелді көбейткіш"
+            },
+            {
+              "meaning": "y-ке тәуелді көбейткіш"
+            }
+          ],
+          "plain_text": "dy/h(y)=g(x)dx h(y)≠0 кезінде"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешімді тексеру",
+          "steps": [
+            "Теңдеудің түріне қарай әдісті таңдап, жалпы шешімді табыңыз.",
+            "Нәтижені h(y)≠0 кезіндегі dy/h(y)=g(x)dx қатынасымен салыстырыңыз.",
+            "Бастапқы шарттарды қойып, бастапқы теңдеуді дифференциалдау арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "y′=y, y(0)=2 теңдеуін шешіп, y(ln 2) табыңыз.",
+          "solution_steps": [
+            "y≠0 кезінде y-ке бөлеміз: dy/y=dx.",
+            "ln|y|=x+C, сондықтан y=2eˣ.",
+            "x=ln2 кезінде 4 аламыз."
+          ],
+          "answer": "4"
+        },
+        {
+          "problem": "y′=2xy, y(0)=1 үшін y(1) табыңыз.",
+          "solution_steps": [
+            "dy/y=2x dx.",
+            "ln|y|=x²+C; бастапқы шарттан C=0.",
+            "y(1)=e."
+          ],
+          "answer": "E"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Жылдамдығы ағымдағы күйге пропорционал өсу модельдері."
+      ],
+      "common_mistakes": [
+        {
+          "text": "h(y)=0 шешімдерін тексермей, h(y)-ке бөлу."
+        },
+        {
+          "text": "dy/y=ln|y|+C интегралдауында модульді жоғалту."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "y′=y, y(0)=1 үшін y(0) табыңыз.",
+          "hint": "Мән бастапқы шартта берілген."
+        },
+        {
+          "prompt": "y′=y, y(0)=2 үшін y(ln 2) табыңыз.",
+          "hint": "y=2eˣ, демек y(ln2)=4."
+        },
+        {
+          "prompt": "y′=2xy, y(0)=1 үшін y(1) табыңыз.",
+          "hint": "Айнымалыларды бөлгеннен кейін y=e^(x²), сондықтан y(1)=e."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "y′=y, y(0)=1 үшін y(0) табыңыз.",
+          "answer": "1",
+          "explanation": "Мән бастапқы шартта берілген."
+        },
+        {
+          "question": "y′=y, y(0)=2 үшін y(ln 2) табыңыз.",
+          "answer": "4",
+          "explanation": "y=2eˣ, демек y(ln2)=4."
+        },
+        {
+          "question": "y′=2xy, y(0)=1 үшін y(1) табыңыз.",
+          "answer": "E",
+          "explanation": "Айнымалыларды бөлгеннен кейін y=e^(x²), сондықтан y(1)=e."
+        }
+      ],
+      "summary": "Айнымалыларды бөліп, интегралдаңыз және тұрақтыны табыңыз. Бөлу кезінде жоғалуы мүмкін шешімдерді жеке тексеріңіз.",
+      "beginner_guide": "y бар өрнектерді dy жағына, x бар өрнектерді dx жағына көшіріңіз. Бөлмес бұрын dy алдындағы көбейткіштің нөлдерін тексеріңіз: тиісті тұрақты шешімдер жоғалуы мүмкін."
+    },
+    "en": {
+      "title": "Separable equations",
+      "learning_objectives": [
+        "Understand the definition and notation of separable equations.",
+        "Solve initial-value problems and check the solution."
+      ],
+      "prerequisite_knowledge": [
+        "First-order equations.",
+        "Logarithm and exponential."
+      ],
+      "definition": "An equation y′=g(x)h(y) is separable. On intervals where h(y)≠0, rewrite it as dy/h(y)=g(x)dx and integrate both sides.",
+      "explanation": "Before dividing by h(y), check constant solutions for which h(y)=0; division could lose them. After integrating, find C from the initial condition and check the domain.",
+      "notations": [
+        {
+          "meaning": "factor depending on x"
+        },
+        {
+          "meaning": "factor depending on y"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "factor depending on x"
+            },
+            {
+              "meaning": "factor depending on y"
+            }
+          ],
+          "plain_text": "dy/h(y)=g(x)dx for h(y)≠0"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Checking the solution",
+          "steps": [
+            "Choose a method based on the equation and find the general solution.",
+            "Compare the result with dy/h(y)=g(x)dx for h(y)≠0.",
+            "Apply the initial conditions and check the original equation by differentiation."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Solve y′=y, y(0)=2 and find y(ln 2).",
+          "solution_steps": [
+            "For y≠0, divide by y: dy/y=dx.",
+            "ln|y|=x+C, so y=2eˣ.",
+            "At x=ln2 we obtain 4."
+          ],
+          "answer": "4"
+        },
+        {
+          "problem": "For y′=2xy, y(0)=1, find y(1).",
+          "solution_steps": [
+            "dy/y=2x dx.",
+            "ln|y|=x²+C; the initial condition gives C=0.",
+            "y(1)=e."
+          ],
+          "answer": "E"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Growth models whose rate is proportional to the current state."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Divide by h(y) without checking solutions of h(y)=0."
+        },
+        {
+          "text": "Lose the absolute value when integrating dy/y=ln|y|+C."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "For y′=y, y(0)=1, find y(0).",
+          "hint": "The value is given by the initial condition."
+        },
+        {
+          "prompt": "For y′=y, y(0)=2, find y(ln 2).",
+          "hint": "y=2eˣ, so y(ln2)=4."
+        },
+        {
+          "prompt": "For y′=2xy, y(0)=1, find y(1).",
+          "hint": "After separation, y=e^(x²), so y(1)=e."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "For y′=y, y(0)=1, find y(0).",
+          "answer": "1",
+          "explanation": "The value is given by the initial condition."
+        },
+        {
+          "question": "For y′=y, y(0)=2, find y(ln 2).",
+          "answer": "4",
+          "explanation": "y=2eˣ, so y(ln2)=4."
+        },
+        {
+          "question": "For y′=2xy, y(0)=1, find y(1).",
+          "answer": "E",
+          "explanation": "After separation, y=e^(x²), so y(1)=e."
+        }
+      ],
+      "summary": "Separate variables, integrate, and find the constant. Check separately for solutions that may have been lost in division.",
+      "beginner_guide": "Move expressions involving y with dy and those involving x with dx. Before dividing, check zeros of the factor with dy: the corresponding constant solutions can be lost."
+    }
+  }
 }

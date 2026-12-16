@@ -137,5 +137,217 @@
   "estimated_minutes": 30,
   "summary": "Прямая определяется двумя точками. У невертикальной прямой наклон равен Δy/Δx, а вертикальная задаётся уравнением x=c.",
   "status": "complete",
-  "beginner_guide": "У прямой наклон равен изменению y, делённому на изменение x. Вертикальную прямую записывают отдельно, потому что деление на нулевое изменение x невозможно."
+  "beginner_guide": "У прямой наклон равен изменению y, делённому на изменение x. Вертикальную прямую записывают отдельно, потому что деление на нулевое изменение x невозможно.",
+  "translations": {
+    "kk": {
+      "title": "Жазықтықтағы түзулер",
+      "definition": "Вертикаль емес түзу y=kx+b түрінде жазылады, мұнда k — көлбеулік, b — y осімен қиылысу мәні. Вертикаль түзу x=c түрінде болады және y=kx+b түрінде берілмейді.",
+      "explanation": "Түзуді салу үшін екі түрлі нүкте жеткілікті. x мәндері әртүрлі екі нүкте бойынша k көлбеулігі y өзгерісінің x өзгерісіне қатынасына тең. x мәндері бірдей болса, түзу вертикаль болады.",
+      "summary": "Екі нүкте түзуді анықтайды. Вертикаль емес түзудің көлбеулігі Δy/Δx, ал вертикаль түзу x=c теңдеуімен беріледі.",
+      "beginner_guide": "Түзудің көлбеулігі y өзгерісін x өзгерісіне бөлгенге тең. Вертикаль түзуді бөлек жазады, өйткені x өзгерісі нөл болғанда бөлу мүмкін емес.",
+      "learning_objectives": [
+        "Түзудің анықтамасын және белгілеулерінің мағынасын түсіндіру.",
+        "Explain the definition and notation of lines in the plane."
+      ],
+      "prerequisite_knowledge": [
+        "Жазықтықтағы координаталар.",
+        "Сызықтық теңдеулер."
+      ],
+      "practical_applications": [
+        "Екі өлшем бойынша сызықтық тренд құру."
+      ],
+      "notations": [
+        {
+          "meaning": "Бұрыштық коэффициент"
+        },
+        {
+          "meaning": "Түзудің екі нүктесі"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "text": "Δy мәнін Δx-ке бөлудің орнына Δx мәнін Δy-ке бөлу."
+        },
+        {
+          "text": "x₁=x₂ болғанда көлбеулік формуласын қолдану, бірақ түзу вертикаль."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "Бұрыштық коэффициент"
+            },
+            {
+              "meaning": "Түзудің екі нүктесі"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Формуланы қолдану жолы",
+          "steps": [
+            "Геометриялық нысандарды анықтап, координаталарын не коэффициенттерін жазыңыз.",
+            "k=(y₂−y₁)/(x₂−x₁), x₁≠x₂ қатынасын қолданыңыз.",
+            "Мәліметтерді қойып, есептеңіз және нәтижені есеп мағынасына сай тексеріңіз."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Графикте k көлбеулігі вертикаль өзгерістің горизонталь өзгеріске қатынасын көрсетеді."
+      },
+      "examples": [
+        {
+          "problem": "(0,1) және (2,5) арқылы өтетін түзуді табыңыз.",
+          "solution_steps": [
+            "Көлбеулік k=(5−1)/(2−0)=2.",
+            "x=0 кезінде b=1.",
+            "y=kx+b теңдеуіне қоямыз."
+          ]
+        },
+        {
+          "problem": "(1,3) және (4,9) арқылы өтетін түзудің көлбеулігін табыңыз.",
+          "solution_steps": [
+            "y өзгерісі 6, x өзгерісі 3.",
+            "k=6/3=2."
+          ]
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "y=3x+2 түзуінің көлбеулігін табыңыз.",
+          "hint": "x алдындағы коэффициент көлбеулікке тең."
+        },
+        {
+          "prompt": "(1,2) және (3,6) арқылы өтетін түзудің көлбеулігін табыңыз.",
+          "hint": "(6−2)/(3−1)=2."
+        },
+        {
+          "prompt": "(3,1) арқылы өтетін y=2x+b түзуі үшін b мәнін табыңыз.",
+          "hint": "1=2·3+b, демек b=−5."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "y=3x+2 түзуінің көлбеулігін табыңыз.",
+          "explanation": "x алдындағы коэффициент көлбеулікке тең."
+        },
+        {
+          "question": "(1,2) және (3,6) арқылы өтетін түзудің көлбеулігін табыңыз.",
+          "explanation": "(6−2)/(3−1)=2."
+        },
+        {
+          "question": "(3,1) арқылы өтетін y=2x+b түзуі үшін b мәнін табыңыз.",
+          "explanation": "1=2·3+b, демек b=−5."
+        }
+      ]
+    },
+    "en": {
+      "title": "Lines in the plane",
+      "definition": "A nonvertical line is written y=kx+b, where k is the slope and b the y-intercept. A vertical line has the form x=c and cannot be expressed as y=kx+b.",
+      "explanation": "Two distinct points suffice to draw a line. For points with different x-coordinates, slope k is the change in y divided by the change in x. If the x-coordinates are equal, the line is vertical.",
+      "summary": "Two points determine a line. A nonvertical line has slope Δy/Δx, while a vertical line is given by x=c.",
+      "beginner_guide": "The slope of a line is the change in y divided by the change in x. Write a vertical line separately because division by zero is undefined.",
+      "learning_objectives": [
+        "Explain the definition and notation of lines in the plane.",
+        "Solve basic and multi-step problems on lines in the plane."
+      ],
+      "prerequisite_knowledge": [
+        "Coordinates in the plane.",
+        "Linear equations."
+      ],
+      "practical_applications": [
+        "Plotting a linear trend from two measurements."
+      ],
+      "notations": [
+        {
+          "meaning": "Slope"
+        },
+        {
+          "meaning": "Two points on the line"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "text": "Dividing Δx by Δy instead of Δy by Δx."
+        },
+        {
+          "text": "Using the slope formula when x₁=x₂ and the line is vertical."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "Slope"
+            },
+            {
+              "meaning": "Two points on the line"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "How to apply the formula",
+          "steps": [
+            "Identify the geometric objects and list their coordinates or coefficients.",
+            "Use k=(y₂−y₁)/(x₂−x₁), x₁≠x₂.",
+            "Substitute the data, calculate and check the result against the problem."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "On the graph, slope k shows the ratio of vertical to horizontal change."
+      },
+      "examples": [
+        {
+          "problem": "Find the line through (0,1) and (2,5).",
+          "solution_steps": [
+            "The slope is k=(5−1)/(2−0)=2.",
+            "At x=0 we have b=1.",
+            "Substitute into y=kx+b."
+          ]
+        },
+        {
+          "problem": "Find the slope through (1,3) and (4,9).",
+          "solution_steps": [
+            "The change in y is 6 and in x is 3.",
+            "k=6/3=2."
+          ]
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the slope of y=3x+2.",
+          "hint": "The coefficient of x is the slope."
+        },
+        {
+          "prompt": "Find the slope through (1,2) and (3,6).",
+          "hint": "(6−2)/(3−1)=2."
+        },
+        {
+          "prompt": "Find b for y=2x+b through (3,1).",
+          "hint": "1=2·3+b, so b=−5."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find the slope of y=3x+2.",
+          "explanation": "The coefficient of x is the slope."
+        },
+        {
+          "question": "Find the slope through (1,2) and (3,6).",
+          "explanation": "(6−2)/(3−1)=2."
+        },
+        {
+          "question": "Find b for y=2x+b through (3,1).",
+          "explanation": "1=2·3+b, so b=−5."
+        }
+      ]
+    }
+  }
 }

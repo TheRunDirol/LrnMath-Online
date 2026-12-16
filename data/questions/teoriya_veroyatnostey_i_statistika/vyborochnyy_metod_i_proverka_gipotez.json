@@ -11,7 +11,21 @@
       "expected_answer": "4",
       "hint": "(2+4+6)/3=4.",
       "explanation": "(2+4+6)/3=4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "2,4,6 таңдамасының орташа мәнін табыңыз.",
+          "hint": "(2+4+6)/3=4.",
+          "explanation": "(2+4+6)/3=4.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the sample mean of 2,4,6.",
+          "hint": "(2+4+6)/3=4.",
+          "explanation": "(2+4+6)/3=4.",
+          "options": []
+        }
+      }
     },
     {
       "id": "vyborochnyy_metod_i_proverka_gipotez_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "2",
       "hint": "Среднее 2, сумма квадратов отклонений 2, делим на n−1=1.",
       "explanation": "Среднее 2, сумма квадратов отклонений 2, делим на n−1=1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "1 және 3 үшін түзетілген таңдама дисперсиясын табыңыз.",
+          "hint": "Орташа мән 2, ауытқулар квадраттарының қосындысы 2; n−1=1 бөлеміз.",
+          "explanation": "Орташа мән 2, ауытқулар квадраттарының қосындысы 2; n−1=1 бөлеміз.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the unbiased sample variance for 1 and 3.",
+          "hint": "The mean is 2, the sum of squared deviations is 2; divide by n−1=1.",
+          "explanation": "The mean is 2, the sum of squared deviations is 2; divide by n−1=1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "vyborochnyy_metod_i_proverka_gipotez_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "1",
       "hint": "σ/√n=4/2=2; (12−10)/2=1.",
       "explanation": "σ/√n=4/2=2; (12−10)/2=1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "σ=4, n=4 берілген, μ₀=10 тексеріледі. Егер x̄=12 болса, z=(x̄−μ₀)/(σ/√n) мәнін табыңыз.",
+          "hint": "σ/√n=4/2=2; (12−10)/2=1.",
+          "explanation": "σ/√n=4/2=2; (12−10)/2=1.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given σ=4, n=4, test μ₀=10. If x̄=12, find z=(x̄−μ₀)/(σ/√n).",
+          "hint": "σ/√n=4/2=2; (12−10)/2=1.",
+          "explanation": "σ/√n=4/2=2; (12−10)/2=1.",
+          "options": []
+        }
+      }
     }
   ]
 }

@@ -17,7 +17,7 @@ DEFAULT_PREFERENCES = {
     "sound_volume": 65,
     "sound_effects": {
         "click": True, "correct": True, "incorrect": True, "test_complete": True,
-        "xp": True, "level_up": True, "achievement": True,
+        "xp": True, "level_up": True, "achievement": True, "notification": True,
     },
 }
 

@@ -11,7 +11,21 @@
       "expected_answer": "1/2",
       "hint": "0·1/2+1·1/2=1/2.",
       "explanation": "0·1/2+1·1/2=1/2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "X мәндері 0 және 1, олардың ықтималдықтары тиісінше 1/2 және 1/2. E[X] мәнін табыңыз.",
+          "hint": "0·1/2+1·1/2=1/2.",
+          "explanation": "0·1/2+1·1/2=1/2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "X takes values 0 and 1 with probabilities 1/2 and 1/2, respectively. Find E[X].",
+          "hint": "0·1/2+1·1/2=1/2.",
+          "explanation": "0·1/2+1·1/2=1/2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "diskretnye_sluchaynye_velichiny_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "5/2",
       "hint": "1/4+9/4=10/4=5/2.",
       "explanation": "1/4+9/4=10/4=5/2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "X шамасы 1 мәнін 1/4 ықтималдықпен, 3 мәнін 3/4 ықтималдықпен қабылдайды. E[X] мәнін табыңыз.",
+          "hint": "1/4+9/4=10/4=5/2.",
+          "explanation": "1/4+9/4=10/4=5/2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "X equals 1 with probability 1/4 and 3 with probability 3/4. Find E[X].",
+          "hint": "1/4+9/4=10/4=5/2.",
+          "explanation": "1/4+9/4=10/4=5/2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "diskretnye_sluchaynye_velichiny_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "1/4",
       "hint": "−1/4+0+2/4=1/4.",
       "explanation": "−1/4+0+2/4=1/4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "X шамасы −1, 0, 2 мәндерін 1/4, 1/2, 1/4 ықтималдықтарымен қабылдайды. E[X] мәнін табыңыз.",
+          "hint": "−1/4+0+2/4=1/4.",
+          "explanation": "−1/4+0+2/4=1/4.",
+          "options": []
+        },
+        "en": {
+          "prompt": "X takes values −1, 0, 2 with probabilities 1/4, 1/2, 1/4. Find E[X].",
+          "hint": "−1/4+0+2/4=1/4.",
+          "explanation": "−1/4+0+2/4=1/4.",
+          "options": []
+        }
+      }
     }
   ]
 }

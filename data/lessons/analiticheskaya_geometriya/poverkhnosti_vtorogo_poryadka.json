@@ -136,5 +136,217 @@
   "estimated_minutes": 30,
   "summary": "Знаки и коэффициенты квадратных членов определяют форму поверхности второго порядка. У эллипсоида три положительных квадрата и конечные полуоси.",
   "status": "complete",
-  "beginner_guide": "Сравните знаки квадратных членов и проверьте, какие координаты входят в уравнение. Отсутствие одной координаты часто означает цилиндрическое продолжение вдоль соответствующей оси."
+  "beginner_guide": "Сравните знаки квадратных членов и проверьте, какие координаты входят в уравнение. Отсутствие одной координаты часто означает цилиндрическое продолжение вдоль соответствующей оси.",
+  "translations": {
+    "kk": {
+      "title": "Екінші ретті беттер",
+      "definition": "Екінші ретті бет координаталардың дәрежесі екіден аспайтын теңдеумен беріледі. a,b,c>0 болса, x²/a²+y²/b²+z²/c²=1 эллипсоиды — осындай тұйық беттің мысалы.",
+      "explanation": "Бет түрін квадрат мүшелерінің таңбалары мен тұрақты бойынша анықтаңыз. Эллипсоидта барлық квадраттар оң таңбамен кіреді және бет шектелген. Бір қуысты гиперболоидта бір квадрат теріс таңбамен кіреді, ал конуста оң жақ нөлге тең.",
+      "summary": "Квадрат мүшелерінің таңбалары мен коэффициенттері екінші ретті беттің пішінін анықтайды. Эллипсоидтың үш оң квадраты және ақырлы жарты осьтері бар.",
+      "beginner_guide": "Квадрат мүшелерінің таңбаларын салыстырып, теңдеуге қай координаталар кіретінін тексеріңіз. Бір координатаның болмауы көбіне сол ось бойымен цилиндрлік жалғасуды білдіреді.",
+      "learning_objectives": [
+        "Екінші ретті беттердің геометриялық мағынасын танып, түсіндіру.",
+        "Recognize and explain the geometric meaning of quadratic surfaces."
+      ],
+      "prerequisite_knowledge": [
+        "Эллипс.",
+        "Кеңістіктегі координаталар."
+      ],
+      "practical_applications": [
+        "Геометриялық модельдерде планета пішінін эллипсоидпен жуықтау."
+      ],
+      "notations": [
+        {
+          "meaning": "Эллипсоидтың оң жарты осьтері"
+        },
+        {
+          "meaning": "Нүктенің координаталары"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "text": "a²,b²,c² бөлімдерін жарты осьтердің өздері деп алу."
+        },
+        {
+          "text": "Квадрат мүшелерінің таңбаларын тексермей, бетті тек атауы бойынша жіктеу."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "Эллипсоидтың оң жарты осьтері"
+            },
+            {
+              "meaning": "Нүктенің координаталары"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Теңдеумен жұмыс істеу реті",
+          "steps": [
+            "Стандарт түрін жазып, ізделетін параметрлерге сәйкес коэффициенттерді анықтаңыз.",
+            "Шартты x²/a²+y²/b²+z²/c²=1 теңдеуімен салыстырыңыз.",
+            "Оң геометриялық параметрлерді есептеп, орнына қою арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Эллипсоидтың координаталық жазықтықтармен қималары тиісті жарты осьтері бар эллипстер болады."
+      },
+      "examples": [
+        {
+          "problem": "x²/4+y²/9+z²/16=1 үшін x бойындағы жарты осьті табыңыз.",
+          "solution_steps": [
+            "x² бөлімінде a²=4 тұр.",
+            "Оң жарты ось a=2."
+          ]
+        },
+        {
+          "problem": "(2,0,0) нүктесі x²/4+y²/9+z²/16=1 бетінде жата ма?",
+          "solution_steps": [
+            "Координаталарды қоямыз: 2²/4+0+0=1.",
+            "Теңдік орындалады."
+          ],
+          "answer": "Иә"
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "x²/4+y²/9+z²/25=1 эллипсоидының z бойындағы жарты осін табыңыз.",
+          "hint": "c²=25, демек c=5."
+        },
+        {
+          "prompt": "x²/16+y²/36+z²/49=1 эллипсоидының y бойындағы жарты осін табыңыз.",
+          "hint": "b²=36, демек b=6."
+        },
+        {
+          "prompt": "y=z=0 кезінде x²/9+y²/16+z²/25=1 эллипсоидында x>0 мәнін табыңыз.",
+          "hint": "x²/9=1, сондықтан x=±3; x>0 шартынан 3 аламыз."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "x²/4+y²/9+z²/25=1 эллипсоидының z бойындағы жарты осін табыңыз.",
+          "explanation": "c²=25, демек c=5."
+        },
+        {
+          "question": "x²/16+y²/36+z²/49=1 эллипсоидының y бойындағы жарты осін табыңыз.",
+          "explanation": "b²=36, демек b=6."
+        },
+        {
+          "question": "y=z=0 кезінде x²/9+y²/16+z²/25=1 эллипсоидында x>0 мәнін табыңыз.",
+          "explanation": "x²/9=1, сондықтан x=±3; x>0 шартынан 3 аламыз."
+        }
+      ]
+    },
+    "en": {
+      "title": "Quadratic surfaces",
+      "definition": "A quadratic surface is defined by an equation of degree at most two in the coordinates. The ellipsoid x²/a²+y²/b²+z²/c²=1 is a closed example when a,b,c>0.",
+      "explanation": "Identify the surface by the signs of the squared terms and the constant. All squared terms in an ellipsoid have positive signs and the surface is bounded. A one-sheet hyperboloid has one negative squared term, while a cone has zero on the right.",
+      "summary": "The signs and coefficients of squared terms determine the shape of a quadratic surface. An ellipsoid has three positive squared terms and finite semiaxes.",
+      "beginner_guide": "Compare the signs of the squared terms and check which coordinates appear. An absent coordinate often means cylindrical extension along that axis.",
+      "learning_objectives": [
+        "Recognize and explain the geometric meaning of quadratic surfaces.",
+        "Solve problems by substitution into the defining equation and check the result."
+      ],
+      "prerequisite_knowledge": [
+        "Ellipse.",
+        "Coordinates in space."
+      ],
+      "practical_applications": [
+        "Approximating a planet's shape by an ellipsoid in geometric models."
+      ],
+      "notations": [
+        {
+          "meaning": "Positive semiaxes of the ellipsoid"
+        },
+        {
+          "meaning": "Coordinates of a point"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "text": "Taking denominators a²,b²,c² for the semiaxes themselves."
+        },
+        {
+          "text": "Classifying a surface by name without checking the signs of squared terms."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "Positive semiaxes of the ellipsoid"
+            },
+            {
+              "meaning": "Coordinates of a point"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Procedure for working with the equation",
+          "steps": [
+            "Write the standard form and identify the coefficients of the required parameters.",
+            "Compare the condition with x²/a²+y²/b²+z²/c²=1.",
+            "Calculate the positive geometric parameters and check by substitution."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Sections of an ellipsoid by coordinate planes are ellipses with the corresponding semiaxes."
+      },
+      "examples": [
+        {
+          "problem": "Find the x-semiaxis of x²/4+y²/9+z²/16=1.",
+          "solution_steps": [
+            "The denominator of x² is a²=4.",
+            "The positive semiaxis is a=2."
+          ]
+        },
+        {
+          "problem": "Does (2,0,0) lie on x²/4+y²/9+z²/16=1?",
+          "solution_steps": [
+            "Substitute the coordinates: 2²/4+0+0=1.",
+            "The equality holds."
+          ],
+          "answer": "Yes"
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the z-semiaxis of x²/4+y²/9+z²/25=1.",
+          "hint": "c²=25, so c=5."
+        },
+        {
+          "prompt": "Find the y-semiaxis of x²/16+y²/36+z²/49=1.",
+          "hint": "b²=36, so b=6."
+        },
+        {
+          "prompt": "Find x>0 on x²/9+y²/16+z²/25=1 when y=z=0.",
+          "hint": "x²/9=1, so x=±3; the condition x>0 gives 3."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find the z-semiaxis of x²/4+y²/9+z²/25=1.",
+          "explanation": "c²=25, so c=5."
+        },
+        {
+          "question": "Find the y-semiaxis of x²/16+y²/36+z²/49=1.",
+          "explanation": "b²=36, so b=6."
+        },
+        {
+          "question": "Find x>0 on x²/9+y²/16+z²/25=1 when y=z=0.",
+          "explanation": "x²/9=1, so x=±3; the condition x>0 gives 3."
+        }
+      ]
+    }
+  }
 }

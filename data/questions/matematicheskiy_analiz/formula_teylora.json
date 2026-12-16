@@ -11,7 +11,21 @@
       "expected_answer": "1",
       "hint": "e⁰=1.",
       "explanation": "e⁰=1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "0 нүктесінің маңындағы eˣ жіктелуінің тұрақты мүшесін табыңыз.",
+          "hint": "e⁰=1.",
+          "explanation": "e⁰=1.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the constant term in the expansion of eˣ about 0.",
+          "hint": "e⁰=1.",
+          "explanation": "e⁰=1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "formula_teylora_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "1/2",
       "hint": "f″(0)/2!=1/2.",
       "explanation": "f″(0)/2!=1/2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "0 нүктесінің маңындағы eˣ жіктелуінде x² мүшесінің коэффициентін табыңыз.",
+          "hint": "f″(0)/2!=1/2.",
+          "explanation": "f″(0)/2!=1/2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the coefficient of x² in the expansion of eˣ about 0.",
+          "hint": "f″(0)/2!=1/2.",
+          "explanation": "f″(0)/2!=1/2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "formula_teylora_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "-1/6",
       "hint": "Третья производная sin x в 0 равна −1; делим на 3!=6.",
       "explanation": "Третья производная sin x в 0 равна −1; делим на 3!=6.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "0 нүктесінің маңындағы sin x жіктелуінде x³ мүшесінің коэффициентін табыңыз.",
+          "hint": "sin x үшінші туындысының 0 нүктесіндегі мәні −1 тең; 3!=6 бөлеміз.",
+          "explanation": "sin x үшінші туындысының 0 нүктесіндегі мәні −1 тең; 3!=6 бөлеміз.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the coefficient of x³ in the expansion of sin x about 0.",
+          "hint": "The third derivative of sin x at 0 equals −1; divide by 3!=6.",
+          "explanation": "The third derivative of sin x at 0 equals −1; divide by 3!=6.",
+          "options": []
+        }
+      }
     }
   ]
 }

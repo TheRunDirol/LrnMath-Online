@@ -134,5 +134,221 @@
   "estimated_minutes": 30,
   "summary": "Многочлен Тейлора собирается из производных в центре a. Чем ближе x к a и выше порядок, тем полезнее приближение при контроле остатка.",
   "status": "complete",
-  "beginner_guide": "Полином Тейлора строится из производных в одной точке. Чем ближе x к центру и чем выше порядок при достаточной гладкости, тем точнее локальное приближение."
+  "beginner_guide": "Полином Тейлора строится из производных в одной точке. Чем ближе x к центру и чем выше порядок при достаточной гладкости, тем точнее локальное приближение.",
+  "translations": {
+    "kk": {
+      "title": "Тейлор формуласы",
+      "learning_objectives": [
+        "«Тейлор формуласы» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Формулалардың қолданылу шарттарын тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Туындылар.",
+        "Дифференциал."
+      ],
+      "definition": "Тейлор формуласы жеткілікті тегіс функцияны a нүктесінің маңында сол нүктедегі туындыларынан құрылған көпмүшемен жуықтайды: f(x)=Σₖ₌₀ⁿ f⁽ᵏ⁾(a)(x−a)ᵏ/k! + қалдық.",
+      "explanation": "n реті ескерілген туындылар санын анықтайды. x шамасы a-ға жақын болса, тиісті шарттарда қалдық әдетте аз болады. Маклорен қатары — a=0 кезіндегі Тейлор формуласы. eˣ үшін жіктеудің басы 1+x+x²/2.",
+      "notations": [
+        {
+          "meaning": "жіктеу орталығы"
+        },
+        {
+          "meaning": "бірінші және екінші туындылар"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "жіктеу орталығы"
+            },
+            {
+              "meaning": "бірінші және екінші туындылар"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Есепте қандай деректер мен шарттар берілгенін анықтаңыз.",
+            "Сәйкес қатынасты таңдаңыз: f(x)≈f(a)+f′(a)(x−a)+f″(a)(x−a)²/2.",
+            "Есептеп, нәтижені орнына қою немесе кері амал арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "eˣ функциясын 0 маңында жіктегенде x² алдындағы коэффициентті табыңыз.",
+          "solution_steps": [
+            "eˣ функциясының екінші туындысы 0 нүктесінде 1-ге тең.",
+            "2!=2 санына бөлеміз."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "x=0.1 болғанда sin x функциясын 0 маңында сызықтық жуықтауды табыңыз.",
+          "solution_steps": [
+            "sin 0=0, cos 0=1.",
+            "Сызықтық мүше x-ке тең."
+          ],
+          "answer": "0.1"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Функция мәнін белгілі нүкте маңында жылдам жуықтап есептеу."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Коэффициентте k! санына бөлуді ұмыту."
+        },
+        {
+          "text": "Қалдықты бағаламай, жіктеуді орталықтан алыс қолдану."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "eˣ функциясының 0 маңындағы жіктеуінің тұрақты мүшесін табыңыз.",
+          "hint": "e⁰=1."
+        },
+        {
+          "prompt": "eˣ функциясын 0 маңында жіктегенде x² алдындағы коэффициентті табыңыз.",
+          "hint": "f″(0)/2!=1/2."
+        },
+        {
+          "prompt": "sin x функциясының 0 маңындағы жіктеуінде x³ алдындағы коэффициентті табыңыз.",
+          "hint": "sin x функциясының үшінші туындысы 0 нүктесінде −1-ге тең, оны 3!=6 санына бөлеміз."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "eˣ функциясының 0 маңындағы жіктеуінің тұрақты мүшесін табыңыз.",
+          "answer": "1",
+          "explanation": "e⁰=1."
+        },
+        {
+          "question": "eˣ функциясын 0 маңында жіктегенде x² алдындағы коэффициентті табыңыз.",
+          "answer": "1/2",
+          "explanation": "f″(0)/2!=1/2."
+        },
+        {
+          "question": "sin x функциясының 0 маңындағы жіктеуінде x³ алдындағы коэффициентті табыңыз.",
+          "answer": "-1/6",
+          "explanation": "sin x функциясының үшінші туындысы 0 нүктесінде −1-ге тең, оны 3!=6 санына бөлеміз."
+        }
+      ],
+      "summary": "Тейлор көпмүшесі a орталығындағы туындылардан құралады. x шамасы a-ға неғұрлым жақын және реті неғұрлым жоғары болса, қалдықты бақылағанда жуықтау соғұрлым пайдалы болады.",
+      "beginner_guide": "Тейлор полиномы бір нүктедегі туындылардан құрылады. Функция жеткілікті тегіс болса, x орталыққа жақындаған және рет өскен сайын жергілікті жуықтау дәлірек болады."
+    },
+    "en": {
+      "title": "Taylor's formula",
+      "learning_objectives": [
+        "Understand the definition and notation of Taylor's formula.",
+        "Solve problems on the topic while checking the conditions for applying formulas."
+      ],
+      "prerequisite_knowledge": [
+        "Derivatives.",
+        "Differential."
+      ],
+      "definition": "Taylor's formula approximates a sufficiently smooth function near a by a polynomial in its derivatives at a: f(x)=Σₖ₌₀ⁿ f⁽ᵏ⁾(a)(x−a)ᵏ/k! + remainder.",
+      "explanation": "The order n specifies how many derivatives are included. When x is close to a, the remainder is usually small under suitable conditions. The Maclaurin series is Taylor's formula at a=0. For eˣ the expansion starts 1+x+x²/2.",
+      "notations": [
+        {
+          "meaning": "center of expansion"
+        },
+        {
+          "meaning": "first and second derivatives"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "center of expansion"
+            },
+            {
+              "meaning": "first and second derivatives"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the data and conditions given in the problem.",
+            "Choose the corresponding relation: f(x)≈f(a)+f′(a)(x−a)+f″(a)(x−a)²/2.",
+            "Calculate and check the result by substitution or an inverse operation."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Find the coefficient of x² in the expansion of eˣ about 0.",
+          "solution_steps": [
+            "The second derivative of eˣ at 0 equals 1.",
+            "Divide by 2!=2."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "Find the linear approximation to sin x about 0 at x=0.1.",
+          "solution_steps": [
+            "sin 0=0, cos 0=1.",
+            "The linear term is x."
+          ],
+          "answer": "0.1"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Quickly approximate a function value near a known point."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Forget to divide by k! in the coefficient."
+        },
+        {
+          "text": "Use the expansion far from its center without estimating the remainder."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the constant term of the expansion of eˣ about 0.",
+          "hint": "e⁰=1."
+        },
+        {
+          "prompt": "Find the coefficient of x² in the expansion of eˣ about 0.",
+          "hint": "f″(0)/2!=1/2."
+        },
+        {
+          "prompt": "Find the coefficient of x³ in the expansion of sin x about 0.",
+          "hint": "The third derivative of sin x at 0 equals −1; divide by 3!=6."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find the constant term of the expansion of eˣ about 0.",
+          "answer": "1",
+          "explanation": "e⁰=1."
+        },
+        {
+          "question": "Find the coefficient of x² in the expansion of eˣ about 0.",
+          "answer": "1/2",
+          "explanation": "f″(0)/2!=1/2."
+        },
+        {
+          "question": "Find the coefficient of x³ in the expansion of sin x about 0.",
+          "answer": "-1/6",
+          "explanation": "The third derivative of sin x at 0 equals −1; divide by 3!=6."
+        }
+      ],
+      "summary": "The Taylor polynomial is built from derivatives at the center a. The approximation is more useful as x approaches a and the order increases, provided the remainder is controlled.",
+      "beginner_guide": "A Taylor polynomial is built from derivatives at one point. With sufficient smoothness, the local approximation becomes more accurate as x approaches the center and the order increases."
+    }
+  }
 }

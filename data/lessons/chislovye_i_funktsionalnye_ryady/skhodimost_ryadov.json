@@ -134,5 +134,223 @@
   "estimated_minutes": 30,
   "summary": "Для сходимости необходимо aₙ→0, но этого недостаточно. Сравнивайте положительные ряды с известными эталонами.",
   "status": "complete",
-  "beginner_guide": "Сходимость означает, что частичные суммы приближаются к конечному числу. Нулевой предел слагаемых необходим, но недостаточен: для доказательства выберите подходящий признак."
+  "beginner_guide": "Сходимость означает, что частичные суммы приближаются к конечному числу. Нулевой предел слагаемых необходим, но недостаточен: для доказательства выберите подходящий признак.",
+  "translations": {
+    "kk": {
+      "title": "Қатарлардың жинақталуы",
+      "learning_objectives": [
+        "«Қатарлардың жинақталуы» тақырыбының анықтамасы мен белгілеулерін түсіндіру.",
+        "Есептерді шешіп, жинақталу шарттарын тексеру."
+      ],
+      "prerequisite_knowledge": [
+        "Сандық қатарлар.",
+        "Тізбектердің шектері."
+      ],
+      "definition": "Қатардың дербес қосындыларының тізбегі ақырлы шекке ие болса, қатар жинақталады. Қажетті шарт: aₙ→0. Оң p-қатар Σ1/nᵖ үшін жинақталу p>1 кезінде орындалады.",
+      "explanation": "Қажетті шартты тексеру жинақталмауды жылдам анықтайды, бірақ жинақталуды дәлелдемейді. Гармониялық Σ1/n қатары мүшелері нөлге ұмтылса да жинақталмайды. Оң қатарларды белгілі қатарлармен, мысалы p-қатарлармен салыстырады.",
+      "notations": [
+        {
+          "meaning": "дәреже көрсеткіші"
+        },
+        {
+          "meaning": "қатар мүшесі"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі қатынас",
+          "variables": [
+            {
+              "meaning": "дәреже көрсеткіші"
+            },
+            {
+              "meaning": "қатар мүшесі"
+            }
+          ],
+          "plain_text": "Σ1/nᵖ p>1 кезінде жинақталады"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Қатардың жалпы мүшесін немесе жіктеу коэффициентін жазыңыз.",
+            "Σ1/nᵖ қатары p>1 кезінде жинақталатыны қатынасын қолданыңыз.",
+            "Қорытынды жасамас бұрын жинақталу шартын және рұқсат етілген мәндер облысын тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Σ1/n² жинақтала ма?",
+          "solution_steps": [
+            "Бұл p=2 болатын p-қатар.",
+            "2>1 болғандықтан, қатар жинақталады."
+          ],
+          "answer": "Иә"
+        },
+        {
+          "problem": "Σ1/n жинақтала ма?",
+          "solution_steps": [
+            "Бұл p=1 болатын гармониялық қатар.",
+            "p>1 шарты орындалмайды, қатар жинақталмайды."
+          ],
+          "answer": "Жоқ"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Шексіз әсердің жинақталған шамасы ақырлы екенін тексеру."
+      ],
+      "common_mistakes": [
+        {
+          "text": "aₙ→0 шартын жинақталуға жеткілікті деп санау."
+        },
+        {
+          "text": "Әртүрлі таңбалы мүшелері бар қатарларды қосымша шарттарсыз салыстыру."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Σ1/nᵖ жинақталатын ең кіші бүтін p>1 қандай?",
+          "hint": "p-қатар p>1 кезінде жинақталады."
+        },
+        {
+          "prompt": "Σₙ₌₀∞(1/4)ⁿ геометриялық қатарының қосындысын табыңыз.",
+          "hint": "1/(1−1/4)=4/3."
+        },
+        {
+          "prompt": "Σₙ₌₁∞(1/2)ⁿ қатарының қосындысын табыңыз.",
+          "hint": "(1/2)/(1−1/2)=1."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Σ1/nᵖ жинақталатын ең кіші бүтін p>1 қандай?",
+          "answer": "2",
+          "explanation": "p-қатар p>1 кезінде жинақталады."
+        },
+        {
+          "question": "Σₙ₌₀∞(1/4)ⁿ геометриялық қатарының қосындысын табыңыз.",
+          "answer": "4/3",
+          "explanation": "1/(1−1/4)=4/3."
+        },
+        {
+          "question": "Σₙ₌₁∞(1/2)ⁿ қатарының қосындысын табыңыз.",
+          "answer": "1",
+          "explanation": "(1/2)/(1−1/2)=1."
+        }
+      ],
+      "summary": "Жинақталу үшін aₙ→0 қажет, бірақ бұл жеткіліксіз. Оң қатарларды белгілі үлгілермен салыстырыңыз.",
+      "beginner_guide": "Жинақталу дербес қосындылардың ақырлы санға ұмтылатынын білдіреді. Қосылғыштардың нөлге ұмтылуы қажет, бірақ жеткіліксіз, дәлелдеу үшін тиісті белгіні таңдаңыз."
+    },
+    "en": {
+      "title": "Convergence of series",
+      "learning_objectives": [
+        "Explain the definition and notation of convergence of series.",
+        "Solve problems and check convergence conditions."
+      ],
+      "prerequisite_knowledge": [
+        "Numerical series.",
+        "Limits of sequences."
+      ],
+      "definition": "A series converges if its sequence of partial sums has a finite limit. A necessary condition is aₙ→0. The positive p-series Σ1/nᵖ converges for p>1.",
+      "explanation": "Checking the necessary condition can quickly establish divergence, but cannot prove convergence. The harmonic series Σ1/n diverges although its terms tend to zero. Compare positive series with known ones, such as p-series.",
+      "notations": [
+        {
+          "meaning": "exponent"
+        },
+        {
+          "meaning": "term of the series"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main relation",
+          "variables": [
+            {
+              "meaning": "exponent"
+            },
+            {
+              "meaning": "term of the series"
+            }
+          ],
+          "plain_text": "Σ1/nᵖ converges for p>1"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Write the general term of the series or the expansion coefficient.",
+            "Use the fact that Σ1/nᵖ converges for p>1.",
+            "Check the convergence condition and the domain before concluding."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Does Σ1/n² converge?",
+          "solution_steps": [
+            "This is a p-series with p=2.",
+            "Since 2>1, the series converges."
+          ],
+          "answer": "Yes"
+        },
+        {
+          "problem": "Does Σ1/n converge?",
+          "solution_steps": [
+            "This is the harmonic series with p=1.",
+            "The condition p>1 fails, so the series diverges."
+          ],
+          "answer": "No"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Check whether the accumulated effect over infinitely many terms is finite."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Treat aₙ→0 as sufficient for convergence."
+        },
+        {
+          "text": "Compare series with terms of different signs without additional conditions."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "What is the smallest integer p>1 for which Σ1/nᵖ converges?",
+          "hint": "A p-series converges for p>1."
+        },
+        {
+          "prompt": "Find the sum of the geometric series Σₙ₌₀∞(1/4)ⁿ.",
+          "hint": "1/(1−1/4)=4/3."
+        },
+        {
+          "prompt": "Find the sum of Σₙ₌₁∞(1/2)ⁿ.",
+          "hint": "(1/2)/(1−1/2)=1."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "What is the smallest integer p>1 for which Σ1/nᵖ converges?",
+          "answer": "2",
+          "explanation": "A p-series converges for p>1."
+        },
+        {
+          "question": "Find the sum of the geometric series Σₙ₌₀∞(1/4)ⁿ.",
+          "answer": "4/3",
+          "explanation": "1/(1−1/4)=4/3."
+        },
+        {
+          "question": "Find the sum of Σₙ₌₁∞(1/2)ⁿ.",
+          "answer": "1",
+          "explanation": "(1/2)/(1−1/2)=1."
+        }
+      ],
+      "summary": "For convergence, aₙ→0 is necessary but insufficient. Compare positive series with known examples.",
+      "beginner_guide": "Convergence means the partial sums approach a finite number. Terms tending to zero is necessary but insufficient; choose a suitable test to prove convergence."
+    }
+  }
 }

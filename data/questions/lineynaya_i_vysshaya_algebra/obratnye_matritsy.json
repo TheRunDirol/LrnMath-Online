@@ -16,7 +16,31 @@
         {"id": "det_zero", "text": "Определитель матрицы равен нулю: det(A) = 0"},
         {"id": "symmetric", "text": "Матрица должна быть симметричной: A = A^T"},
         {"id": "diagonal", "text": "Все элементы на главной диагонали положительны"}
-      ]
+      ],
+      "translations": {
+        "kk": {
+          "prompt": "A квадрат матрицасының A⁻¹ кері матрицасы болуы үшін қандай қажетті әрі жеткілікті шарт орындалуы керек?",
+          "hint": "Кері матрица тек азғындалмаған (сингуляр емес) матрицалар үшін бар.",
+          "explanation": "A квадрат матрицасының кері матрицасы болуы үшін және тек сол үшін оның анықтауышы нөлден өзге болуы қажет: det(A) ≠ 0.",
+          "options": [
+            "Матрицаның анықтауышы нөлден өзге: det(A) ≠ 0",
+            "Матрицаның анықтауышы нөлге тең: det(A) = 0",
+            "Матрица симметриялы болуы керек: A = A^T",
+            "Бас диагональдағы барлық элементтер оң"
+          ]
+        },
+        "en": {
+          "prompt": "Under what necessary and sufficient condition does a square matrix A have an inverse A⁻¹?",
+          "hint": "An inverse exists only for nonsingular matrices.",
+          "explanation": "A square matrix A is invertible if and only if its determinant is nonzero: det(A) ≠ 0.",
+          "options": [
+            "The determinant of the matrix is nonzero: det(A) ≠ 0",
+            "The determinant of the matrix is zero: det(A) = 0",
+            "The matrix must be symmetric: A = A^T",
+            "All entries on the main diagonal are positive"
+          ]
+        }
+      }
     },
     {
       "id": "matrix_inv_easy_02",
@@ -26,7 +50,21 @@
       "expected_answer": "1/5",
       "hint": "Используйте свойство: det(A⁻¹) = 1 / det(A).",
       "explanation": "Поскольку det(A · A⁻¹) = det(I) = 1, то det(A⁻¹) = 1 / det(A) = 1/5 = 0.2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "A матрицасының анықтауышы det(A) = 5. det(A⁻¹) кері матрицасының анықтауышын табыңыз.",
+          "hint": "Қасиетті қолданыңыз: det(A⁻¹) = 1 / det(A).",
+          "explanation": "det(A · A⁻¹) = det(I) = 1 болғандықтан, det(A⁻¹) = 1 / det(A) = 1/5 = 0.2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "The matrix A has determinant det(A) = 5. Find the determinant of its inverse det(A⁻¹).",
+          "hint": "Use the property: det(A⁻¹) = 1 / det(A).",
+          "explanation": "Since det(A · A⁻¹) = det(I) = 1, det(A⁻¹) = 1 / det(A) = 1/5 = 0.2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "matrix_inv_easy_03",
@@ -41,7 +79,31 @@
         {"id": "det_nonzero", "text": "Матрица обратима тогда и только тогда, когда det(A) ≠ 0"},
         {"id": "any_matrix", "text": "Любая прямоугольная матрица 2×3 имеет обратную матрицу"},
         {"id": "det_zero", "text": "Обратная матрица существует, если определитель равен нулю"}
-      ]
+      ],
+      "translations": {
+        "kk": {
+          "prompt": "Кері матрица туралы келесі тұжырымдардың қайсылары дұрыс? (Барлық дұрыс нұсқаларды таңдаңыз)",
+          "hint": "Анықтаманы еске түсіріңіз: кері матрица тек квадрат матрицалар үшін det(A) ≠ 0 шартында бар.",
+          "explanation": "Екі тұжырым дұрыс: кері матрица тек квадрат матрицалар үшін анықталады және оның бар болу шарты — det(A) ≠ 0.",
+          "options": [
+            "Кері матрица тек квадрат матрицалар үшін анықталады",
+            "Матрицаның кері матрицасы болуы үшін және тек сол үшін det(A) ≠ 0 шарты қажет әрі жеткілікті",
+            "Кез келген 2×3 тікбұрышты матрицасының кері матрицасы бар",
+            "Анықтауыш нөлге тең болса, кері матрица бар"
+          ]
+        },
+        "en": {
+          "prompt": "Which of the following statements about the inverse matrix are true? (Select all correct options)",
+          "hint": "Recall the definition: an inverse exists only for square matrices when det(A) ≠ 0.",
+          "explanation": "Two statements are true: an inverse is defined only for square matrices, and it exists when det(A) ≠ 0.",
+          "options": [
+            "An inverse is defined only for square matrices",
+            "The matrix is invertible if and only if det(A) ≠ 0",
+            "Every rectangular 2×3 matrix has an inverse",
+            "An inverse exists if the determinant is zero"
+          ]
+        }
+      }
     },
     {
       "id": "matrix_inv_easy_04",
@@ -56,7 +118,31 @@
         {"id": "yes_square", "text": "Да, так как матрица квадратная"},
         {"id": "yes_det", "text": "Да, так как det(A) = 8"},
         {"id": "no_size", "text": "Нет, так как размерность матрицы меньше 3×3"}
-      ]
+      ],
+      "translations": {
+        "kk": {
+          "prompt": "A = [[2, 4], [1, 2]] матрицасы берілген. Оның кері матрицасы бар ма?",
+          "hint": "Анықтауышты есептеңіз: ad − bc = 2·2 − 4·1.",
+          "explanation": "det(A) = 2·2 − 4·1 = 4 − 4 = 0. Анықтауыш нөлге тең болғандықтан, матрица азғын және кері матрицасы жоқ.",
+          "options": [
+            "Жоқ, себебі det(A) = 0 (матрица азғын)",
+            "Иә, себебі матрица квадрат",
+            "Иә, себебі det(A) = 8",
+            "Жоқ, себебі матрицаның өлшемі 3×3 өлшемінен кіші"
+          ]
+        },
+        "en": {
+          "prompt": "Given the matrix A = [[2, 4], [1, 2]]. Does it have an inverse?",
+          "hint": "Calculate the determinant: ad − bc = 2·2 − 4·1.",
+          "explanation": "det(A) = 2·2 − 4·1 = 4 − 4 = 0. Since the determinant is zero, the matrix is singular and has no inverse.",
+          "options": [
+            "No, because det(A) = 0 (the matrix is singular)",
+            "Yes, because the matrix is square",
+            "Yes, because det(A) = 8",
+            "No, because the matrix size is less than 3×3"
+          ]
+        }
+      }
     },
     {
       "id": "matrix_inv_easy_05",
@@ -72,7 +158,31 @@
         {"id": "neg_diag", "text": "Меняются только знаки (−a, −d)"},
         {"id": "sum_diag", "text": "Складываются вместе (a + d)"},
         {"id": "sq_diag", "text": "Возводятся в квадрат (a², d²)"}
-      ]
+      ],
+      "translations": {
+        "kk": {
+          "prompt": "Суретте 2×2 кері матрицасын табу формуласы берілген. Бас диагональдағы a және d элементтерімен қандай амал орындалады?",
+          "hint": "Формулаға қараңыз: a және d элементтері кері матрицада қайда орналасады?",
+          "explanation": "Суреттегі формула бойынша бас диагональ элементтері орын ауыстырады: d саны a орнына, ал a саны d орнына келеді.",
+          "options": [
+            "Орын ауыстырады (a ↔ d)",
+            "Тек таңбалары өзгереді (−a, −d)",
+            "Бірге қосылады (a + d)",
+            "Квадратталады (a², d²)"
+          ]
+        },
+        "en": {
+          "prompt": "The figure gives the formula for the inverse of a 2×2 matrix. What operation is performed on the main diagonal entries a and d?",
+          "hint": "Look at the formula: where do entries a and d end up in the inverse matrix?",
+          "explanation": "According to the formula in the figure, the main diagonal entries swap places: d takes the place of a, and a takes the place of d.",
+          "options": [
+            "Swap places (a ↔ d)",
+            "Only the signs change (−a, −d)",
+            "Are added together (a + d)",
+            "Are squared (a², d²)"
+          ]
+        }
+      }
     },
     {
       "id": "matrix_inv_medium_06",
@@ -82,7 +192,21 @@
       "expected_answer": "2",
       "hint": "Для матрицы 2×2: A⁻¹ = (1 / (ad − bc)) · [[d, −b], [−c, a]].",
       "explanation": "det(A) = 3·2 − 1·5 = 6 − 5 = 1. Элемент (A⁻¹)₁₁ = d / det(A) = 2 / 1 = 2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "A = [[3, 1], [5, 2]] матрицасы берілген. A⁻¹ кері матрицасының бірінші жолы мен бірінші бағанындағы элементті табыңыз.",
+          "hint": "2×2 матрицасы үшін: A⁻¹ = (1 / (ad − bc)) · [[d, −b], [−c, a]].",
+          "explanation": "det(A) = 3·2 − 1·5 = 6 − 5 = 1. Элемент (A⁻¹)₁₁ = d / det(A) = 2 / 1 = 2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given the matrix A = [[3, 1], [5, 2]], find the entry in the first row and first column of its inverse A⁻¹.",
+          "hint": "For a 2×2 matrix: A⁻¹ = (1 / (ad − bc)) · [[d, −b], [−c, a]].",
+          "explanation": "det(A) = 3·2 − 1·5 = 6 − 5 = 1. Entry (A⁻¹)₁₁ = d / det(A) = 2 / 1 = 2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "matrix_inv_medium_07",
@@ -97,7 +221,31 @@
         {"id": "m_singular_1", "text": "[[2, 4], [1, 2]] (det = 0)"},
         {"id": "m_invert_2", "text": "[[3, 0], [0, 5]] (det = 15 ≠ 0)"},
         {"id": "m_singular_2", "text": "[[1, 3], [2, 6]] (det = 0)"}
-      ]
+      ],
+      "translations": {
+        "kk": {
+          "prompt": "Келесі матрицалардың қайсыларының кері матрицасы бар? (Барлық дұрыс нұсқаларды таңдаңыз)",
+          "hint": "ad − bc анықтауышын есептеңіз: тек det(A) ≠ 0 шарты орындалатын матрицалардың кері матрицасы бар.",
+          "explanation": "[[1, 2], [3, 4]] (det = −2) және [[3, 0], [0, 5]] (det = 15) матрицаларының анықтауыштары нөлден өзге, сондықтан олардың кері матрицалары бар. Қалған екі матрицаның анықтауышы 0, сондықтан олардың кері матрицалары жоқ.",
+          "options": [
+            "[[1, 2], [3, 4]] (det = −2 ≠ 0)",
+            "[[2, 4], [1, 2]] (det = 0)",
+            "[[3, 0], [0, 5]] (det = 15 ≠ 0)",
+            "[[1, 3], [2, 6]] (det = 0)"
+          ]
+        },
+        "en": {
+          "prompt": "Which of the following matrices are invertible (nonsingular)? (Select all correct options)",
+          "hint": "Calculate the determinant ad − bc: only matrices for which det(A) ≠ 0 are invertible.",
+          "explanation": "The matrices [[1, 2], [3, 4]] (det = −2) and [[3, 0], [0, 5]] (det = 15) have nonzero determinants and are therefore invertible. The other two matrices have determinant 0 and are not invertible.",
+          "options": [
+            "[[1, 2], [3, 4]] (det = −2 ≠ 0)",
+            "[[2, 4], [1, 2]] (det = 0)",
+            "[[3, 0], [0, 5]] (det = 15 ≠ 0)",
+            "[[1, 3], [2, 6]] (det = 0)"
+          ]
+        }
+      }
     },
     {
       "id": "matrix_inv_medium_08",
@@ -112,7 +260,31 @@
         {"id": "wrong_diagonal", "text": "Не нужно было менять местами элементы главной диагонали"},
         {"id": "correct_no_mistake", "text": "Ошибки нет, вычисление верное"},
         {"id": "not_invertible", "text": "Матрица A вырождена и не имеет обратной матрицы"}
-      ]
+      ],
+      "translations": {
+        "kk": {
+          "prompt": "Студент A = [[1, 2], [3, 5]] матрицасына кері матрицаны іздеп, [[5, −2], [−3, 1]] нәтижесін алды. Қате неде?",
+          "hint": "A: det(A) = 1·5 − 2·3 матрицасының анықтауышын есептеңіз.",
+          "explanation": "det(A) = 1·5 − 2·3 = 5 − 6 = −1. Тіркес матрица [[5, −2], [−3, 1]] тең, бірақ оны det(A) = −1 санына бөлу керек. Дұрыс жауап: A⁻¹ = [[−5, 2], [3, −1]].",
+          "options": [
+            "det(A) = −1 санына бөлуді ұмытты (барлық таңбалар қарама-қарсы болуы керек)",
+            "Бас диагональ элементтерінің орнын ауыстыру қажет емес еді",
+            "Қате жоқ, есептеу дұрыс",
+            "A матрицасы азғын, оның кері матрицасы жоқ"
+          ]
+        },
+        "en": {
+          "prompt": "A student found [[5, −2], [−3, 1]] as the inverse of A = [[1, 2], [3, 5]]. What is the error?",
+          "hint": "Calculate the determinant of matrix A: det(A) = 1·5 − 2·3.",
+          "explanation": "det(A) = 1·5 − 2·3 = 5 − 6 = −1. The adjugate is [[5, −2], [−3, 1]], but it must be divided by det(A) = −1. Correct answer: A⁻¹ = [[−5, 2], [3, −1]].",
+          "options": [
+            "Forgot to divide by det(A) = −1 (all signs should be reversed)",
+            "The main diagonal entries should not have been swapped",
+            "There is no error; the calculation is correct",
+            "Matrix A is singular and has no inverse"
+          ]
+        }
+      }
     },
     {
       "id": "matrix_inv_medium_09",
@@ -128,7 +300,31 @@
         {"id": "x_b_inv", "text": "X = B · A⁻¹"},
         {"id": "x_a_b", "text": "X = A · B"},
         {"id": "x_det_b", "text": "X = det(A) · B"}
-      ]
+      ],
+      "translations": {
+        "kk": {
+          "prompt": "Суретте A · X = B жүйесін матрицалық әдіспен шешу көрсетілген. Белгісіздер бағаны X, матрица A⁻¹ және вектор B арасындағы байланысты қай формула береді?",
+          "hint": "AX = B теңдеуінің екі жағын сол жақтан A⁻¹ кері матрицасына көбейтіңіз.",
+          "explanation": "AX = B теңдігін сол жақтан A⁻¹ матрицасына көбейтсек: A⁻¹(AX) = A⁻¹B ⇒ IX = A⁻¹B ⇒ X = A⁻¹ · B.",
+          "options": [
+            "X = A⁻¹ · B",
+            "X = B · A⁻¹",
+            "X = A · B",
+            "X = det(A) · B"
+          ]
+        },
+        "en": {
+          "prompt": "The illustration shows the matrix method for solving A · X = B. Which formula relates the column of unknowns X to the matrix A⁻¹ and vector B?",
+          "hint": "Multiply the equation AX = B on the left by the inverse matrix A⁻¹.",
+          "explanation": "Multiplying the equality AX = B on the left by A⁻¹ gives: A⁻¹(AX) = A⁻¹B ⇒ IX = A⁻¹B ⇒ X = A⁻¹ · B.",
+          "options": [
+            "X = A⁻¹ · B",
+            "X = B · A⁻¹",
+            "X = A · B",
+            "X = det(A) · B"
+          ]
+        }
+      }
     },
     {
       "id": "matrix_inv_medium_10",
@@ -144,7 +340,31 @@
         {"id": "double_stretch", "text": "A⁻¹ удваивает растяжение фигуры"},
         {"id": "flatten_line", "text": "A⁻¹ сплющивает любую плоскость в одну прямую"},
         {"id": "rotate_pi", "text": "A⁻¹ всегда поворачивает фигуру на 180 градусов"}
-      ]
+      ],
+      "translations": {
+        "kk": {
+          "prompt": "Суретте кері матрицаның жазықтықтағы әрекеті көрсетілген. A⁻¹ · A = I теңдігі қандай геометриялық мағынаны білдіреді?",
+          "hint": "1 кезеңін (бастапқы шаршы) және 3 кезеңін (деформацияланған фигураға A⁻¹ қолданғаннан кейін) салыстырыңыз.",
+          "explanation": "Суреттегі үш кезеңде A матрицасының бастапқы шаршыны параллелограмға созатыны, ал A⁻¹ кері матрицасының бұл созылуды толық жойып, бастапқы бірлік шаршыны қалпына келтіретіні көрсетілген.",
+          "options": [
+            "A⁻¹ матрицасы A матрицасының созуын толық жойып, бастапқы шаршыны қалпына келтіреді",
+            "A⁻¹ фигураның созылуын екі еселейді",
+            "A⁻¹ кез келген жазықтықты бір түзуге сығады",
+            "A⁻¹ фигураны әрқашан 180 градусқа бұрады"
+          ]
+        },
+        "en": {
+          "prompt": "The figure shows the action of the inverse matrix on the plane. What geometric meaning does A⁻¹ · A = I express?",
+          "hint": "Compare stage 1 (the original square) with stage 3 (after applying A⁻¹ to the deformed figure).",
+          "explanation": "The three stages in the figure show that matrix A stretches the original square into a parallelogram, while its inverse A⁻¹ completely undoes the stretch and restores the original unit square.",
+          "options": [
+            "A⁻¹ completely undoes the stretching by matrix A and restores the original square",
+            "A⁻¹ doubles the stretching of the figure",
+            "A⁻¹ flattens any plane into a line",
+            "A⁻¹ always rotates the figure by 180 degrees"
+          ]
+        }
+      }
     },
     {
       "id": "matrix_inv_hard_11",
@@ -154,7 +374,21 @@
       "expected_answer": "3",
       "hint": "Матрица не имеет обратной, когда её определитель равен нулю.",
       "explanation": "det(A) = 2·6 − 4·k = 12 − 4k. Условие вырожденности: 12 − 4k = 0, откуда 4k = 12 и k = 3.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "A = [[2, k], [4, 6]] матрицасының қай k мәнінде кері матрицасы БОЛМАЙДЫ?",
+          "hint": "Анықтауышы нөлге тең болса, матрицаның кері матрицасы болмайды.",
+          "explanation": "det(A) = 2·6 − 4·k = 12 − 4k. Азғындалу шарты: 12 − 4k = 0, бұдан 4k = 12 және k = 3 шығады.",
+          "options": []
+        },
+        "en": {
+          "prompt": "For what value of the parameter k does the matrix A = [[2, k], [4, 6]] NOT have an inverse?",
+          "hint": "A matrix has no inverse when its determinant is zero.",
+          "explanation": "det(A) = 2·6 − 4·k = 12 − 4k. The condition for singularity is 12 − 4k = 0, hence 4k = 12 and k = 3.",
+          "options": []
+        }
+      }
     },
     {
       "id": "matrix_inv_hard_12",
@@ -164,7 +398,21 @@
       "expected_answer": "2",
       "hint": "Для матрицы размера n×n: det(c · M) = cⁿ · det(M). Здесь n = 3, c = 2, det(A⁻¹) = 1 / det(A).",
       "explanation": "Для матрицы 3×3 вынесение скаляра 2 даёт множитель 2³ = 8. Тогда det(2 · A⁻¹) = 2³ · det(A⁻¹) = 8 · (1/4) = 2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "Өлшемі 3×3 болатын A матрицасы үшін det(A) = 4. 2 · A⁻¹ матрицасының анықтауышы неге тең?",
+          "hint": "Өлшемі n×n матрица үшін: det(c · M) = cⁿ · det(M). Мұнда n = 3, c = 2, det(A⁻¹) = 1 / det(A).",
+          "explanation": "3×3 матрицасынан 2 скалярын жақша сыртына шығарғанда 2³ = 8 көбейткіші шығады. Сонда det(2 · A⁻¹) = 2³ · det(A⁻¹) = 8 · (1/4) = 2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given a 3×3 matrix A with det(A) = 4, what is the determinant of 2 · A⁻¹?",
+          "hint": "For a matrix of size n×n: det(c · M) = cⁿ · det(M). Here n = 3, c = 2, det(A⁻¹) = 1 / det(A).",
+          "explanation": "For a 3×3 matrix, factoring out the scalar 2 gives a factor of 2³ = 8. Thus det(2 · A⁻¹) = 2³ · det(A⁻¹) = 8 · (1/4) = 2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "matrix_inv_hard_13",
@@ -179,7 +427,31 @@
         {"id": "prop_prod", "text": "(A · B)⁻¹ = B⁻¹ · A⁻¹"},
         {"id": "prop_wrong_prod", "text": "(A · B)⁻¹ = A⁻¹ · B⁻¹"},
         {"id": "prop_wrong_sum", "text": "(A + B)⁻¹ = A⁻¹ + B⁻¹"}
-      ]
+      ],
+      "translations": {
+        "kk": {
+          "prompt": "Өлшемдері бірдей, кері матрицалары бар A және B квадрат матрицалары үшін әрқашан дұрыс қасиеттерді таңдаңыз. (Барлық дұрыс нұсқаларды таңдаңыз)",
+          "hint": "Көбейтіндінің кері матрицасы мен екі рет кері айналдыру қасиеттерін еске түсіріңіз.",
+          "explanation": "(A⁻¹)⁻¹ = A және (A · B)⁻¹ = B⁻¹ · A⁻¹ қасиеттері дұрыс. Қосындыға кері матрица кері матрицалардың қосындысына тең емес, ал көбейтіндіде көбейткіштердің реті міндетті түрде өзгереді.",
+          "options": [
+            "(A⁻¹)⁻¹ = A",
+            "(A · B)⁻¹ = B⁻¹ · A⁻¹",
+            "(A · B)⁻¹ = A⁻¹ · B⁻¹",
+            "(A + B)⁻¹ = A⁻¹ + B⁻¹"
+          ]
+        },
+        "en": {
+          "prompt": "For nonsingular square matrices A and B of the same size, select all identities that hold. (Select all correct options)",
+          "hint": "Recall the inverse-of-a-product and double-inverse properties.",
+          "explanation": "The identities (A⁻¹)⁻¹ = A and (A · B)⁻¹ = B⁻¹ · A⁻¹ hold. The inverse of a sum is not the sum of the inverses, and the order of factors reverses when inverting a product.",
+          "options": [
+            "(A⁻¹)⁻¹ = A",
+            "(A · B)⁻¹ = B⁻¹ · A⁻¹",
+            "(A · B)⁻¹ = A⁻¹ · B⁻¹",
+            "(A + B)⁻¹ = A⁻¹ + B⁻¹"
+          ]
+        }
+      }
     },
     {
       "id": "matrix_inv_hard_14",
@@ -189,7 +461,21 @@
       "expected_answer": "-1/2",
       "hint": "Транспонирование не меняет определитель: det(M^T) = det(M).",
       "explanation": "det((A⁻¹)^T) = det(A⁻¹) = 1 / det(A) = 1 / (−2) = −1/2 = −0.5.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "Егер det(A) = −2 болса, (A⁻¹)^T матрицасының анықтауышы неге тең?",
+          "hint": "Транспонирлеу анықтауышты өзгертпейді: det(M^T) = det(M).",
+          "explanation": "det((A⁻¹)^T) = det(A⁻¹) = 1 / det(A) = 1 / (−2) = −1/2 = −0.5.",
+          "options": []
+        },
+        "en": {
+          "prompt": "What is the determinant of (A⁻¹)^T if det(A) = −2?",
+          "hint": "Transposing does not change the determinant: det(M^T) = det(M).",
+          "explanation": "det((A⁻¹)^T) = det(A⁻¹) = 1 / det(A) = 1 / (−2) = −1/2 = −0.5.",
+          "options": []
+        }
+      }
     },
     {
       "id": "matrix_inv_hard_15",
@@ -205,7 +491,31 @@
         {"id": "rotate_90", "text": "Поворачивает фигуру на 90 градусов"},
         {"id": "singular", "text": "Сплющивает квадрат в одномерный отрезок"}
       ],
-      "visualization": {"kind": "matrix_transform", "matrix": [[2, 0], [0, 1]]}
+      "visualization": {"kind": "matrix_transform", "matrix": [[2, 0], [0, 1]]},
+      "translations": {
+        "kk": {
+          "prompt": "Графикте бірлік шаршының A = [[2, 0], [0, 1]] матрицасымен түрленуі көрсетілген. A⁻¹ кері матрицасы бірлік шаршыны қалай түрлендіреді?",
+          "hint": "A матрицасы жазықтықты X осі бойымен 2 есе созады. A⁻¹ кері матрицасы бастапқы масштабты қалпына келтіреді.",
+          "explanation": "A⁻¹ = [[0.5, 0], [0, 1]]. A⁻¹ түрлендіруі жазықтықты X осі бойымен 2 есе қысады (коэффициент 0.5) және бастапқы бірлік шаршыны қалпына келтіреді.",
+          "options": [
+            "X осі бойымен 2 есе қысады (коэффициент 0.5), Y осін сақтайды",
+            "X осі бойымен тағы 2 есе созады (коэффициент 4)",
+            "Фигураны 90 градусқа бұрады",
+            "Шаршыны бірөлшемді кесіндіге сығады"
+          ]
+        },
+        "en": {
+          "prompt": "The graph shows the transformation of the unit square by A = [[2, 0], [0, 1]]. How does the inverse matrix A⁻¹ transform the unit square?",
+          "hint": "Matrix A stretches the plane along the X axis by a factor of 2. The inverse matrix A⁻¹ restores the original scale.",
+          "explanation": "A⁻¹ = [[0.5, 0], [0, 1]]. The transformation A⁻¹ compresses the plane along the X axis by a factor of 2 (scale factor 0.5), restoring the original unit square.",
+          "options": [
+            "Compresses along the X axis by a factor of 2 (scale factor 0.5), preserving the Y axis",
+            "Stretches along the X axis by another factor of 2 (scale factor 4)",
+            "Rotates the figure by 90 degrees",
+            "Flattens the square into a one-dimensional segment"
+          ]
+        }
+      }
     }
   ]
 }

@@ -149,5 +149,245 @@
     "Построение семейства функций с заданной производной."
   ],
   "summary": "Чтобы проверить первообразную, продифференцируйте её. Неопределённый интеграл всегда содержит произвольную постоянную C.",
-  "beginner_guide": "Первообразные отличаются на константу, поэтому C обязательна. Проверка ответа проста: возьмите производную результата и восстановите исходную подынтегральную функцию."
+  "beginner_guide": "Первообразные отличаются на константу, поэтому C обязательна. Проверка ответа проста: возьмите производную результата и восстановите исходную подынтегральную функцию.",
+  "translations": {
+    "kk": {
+      "title": "Анықталмаған интегралдар",
+      "learning_objectives": [
+        "Анықталмаған интегралды алғашқы функциялар жиыны ретінде түсіну.",
+        "Көпмүшелерді интегралдап, жауапты дифференциалдау арқылы тексеру."
+      ],
+      "definition": "Егер аралықта F′(x)=f(x) болса, F функциясы f үшін алғашқы функция деп аталады. ∫f(x)dx анықталмаған интегралы — барлық F(x)+C алғашқы функцияларының жиыны.",
+      "explanation": "Интегралдау дифференциалдауға кері амал. Кез келген тұрақтының туындысы нөл болғандықтан, C тұрақтысы қажет. xⁿ дәрежесі үшін ереже n≠−1 кезінде орындалады; 1/x жағдайында логарифм керек.",
+      "notations": [
+        {
+          "meaning": "интеграл таңбасы"
+        },
+        {
+          "meaning": "еркін тұрақты"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Алғашқы функция және интеграл",
+          "variables": []
+        },
+        {
+          "description": "n≠−1 кезіндегі дәрежелік ереже.",
+          "variables": [
+            {
+              "meaning": "−1-ге тең емес дәреже көрсеткіші"
+            },
+            {
+              "meaning": "интегралдау тұрақтысы"
+            }
+          ],
+          "plain_text": "n≠−1 кезіндегі дәрежелік ереже."
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Дәрежелік ережені тексеру",
+          "steps": [
+            "F(x)=xⁿ⁺¹/(n+1)+C болсын.",
+            "Дәреженің туындысы ережесі бойынша F′(x)=xⁿ.",
+            "Демек, F — xⁿ үшін алғашқы функция."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "∫(2x+1)dx табыңыз.",
+          "solution_steps": [
+            "Қосылғыштарды жеке интегралдаймыз.",
+            "∫2x dx=x², ал ∫1 dx=x.",
+            "Еркін тұрақтыны қосамыз."
+          ],
+          "answer": "x²+x+C"
+        },
+        {
+          "problem": "∫x² dx табыңыз.",
+          "solution_steps": [
+            "Көрсеткішті бірге арттырамыз: 2+1=3.",
+            "Жаңа көрсеткішке бөліп, C қосамыз."
+          ],
+          "answer": "x³/3+C"
+        }
+      ],
+      "visual_interpretation": null,
+      "common_mistakes": [
+        {
+          "text": "C интегралдау тұрақтысын ұмыту."
+        },
+        {
+          "text": "Дәрежелік ережені x⁻¹ үшін қолдану: n+1 бөлімі нөлге айналады."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "2x үшін C тұрақтысынсыз алғашқы функцияны көрсетіңіз.",
+          "hint": "x² туындысы 2x-ке тең."
+        },
+        {
+          "prompt": "3x²+2 үшін C тұрақтысынсыз алғашқы функцияны көрсетіңіз.",
+          "hint": "Қосылғыштарды жеке интегралдаймыз: x³+2x."
+        },
+        {
+          "prompt": "2x³−4x үшін C тұрақтысынсыз алғашқы функцияны көрсетіңіз.",
+          "hint": "2x³ интегралы x⁴/2, ал −4x интегралы −2x² болады."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "2x үшін C тұрақтысынсыз алғашқы функцияны көрсетіңіз.",
+          "answer": "x^2",
+          "explanation": "x² туындысы 2x-ке тең."
+        },
+        {
+          "question": "3x²+2 үшін C тұрақтысынсыз алғашқы функцияны көрсетіңіз.",
+          "answer": "x^3+2*x",
+          "explanation": "Қосылғыштарды жеке интегралдаймыз: x³+2x."
+        },
+        {
+          "question": "2x³−4x үшін C тұрақтысынсыз алғашқы функцияны көрсетіңіз.",
+          "answer": "x^4/2-2*x^2",
+          "explanation": "2x³ интегралы x⁴/2, ал −4x интегралы −2x² болады."
+        }
+      ],
+      "prerequisite_knowledge": [
+        "Дәрежелік функциялардың туындылары.",
+        "Көпмүшелерді қосу және көбейту."
+      ],
+      "practical_applications": [
+        "Бастапқы шартты ескеріп, белгілі жылдамдық бойынша координатаны қалпына келтіру.",
+        "Берілген туындысы бар функциялар тобын құру."
+      ],
+      "summary": "Алғашқы функцияны тексеру үшін оны дифференциалдаңыз. Анықталмаған интеграл әрқашан еркін C тұрақтысын қамтиды.",
+      "beginner_guide": "Алғашқы функциялар тұрақтыға ерекшеленеді, сондықтан C қажет. Жауапты тексеру үшін нәтижеден туынды алып, бастапқы интеграл астындағы функцияны қалпына келтіріңіз.",
+      "legacy_source": {
+        "title": "Алғашқы функция және интеграл",
+        "explanation": "Аралықта F′=f болса, F функциясы f үшін алғашқы функция болады. Анықталмаған интеграл — барлық алғашқы функциялар жиыны, сондықтан нәтижеге еркін C тұрақтысын қосады.",
+        "example": "∫(2x+1)dx=x²+x+C."
+      }
+    },
+    "en": {
+      "title": "Indefinite integrals",
+      "learning_objectives": [
+        "Understand an indefinite integral as a family of antiderivatives.",
+        "Integrate polynomials and check the answer by differentiation."
+      ],
+      "definition": "A function F is an antiderivative of f on an interval if F′(x)=f(x). The indefinite integral ∫f(x)dx is the family of all antiderivatives F(x)+C.",
+      "explanation": "Integration reverses differentiation. The constant C is necessary because the derivative of any constant is zero. The power rule for xⁿ applies when n≠−1; the case 1/x requires a logarithm.",
+      "notations": [
+        {
+          "meaning": "integral sign"
+        },
+        {
+          "meaning": "arbitrary constant"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Antiderivative and integral",
+          "variables": []
+        },
+        {
+          "description": "Power rule when n≠−1.",
+          "variables": [
+            {
+              "meaning": "exponent other than −1"
+            },
+            {
+              "meaning": "constant of integration"
+            }
+          ],
+          "plain_text": "Power rule for n≠−1."
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Checking the power rule",
+          "steps": [
+            "Let F(x)=xⁿ⁺¹/(n+1)+C.",
+            "By the power rule for derivatives, F′(x)=xⁿ.",
+            "Thus F is an antiderivative of xⁿ."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Find ∫(2x+1)dx.",
+          "solution_steps": [
+            "Integrate the terms separately.",
+            "∫2x dx=x², and ∫1 dx=x.",
+            "Add the arbitrary constant."
+          ],
+          "answer": "x²+x+C"
+        },
+        {
+          "problem": "Find ∫x² dx.",
+          "solution_steps": [
+            "Increase the exponent by one: 2+1=3.",
+            "Divide by the new exponent and add C."
+          ],
+          "answer": "x³/3+C"
+        }
+      ],
+      "visual_interpretation": null,
+      "common_mistakes": [
+        {
+          "text": "Forget the constant of integration C."
+        },
+        {
+          "text": "Apply the power rule to x⁻¹: the denominator n+1 becomes zero."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Give an antiderivative of 2x without the constant C.",
+          "hint": "The derivative of x² is 2x."
+        },
+        {
+          "prompt": "Give an antiderivative of 3x²+2 without the constant C.",
+          "hint": "Integrate the terms separately: x³+2x."
+        },
+        {
+          "prompt": "Give an antiderivative of 2x³−4x without the constant C.",
+          "hint": "The integral of 2x³ is x⁴/2, and that of −4x is −2x²."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Give an antiderivative of 2x without the constant C.",
+          "answer": "x^2",
+          "explanation": "The derivative of x² is 2x."
+        },
+        {
+          "question": "Give an antiderivative of 3x²+2 without the constant C.",
+          "answer": "x^3+2*x",
+          "explanation": "Integrate the terms separately: x³+2x."
+        },
+        {
+          "question": "Give an antiderivative of 2x³−4x without the constant C.",
+          "answer": "x^4/2-2*x^2",
+          "explanation": "The integral of 2x³ is x⁴/2, and that of −4x is −2x²."
+        }
+      ],
+      "prerequisite_knowledge": [
+        "Derivatives of power functions.",
+        "Addition and multiplication of polynomials."
+      ],
+      "practical_applications": [
+        "Recover a coordinate from a known velocity using the initial condition.",
+        "Construct a family of functions with a given derivative."
+      ],
+      "summary": "To check an antiderivative, differentiate it. An indefinite integral always includes an arbitrary constant C.",
+      "beginner_guide": "Antiderivatives differ by a constant, so C is necessary. Check the answer by differentiating the result to recover the integrand.",
+      "legacy_source": {
+        "title": "Antiderivative and integral",
+        "explanation": "F is an antiderivative of f on an interval if F′=f. An indefinite integral is a family of all antiderivatives, so add an arbitrary constant C to the result.",
+        "example": "∫(2x+1)dx=x²+x+C."
+      }
+    }
+  }
 }

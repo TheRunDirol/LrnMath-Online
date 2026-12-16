@@ -145,5 +145,239 @@
     "Поиск предельного значения после устранения устранимого разрыва."
   ],
   "summary": "Предел зависит от значений функции вблизи точки. При непрерывности работает подстановка; при 0/0 сначала упростите выражение.",
-  "beginner_guide": "Предел зависит от значений рядом с точкой, а не обязательно в самой точке. При неопределённости упростите выражение или используйте подходящий предел, затем проверьте обе стороны."
+  "beginner_guide": "Предел зависит от значений рядом с точкой, а не обязательно в самой точке. При неопределённости упростите выражение или используйте подходящий предел, затем проверьте обе стороны.",
+  "translations": {
+    "kk": {
+      "title": "Функциялардың шектері",
+      "learning_objectives": [
+        "Шек функция нүктеде анықталмаса да, сол нүкте маңындағы әрекетін сипаттайтынын түсіну.",
+        "Мән қою және көбейткіштерге жіктегеннен кейін қысқарту арқылы шектерді табу."
+      ],
+      "definition": "Егер кез келген ε>0 үшін 0<|x−a|<δ шартынан |f(x)−L|<ε шығатындай δ>0 табылса, L саны x→a кезіндегі f(x) функциясының шегі деп аталады.",
+      "explanation": "Алдымен a мәнін қойыңыз. Өрнек анықталған және функция үздіксіз болса, алынған мән шек болады. 0/0 анықталмағандығы өрнекті түрлендіру керегін білдіреді, шектің нөл екенін білдірмейді.",
+      "notations": [
+        {
+          "meaning": "аргумент ұмтылатын нүкте"
+        },
+        {
+          "meaning": "шектің мәні"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Функцияның шегі",
+          "variables": []
+        },
+        {
+          "description": "x−a көбейткішін қысқартқаннан кейін шек 2a-ға тең.",
+          "variables": [
+            {
+              "meaning": "жақындау нүктесі"
+            }
+          ],
+          "plain_text": "x−a қысқартылғаннан кейін шек 2a тең."
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Квадраттар айырымы қатынасының шегі",
+          "steps": [
+            "x≠a үшін x²−a²=(x−a)(x+a) деп жіктейміз.",
+            "Ортақ x−a көбейткішін қысқартамыз.",
+            "x→a кезінде x+a өрнегі 2a-ға ұмтылады."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "(x²−4)/(x−2) үшін x→2 кезіндегі lim табыңыз.",
+          "solution_steps": [
+            "Тікелей мән қою 0/0 береді, сондықтан алдымен бөлшекті ықшамдаймыз.",
+            "x²−4=(x−2)(x+2).",
+            "x≠2 кезінде бөлшек x+2-ге тең; x→2 кезінде 4 аламыз."
+          ],
+          "answer": "4"
+        },
+        {
+          "problem": "x²+1 үшін x→3 кезіндегі lim табыңыз.",
+          "solution_steps": [
+            "Көпмүше x=3 нүктесінде үздіксіз.",
+            "Мәнді қоямыз: 3²+1=10."
+          ],
+          "answer": "10"
+        }
+      ],
+      "visual_interpretation": null,
+      "common_mistakes": [
+        {
+          "text": "0/0 анықталмағандығын 0 жауабы деп қабылдау."
+        },
+        {
+          "text": "x−a көбейткішін қысқартқанда түрлендіру x≠a үшін орындалатынын көрсетпеу."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "x²+1 үшін x→2 кезіндегі lim табыңыз.",
+          "hint": "Көпмүше үздіксіз: 2²+1=5."
+        },
+        {
+          "prompt": "(x²−9)/(x−3) үшін x→3 кезіндегі lim табыңыз.",
+          "hint": "Алымды жіктеңіз: (x−3)(x+3); x+3 шегі 6-ға тең."
+        },
+        {
+          "prompt": "(sqrt(1+x)−1)/x үшін x→0 кезіндегі lim табыңыз.",
+          "hint": "Түйіндес өрнекке көбейтіңіз: бөлшек 1/(sqrt(1+x)+1) болады, шек 1/2-ге тең."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "x²+1 үшін x→2 кезіндегі lim табыңыз.",
+          "answer": "5",
+          "explanation": "Көпмүше үздіксіз: 2²+1=5."
+        },
+        {
+          "question": "(x²−9)/(x−3) үшін x→3 кезіндегі lim табыңыз.",
+          "answer": "6",
+          "explanation": "Алымды жіктеңіз: (x−3)(x+3); x+3 шегі 6-ға тең."
+        },
+        {
+          "question": "(sqrt(1+x)−1)/x үшін x→0 кезіндегі lim табыңыз.",
+          "answer": "1/2",
+          "explanation": "Түйіндес өрнекке көбейтіңіз: бөлшек 1/(sqrt(1+x)+1) болады, шек 1/2-ге тең."
+        }
+      ],
+      "prerequisite_knowledge": [
+        "Функция және функция мәні ұғымдары.",
+        "Квадраттар айырымын жіктеу."
+      ],
+      "practical_applications": [
+        "Параметр таңдалған мәнге жақындағанда модельдердің үздіксіздігін тексеру.",
+        "Жойылатын үзілісті жойғаннан кейінгі шектік мәнді табу."
+      ],
+      "summary": "Шек функцияның нүкте маңындағы мәндеріне тәуелді. Үздіксіздік кезінде мән қою жеткілікті; 0/0 кезінде алдымен өрнекті ықшамдаңыз.",
+      "beginner_guide": "Шек нүктенің өзіндегі мәнге міндетті түрде тәуелді емес, ол маңайдағы мәндермен анықталады. Анықталмағандық болса, өрнекті ықшамдаңыз немесе тиісті шекті қолданыңыз, содан кейін екі жақты тексеріңіз.",
+      "legacy_source": {
+        "title": "Функцияның шегі",
+        "explanation": "Егер x шамасын a-ға жеткілікті жақын таңдау арқылы f(x) мәндерін L санына қалағанша жақындатуға болса, L — x→a кезіндегі f(x) шегі. Шек міндетті түрде нүктедегі мәнге емес, оның маңындағы әрекетке тәуелді.",
+        "example": "lim(x→2)(x²−4)/(x−2)=lim(x→2)(x+2)=4."
+      }
+    },
+    "en": {
+      "title": "Limits of functions",
+      "learning_objectives": [
+        "Understand that a limit describes behavior near a point even if the function is undefined there.",
+        "Find limits by substitution and by cancellation after factoring."
+      ],
+      "definition": "A number L is the limit of f(x) as x→a if for every ε>0 there is a δ>0 such that 0<|x−a|<δ implies |f(x)−L|<ε.",
+      "explanation": "First substitute a. If the expression is defined and the function continuous, the resulting value is the limit. The indeterminate form 0/0 means the expression needs transformation; it does not imply a zero limit.",
+      "notations": [
+        {
+          "meaning": "point approached by the argument"
+        },
+        {
+          "meaning": "value of the limit"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Limit of a function",
+          "variables": []
+        },
+        {
+          "description": "After canceling x−a, the limit is 2a.",
+          "variables": [
+            {
+              "meaning": "point of approach"
+            }
+          ],
+          "plain_text": "After canceling x−a the limit is 2a."
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Limit of a difference-of-squares quotient",
+          "steps": [
+            "For x≠a, factor x²−a²=(x−a)(x+a).",
+            "Cancel the common factor x−a.",
+            "As x→a, the expression x+a tends to 2a."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Find the limit of (x²−4)/(x−2) as x→2.",
+          "solution_steps": [
+            "Direct substitution gives 0/0, so first simplify the fraction.",
+            "x²−4=(x−2)(x+2).",
+            "For x≠2 the fraction equals x+2; as x→2 we obtain 4."
+          ],
+          "answer": "4"
+        },
+        {
+          "problem": "Find the limit of x²+1 as x→3.",
+          "solution_steps": [
+            "The polynomial is continuous at x=3.",
+            "Substitute: 3²+1=10."
+          ],
+          "answer": "10"
+        }
+      ],
+      "visual_interpretation": null,
+      "common_mistakes": [
+        {
+          "text": "Take the indeterminate form 0/0 for the answer 0."
+        },
+        {
+          "text": "Cancel x−a without stating that the transformation holds for x≠a."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the limit of x²+1 as x→2.",
+          "hint": "The polynomial is continuous: 2²+1=5."
+        },
+        {
+          "prompt": "Find the limit of (x²−9)/(x−3) as x→3.",
+          "hint": "Factor the numerator: (x−3)(x+3); the limit of x+3 is 6."
+        },
+        {
+          "prompt": "Find the limit of (sqrt(1+x)−1)/x as x→0.",
+          "hint": "Multiply by the conjugate expression: the fraction becomes 1/(sqrt(1+x)+1), with limit 1/2."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find the limit of x²+1 as x→2.",
+          "answer": "5",
+          "explanation": "The polynomial is continuous: 2²+1=5."
+        },
+        {
+          "question": "Find the limit of (x²−9)/(x−3) as x→3.",
+          "answer": "6",
+          "explanation": "Factor the numerator: (x−3)(x+3); the limit of x+3 is 6."
+        },
+        {
+          "question": "Find the limit of (sqrt(1+x)−1)/x as x→0.",
+          "answer": "1/2",
+          "explanation": "Multiply by the conjugate expression: the fraction becomes 1/(sqrt(1+x)+1), with limit 1/2."
+        }
+      ],
+      "prerequisite_knowledge": [
+        "The concepts of a function and its value.",
+        "Factoring a difference of squares."
+      ],
+      "practical_applications": [
+        "Check continuity of models as a parameter approaches a chosen value.",
+        "Find the limiting value after removing a removable discontinuity."
+      ],
+      "summary": "The limit depends on values near the point. For a continuous function, substitution works; for 0/0, first simplify the expression.",
+      "beginner_guide": "A limit depends on values near the point, which need not equal its value at the point. For an indeterminate form, simplify or use a suitable limit, then check both sides.",
+      "legacy_source": {
+        "title": "Limit of a function",
+        "explanation": "A number L is the limit of f(x) as x→a if f(x) can be made arbitrarily close to L by choosing x sufficiently close to a. The limit depends on behavior near the point, which need not equal the value at it.",
+        "example": "lim(x→2)(x²−4)/(x−2)=lim(x→2)(x+2)=4."
+      }
+    }
+  }
 }

@@ -136,5 +136,227 @@
   "estimated_minutes": 30,
   "summary": "Кратные интегралы суммируют по площади или объёму. На прямоугольных областях их вычисляют последовательным интегрированием.",
   "status": "complete",
-  "beginner_guide": "Двойной интеграл суммирует значения по области, тройной — по объёму. Нарисуйте область и задайте пределы так, чтобы каждая внутренняя переменная пробегала свой отрезок."
+  "beginner_guide": "Двойной интеграл суммирует значения по области, тройной — по объёму. Нарисуйте область и задайте пределы так, чтобы каждая внутренняя переменная пробегала свой отрезок.",
+  "translations": {
+    "kk": {
+      "title": "Қос және үш еселі интегралдар",
+      "learning_objectives": [
+        "«Қос және үш еселі интегралдар» тақырыбының анықтамасы мен белгілеулерін түсіндіру.",
+        "Формулалардың қолданылу шарттарын тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Анықталған интегралдар.",
+        "Кеңістіктегі координаталар."
+      ],
+      "definition": "Қос интеграл ∬ᴰf(x,y)dA функция мәндерін D жазық аймағы бойынша, ал үш еселі интеграл ∭ⱽf(x,y,z)dV V кеңістіктік аймағы бойынша қосады. f=1 болса, олар D ауданына және V көлеміне тең.",
+      "explanation": "Тіктөртбұрышта немесе параллелепипедте интегралды координаталар бойынша ретімен есептеуге болады. Әр айнымалының шектерін анықтап, ішкі интегралдау кезінде басқа айнымалыларды тұрақты ұстаңыз.",
+      "notations": [
+        {
+          "meaning": "жазық аймақ"
+        },
+        {
+          "meaning": "аудан элементі"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "жазық аймақ"
+            },
+            {
+              "meaning": "аудан элементі"
+            }
+          ],
+          "plain_text": "∬ᴰ1 dA=D ауданы"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Бастапқы деректерді, аймақты және есеп шарттарын анықтаңыз.",
+            "Қолданылатын қатынасты жазыңыз: ∬ᴰ1 dA=D ауданы.",
+            "Нәтижені есептеп, оны орнына қою, туынды алу немесе геометриялық мағынасы арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Бірлік квадрат бойынша x+y функциясының ∬ интегралын есептеңіз.",
+          "solution_steps": [
+            "Алдымен y бойынша 0-ден 1-ге дейін интегралдаймыз: x+1/2.",
+            "Содан кейін x бойынша 0-ден 1-ге дейін: 1/2+1/2."
+          ],
+          "answer": "1"
+        },
+        {
+          "problem": "Бірлік куб бойынша z функциясының ∭ интегралын есептеңіз.",
+          "solution_steps": [
+            "x және y бойынша аралықтардың ұзындықтары 1-ге тең.",
+            "z бойынша 0-ден 1-ге дейінгі интеграл 1/2-ге тең."
+          ],
+          "answer": "1/2"
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Бөлу ұсақталған сайын аудан мен көлемнің шағын ұяшықтары қосылады."
+      },
+      "practical_applications": [
+        "Берілген тығыздық бойынша пластинаның немесе дененің массасын есептеу."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Интегралдау аймағы мен оның шекараларын ұмыту."
+        },
+        {
+          "text": "Бір айнымалы бойынша интегралдағанда қалғандарын қатар өзгерту."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Бірлік квадрат бойынша ∬1 dA есептеңіз.",
+          "hint": "Бірлік квадраттың ауданы 1-ге тең."
+        },
+        {
+          "prompt": "Бірлік квадрат бойынша ∬(x+y)dA есептеңіз.",
+          "hint": "x пен y интегралдарының әрқайсысы 1/2-ге тең."
+        },
+        {
+          "prompt": "Бірлік куб бойынша ∭z dV есептеңіз.",
+          "hint": "x,y бойынша интегралдар 1-ге, z бойынша 1/2-ге тең."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Бірлік квадрат бойынша ∬1 dA есептеңіз.",
+          "answer": "1",
+          "explanation": "Бірлік квадраттың ауданы 1-ге тең."
+        },
+        {
+          "question": "Бірлік квадрат бойынша ∬(x+y)dA есептеңіз.",
+          "answer": "1",
+          "explanation": "x пен y интегралдарының әрқайсысы 1/2-ге тең."
+        },
+        {
+          "question": "Бірлік куб бойынша ∭z dV есептеңіз.",
+          "answer": "1/2",
+          "explanation": "x,y бойынша интегралдар 1-ге, z бойынша 1/2-ге тең."
+        }
+      ],
+      "summary": "Еселі интегралдар аудан немесе көлем бойынша қосындылайды. Тікбұрышты аймақтарда оларды ретімен интегралдау арқылы есептейді.",
+      "beginner_guide": "Қос интеграл аймақ бойынша, үш еселі интеграл көлем бойынша мәндерді қосады. Аймақты салып, әрбір ішкі айнымалы өз аралығын өтетіндей шектерді беріңіз."
+    },
+    "en": {
+      "title": "Double and triple integrals",
+      "learning_objectives": [
+        "Explain the definitions and notation of double and triple integrals.",
+        "Solve problems on the topic while checking the conditions for applying formulas."
+      ],
+      "prerequisite_knowledge": [
+        "Definite integrals.",
+        "Coordinates in space."
+      ],
+      "definition": "The double integral ∬ᴰf(x,y)dA sums function values over a plane region D, and the triple integral ∭ⱽf(x,y,z)dV over a spatial region V. For f=1 they equal the area of D and volume of V.",
+      "explanation": "On a rectangle or parallelepiped, integrate successively over the coordinates. Determine the limits for each variable and hold the others constant during inner integration.",
+      "notations": [
+        {
+          "meaning": "plane region"
+        },
+        {
+          "meaning": "area element"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "plane region"
+            },
+            {
+              "meaning": "area element"
+            }
+          ],
+          "plain_text": "∬ᴰ1 dA=area of D"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the given data, domain, and conditions of the problem.",
+            "Write the relation used: ∬ᴰ1 dA=area of D.",
+            "Calculate the result and check it by substitution, differentiation, or its geometric meaning."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Calculate ∬ of x+y over the unit square.",
+          "solution_steps": [
+            "First integrate with respect to y from 0 to 1: x+1/2.",
+            "Then with respect to x from 0 to 1: 1/2+1/2."
+          ],
+          "answer": "1"
+        },
+        {
+          "problem": "Calculate ∭ of z over the unit cube.",
+          "solution_steps": [
+            "The intervals in x and y both have length 1.",
+            "The integral with respect to z from 0 to 1 equals 1/2."
+          ],
+          "answer": "1/2"
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Small area and volume cells are summed as the partition is refined."
+      },
+      "practical_applications": [
+        "Calculate the mass of a plate or body from its density."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Forget the integration region and its boundaries."
+        },
+        {
+          "text": "Change the other variables while integrating with respect to one variable."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Calculate ∬1 dA over the unit square.",
+          "hint": "The area of the unit square equals 1."
+        },
+        {
+          "prompt": "Calculate ∬(x+y)dA over the unit square.",
+          "hint": "The integrals of x and y each equal 1/2."
+        },
+        {
+          "prompt": "Calculate ∭z dV over the unit cube.",
+          "hint": "The integrals in x,y equal 1 and the one in z equals 1/2."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Calculate ∬1 dA over the unit square.",
+          "answer": "1",
+          "explanation": "The area of the unit square equals 1."
+        },
+        {
+          "question": "Calculate ∬(x+y)dA over the unit square.",
+          "answer": "1",
+          "explanation": "The integrals of x and y each equal 1/2."
+        },
+        {
+          "question": "Calculate ∭z dV over the unit cube.",
+          "answer": "1/2",
+          "explanation": "The integrals in x,y equal 1 and the one in z equals 1/2."
+        }
+      ],
+      "summary": "Multiple integrals sum over area or volume. On rectangular regions, evaluate them by successive integration.",
+      "beginner_guide": "A double integral sums values over a region, and a triple integral over a volume. Draw the region and set limits so each inner variable runs over its own interval."
+    }
+  }
 }

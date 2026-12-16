@@ -143,5 +143,235 @@
   "estimated_minutes": 30,
   "summary": "Порядок ОДУ задаётся самой высокой производной. Решение проверяют подстановкой, а начальные условия определяют постоянные.",
   "status": "complete",
-  "beginner_guide": "Решение ОДУ — функция, удовлетворяющая уравнению на интервале. Начальные условия выбирают конкретную функцию из семейства общего решения."
+  "beginner_guide": "Решение ОДУ — функция, удовлетворяющая уравнению на интервале. Начальные условия выбирают конкретную функцию из семейства общего решения.",
+  "translations": {
+    "kk": {
+      "title": "ОДТ-ның негізгі ұғымдары",
+      "learning_objectives": [
+        "«ОДТ-ның негізгі ұғымдары» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Бастапқы шарттары бар есептерді шешіп, табылған шешімді тексеру."
+      ],
+      "prerequisite_knowledge": [
+        "Туындылар.",
+        "Анықталмаған интегралдар."
+      ],
+      "definition": "Кәдімгі дифференциалдық теңдеу (ОДТ) бір айнымалының белгісіз функциясын оның туындыларымен байланыстырады. ОДТ реті — теңдеуге кіретін ең жоғары туындының реті.",
+      "explanation": "ОДТ шешімі — орнына қойғанда қарастырылатын аралықта теңдеуді қанағаттандыратын функция. Жалпы шешім әдетте еркін тұрақтыларды қамтиды, ал бастапқы шарттар нақты шешімді таңдайды.",
+      "notations": [
+        {
+          "meaning": "тәуелсіз айнымалы"
+        },
+        {
+          "meaning": "белгісіз функция"
+        },
+        {
+          "meaning": "бірінші туынды"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "тәуелсіз айнымалы"
+            },
+            {
+              "meaning": "белгісіз функция"
+            },
+            {
+              "meaning": "бірінші туынды"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешімді тексеру",
+          "steps": [
+            "Теңдеудің түріне қарай әдісті таңдап, жалпы шешімді табыңыз.",
+            "Нәтижені y′=f(x,y) қатынасымен салыстырыңыз.",
+            "Бастапқы шарттарды қойып, бастапқы теңдеуді дифференциалдау арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "y″+3y′=0 теңдеуінің ретін анықтаңыз.",
+          "solution_steps": [
+            "Ең жоғары туынды — y″.",
+            "Оның реті екіге тең."
+          ],
+          "answer": "2"
+        },
+        {
+          "problem": "y′=2x және y(0)=1 үшін y(2) табыңыз.",
+          "solution_steps": [
+            "Интегралдаймыз: y=x²+C.",
+            "y(0)=1 шартынан C=1 аламыз.",
+            "y(2)=4+1."
+          ],
+          "answer": "5"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Шаманың уақыт бойынша өзгерісін жылдамдық заңы арқылы модельдеу."
+      ],
+      "common_mistakes": [
+        {
+          "text": "y дәрежесін теңдеудің реті деп қабылдау."
+        },
+        {
+          "text": "Дербес шешімді таңдағанда бастапқы шарттарды ұмыту."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "y′+y=0 теңдеуінің реті қандай?",
+          "hint": "Ең жоғары туынды — бірінші."
+        },
+        {
+          "prompt": "y‴+y=0 теңдеуінің реті қандай?",
+          "hint": "Ең жоғары туындының реті — үшінші."
+        },
+        {
+          "prompt": "y′=2x және y(0)=1 үшін y(2) табыңыз.",
+          "hint": "y=x²+1, сондықтан y(2)=5."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "y′+y=0 теңдеуінің реті қандай?",
+          "answer": "1",
+          "explanation": "Ең жоғары туынды — бірінші."
+        },
+        {
+          "question": "y‴+y=0 теңдеуінің реті қандай?",
+          "answer": "3",
+          "explanation": "Ең жоғары туындының реті — үшінші."
+        },
+        {
+          "question": "y′=2x және y(0)=1 үшін y(2) табыңыз.",
+          "answer": "5",
+          "explanation": "y=x²+1, сондықтан y(2)=5."
+        }
+      ],
+      "summary": "ОДТ реті ең жоғары туындымен анықталады. Шешімді орнына қою арқылы тексереді, ал бастапқы шарттар тұрақтыларды анықтайды.",
+      "beginner_guide": "ОДТ шешімі — аралықта теңдеуді қанағаттандыратын функция. Бастапқы шарттар жалпы шешімдер тобынан нақты функцияны таңдайды."
+    },
+    "en": {
+      "title": "Basic concepts of ordinary differential equations",
+      "learning_objectives": [
+        "Understand the definitions and notation of basic ODE concepts.",
+        "Solve initial-value problems and check the solution."
+      ],
+      "prerequisite_knowledge": [
+        "Derivatives.",
+        "Indefinite integrals."
+      ],
+      "definition": "An ordinary differential equation (ODE) relates an unknown function of one variable to its derivatives. Its order is the highest derivative appearing in the equation.",
+      "explanation": "A solution of an ODE is a function that satisfies the equation on the interval in question. The general solution usually contains arbitrary constants, and initial conditions select a particular solution.",
+      "notations": [
+        {
+          "meaning": "independent variable"
+        },
+        {
+          "meaning": "unknown function"
+        },
+        {
+          "meaning": "first derivative"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "independent variable"
+            },
+            {
+              "meaning": "unknown function"
+            },
+            {
+              "meaning": "first derivative"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Checking the solution",
+          "steps": [
+            "Choose a method based on the equation and find the general solution.",
+            "Compare the result with y′=f(x,y).",
+            "Apply the initial conditions and check the original equation by differentiation."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Determine the order of y″+3y′=0.",
+          "solution_steps": [
+            "The highest derivative is y″.",
+            "Its order is two."
+          ],
+          "answer": "2"
+        },
+        {
+          "problem": "For y′=2x and y(0)=1, find y(2).",
+          "solution_steps": [
+            "Integrate: y=x²+C.",
+            "From y(0)=1 we obtain C=1.",
+            "y(2)=4+1."
+          ],
+          "answer": "5"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Model a quantity's change over time using its rate law."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Take the degree of y to be the order of the equation."
+        },
+        {
+          "text": "Forget initial conditions when choosing a particular solution."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "What is the order of y′+y=0?",
+          "hint": "The highest derivative is the first."
+        },
+        {
+          "prompt": "What is the order of y‴+y=0?",
+          "hint": "The highest derivative is third order."
+        },
+        {
+          "prompt": "For y′=2x and y(0)=1, find y(2).",
+          "hint": "y=x²+1, so y(2)=5."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "What is the order of y′+y=0?",
+          "answer": "1",
+          "explanation": "The highest derivative is the first."
+        },
+        {
+          "question": "What is the order of y‴+y=0?",
+          "answer": "3",
+          "explanation": "The highest derivative is third order."
+        },
+        {
+          "question": "For y′=2x and y(0)=1, find y(2).",
+          "answer": "5",
+          "explanation": "y=x²+1, so y(2)=5."
+        }
+      ],
+      "summary": "The highest derivative determines the order of an ODE. Check a solution by substitution; initial conditions determine the constants.",
+      "beginner_guide": "An ODE solution is a function satisfying the equation on an interval. Initial conditions select a particular function from the family of general solutions."
+    }
+  }
 }

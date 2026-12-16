@@ -144,5 +144,227 @@
   "estimated_minutes": 30,
   "summary": "У гиперболы две ветви и две асимптоты. Для горизонтальной главной оси c²=a²+b².",
   "status": "complete",
-  "beginner_guide": "Представьте разность расстояний до двух фокусов: её модуль постоянен. Вершины задают ближайшие точки ветвей, а асимптоты показывают направление, к которому ветви приближаются вдали."
+  "beginner_guide": "Представьте разность расстояний до двух фокусов: её модуль постоянен. Вершины задают ближайшие точки ветвей, а асимптоты показывают направление, к которому ветви приближаются вдали.",
+  "translations": {
+    "kk": {
+      "title": "Гипербола",
+      "definition": "Гипербола — екі фокусқа дейінгі қашықтықтар айырмасының модулі тұрақты болатын нүктелер жиыны. Негізгі ось горизонталь болса: x²/a²−y²/b²=1, мұнда a,b>0.",
+      "explanation": "Гиперболаның байланыспаған екі тармағы бар. Төбелері (±a,0), ал фокустары (±c,0) нүктелерінде, мұнда c²=a²+b². y=±(b/a)x түзулері асимптоталар болады: центрден алыстағанда тармақтар оларға жақындайды.",
+      "summary": "Гиперболаның екі тармағы және екі асимптотасы бар. Негізгі ось горизонталь болса, c²=a²+b².",
+      "beginner_guide": "Екі фокусқа дейінгі қашықтықтар айырмасын елестетіңіз: оның модулі тұрақты. Төбелер тармақтардың ең жақын нүктелерін береді, ал асимптоталар тармақтар алыстағанда жақындайтын бағытты көрсетеді.",
+      "learning_objectives": [
+        "Гипербола тақырыбының геометриялық мағынасын танып, түсіндіру.",
+        "Recognize and explain the geometric meaning of the hyperbola."
+      ],
+      "prerequisite_knowledge": [
+        "Эллипс.",
+        "Нүктелер арасындағы қашықтық."
+      ],
+      "practical_applications": [
+        "Екі сигнал көзіне дейінгі қашықтықтар айырмасы бірдей болатын қисықтарды сипаттау."
+      ],
+      "notations": [
+        {
+          "meaning": "Центрден төбеге дейінгі қашықтық"
+        },
+        {
+          "meaning": "Пішін параметрі"
+        },
+        {
+          "meaning": "Центрден фокусқа дейінгі қашықтық"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "text": "Қосындының орнына эллипстің c²=a²−b² формуласын қолдану."
+        },
+        {
+          "text": "Гиперболаны бір тұйық қисық деп санау."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "Центрден төбеге дейінгі қашықтық"
+            },
+            {
+              "meaning": "Пішін параметрі"
+            },
+            {
+              "meaning": "Центрден фокусқа дейінгі қашықтық"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Теңдеумен жұмыс істеу реті",
+          "steps": [
+            "Стандарт түрін жазып, ізделетін параметрлерге сәйкес коэффициенттерді анықтаңыз.",
+            "Шартты x²/a²−y²/b²=1 теңдеуімен салыстырыңыз.",
+            "Оң геометриялық параметрлерді есептеп, орнына қою арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Екі тармақты, (±a,0) төбелерін, (±c,0) фокустарын және көлбеу асимптоталарды белгілеңіз."
+      },
+      "examples": [
+        {
+          "problem": "x²/9−y²/16=1 гиперболасы үшін a табыңыз.",
+          "solution_steps": [
+            "Теңдеуді канондық түрімен салыстырамыз.",
+            "a²=9, демек a=3."
+          ]
+        },
+        {
+          "problem": "x²/9−y²/16=1 гиперболасы үшін c табыңыз.",
+          "solution_steps": [
+            "a²=9, b²=16.",
+            "c²=a²+b²=25, сондықтан c=5."
+          ]
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "x²/4−y²/9=1 гиперболасы үшін a табыңыз.",
+          "hint": "a²=4, демек a=2."
+        },
+        {
+          "prompt": "x²/9−y²/16=1 гиперболасы үшін c табыңыз.",
+          "hint": "c²=9+16=25."
+        },
+        {
+          "prompt": "x²/25−y²/144=1 гиперболасының фокустары арасындағы қашықтықты табыңыз.",
+          "hint": "c²=25+144=169, c=13; қашықтық 2c=26."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "x²/4−y²/9=1 гиперболасы үшін a табыңыз.",
+          "explanation": "a²=4, демек a=2."
+        },
+        {
+          "question": "x²/9−y²/16=1 гиперболасы үшін c табыңыз.",
+          "explanation": "c²=9+16=25."
+        },
+        {
+          "question": "x²/25−y²/144=1 гиперболасының фокустары арасындағы қашықтықты табыңыз.",
+          "explanation": "c²=25+144=169, c=13; қашықтық 2c=26."
+        }
+      ]
+    },
+    "en": {
+      "title": "Hyperbola",
+      "definition": "A hyperbola is the set of points for which the absolute difference of the distances to two foci is constant. For a horizontal transverse axis: x²/a²−y²/b²=1, where a,b>0.",
+      "explanation": "A hyperbola has two disconnected branches. Its vertices are at (±a,0) and its foci at (±c,0), where c²=a²+b². The lines y=±(b/a)x are asymptotes: the branches approach them far from the center.",
+      "summary": "A hyperbola has two branches and two asymptotes. For a horizontal transverse axis, c²=a²+b².",
+      "beginner_guide": "Imagine the difference of the distances to two foci: its absolute value is constant. The vertices are the nearest points on the branches, and the asymptotes show the directions the branches approach far away.",
+      "learning_objectives": [
+        "Recognize and explain the geometric meaning of a hyperbola.",
+        "Solve problems by substitution into the defining equation and check the result."
+      ],
+      "prerequisite_knowledge": [
+        "Ellipse.",
+        "Distance between points."
+      ],
+      "practical_applications": [
+        "Describing curves of equal difference in distance to two signal sources."
+      ],
+      "notations": [
+        {
+          "meaning": "Distance from center to vertex"
+        },
+        {
+          "meaning": "Shape parameter"
+        },
+        {
+          "meaning": "Distance from center to focus"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "text": "Using the ellipse formula c²=a²−b² instead of the sum."
+        },
+        {
+          "text": "Treating a hyperbola as one closed curve."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "Distance from center to vertex"
+            },
+            {
+              "meaning": "Shape parameter"
+            },
+            {
+              "meaning": "Distance from center to focus"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Procedure for working with the equation",
+          "steps": [
+            "Write the standard form and identify the coefficients of the required parameters.",
+            "Compare the condition with x²/a²−y²/b²=1.",
+            "Calculate the positive geometric parameters and check by substitution."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Mark the two branches, vertices (±a,0), foci (±c,0) and sloping asymptotes."
+      },
+      "examples": [
+        {
+          "problem": "Find a for the hyperbola x²/9−y²/16=1.",
+          "solution_steps": [
+            "Compare the equation with its canonical form.",
+            "a²=9, so a=3."
+          ]
+        },
+        {
+          "problem": "Find c for the hyperbola x²/9−y²/16=1.",
+          "solution_steps": [
+            "a²=9, b²=16.",
+            "c²=a²+b²=25, so c=5."
+          ]
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find a for the hyperbola x²/4−y²/9=1.",
+          "hint": "a²=4, so a=2."
+        },
+        {
+          "prompt": "Find c for the hyperbola x²/9−y²/16=1.",
+          "hint": "c²=9+16=25."
+        },
+        {
+          "prompt": "Find the distance between the foci of x²/25−y²/144=1.",
+          "hint": "c²=25+144=169, c=13; the distance is 2c=26."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find a for x²/4−y²/9=1.",
+          "explanation": "a²=4, so a=2."
+        },
+        {
+          "question": "Find c for x²/9−y²/16=1.",
+          "explanation": "c²=9+16=25."
+        },
+        {
+          "question": "Find the distance between the foci of x²/25−y²/144=1.",
+          "explanation": "c²=25+144=169, c=13; the distance is 2c=26."
+        }
+      ]
+    }
+  }
 }

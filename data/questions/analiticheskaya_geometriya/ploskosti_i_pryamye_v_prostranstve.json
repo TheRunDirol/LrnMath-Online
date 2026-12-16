@@ -11,7 +11,21 @@
       "expected_answer": "-4",
       "hint": "C — коэффициент при z.",
       "explanation": "C — коэффициент при z.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "2x+3y−4z+1=0 жазықтығындағы C коэффициентін табыңыз.",
+          "hint": "C — коэффициенті z.",
+          "explanation": "C — коэффициенті z.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the coefficient C in the plane 2x+3y−4z+1=0.",
+          "hint": "C — coefficient of z.",
+          "explanation": "C — coefficient of z.",
+          "options": []
+        }
+      }
     },
     {
       "id": "ploskosti_i_pryamye_v_prostranstve_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "1",
       "hint": "x=6−2−3=1.",
       "explanation": "x=6−2−3=1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x+y+z=6 жазықтығында y=2 және z=3 болғанда x мәнін табыңыз.",
+          "hint": "x=6−2−3=1.",
+          "explanation": "x=6−2−3=1.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find x on the plane x+y+z=6 when y=2 and z=3.",
+          "hint": "x=6−2−3=1.",
+          "explanation": "x=6−2−3=1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "ploskosti_i_pryamye_v_prostranstve_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "-4",
       "hint": "2−4+6+D=0, значит D=−4.",
       "explanation": "2−4+6+D=0, значит D=−4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(1,4,2) арқылы өтетін 2x−y+3z+D=0 жазықтығы үшін D мәнін табыңыз.",
+          "hint": "2−4+6+D=0, демек D=−4.",
+          "explanation": "2−4+6+D=0, демек D=−4.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find D for the plane 2x−y+3z+D=0 passing through (1,4,2).",
+          "hint": "2−4+6+D=0, so D=−4.",
+          "explanation": "2−4+6+D=0, so D=−4.",
+          "options": []
+        }
+      }
     }
   ]
 }

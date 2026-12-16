@@ -11,7 +11,21 @@
       "expected_answer": "5",
       "hint": "√(3²+4²)=5.",
       "explanation": "√(3²+4²)=5.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "3+4i комплекс санының модулін табыңыз.",
+          "hint": "√(3²+4²)=5.",
+          "explanation": "√(3²+4²)=5.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the modulus of the complex number 3+4i.",
+          "hint": "√(3²+4²)=5.",
+          "explanation": "√(3²+4²)=5.",
+          "options": []
+        }
+      }
     },
     {
       "id": "kompleksnye_chisla_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "0",
       "hint": "(1+i)²=2i.",
       "explanation": "(1+i)²=2i.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(1+i)² нақты бөлігін табыңыз.",
+          "hint": "(1+i)²=2i.",
+          "explanation": "(1+i)²=2i.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the real part of (1+i)².",
+          "hint": "(1+i)²=2i.",
+          "explanation": "(1+i)²=2i.",
+          "options": []
+        }
+      }
     },
     {
       "id": "kompleksnye_chisla_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "2*sqrt(2)",
       "hint": "Модуль произведения равен |1+i|³=(√2)³=2√2.",
       "explanation": "Модуль произведения равен |1+i|³=(√2)³=2√2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(1+i)³ модулін табыңыз.",
+          "hint": "Көбейтіндінің модулі тең |1+i|³=(√2)³=2√2.",
+          "explanation": "Көбейтіндінің модулі тең |1+i|³=(√2)³=2√2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the modulus of (1+i)³.",
+          "hint": "The modulus of the product equals |1+i|³=(√2)³=2√2.",
+          "explanation": "The modulus of the product equals |1+i|³=(√2)³=2√2.",
+          "options": []
+        }
+      }
     }
   ]
 }

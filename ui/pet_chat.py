@@ -1,4 +1,5 @@
 """Non-blocking in-app tutor chat using the shared configured AI gateway."""
+from ui.i18n import bind_message as _bind_ui_message, tr as _ui_tr
 
 import json
 
@@ -9,6 +10,7 @@ from PySide6.QtWidgets import (
     QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 from ui.math_text import MathTextWidget
+from ui.i18n import language_state, message, retranslate_widgets, tr
 from ui.pet_assets import pet_pixmap
 from core.ai_config import active_ai_configured, active_provider_label
 from core.ai_cancellation import AICancellableWorker
@@ -51,7 +53,7 @@ class PetChatDialog(QDialog):
 
     def __init__(self, pet_name, topic=None, parent=None, *, initial_prompt=None, system_context=None, gateway_factory=None, database=None):
         super().__init__(parent)
-        self.setWindowTitle("Чат с ИИ")
+        _bind_ui_message(self, "Чат с ИИ", setter='setWindowTitle')
         self.setObjectName("AiChat")
         self.setMinimumSize(520, 420)
         self.resize(760, 680)
@@ -121,7 +123,7 @@ class PetChatDialog(QDialog):
 
         composer = QHBoxLayout()
         self.input = QPlainTextEdit()
-        self.input.setPlaceholderText("Напишите вопрос… (Ctrl+Enter — отправить)")
+        _bind_ui_message(self.input, "Напишите вопрос… (Ctrl+Enter — отправить)", setter='setPlaceholderText')
         self.input.setFixedHeight(72)
         self.input.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         composer.addWidget(self.input, 1)
@@ -136,21 +138,19 @@ class PetChatDialog(QDialog):
         configured = active_ai_configured()
         self.ai_configured = configured
         if configured:
-            self._welcome_bubble = self.add_message(
-                "assistant",
-                f"Я {pet_name}, ваш ИИ-помощник. Задайте вопрос, и я объясню по шагам."
-                + (f" Сейчас открыта тема: «{topic}»." if topic else ""),
-            )
+            self._welcome_bubble = self.add_message("assistant", self._welcome_text())
         else:
             self._welcome_bubble = self.add_message("assistant", "ИИ не настроен. Укажите ключ доступа в локальных настройках запуска приложения.")
         self._restore_chat_history()
         if not configured:
-            self.status.setText("Подключение недоступно: проверьте локальную настройку ИИ.")
+            _bind_ui_message(self.status, "Подключение недоступно: проверьте локальную настройку ИИ.", setter='setText')
         else:
-            self.status.setText("Подключение настроено. Готов к вопросам.")
+            _bind_ui_message(self.status, "Подключение настроено. Готов к вопросам.", setter='setText')
             if initial_prompt:
                 self.input.setPlainText(initial_prompt)
                 QTimer.singleShot(100,self.send_message)
+        language_state.changed.connect(self.refresh_language)
+        self.refresh_language()
 
     def eventFilter(self, watched, event):
         if watched is self.input and event.type() == QEvent.Type.KeyPress:
@@ -182,8 +182,8 @@ class PetChatDialog(QDialog):
 
     def set_pet_name(self, pet_name):
         self.pet_name = str(pet_name)
-        self.setWindowTitle("Чат с ИИ")
-        self.title_label.setText(self.pet_name)
+        _bind_ui_message(self, "Чат с ИИ", setter='setWindowTitle')
+        self.title_label.setText(tr(self.pet_name))
         self.pet_image.setPixmap(pet_pixmap(self.pet_name, 46))
         # Keep the conversation intact while updating its welcome card.
         if self._welcome_bubble:
@@ -196,9 +196,17 @@ class PetChatDialog(QDialog):
 
     def _welcome_text(self):
         if not self.ai_configured:
-            return "ИИ не настроен. Укажите ключ доступа в локальных настройках запуска приложения."
-        return (f"Я {self.pet_name}, ваш ИИ-помощник. Задайте вопрос, и я объясню по шагам."
-                + (f" Сейчас открыта тема: «{self.topic}»." if self.topic else ""))
+            return tr("ИИ не настроен. Укажите ключ доступа в локальных настройках запуска приложения.")
+        return (message("Я {name}, ваш ИИ-помощник. Задайте вопрос, и я объясню по шагам.", name=tr(self.pet_name))
+                + (message(" Сейчас открыта тема: «{topic}».", topic=tr(self.topic)) if self.topic else ""))
+
+    def refresh_language(self, *_):
+        retranslate_widgets(self, language_state.language)
+        self.title_label.setText(tr(self.pet_name))
+        if self._welcome_bubble:
+            body = self._welcome_bubble.findChild(MathTextWidget)
+            if body:
+                body.set_text(self._welcome_text())
 
     def _save_chat_state(self):
         if self.database is not None:
@@ -253,11 +261,11 @@ class PetChatDialog(QDialog):
         if not prompt:
             return
         if len(prompt)>6000:
-            self.status.setText("Сообщение слишком длинное. Ограничение — 6000 символов.")
+            _bind_ui_message(self.status, "Сообщение слишком длинное. Ограничение — 6000 символов.", setter='setText')
             return
         if not active_ai_configured():
             self.settings_link.setVisible(True)
-            self.status.setText(f"Настройте {active_provider_label()}: введите API-ключ в разделе настроек ИИ.")
+            _bind_ui_message(self.status,"Настройте {provider}: введите API-ключ в разделе настроек ИИ.",provider=active_provider_label)
             return
         if self.worker and self.worker.isRunning():
             return
@@ -267,11 +275,11 @@ class PetChatDialog(QDialog):
         self._record_transcript("user",prompt)
         self.pending_prompt=prompt
         self.input.clear()
-        self.status.setText(f"{self.pet_name} печатает…")
+        self.status.setText(message("{name} печатает…", name=tr(self.pet_name)))
         self.send.setEnabled(False)
         self.input.setEnabled(False)
         topic_context = f"Текущая тема ученика: {self.topic}." if self.topic else ""
-        language=(self.database.get_json_setting("ui_preferences",{}) or {}).get("language","ru") if self.database else "ru"
+        language=language_state.language
         language_rule={
             "ru":"Отвечай по-русски, если ученик прямо не попросил другой язык или перевод.",
             "kk":"Қазақ тілінде жауап бер, егер оқушы басқа тілде жауап беруді немесе аударуды тікелей сұрамаса.",
@@ -302,7 +310,7 @@ class PetChatDialog(QDialog):
         self.add_message("assistant", answer)
         self._record_transcript("assistant",answer)
         self.pending_prompt=""
-        self.status.setText("Ответ получен. Готов к вопросам.")
+        _bind_ui_message(self.status, "Ответ получен. Готов к вопросам.", setter='setText')
         self._finish_request()
 
     def on_error(self, error):
@@ -341,19 +349,17 @@ class PetChatDialog(QDialog):
         configured = active_ai_configured()
         self.ai_configured = configured
         if configured:
-            self._welcome_bubble = self.add_message(
-                "assistant", f"Я {self.pet_name}, ваш ИИ-помощник. Задайте вопрос, и я объясню по шагам."
-            )
+            self._welcome_bubble = self.add_message("assistant", self._welcome_text())
             self.status.setText("")
         else:
-            self._welcome_bubble = self.add_message("assistant", "ИИ не настроен. Укажите ключ доступа в локальных настройках запуска приложения.")
-            self.status.setText("Подключение недоступно: проверьте локальную настройку ИИ.")
+            self._welcome_bubble = self.add_message("assistant", self._welcome_text())
+            _bind_ui_message(self.status, "Подключение недоступно: проверьте локальную настройку ИИ.", setter='setText')
 
     def closeEvent(self, event):
         if self.worker and self.worker.isRunning():
             self._close_after_cancel = True
             self.worker.cancel_ai_request()
-            self.status.setText("Отменяю текущий запрос…")
+            _bind_ui_message(self.status, "Отменяю текущий запрос…", setter='setText')
             event.ignore()
             return
         super().closeEvent(event)

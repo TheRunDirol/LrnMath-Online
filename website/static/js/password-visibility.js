@@ -1,4 +1,6 @@
 (() => {
+  const labels={ru:["Показать пароль","Скрыть пароль"],kk:["Құпиясөзді көрсету","Құпиясөзді жасыру"],en:["Show password","Hide password"]};
+  const labelFor=visible=>(labels[window.LrnLanguage?.get()||localStorage.getItem("lrnmath_language")]||labels.ru)[visible?1:0];
   const attach = input => {
     if (!(input instanceof HTMLInputElement) || input.type !== "password" || input.dataset.visibilityReady) return;
     input.dataset.visibilityReady = "1";
@@ -28,12 +30,12 @@
       svg.append(eye, pupil, slash);
       button.replaceChildren(svg);
     }
-    button.setAttribute("aria-label", "Показать пароль");
+    button.setAttribute("aria-label", labelFor(false));
     button.setAttribute("aria-pressed", "false");
     button.addEventListener("click", () => {
       const visible = input.type === "password";
       input.type = visible ? "text" : "password";
-      button.setAttribute("aria-label", visible ? "Скрыть пароль" : "Показать пароль");
+      button.setAttribute("aria-label", labelFor(visible));
       button.setAttribute("aria-pressed", String(visible));
       input.focus();
     });
@@ -41,6 +43,9 @@
   };
   const scan = root => root.querySelectorAll?.('input[type="password"]').forEach(attach);
   scan(document);
+  window.addEventListener("lrn-language-changed",()=>document.querySelectorAll(".password-visibility-toggle").forEach(button=>{
+    button.setAttribute("aria-label",labelFor(button.getAttribute("aria-pressed")==="true"));
+  }));
   new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
     if (node.nodeType !== Node.ELEMENT_NODE) return;
     if (node.matches?.('input[type="password"]')) attach(node);

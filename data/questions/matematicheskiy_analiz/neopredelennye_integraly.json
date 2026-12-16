@@ -11,7 +11,21 @@
       "expected_answer": "x^2",
       "hint": "Производная x² равна 2x.",
       "explanation": "Производная x² равна 2x.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "2x үшін C тұрақтысын қоспай, алғашқы функцияны көрсетіңіз.",
+          "hint": "x² туындысы 2x тең.",
+          "explanation": "x² туындысы 2x тең.",
+          "options": []
+        },
+        "en": {
+          "prompt": "State an antiderivative of 2x without the constant C.",
+          "hint": "The derivative of x² equals 2x.",
+          "explanation": "The derivative of x² equals 2x.",
+          "options": []
+        }
+      }
     },
     {
       "id": "neopredelennye_integraly_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "x^3+2*x",
       "hint": "Интегрируем слагаемые отдельно: x³+2x.",
       "explanation": "Интегрируем слагаемые отдельно: x³+2x.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "3x²+2 үшін C тұрақтысын қоспай, алғашқы функцияны көрсетіңіз.",
+          "hint": "Қосылғыштарды жеке-жеке интегралдаймыз: x³+2x.",
+          "explanation": "Қосылғыштарды жеке-жеке интегралдаймыз: x³+2x.",
+          "options": []
+        },
+        "en": {
+          "prompt": "State an antiderivative of 3x²+2 without the constant C.",
+          "hint": "Integrate the terms separately: x³+2x.",
+          "explanation": "Integrate the terms separately: x³+2x.",
+          "options": []
+        }
+      }
     },
     {
       "id": "neopredelennye_integraly_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "x^4/2-2*x^2",
       "hint": "Интеграл 2x³ равен x⁴/2, а интеграл −4x равен −2x².",
       "explanation": "Интеграл 2x³ равен x⁴/2, а интеграл −4x равен −2x².",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "2x³−4x үшін C тұрақтысын қоспай, алғашқы функцияны көрсетіңіз.",
+          "hint": "2x³ интегралы x⁴/2 тең, ал −4x интегралы −2x² тең.",
+          "explanation": "2x³ интегралы x⁴/2 тең, ал −4x интегралы −2x² тең.",
+          "options": []
+        },
+        "en": {
+          "prompt": "State an antiderivative of 2x³−4x without the constant C.",
+          "hint": "The integral of 2x³ is x⁴/2, and the integral of −4x is −2x².",
+          "explanation": "The integral of 2x³ is x⁴/2, and the integral of −4x is −2x².",
+          "options": []
+        }
+      }
     }
   ]
 }

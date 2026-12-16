@@ -134,5 +134,221 @@
   "estimated_minutes": 30,
   "summary": "Вычет простого полюса g(z)/(z−a) равен g(a). Сумма вычетов внутри положительно ориентированного контура определяет интеграл.",
   "status": "complete",
-  "beginner_guide": "Определите особые точки и оставьте только те, что лежат внутри контура. Сумма вычетов умножается на 2πi при положительной ориентации; полюса на контуре требуют отдельного анализа."
+  "beginner_guide": "Определите особые точки и оставьте только те, что лежат внутри контура. Сумма вычетов умножается на 2πi при положительной ориентации; полюса на контуре требуют отдельного анализа.",
+  "translations": {
+    "kk": {
+      "title": "Қалдықтар және олардың қолданылуы",
+      "learning_objectives": [
+        "«Қалдықтар және олардың қолданылуы» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Тақырыптың негізгі және құрама есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Комплекс контур бойынша интеграл.",
+        "Тейлор және Маклорен қатарлары."
+      ],
+      "definition": "Функцияның оқшауланған ерекше a нүктесіндегі қалдығы — оның Лоран қатарындағы (z−a)⁻¹ коэффициенті. g функциясы a нүктесінде аналитикалық болатын f(z)=g(z)/(z−a) жай полюсі үшін қалдық g(a) тең.",
+      "explanation": "Контур ішіндегі полюстерді тауып, әрқайсысының қалдығын есептеңіз. Оң бағытта қалдықтар теоремасы ∮f(z)dz=2πi·ΣRes(f,a) береді. Контурдан тыс полюстер ескерілмейді.",
+      "notations": [
+        {
+          "meaning": "жай полюс"
+        },
+        {
+          "meaning": "a нүктесінде аналитикалық функция"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "жай полюс"
+            },
+            {
+              "meaning": "a нүктесінде аналитикалық функция"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Комплекс функцияны, облысты және ерекше нүктелерді анықтаңыз.",
+            "Қолданылатын қатынасты жазыңыз: Res₍z=a₎ g(z)/(z−a)=g(a).",
+            "Комплекс бағыттарды, жолды немесе полюстердің орнын ескеріп есептеңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "2/(z−3) функциясының z=3 нүктесіндегі қалдығын табыңыз.",
+          "solution_steps": [
+            "g(z)=2 алымы аналитикалық.",
+            "g(3)=2 қалдығы."
+          ],
+          "answer": "2"
+        },
+        {
+          "problem": "(z+1)/(z−2) функциясының z=2 нүктесіндегі қалдығын табыңыз.",
+          "solution_steps": [
+            "g(z)=z+1 алымы.",
+            "z=2 мәнін қоямыз: g(2)=3."
+          ],
+          "answer": "3"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Ерекше нүктелер арқылы контурлық интегралдарды есептеу."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Қалдықтар қосындысына контурдан тыс полюстерді қосу."
+        },
+        {
+          "text": "Жай полюсті бөліп алғаннан кейін аналитикалық алымның орнына бастапқы бөлшекке z=a мәнін қою."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "1/(z−1) функциясының z=1 нүктесіндегі қалдығын табыңыз.",
+          "hint": "(z−1)⁻¹ алдындағы коэффициент 1 тең."
+        },
+        {
+          "prompt": "2/(z−3) функциясының z=3 нүктесіндегі қалдығын табыңыз.",
+          "hint": "Алым 2 тең."
+        },
+        {
+          "prompt": "(z+1)/(z−2) функциясының z=2 нүктесіндегі қалдығын табыңыз.",
+          "hint": "Алымға z=2 мәнін қою 3 береді."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "1/(z−1) функциясының z=1 нүктесіндегі қалдығын табыңыз.",
+          "answer": "1",
+          "explanation": "(z−1)⁻¹ алдындағы коэффициент 1 тең."
+        },
+        {
+          "question": "2/(z−3) функциясының z=3 нүктесіндегі қалдығын табыңыз.",
+          "answer": "2",
+          "explanation": "Алым 2 тең."
+        },
+        {
+          "question": "(z+1)/(z−2) функциясының z=2 нүктесіндегі қалдығын табыңыз.",
+          "answer": "3",
+          "explanation": "Алымға z=2 мәнін қою 3 береді."
+        }
+      ],
+      "summary": "g(z)/(z−a) жай полюсінің қалдығы g(a) тең. Оң бағытталған контур ішіндегі қалдықтар қосындысы интегралды анықтайды.",
+      "beginner_guide": "Ерекше нүктелерді анықтап, тек контур ішіндегілерін қалдырыңыз. Оң бағытта қалдықтар қосындысы 2πi санына көбейтіледі; контурдағы полюстер бөлек талдауды қажет етеді."
+    },
+    "en": {
+      "title": "Residues and their applications",
+      "learning_objectives": [
+        "Understand the definition and notation of residues and their applications.",
+        "Solve basic and compound problems on the topic."
+      ],
+      "prerequisite_knowledge": [
+        "Integral over a complex contour.",
+        "Taylor and Maclaurin series."
+      ],
+      "definition": "The residue at an isolated singularity a is the coefficient of (z−a)⁻¹ in the Laurent series. For a simple pole f(z)=g(z)/(z−a), with g analytic at a, the residue is g(a).",
+      "explanation": "Find the poles inside the contour and compute each residue. For positive orientation, the residue theorem gives ∮f(z)dz=2πi·ΣRes(f,a). Poles outside the contour are excluded.",
+      "notations": [
+        {
+          "meaning": "simple pole"
+        },
+        {
+          "meaning": "function analytic at a"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "simple pole"
+            },
+            {
+              "meaning": "function analytic at a"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the complex function, domain, and singular points.",
+            "Write the relation used: Res₍z=a₎ g(z)/(z−a)=g(a).",
+            "Calculate while accounting for complex directions, the path, or the locations of poles."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Find the residue of 2/(z−3) at z=3.",
+          "solution_steps": [
+            "The numerator g(z)=2 is analytic.",
+            "The residue is g(3)=2."
+          ],
+          "answer": "2"
+        },
+        {
+          "problem": "Find the residue of (z+1)/(z−2) at z=2.",
+          "solution_steps": [
+            "The numerator is g(z)=z+1.",
+            "Substitute z=2: g(2)=3."
+          ],
+          "answer": "3"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Calculate contour integrals using singularities."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Include poles outside the contour in the sum of residues."
+        },
+        {
+          "text": "Substitute z=a into the original fraction instead of the analytic numerator after isolating the simple pole."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the residue of 1/(z−1) at z=1.",
+          "hint": "The coefficient of (z−1)⁻¹ is 1."
+        },
+        {
+          "prompt": "Find the residue of 2/(z−3) at z=3.",
+          "hint": "The numerator is 2."
+        },
+        {
+          "prompt": "Find the residue of (z+1)/(z−2) at z=2.",
+          "hint": "Substituting z=2 into the numerator gives 3."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find the residue of 1/(z−1) at z=1.",
+          "answer": "1",
+          "explanation": "The coefficient of (z−1)⁻¹ is 1."
+        },
+        {
+          "question": "Find the residue of 2/(z−3) at z=3.",
+          "answer": "2",
+          "explanation": "The numerator is 2."
+        },
+        {
+          "question": "Find the residue of (z+1)/(z−2) at z=2.",
+          "answer": "3",
+          "explanation": "Substituting z=2 into the numerator gives 3."
+        }
+      ],
+      "summary": "The residue of the simple pole g(z)/(z−a) is g(a). The sum of residues inside a positively oriented contour determines the integral.",
+      "beginner_guide": "Identify singular points and retain only those inside the contour. For positive orientation, multiply the sum of residues by 2πi; poles on the contour require separate analysis."
+    }
+  }
 }

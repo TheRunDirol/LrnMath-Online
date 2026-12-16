@@ -136,5 +136,225 @@
   "estimated_minutes": 30,
   "summary": "Несобственный интеграл — предел обычных интегралов. Он сходится только при конечном пределе.",
   "status": "complete",
-  "beginner_guide": "Бесконечную границу или точку разрыва замените пределом обычного интеграла. Сначала вычислите первообразную на конечных границах и только затем переходите к пределу."
+  "beginner_guide": "Бесконечную границу или точку разрыва замените пределом обычного интеграла. Сначала вычислите первообразную на конечных границах и только затем переходите к пределу.",
+  "translations": {
+    "kk": {
+      "title": "Меншікті емес интегралдар",
+      "learning_objectives": [
+        "«Меншікті емес интегралдар» тақырыбының анықтамасы мен белгілеулерін түсіндіру.",
+        "Формулалардың қолданылу шарттарын тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Анықталған интегралдар.",
+        "Функциялардың шектері."
+      ],
+      "definition": "Интегралдау шегі шексіз немесе функция шектелмеген болса, меншікті емес интеграл пайда болады. Мысалы, ∫₁^∞f(x)dx шекті болса, ол R→∞ кезіндегі ∫₁ᴿf(x)dx шегі ретінде анықталады.",
+      "explanation": "Алдымен шексіз шекараны ақырлы R айнымалысымен алмастырып, кәдімгі интегралды есептеңіз, содан кейін ғана шекке көшіңіз. ∫₁^∞x⁻ᵖdx интегралы p>1 кезінде жинақталады.",
+      "notations": [
+        {
+          "meaning": "дәреже көрсеткіші, p>1"
+        },
+        {
+          "meaning": "шекке көшкенге дейінгі ақырлы жоғарғы шекара"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "дәреже көрсеткіші, p>1"
+            },
+            {
+              "meaning": "шекке көшкенге дейінгі ақырлы жоғарғы шекара"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Бастапқы деректерді, аймақты және есеп шарттарын анықтаңыз.",
+            "Қолданылатын қатынасты жазыңыз: ∫₁∞x⁻ᵖdx=1/(p−1), p>1.",
+            "Нәтижені есептеп, оны орнына қою, туынды алу немесе геометриялық мағынасы арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "∫₁∞1/x² dx есептеңіз.",
+          "solution_steps": [
+            "Алғашқы функция −1/x.",
+            "[1,R] аралығында мәні 1−1/R.",
+            "R→∞ кезінде 1 аламыз."
+          ],
+          "answer": "1"
+        },
+        {
+          "problem": "∫₁∞1/x³ dx есептеңіз.",
+          "solution_steps": [
+            "Алғашқы функция −1/(2x²).",
+            "[1,R] аралығында мәні 1/2−1/(2R²).",
+            "Шек 1/2-ге тең."
+          ],
+          "answer": "1/2"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Шексіз уақыт ішінде бәсеңдейтін әсердің жинақталуы."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Алғашқы функцияға ∞ таңбасын кәдімгі сан ретінде қою."
+        },
+        {
+          "text": "Шекті есептемей тұрып интегралды жинақты деп санау."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "∫₁∞1/x² dx есептеңіз.",
+          "hint": "[−1/x]₁ᴿ=1−1/R→1."
+        },
+        {
+          "prompt": "∫₁∞1/x³ dx есептеңіз.",
+          "hint": "[−1/(2x²)]₁ᴿ→1/2."
+        },
+        {
+          "prompt": "∫₀∞exp(−2x) dx есептеңіз.",
+          "hint": "Алғашқы функция −exp(−2x)/2; шексіздікте экспонента нөлге ұмтылады."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "∫₁∞1/x² dx есептеңіз.",
+          "answer": "1",
+          "explanation": "[−1/x]₁ᴿ=1−1/R→1."
+        },
+        {
+          "question": "∫₁∞1/x³ dx есептеңіз.",
+          "answer": "1/2",
+          "explanation": "[−1/(2x²)]₁ᴿ→1/2."
+        },
+        {
+          "question": "∫₀∞exp(−2x) dx есептеңіз.",
+          "answer": "1/2",
+          "explanation": "Алғашқы функция −exp(−2x)/2; шексіздікте экспонента нөлге ұмтылады."
+        }
+      ],
+      "summary": "Меншікті емес интеграл — кәдімгі интегралдардың шегі. Ол шек ақырлы болғанда ғана жинақталады.",
+      "beginner_guide": "Шексіз шекараны немесе үзіліс нүктесін кәдімгі интегралдың шегімен алмастырыңыз. Алдымен ақырлы шекараларда алғашқы функцияны есептеп, содан кейін ғана шекке көшіңіз."
+    },
+    "en": {
+      "title": "Improper integrals",
+      "learning_objectives": [
+        "Explain the definition and notation of improper integrals.",
+        "Solve problems on the topic while checking the conditions for applying formulas."
+      ],
+      "prerequisite_knowledge": [
+        "Definite integrals.",
+        "Limits of functions."
+      ],
+      "definition": "An improper integral arises from an infinite integration bound or an unbounded function. For example, ∫₁^∞f(x)dx is defined as the limit of ∫₁ᴿf(x)dx as R→∞, if that limit is finite.",
+      "explanation": "First replace the infinite boundary with a finite variable R, evaluate the ordinary integral, and only then take the limit. The integral ∫₁^∞x⁻ᵖdx converges when p>1.",
+      "notations": [
+        {
+          "meaning": "exponent, p>1"
+        },
+        {
+          "meaning": "finite upper bound before taking the limit"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "exponent, p>1"
+            },
+            {
+              "meaning": "finite upper bound before taking the limit"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the given data, domain, and conditions of the problem.",
+            "Write the relation used: ∫₁∞x⁻ᵖdx=1/(p−1), p>1.",
+            "Calculate the result and check it by substitution, differentiation, or its geometric meaning."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Calculate ∫₁∞1/x² dx.",
+          "solution_steps": [
+            "An antiderivative is −1/x.",
+            "On [1,R] the value is 1−1/R.",
+            "As R→∞ we obtain 1."
+          ],
+          "answer": "1"
+        },
+        {
+          "problem": "Calculate ∫₁∞1/x³ dx.",
+          "solution_steps": [
+            "An antiderivative is −1/(2x²).",
+            "On [1,R] the value is 1/2−1/(2R²).",
+            "The limit equals 1/2."
+          ],
+          "answer": "1/2"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Accumulation of an effect that decays over infinite time."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Substitute ∞ into the antiderivative as an ordinary number."
+        },
+        {
+          "text": "Declare the integral convergent before evaluating the limit."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Calculate ∫₁∞1/x² dx.",
+          "hint": "[−1/x]₁ᴿ=1−1/R→1."
+        },
+        {
+          "prompt": "Calculate ∫₁∞1/x³ dx.",
+          "hint": "[−1/(2x²)]₁ᴿ→1/2."
+        },
+        {
+          "prompt": "Calculate ∫₀∞exp(−2x) dx.",
+          "hint": "An antiderivative is −exp(−2x)/2; the exponential tends to zero at infinity."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Calculate ∫₁∞1/x² dx.",
+          "answer": "1",
+          "explanation": "[−1/x]₁ᴿ=1−1/R→1."
+        },
+        {
+          "question": "Calculate ∫₁∞1/x³ dx.",
+          "answer": "1/2",
+          "explanation": "[−1/(2x²)]₁ᴿ→1/2."
+        },
+        {
+          "question": "Calculate ∫₀∞exp(−2x) dx.",
+          "answer": "1/2",
+          "explanation": "An antiderivative is −exp(−2x)/2; the exponential tends to zero at infinity."
+        }
+      ],
+      "summary": "An improper integral is a limit of ordinary integrals. It converges only if the limit is finite.",
+      "beginner_guide": "Replace the infinite bound or point of discontinuity with a limit of ordinary integrals. Evaluate the antiderivative at finite bounds before taking the limit."
+    }
+  }
 }

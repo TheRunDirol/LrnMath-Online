@@ -144,5 +144,237 @@
   "estimated_minutes": 30,
   "summary": "Ряд Фурье раскладывает периодическую функцию на частоты. При периоде 2π постоянная часть равна a₀/2.",
   "status": "complete",
-  "beginner_guide": "Разложение Фурье собирает периодическую функцию из синусов и косинусов. Коэффициент каждой гармоники измеряет её вклад за один полный период; сначала проверьте период и выбранный интервал."
+  "beginner_guide": "Разложение Фурье собирает периодическую функцию из синусов и косинусов. Коэффициент каждой гармоники измеряет её вклад за один полный период; сначала проверьте период и выбранный интервал.",
+  "translations": {
+    "kk": {
+      "title": "Фурье қатарлары және гармоникалық талдау",
+      "learning_objectives": [
+        "«Фурье қатарлары және гармоникалық талдау» тақырыбының анықтамасы мен белгілеулерін түсіндіру.",
+        "Есептерді шешіп, жинақталу шарттарын тексеру."
+      ],
+      "prerequisite_knowledge": [
+        "Анықталған интегралдар.",
+        "Тригонометриялық функциялар."
+      ],
+      "definition": "Фурье қатары периодты функцияны гармоникалар қосындысы түрінде береді: a₀/2+Σₙ₌₁∞(aₙ cos nx+bₙ sin nx). Коэффициенттер әр жиіліктің үлесін көрсетеді.",
+      "explanation": "Период 2π болғанда коэффициенттер бір толық период бойынша интегралдардан табылады. Косинустық және синустық гармоникалар ортогональ, сондықтан олардың үлестерін жеке есептеуге болады. Үздіксіздік пен үзілістердің сипаты қатардың нүктелік жинақталуына әсер етеді.",
+      "notations": [
+        {
+          "meaning": "косинус коэффициенті"
+        },
+        {
+          "meaning": "синус коэффициенті"
+        },
+        {
+          "meaning": "гармоника нөмірі"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі қатынас",
+          "variables": [
+            {
+              "meaning": "косинус коэффициенті"
+            },
+            {
+              "meaning": "синус коэффициенті"
+            },
+            {
+              "meaning": "гармоника нөмірі"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Қатардың жалпы мүшесін немесе жіктеу коэффициентін жазыңыз.",
+            "aₙ=(1/π)∫₋π^π f(x)cos(nx)dx қатынасын қолданыңыз.",
+            "Қорытынды жасамас бұрын жинақталу шартын және рұқсат етілген мәндер облысын тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "f(x)=cos x үшін a₁ коэффициентін табыңыз.",
+          "solution_steps": [
+            "Функция бірінші косинустық гармоникаға тең.",
+            "Оның коэффициенті 1-ге тең."
+          ],
+          "answer": "1"
+        },
+        {
+          "problem": "f(x)=2+3cos x үшін a₀ табыңыз.",
+          "solution_steps": [
+            "Қатардың тұрақты бөлігі a₀/2 тең.",
+            "a₀/2=2, сондықтан a₀=4."
+          ],
+          "answer": "4"
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Алғашқы бірнеше гармоника қосылып, бастапқы периодты графикті жуықтайды."
+      },
+      "practical_applications": [
+        "Периодты сигналдың жиілік құраушыларын бөліп алу."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Тұрақты мүше a₀/2 мен a₀ коэффициентін шатастыру."
+        },
+        {
+          "text": "Периодтары әртүрлі функциялардың коэффициенттерін қайта нормаламай салыстыру."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "f(x)=cos x үшін a₁ табыңыз.",
+          "hint": "Бірінші косинустық гармониканың коэффициенті 1-ге тең."
+        },
+        {
+          "prompt": "f(x)=2+3cos x үшін a₁ табыңыз.",
+          "hint": "cos x алдындағы коэффициент 3-ке тең."
+        },
+        {
+          "prompt": "f(x)=2+3cos x үшін a₀ табыңыз.",
+          "hint": "Тұрақты бөлік a₀/2=2, демек a₀=4."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "f(x)=cos x үшін a₁ табыңыз.",
+          "answer": "1",
+          "explanation": "Бірінші косинустық гармониканың коэффициенті 1-ге тең."
+        },
+        {
+          "question": "f(x)=2+3cos x үшін a₁ табыңыз.",
+          "answer": "3",
+          "explanation": "cos x алдындағы коэффициент 3-ке тең."
+        },
+        {
+          "question": "f(x)=2+3cos x үшін a₀ табыңыз.",
+          "answer": "4",
+          "explanation": "Тұрақты бөлік a₀/2=2, демек a₀=4."
+        }
+      ],
+      "summary": "Фурье қатары периодты функцияны жиіліктерге жіктейді. Период 2π болғанда тұрақты бөлік a₀/2 тең.",
+      "beginner_guide": "Фурье жіктеуі периодты функцияны синустар мен косинустардан құрайды. Әр гармониканың коэффициенті оның бір толық периодтағы үлесін өлшейді; алдымен период пен таңдалған аралықты тексеріңіз."
+    },
+    "en": {
+      "title": "Fourier series and harmonic analysis",
+      "learning_objectives": [
+        "Explain the definition and notation of Fourier series and harmonic analysis.",
+        "Solve problems and check convergence conditions."
+      ],
+      "prerequisite_knowledge": [
+        "Definite integrals.",
+        "Trigonometric functions."
+      ],
+      "definition": "A Fourier series represents a periodic function as a sum of harmonics: a₀/2+Σₙ₌₁∞(aₙ cos nx+bₙ sin nx). The coefficients show the contribution of each frequency.",
+      "explanation": "For period 2π, obtain the coefficients by integrating over one full period. Cosine and sine harmonics are orthogonal, so their contributions can be computed separately. Continuity and the nature of discontinuities affect pointwise convergence.",
+      "notations": [
+        {
+          "meaning": "cosine coefficient"
+        },
+        {
+          "meaning": "sine coefficient"
+        },
+        {
+          "meaning": "harmonic index"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main relation",
+          "variables": [
+            {
+              "meaning": "cosine coefficient"
+            },
+            {
+              "meaning": "sine coefficient"
+            },
+            {
+              "meaning": "harmonic index"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Write the general term of the series or the expansion coefficient.",
+            "Use aₙ=(1/π)∫₋π^π f(x)cos(nx)dx.",
+            "Check the convergence condition and the domain before concluding."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "For f(x)=cos x, find the coefficient a₁.",
+          "solution_steps": [
+            "The function already equals the first cosine harmonic.",
+            "Its coefficient is 1."
+          ],
+          "answer": "1"
+        },
+        {
+          "problem": "For f(x)=2+3cos x, find a₀.",
+          "solution_steps": [
+            "The constant part of the series is a₀/2.",
+            "a₀/2=2, so a₀=4."
+          ],
+          "answer": "4"
+        }
+      ],
+      "visual_interpretation": {
+        "description": "The first few harmonics combine to approximate the original periodic graph."
+      },
+      "practical_applications": [
+        "Extract frequency components of a periodic signal."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Confuse the constant term a₀/2 with the coefficient a₀."
+        },
+        {
+          "text": "Compare coefficients for different periods without renormalizing."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "For f(x)=cos x, find a₁.",
+          "hint": "The first cosine harmonic has coefficient 1."
+        },
+        {
+          "prompt": "For f(x)=2+3cos x, find a₁.",
+          "hint": "The coefficient of cos x is 3."
+        },
+        {
+          "prompt": "For f(x)=2+3cos x, find a₀.",
+          "hint": "The constant part is a₀/2=2, so a₀=4."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "For f(x)=cos x, find a₁.",
+          "answer": "1",
+          "explanation": "The first cosine harmonic has coefficient 1."
+        },
+        {
+          "question": "For f(x)=2+3cos x, find a₁.",
+          "answer": "3",
+          "explanation": "The coefficient of cos x is 3."
+        },
+        {
+          "question": "For f(x)=2+3cos x, find a₀.",
+          "answer": "4",
+          "explanation": "The constant part is a₀/2=2, so a₀=4."
+        }
+      ],
+      "summary": "A Fourier series decomposes a periodic function into frequencies. For period 2π, the constant part is a₀/2.",
+      "beginner_guide": "A Fourier expansion builds a periodic function from sines and cosines. Each harmonic's coefficient measures its contribution over one full period; first check the period and chosen interval."
+    }
+  }
 }

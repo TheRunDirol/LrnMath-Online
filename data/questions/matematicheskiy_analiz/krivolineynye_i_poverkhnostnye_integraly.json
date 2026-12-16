@@ -11,7 +11,21 @@
       "expected_answer": "3",
       "hint": "Интеграл единицы равен длине отрезка.",
       "explanation": "Интеграл единицы равен длине отрезка.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "∫꜀1 ds интегралын ұзындығы 3 кесінді бойынша есептеңіз.",
+          "hint": "Бірліктің интегралы кесіндінің ұзындығына тең.",
+          "explanation": "Бірліктің интегралы кесіндінің ұзындығына тең.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Calculate ∫꜀1 ds along a segment of length 3.",
+          "hint": "The integral of one equals the length of the segment.",
+          "explanation": "The integral of one equals the length of the segment.",
+          "options": []
+        }
+      }
     },
     {
       "id": "krivolineynye_i_poverkhnostnye_integraly_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "1",
       "hint": "Площадь единичного квадрата равна 1.",
       "explanation": "Площадь единичного квадрата равна 1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "∬ₛ1 dS интегралын xy жазықтығындағы бірлік шаршы бойынша есептеңіз.",
+          "hint": "Бірлік шаршының ауданы 1 тең.",
+          "explanation": "Бірлік шаршының ауданы 1 тең.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Calculate ∬ₛ1 dS over the unit square in the xy-plane.",
+          "hint": "The area of the unit square equals 1.",
+          "explanation": "The area of the unit square equals 1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "krivolineynye_i_poverkhnostnye_integraly_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "2",
       "hint": "Интеграл сводится к ∫₀²x dx=2.",
       "explanation": "Интеграл сводится к ∫₀²x dx=2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "F=(x,0) және x осі бойымен 0 нүктесінен 2 нүктесіне дейінгі жол үшін ∫꜀F·dr мәнін табыңыз.",
+          "hint": "Интеграл ∫₀²x dx=2 түріне келтіріледі.",
+          "explanation": "Интеграл ∫₀²x dx=2 түріне келтіріледі.",
+          "options": []
+        },
+        "en": {
+          "prompt": "For F=(x,0) and a path along the x axis from 0 to 2, find ∫꜀F·dr.",
+          "hint": "The integral reduces to ∫₀²x dx=2.",
+          "explanation": "The integral reduces to ∫₀²x dx=2.",
+          "options": []
+        }
+      }
     }
   ]
 }

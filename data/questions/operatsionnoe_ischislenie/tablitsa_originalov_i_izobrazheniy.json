@@ -11,7 +11,21 @@
       "expected_answer": "1/2",
       "hint": "L{1}=1/s.",
       "explanation": "L{1}=1/s.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f(t)=1 берілгенде F(2) табыңыз.",
+          "hint": "L{1}=1/s.",
+          "explanation": "L{1}=1/s.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given f(t)=1, find F(2).",
+          "hint": "L{1}=1/s.",
+          "explanation": "L{1}=1/s.",
+          "options": []
+        }
+      }
     },
     {
       "id": "tablitsa_originalov_i_izobrazheniy_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "1/4",
       "hint": "2/(2²+2²)=1/4.",
       "explanation": "2/(2²+2²)=1/4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f(t)=sin(2t) берілгенде F(2) табыңыз.",
+          "hint": "2/(2²+2²)=1/4.",
+          "explanation": "2/(2²+2²)=1/4.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given f(t)=sin(2t), find F(2).",
+          "hint": "2/(2²+2²)=1/4.",
+          "explanation": "2/(2²+2²)=1/4.",
+          "options": []
+        }
+      }
     },
     {
       "id": "tablitsa_originalov_i_izobrazheniy_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "1/6",
       "hint": "F(s)=s/(s²+9); при s=3 это 3/18=1/6.",
       "explanation": "F(s)=s/(s²+9); при s=3 это 3/18=1/6.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f(t)=cos(3t) берілгенде F(3) табыңыз.",
+          "hint": "F(s)=s/(s²+9); кезінде s=3 бұл 3/18=1/6.",
+          "explanation": "F(s)=s/(s²+9); кезінде s=3 бұл 3/18=1/6.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given f(t)=cos(3t), find F(3).",
+          "hint": "F(s)=s/(s²+9); at s=3 this is 3/18=1/6.",
+          "explanation": "F(s)=s/(s²+9); at s=3 this is 3/18=1/6.",
+          "options": []
+        }
+      }
     }
   ]
 }

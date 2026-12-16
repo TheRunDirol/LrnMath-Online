@@ -11,7 +11,21 @@
       "expected_answer": "5",
       "hint": "c²=25, значит c=5.",
       "explanation": "c²=25, значит c=5.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x²/4+y²/9+z²/25=1 эллипсоидының z осі бойындағы жарты осін табыңыз.",
+          "hint": "c²=25, демек c=5.",
+          "explanation": "c²=25, демек c=5.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the semi-axis along z of the ellipsoid x²/4+y²/9+z²/25=1.",
+          "hint": "c²=25, so c=5.",
+          "explanation": "c²=25, so c=5.",
+          "options": []
+        }
+      }
     },
     {
       "id": "poverkhnosti_vtorogo_poryadka_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "6",
       "hint": "b²=36, значит b=6.",
       "explanation": "b²=36, значит b=6.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x²/16+y²/36+z²/49=1 эллипсоидының y осі бойындағы жарты осін табыңыз.",
+          "hint": "b²=36, демек b=6.",
+          "explanation": "b²=36, демек b=6.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the semi-axis along y of the ellipsoid x²/16+y²/36+z²/49=1.",
+          "hint": "b²=36, so b=6.",
+          "explanation": "b²=36, so b=6.",
+          "options": []
+        }
+      }
     },
     {
       "id": "poverkhnosti_vtorogo_poryadka_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "3",
       "hint": "x²/9=1, поэтому x=±3; с условием x>0 получаем 3.",
       "explanation": "x²/9=1, поэтому x=±3; с условием x>0 получаем 3.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x²/9+y²/16+z²/25=1 эллипсоидында y=z=0 болғанда x>0 мәнін табыңыз.",
+          "hint": "x²/9=1, сондықтан x=±3; бар шартпен x>0 аламыз 3.",
+          "explanation": "x²/9=1, сондықтан x=±3; бар шартпен x>0 аламыз 3.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find x>0 on the ellipsoid x²/9+y²/16+z²/25=1 when y=z=0.",
+          "hint": "x²/9=1, therefore x=±3; with condition x>0 we obtain 3.",
+          "explanation": "x²/9=1, therefore x=±3; with condition x>0 we obtain 3.",
+          "options": []
+        }
+      }
     }
   ]
 }

@@ -136,5 +136,227 @@
   "estimated_minutes": 30,
   "summary": "Правило Лопиталя помогает с 0/0 и ∞/∞ при выполнении его условий. Сначала проверьте вид неопределённости.",
   "status": "complete",
-  "beginner_guide": "Правило Лопиталя применяют лишь после проверки неопределённости 0/0 или ∞/∞ и условий теоремы. Дифференцируйте числитель и знаменатель отдельно."
+  "beginner_guide": "Правило Лопиталя применяют лишь после проверки неопределённости 0/0 или ∞/∞ и условий теоремы. Дифференцируйте числитель и знаменатель отдельно.",
+  "translations": {
+    "kk": {
+      "title": "Лопиталь ережесі",
+      "learning_objectives": [
+        "«Лопиталь ережесі» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Формулалардың қолданылу шарттарын тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Функциялардың шектері.",
+        "Дифференциалдау ережелері."
+      ],
+      "definition": "Егер x→a кезінде f(x)/g(x) қатынасында 0/0 немесе ∞/∞ анықталмағандығы болса және қолдану шарттары орындалса, қатынастың шегі f′(x)/g′(x) шегіне тең болуы мүмкін, егер соңғысы бар болса.",
+      "explanation": "Алдымен анықталмағандық түрін тексеріңіз. Бөлшектің өзін бөлінді туындысы ережесімен дифференциалдамай, алым мен бөлімді жеке дифференциалдаңыз. Жаңа бөлшекте тиісті анықталмағандық сақталса, шарттар орындалғанда ережені қайта қолдануға болады.",
+      "notations": [
+        {
+          "meaning": "дифференциалданатын функциялар"
+        },
+        {
+          "meaning": "шек нүктесі"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "дифференциалданатын функциялар"
+            },
+            {
+              "meaning": "шек нүктесі"
+            }
+          ],
+          "plain_text": "Лопиталь шарттарында lim f/g = lim f′/g′"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Есепте қандай деректер мен шарттар берілгенін анықтаңыз.",
+            "Сәйкес қатынасты таңдаңыз: Лопиталь шарттарында lim f/g = lim f′/g′.",
+            "Есептеп, нәтижені орнына қою немесе кері амал арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "sin x / x үшін x→0 кезіндегі lim табыңыз.",
+          "solution_steps": [
+            "Мәнді қою 0/0 береді.",
+            "Туындылар: cos x және 1.",
+            "cos 0/1 шегі 1-ге тең."
+          ],
+          "answer": "1"
+        },
+        {
+          "problem": "(eˣ−1)/x үшін x→0 кезіндегі lim табыңыз.",
+          "solution_steps": [
+            "Мәнді қою 0/0 береді.",
+            "Алым мен бөлімнің туындылары: eˣ және 1.",
+            "x=0 кезінде 1 аламыз."
+          ],
+          "answer": "1"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Өзгеру жылдамдықтарының шектік қатынастарын есептеу."
+      ],
+      "common_mistakes": [
+        {
+          "text": "0/0 немесе ∞/∞ анықталмағандығы жоқ қатынасқа ережені қолдану."
+        },
+        {
+          "text": "f пен g функцияларын жеке дифференциалдаудың орнына f/g өрнегін тұтас дифференциалдау."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "sin x/x үшін x→0 кезіндегі lim табыңыз.",
+          "hint": "0/0 анықталмағандығы бар; дифференциалдағаннан кейін cos x/1→1."
+        },
+        {
+          "prompt": "(eˣ−1)/x үшін x→0 кезіндегі lim табыңыз.",
+          "hint": "Лопиталь ережесінен кейін eˣ/1→1."
+        },
+        {
+          "prompt": "(1−cos x)/x² үшін x→0 кезіндегі lim табыңыз.",
+          "hint": "Ережені екі рет қолданыңыз: sin x/(2x)→cos x/2→1/2."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "sin x/x үшін x→0 кезіндегі lim табыңыз.",
+          "answer": "1",
+          "explanation": "0/0 анықталмағандығы бар; дифференциалдағаннан кейін cos x/1→1."
+        },
+        {
+          "question": "(eˣ−1)/x үшін x→0 кезіндегі lim табыңыз.",
+          "answer": "1",
+          "explanation": "Лопиталь ережесінен кейін eˣ/1→1."
+        },
+        {
+          "question": "(1−cos x)/x² үшін x→0 кезіндегі lim табыңыз.",
+          "answer": "1/2",
+          "explanation": "Ережені екі рет қолданыңыз: sin x/(2x)→cos x/2→1/2."
+        }
+      ],
+      "summary": "Лопиталь ережесі шарттары орындалғанда 0/0 және ∞/∞ түрлеріне көмектеседі. Алдымен анықталмағандық түрін тексеріңіз.",
+      "beginner_guide": "Лопиталь ережесін тек 0/0 немесе ∞/∞ түрін және теорема шарттарын тексергеннен кейін қолданыңыз. Алым мен бөлімді жеке дифференциалдаңыз."
+    },
+    "en": {
+      "title": "L'Hôpital's rule",
+      "learning_objectives": [
+        "Understand the definition and notation of L'Hôpital's rule.",
+        "Solve problems on the topic while checking the conditions for applying formulas."
+      ],
+      "prerequisite_knowledge": [
+        "Limits of functions.",
+        "Rules of differentiation."
+      ],
+      "definition": "If f(x)/g(x) has the indeterminate form 0/0 or ∞/∞ as x→a and the conditions hold, its limit may equal the limit of f′(x)/g′(x), if the latter exists.",
+      "explanation": "First check the indeterminate form. Differentiate the numerator and denominator separately, using the quotient rule for neither. If the new fraction still has a suitable indeterminate form, the rule can be applied again when its conditions hold.",
+      "notations": [
+        {
+          "meaning": "differentiable functions"
+        },
+        {
+          "meaning": "limit point"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "differentiable functions"
+            },
+            {
+              "meaning": "limit point"
+            }
+          ],
+          "plain_text": "lim f/g = lim f′/g′ under L’Hôpital's conditions"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the data and conditions given in the problem.",
+            "Choose the corresponding relation: lim f/g = lim f′/g′ under the conditions of L'Hôpital's rule.",
+            "Calculate and check the result by substitution or an inverse operation."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Find the limit of sin x / x as x→0.",
+          "solution_steps": [
+            "Substitution gives 0/0.",
+            "The derivatives are cos x and 1.",
+            "The limit cos 0/1 equals 1."
+          ],
+          "answer": "1"
+        },
+        {
+          "problem": "Find the limit of (eˣ−1)/x as x→0.",
+          "solution_steps": [
+            "Substitution gives 0/0.",
+            "The derivatives of the numerator and denominator are eˣ and 1.",
+            "At x=0 we obtain 1."
+          ],
+          "answer": "1"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Calculate limiting ratios of rates of change."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Apply the rule to a determined ratio without the form 0/0 or ∞/∞."
+        },
+        {
+          "text": "Differentiate f/g as a single expression instead of differentiating f and g separately."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the limit of sin x/x as x→0.",
+          "hint": "The form is 0/0; after differentiation, cos x/1→1."
+        },
+        {
+          "prompt": "Find the limit of (eˣ−1)/x as x→0.",
+          "hint": "After applying L'Hôpital's rule, eˣ/1→1."
+        },
+        {
+          "prompt": "Find the limit of (1−cos x)/x² as x→0.",
+          "hint": "Apply the rule twice: sin x/(2x)→cos x/2→1/2."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find the limit of sin x/x as x→0.",
+          "answer": "1",
+          "explanation": "The form is 0/0; after differentiation, cos x/1→1."
+        },
+        {
+          "question": "Find the limit of (eˣ−1)/x as x→0.",
+          "answer": "1",
+          "explanation": "After applying L'Hôpital's rule, eˣ/1→1."
+        },
+        {
+          "question": "Find the limit of (1−cos x)/x² as x→0.",
+          "answer": "1/2",
+          "explanation": "Apply the rule twice: sin x/(2x)→cos x/2→1/2."
+        }
+      ],
+      "summary": "L'Hôpital's rule helps with 0/0 and ∞/∞ when its conditions hold. First check the indeterminate form.",
+      "beginner_guide": "Apply L'Hôpital's rule only after checking the form 0/0 or ∞/∞ and the theorem's conditions. Differentiate the numerator and denominator separately."
+    }
+  }
 }

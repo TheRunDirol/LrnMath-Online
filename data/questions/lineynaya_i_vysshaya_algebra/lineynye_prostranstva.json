@@ -11,7 +11,21 @@
       "expected_answer": "3",
       "hint": "Стандартный базис состоит из трёх векторов.",
       "explanation": "Стандартный базис состоит из трёх векторов.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "ℝ³ нақты сызықтық кеңістігінің өлшемі қандай?",
+          "hint": "Стандартты базис үш вектордан тұрады.",
+          "explanation": "Стандартты базис үш вектордан тұрады.",
+          "options": []
+        },
+        "en": {
+          "prompt": "What is the dimension of ℝ³ as a real vector space?",
+          "hint": "The standard basis consists of three vectors.",
+          "explanation": "The standard basis consists of three vectors.",
+          "options": []
+        }
+      }
     },
     {
       "id": "lineynye_prostranstva_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "2",
       "hint": "Векторы линейно независимы и порождают всю плоскость.",
       "explanation": "Векторы линейно независимы и порождают всю плоскость.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(1,0) және (0,1) векторлары тудыратын кеңістіктің өлшемі қандай?",
+          "hint": "Векторлар сызықтық тәуелсіз және бүкіл жазықтықты тудырады.",
+          "explanation": "Векторлар сызықтық тәуелсіз және бүкіл жазықтықты тудырады.",
+          "options": []
+        },
+        "en": {
+          "prompt": "What is the dimension of the span of (1,0) and (0,1)?",
+          "hint": "The vectors are linearly independent and span the plane.",
+          "explanation": "The vectors are linearly independent and span the plane.",
+          "options": []
+        }
+      }
     },
     {
       "id": "lineynye_prostranstva_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "2",
       "hint": "Второй вектор кратен первому, а третий от него независим.",
       "explanation": "Второй вектор кратен первому, а третий от него независим.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(1,2),(2,4),(0,1) векторлары тудыратын кеңістіктің өлшемі қандай?",
+          "hint": "Екінші вектор біріншінің еселігі, ал үшінші вектор одан тәуелсіз.",
+          "explanation": "Екінші вектор біріншінің еселігі, ал үшінші вектор одан тәуелсіз.",
+          "options": []
+        },
+        "en": {
+          "prompt": "What is the dimension of the span of the vectors (1,2),(2,4),(0,1)?",
+          "hint": "The second vector is a multiple of the first, and the third is independent of it.",
+          "explanation": "The second vector is a multiple of the first, and the third is independent of it.",
+          "options": []
+        }
+      }
     }
   ]
 }

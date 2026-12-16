@@ -11,7 +11,21 @@
       "expected_answer": "2",
       "hint": "(14−10)/2=2.",
       "explanation": "(14−10)/2=2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "μ=10, σ=2, x=14 берілгенде z табыңыз.",
+          "hint": "(14−10)/2=2.",
+          "explanation": "(14−10)/2=2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given μ=10, σ=2, x=14, find z.",
+          "hint": "(14−10)/2=2.",
+          "explanation": "(14−10)/2=2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "normalnoe_raspredelenie_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "-3/2",
       "hint": "(85−100)/10=−1.5.",
       "explanation": "(85−100)/10=−1.5.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "μ=100, σ=10, x=85 берілгенде z табыңыз.",
+          "hint": "(85−100)/10=−1.5.",
+          "explanation": "(85−100)/10=−1.5.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given μ=100, σ=10, x=85, find z.",
+          "hint": "(85−100)/10=−1.5.",
+          "explanation": "(85−100)/10=−1.5.",
+          "options": []
+        }
+      }
     },
     {
       "id": "normalnoe_raspredelenie_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "44",
       "hint": "x=μ+zσ=50−6=44.",
       "explanation": "x=μ+zσ=50−6=44.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "μ=50, σ=4 және z=−3/2 берілгенде x табыңыз.",
+          "hint": "x=μ+zσ=50−6=44.",
+          "explanation": "x=μ+zσ=50−6=44.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given μ=50, σ=4 and z=−3/2, find x.",
+          "hint": "x=μ+zσ=50−6=44.",
+          "explanation": "x=μ+zσ=50−6=44.",
+          "options": []
+        }
+      }
     }
   ]
 }

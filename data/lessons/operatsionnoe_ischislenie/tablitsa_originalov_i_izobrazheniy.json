@@ -134,5 +134,221 @@
   "estimated_minutes": 30,
   "summary": "Таблица связывает исходные функции с изображениями. Перед использованием проверяйте параметр и область сходимости.",
   "status": "complete",
-  "beginner_guide": "Таблица связывает функцию времени с её образом по s. Сверяйте переменную, параметры и область сходимости; одинаковая форма без условия на параметр может быть неприменима."
+  "beginner_guide": "Таблица связывает функцию времени с её образом по s. Сверяйте переменную, параметры и область сходимости; одинаковая форма без условия на параметр может быть неприменима.",
+  "translations": {
+    "kk": {
+      "title": "Бастапқы функциялар мен бейнелер кестесі",
+      "learning_objectives": [
+        "«Бастапқы функциялар мен бейнелер кестесі» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Жинақталу облысы мен бастапқы шарттарды тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Лаплас түрлендіруі.",
+        "Тригонометрия."
+      ],
+      "definition": "Бастапқы функция — f(t), ал бейнесі — оның F(s) түрлендіруі. Типтік жұптар: 1↔1/s, t↔1/s², e^{at}↔1/(s−a), sin(at)↔a/(s²+a²).",
+      "explanation": "Кесте интегралды қайта есептемей түрлендірулерді тез тануға мүмкіндік береді. Экспонентадағы параметр таңбасын және жинақталу облысын тексеріңіз. Сызықтылық арқасында бастапқы функцияның қосылғыштары жеке түрлендіріледі.",
+      "notations": [
+        {
+          "meaning": "жиілік"
+        },
+        {
+          "meaning": "бейне параметрі"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі қатынас",
+          "variables": [
+            {
+              "meaning": "жиілік"
+            },
+            {
+              "meaning": "бейне параметрі"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Бастапқы функцияны немесе теңдеуді таңдап, белгілі бастапқы деректерді жазыңыз.",
+            "L{sin(at)}=a/(s²+a²) қатынасын қолданыңыз.",
+            "Бейненің не бастапқы функцияның мәнін тауып, нәтижені кері амалмен тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "f(t)=sin(2t) үшін F(2) табыңыз.",
+          "solution_steps": [
+            "Кесте бойынша F(s)=2/(s²+4).",
+            "s=2 кезінде 2/8 аламыз."
+          ],
+          "answer": "1/4"
+        },
+        {
+          "problem": "f(t)=cos(2t) үшін F(2) табыңыз.",
+          "solution_steps": [
+            "Кесте бойынша F(s)=s/(s²+4).",
+            "s=2 кезінде 2/8 аламыз."
+          ],
+          "answer": "1/4"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Сигналдың түрлендіруін стандартты құраушылардан жылдам құру."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Синус пен косинус жұптарын шатастыру."
+        },
+        {
+          "text": "e^{at} экспонентасы үшін s бойынша ығысуды ескермеу."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "f(t)=1 үшін F(2) табыңыз.",
+          "hint": "L{1}=1/s."
+        },
+        {
+          "prompt": "f(t)=sin(2t) үшін F(2) табыңыз.",
+          "hint": "2/(2²+2²)=1/4."
+        },
+        {
+          "prompt": "f(t)=cos(3t) үшін F(3) табыңыз.",
+          "hint": "F(s)=s/(s²+9); s=3 кезінде бұл 3/18=1/6."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "f(t)=1 үшін F(2) табыңыз.",
+          "answer": "1/2",
+          "explanation": "L{1}=1/s."
+        },
+        {
+          "question": "f(t)=sin(2t) үшін F(2) табыңыз.",
+          "answer": "1/4",
+          "explanation": "2/(2²+2²)=1/4."
+        },
+        {
+          "question": "f(t)=cos(3t) үшін F(3) табыңыз.",
+          "answer": "1/6",
+          "explanation": "F(s)=s/(s²+9); s=3 кезінде бұл 3/18=1/6."
+        }
+      ],
+      "summary": "Кесте бастапқы функцияларды бейнелермен байланыстырады. Қолданар алдында параметр мен жинақталу облысын тексеріңіз.",
+      "beginner_guide": "Кесте уақыт функциясын оның s бойынша бейнесімен байланыстырады. Айнымалыны, параметрлерді және жинақталу облысын салыстырыңыз, параметр шарты жоқ бірдей түр қолдануға келмеуі мүмкін."
+    },
+    "en": {
+      "title": "Table of originals and transforms",
+      "learning_objectives": [
+        "Understand the definition and notation of the table of originals and transforms.",
+        "Solve problems while checking the region of convergence and initial conditions."
+      ],
+      "prerequisite_knowledge": [
+        "Laplace transform.",
+        "Trigonometry."
+      ],
+      "definition": "An original is the function f(t), and its transform is F(s). Typical pairs are 1↔1/s, t↔1/s², e^{at}↔1/(s−a), sin(at)↔a/(s²+a²).",
+      "explanation": "The table helps identify transforms without recalculating the integral. Check the sign of the parameter in the exponential and the region of convergence. By linearity, transform the terms of the original function separately.",
+      "notations": [
+        {
+          "meaning": "frequency"
+        },
+        {
+          "meaning": "transform parameter"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main relation",
+          "variables": [
+            {
+              "meaning": "frequency"
+            },
+            {
+              "meaning": "transform parameter"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Choose the original function or equation and write down the known initial data.",
+            "Use L{sin(at)}=a/(s²+a²).",
+            "Find the transform or original function and check the result by the inverse operation."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "For f(t)=sin(2t), find F(2).",
+          "solution_steps": [
+            "From the table, F(s)=2/(s²+4).",
+            "At s=2 we obtain 2/8."
+          ],
+          "answer": "1/4"
+        },
+        {
+          "problem": "For f(t)=cos(2t), find F(2).",
+          "solution_steps": [
+            "From the table, F(s)=s/(s²+4).",
+            "At s=2 we obtain 2/8."
+          ],
+          "answer": "1/4"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Quickly construct a signal's transform from standard components."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Confuse the pairs for sine and cosine."
+        },
+        {
+          "text": "Ignore the shift in s for the exponential e^{at}."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "For f(t)=1, find F(2).",
+          "hint": "L{1}=1/s."
+        },
+        {
+          "prompt": "For f(t)=sin(2t), find F(2).",
+          "hint": "2/(2²+2²)=1/4."
+        },
+        {
+          "prompt": "For f(t)=cos(3t), find F(3).",
+          "hint": "F(s)=s/(s²+9); at s=3 this is 3/18=1/6."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "For f(t)=1, find F(2).",
+          "answer": "1/2",
+          "explanation": "L{1}=1/s."
+        },
+        {
+          "question": "For f(t)=sin(2t), find F(2).",
+          "answer": "1/4",
+          "explanation": "2/(2²+2²)=1/4."
+        },
+        {
+          "question": "For f(t)=cos(3t), find F(3).",
+          "answer": "1/6",
+          "explanation": "F(s)=s/(s²+9); at s=3 this is 3/18=1/6."
+        }
+      ],
+      "summary": "The table links original functions to transforms. Check the parameter and region of convergence before use.",
+      "beginner_guide": "The table links a time function to its transform in s. Check the variable, parameters, and region of convergence; the same form without a parameter condition may be inapplicable."
+    }
+  }
 }

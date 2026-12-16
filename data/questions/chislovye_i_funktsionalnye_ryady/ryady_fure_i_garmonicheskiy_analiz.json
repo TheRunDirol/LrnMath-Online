@@ -11,7 +11,21 @@
       "expected_answer": "1",
       "hint": "Коэффициент первой косинусной гармоники равен 1.",
       "explanation": "Коэффициент первой косинусной гармоники равен 1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f(x)=cos x берілгенде a₁ табыңыз.",
+          "hint": "Бірінші косинустық гармониканың коэффициенті 1 тең.",
+          "explanation": "Бірінші косинустық гармониканың коэффициенті 1 тең.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given f(x)=cos x, find a₁.",
+          "hint": "The coefficient of the first cosine harmonic is 1.",
+          "explanation": "The coefficient of the first cosine harmonic is 1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "ryady_fure_i_garmonicheskiy_analiz_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "3",
       "hint": "Коэффициент при cos x равен 3.",
       "explanation": "Коэффициент при cos x равен 3.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f(x)=2+3cos x берілгенде a₁ табыңыз.",
+          "hint": "cos x коэффициенті 3 тең.",
+          "explanation": "cos x коэффициенті 3 тең.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given f(x)=2+3cos x, find a₁.",
+          "hint": "The coefficient of cos x equals 3.",
+          "explanation": "The coefficient of cos x equals 3.",
+          "options": []
+        }
+      }
     },
     {
       "id": "ryady_fure_i_garmonicheskiy_analiz_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "4",
       "hint": "Постоянная часть равна a₀/2=2, значит a₀=4.",
       "explanation": "Постоянная часть равна a₀/2=2, значит a₀=4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "f(x)=2+3cos x берілгенде a₀ табыңыз.",
+          "hint": "Тұрақты бөлік a₀/2=2 тең, демек a₀=4.",
+          "explanation": "Тұрақты бөлік a₀/2=2 тең, демек a₀=4.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Given f(x)=2+3cos x, find a₀.",
+          "hint": "The constant part equals a₀/2=2, so a₀=4.",
+          "explanation": "The constant part equals a₀/2=2, so a₀=4.",
+          "options": []
+        }
+      }
     }
   ]
 }

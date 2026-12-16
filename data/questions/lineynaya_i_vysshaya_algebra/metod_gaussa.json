@@ -11,7 +11,21 @@
       "expected_answer": "2",
       "hint": "Складываем строки: 2x=4.",
       "explanation": "Складываем строки: 2x=4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x+y=3, x−y=1 жүйесінен x мәнін жою әдісімен табыңыз.",
+          "hint": "Жолдарды қосамыз: 2x=4.",
+          "explanation": "Жолдарды қосамыз: 2x=4.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find x from x+y=3, x−y=1 by elimination.",
+          "hint": "Adding the rows gives 2x=4.",
+          "explanation": "Adding the rows gives 2x=4.",
+          "options": []
+        }
+      }
     },
     {
       "id": "metod_gaussa_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "2",
       "hint": "2x+3=7, значит x=2.",
       "explanation": "2x+3=7, значит x=2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "2x+y=7, y=3 сатылы жүйесінен x мәнін табыңыз.",
+          "hint": "2x+3=7, демек x=2.",
+          "explanation": "2x+3=7, демек x=2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "In the echelon system 2x+y=7, y=3, find x.",
+          "hint": "2x+3=7, so x=2.",
+          "explanation": "2x+3=7, so x=2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "metod_gaussa_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "2",
       "hint": "Обратная подстановка даёт y=1, затем 3x+2=8.",
       "explanation": "Обратная подстановка даёт y=1, затем 3x+2=8.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "3x+y+z=8, y+z=2, z=1 сатылы жүйесінен x мәнін табыңыз.",
+          "hint": "Кері қоюдан y=1, содан кейін 3x+2=8 шығады.",
+          "explanation": "Кері қоюдан y=1, содан кейін 3x+2=8 шығады.",
+          "options": []
+        },
+        "en": {
+          "prompt": "In the echelon system 3x+y+z=8, y+z=2, z=1, find x.",
+          "hint": "Back substitution gives y=1, then 3x+2=8.",
+          "explanation": "Back substitution gives y=1, then 3x+2=8.",
+          "options": []
+        }
+      }
     }
   ]
 }

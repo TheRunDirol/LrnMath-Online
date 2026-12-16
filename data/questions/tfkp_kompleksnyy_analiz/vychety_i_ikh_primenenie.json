@@ -11,7 +11,21 @@
       "expected_answer": "1",
       "hint": "Коэффициент при (z−1)⁻¹ равен 1.",
       "explanation": "Коэффициент при (z−1)⁻¹ равен 1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "z=1 нүктесінде 1/(z−1) функциясының қалдығын табыңыз.",
+          "hint": "(z−1)⁻¹ коэффициенті 1 тең.",
+          "explanation": "(z−1)⁻¹ коэффициенті 1 тең.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the residue of 1/(z−1) at z=1.",
+          "hint": "The coefficient of (z−1)⁻¹ equals 1.",
+          "explanation": "The coefficient of (z−1)⁻¹ equals 1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "vychety_i_ikh_primenenie_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "2",
       "hint": "Числитель равен 2.",
       "explanation": "Числитель равен 2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "z=3 нүктесінде 2/(z−3) функциясының қалдығын табыңыз.",
+          "hint": "Алым 2 тең.",
+          "explanation": "Алым 2 тең.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the residue of 2/(z−3) at z=3.",
+          "hint": "The numerator equals 2.",
+          "explanation": "The numerator equals 2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "vychety_i_ikh_primenenie_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "3",
       "hint": "Подстановка z=2 в числитель даёт 3.",
       "explanation": "Подстановка z=2 в числитель даёт 3.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "z=2 нүктесінде (z+1)/(z−2) функциясының қалдығын табыңыз.",
+          "hint": "z=2 мәнін алымға қойсақ, 3 шығады.",
+          "explanation": "z=2 мәнін алымға қойсақ, 3 шығады.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the residue of (z+1)/(z−2) at z=2.",
+          "hint": "Substituting z=2 into the numerator gives 3.",
+          "explanation": "Substituting z=2 into the numerator gives 3.",
+          "options": []
+        }
+      }
     }
   ]
 }

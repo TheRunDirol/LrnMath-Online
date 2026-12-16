@@ -11,7 +11,21 @@
       "expected_answer": "10*x",
       "hint": "Постоянный множитель 5 сохраняется: 5·2x=10x.",
       "explanation": "Постоянный множитель 5 сохраняется: 5·2x=10x.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "5x² туындысын табыңыз.",
+          "hint": "Тұрақты 5 көбейткіші сақталады: 5·2x=10x.",
+          "explanation": "Тұрақты 5 көбейткіші сақталады: 5·2x=10x.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the derivative of 5x².",
+          "hint": "The constant factor 5 is retained: 5·2x=10x.",
+          "explanation": "The constant factor 5 is retained: 5·2x=10x.",
+          "options": []
+        }
+      }
     },
     {
       "id": "pravila_differentsirovaniya_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "sin(x)+x*cos(x)",
       "hint": "Правило произведения: (x)′sin x+x(sin x)′.",
       "explanation": "Правило произведения: (x)′sin x+x(sin x)′.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x·sin(x) туындысын табыңыз.",
+          "hint": "Көбейтіндіні дифференциалдау ережесі: (x)′sin x+x(sin x)′.",
+          "explanation": "Көбейтіндіні дифференциалдау ережесі: (x)′sin x+x(sin x)′.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the derivative of x·sin(x).",
+          "hint": "The product rule gives (x)′sin x+x(sin x)′.",
+          "explanation": "The product rule gives (x)′sin x+x(sin x)′.",
+          "options": []
+        }
+      }
     },
     {
       "id": "pravila_differentsirovaniya_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "6*x*(x^2+1)^2",
       "hint": "Цепное правило: 3(x²+1)²·2x.",
       "explanation": "Цепное правило: 3(x²+1)²·2x.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(x²+1)³ туындысын табыңыз.",
+          "hint": "Күрделі функцияны дифференциалдау ережесі: 3(x²+1)²·2x.",
+          "explanation": "Күрделі функцияны дифференциалдау ережесі: 3(x²+1)²·2x.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the derivative of (x²+1)³.",
+          "hint": "The chain rule gives 3(x²+1)²·2x.",
+          "explanation": "The chain rule gives 3(x²+1)²·2x.",
+          "options": []
+        }
+      }
     }
   ]
 }

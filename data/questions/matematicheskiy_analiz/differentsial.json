@@ -11,7 +11,21 @@
       "expected_answer": "4",
       "hint": "f′(2)=4, поэтому dy=4·1.",
       "explanation": "f′(2)=4, поэтому dy=4·1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y=x², x=2 және dx=1 болғанда dy табыңыз.",
+          "hint": "f′(2)=4, сондықтан dy=4·1.",
+          "explanation": "f′(2)=4, сондықтан dy=4·1.",
+          "options": []
+        },
+        "en": {
+          "prompt": "For y=x², given x=2 and dx=1, find dy.",
+          "hint": "f′(2)=4, so dy=4·1.",
+          "explanation": "f′(2)=4, so dy=4·1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "differentsial_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "3/5",
       "hint": "f′(3)=6; 6/10=3/5.",
       "explanation": "f′(3)=6; 6/10=3/5.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y=x², x=3 және dx=1/10 болғанда dy табыңыз.",
+          "hint": "f′(3)=6; 6/10=3/5.",
+          "explanation": "f′(3)=6; 6/10=3/5.",
+          "options": []
+        },
+        "en": {
+          "prompt": "For y=x², given x=3 and dx=1/10, find dy.",
+          "hint": "f′(3)=6; 6/10=3/5.",
+          "explanation": "f′(3)=6; 6/10=3/5.",
+          "options": []
+        }
+      }
     },
     {
       "id": "differentsial_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "3",
       "hint": "f′(2)=12; 12·1/4=3.",
       "explanation": "f′(2)=12; 12·1/4=3.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "y=x³, x=2 және dx=1/4 болғанда dy табыңыз.",
+          "hint": "f′(2)=12; 12·1/4=3.",
+          "explanation": "f′(2)=12; 12·1/4=3.",
+          "options": []
+        },
+        "en": {
+          "prompt": "For y=x³, given x=2 and dx=1/4, find dy.",
+          "hint": "f′(2)=12; 12·1/4=3.",
+          "explanation": "f′(2)=12; 12·1/4=3.",
+          "options": []
+        }
+      }
     }
   ]
 }

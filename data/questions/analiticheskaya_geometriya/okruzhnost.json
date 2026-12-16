@@ -11,7 +11,21 @@
       "expected_answer": "4",
       "hint": "R²=16, положительный радиус R=4.",
       "explanation": "R²=16, положительный радиус R=4.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x²+y²=16 шеңберінің радиусын табыңыз.",
+          "hint": "R²=16, оң радиус R=4.",
+          "explanation": "R²=16, оң радиус R=4.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the radius of the circle x²+y²=16.",
+          "hint": "R²=16, positive radius R=4.",
+          "explanation": "R²=16, positive radius R=4.",
+          "options": []
+        }
+      }
     },
     {
       "id": "okruzhnost_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "3",
       "hint": "В скобке x−a, поэтому a=3.",
       "explanation": "В скобке x−a, поэтому a=3.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(x−3)²+(y+2)²=25 шеңбері центрінің x координатасын табыңыз.",
+          "hint": "Жақша ішінде x−a, сондықтан a=3.",
+          "explanation": "Жақша ішінде x−a, сондықтан a=3.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the x-coordinate of the center of the circle (x−3)²+(y+2)²=25.",
+          "hint": "Inside the parentheses, x−a, so a=3.",
+          "explanation": "Inside the parentheses, x−a, so a=3.",
+          "options": []
+        }
+      }
     },
     {
       "id": "okruzhnost_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "5",
       "hint": "Дополняем до квадратов: (x−2)²+(y+3)²=25, значит R=5.",
       "explanation": "Дополняем до квадратов: (x−2)²+(y+3)²=25, значит R=5.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x²+y²−4x+6y−12=0 шеңберінің радиусын табыңыз.",
+          "hint": "Толық квадраттарды бөліп шығарамыз: (x−2)²+(y+3)²=25, демек R=5.",
+          "explanation": "Толық квадраттарды бөліп шығарамыз: (x−2)²+(y+3)²=25, демек R=5.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the radius of the circle x²+y²−4x+6y−12=0.",
+          "hint": "Complete the squares: (x−2)²+(y+3)²=25, so R=5.",
+          "explanation": "Complete the squares: (x−2)²+(y+3)²=25, so R=5.",
+          "options": []
+        }
+      }
     }
   ]
 }

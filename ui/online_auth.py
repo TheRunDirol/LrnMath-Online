@@ -1,4 +1,5 @@
 """Email/password sign-in dialog with links to the canonical website auth flow."""
+from ui.i18n import bind_message as _bind_ui_message, tr as _ui_tr
 import threading
 from PySide6.QtCore import QUrl, QThread, Signal, QPropertyAnimation, QEasingCurve, QAbstractAnimation, Qt
 from PySide6.QtGui import QDesktopServices, QIcon
@@ -8,6 +9,7 @@ from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,
 from core.online_client import OnlineNetworkError, OnlineSessionExpiredError, OnlineAPIError
 from core.google_oauth import google_sign_in, OAuthCancelled, OAuthTimeout
 from ui.password_recovery import PasswordRecoveryDialog
+from ui.i18n import retranslate_widgets, tr
 
 
 class SignInWorker(QThread):
@@ -56,7 +58,7 @@ class OnlineAuthDialog(QDialog):
         settings=client.database.get_json_setting("ui_preferences", {}) or {}
         self.oauth_language=settings.get("language") if settings.get("language") in ("ru","kk","en") else "ru"
         self.worker=None;self._pending_profile=None;self._fade=None;self._close_when_done=False
-        self.setWindowTitle("Вход в LrnMath Online")
+        _bind_ui_message(self, "Вход в LrnMath Online", setter='setWindowTitle')
         self.setObjectName("OnlineAuth")
         self.setMinimumWidth(420);self.resize(480,390)
         self.setStyleSheet("""
@@ -75,8 +77,8 @@ class OnlineAuthDialog(QDialog):
         layout.addWidget(title)
         hint=QLabel("Используйте один аккаунт на сайте и в приложении Windows.")
         hint.setWordWrap(True);hint.setObjectName("Muted");layout.addWidget(hint)
-        self.email=QLineEdit();self.email.setPlaceholderText("Электронная почта");self.email.setClearButtonEnabled(True);layout.addWidget(self.email)
-        self.password=QLineEdit();self.password.setPlaceholderText("Пароль");self.password.setEchoMode(QLineEdit.EchoMode.Password)
+        self.email=QLineEdit();_bind_ui_message(self.email, "Электронная почта", setter='setPlaceholderText');self.email.setClearButtonEnabled(True);layout.addWidget(self.email)
+        self.password=QLineEdit();_bind_ui_message(self.password, "Пароль", setter='setPlaceholderText');self.password.setEchoMode(QLineEdit.EchoMode.Password)
         password_row=QHBoxLayout();password_row.setSpacing(6);password_row.addWidget(self.password,1)
         self.password_visibility=QPushButton("Показать");self.password_visibility.setCheckable(True);self.password_visibility.setFixedWidth(92)
         self.password_visibility.toggled.connect(self._toggle_password_visibility);password_row.addWidget(self.password_visibility);layout.addLayout(password_row)
@@ -94,12 +96,13 @@ class OnlineAuthDialog(QDialog):
         self.google.clicked.connect(self._google_login);layout.addWidget(self.google)
         if not self.client.auth_configured:
             self.login.setEnabled(False);self.recover.setEnabled(False);self.google.setEnabled(False)
-            self.status.setText("Онлайн-вход пока не настроен. Для запуска Desktop настройте подключение и повторите попытку.")
+            _bind_ui_message(self.status, "Онлайн-вход пока не настроен. Для запуска Desktop настройте подключение и повторите попытку.", setter='setText')
+        retranslate_widgets(self,self.oauth_language)
 
     def _toggle_password_visibility(self,visible):
         from PySide6.QtWidgets import QLineEdit
         self.password.setEchoMode(QLineEdit.EchoMode.Normal if visible else QLineEdit.EchoMode.Password)
-        self.password_visibility.setText("Скрыть" if visible else "Показать")
+        self.password_visibility.setText(tr("Скрыть" if visible else "Показать",self.oauth_language))
 
     def _register(self):
         QDesktopServices.openUrl(QUrl(self.client.website_url+"/register?source=desktop"))
@@ -107,7 +110,7 @@ class OnlineAuthDialog(QDialog):
     def _recover(self):
         if self.worker and self.worker.isRunning():return
         dialog=PasswordRecoveryDialog(self.client,self.email.text().strip(),self)
-        if dialog.exec():self.status.setText("Пароль изменён. Войдите с новым паролем.")
+        if dialog.exec():self.status.setText(tr("Пароль изменён. Войдите с новым паролем.",self.oauth_language))
 
     @staticmethod
     def _diagnostic_text(error):
@@ -120,9 +123,9 @@ class OnlineAuthDialog(QDialog):
     def _login(self):
         email=self.email.text().strip();password=self.password.text()
         if not email or not password:
-            self.status.setText("Введите email и пароль.");return
+            self.status.setText(tr("Введите email и пароль.",self.oauth_language));return
         if self.worker and self.worker.isRunning():return
-        self.login.setEnabled(False);self.login.setText("Входим…");self.status.setText("Выполняется вход…")
+        self.login.setEnabled(False);self.login.setText(tr("Входим…",self.oauth_language));self.status.setText(tr("Выполняется вход…",self.oauth_language))
         self.worker=SignInWorker(self.client,email,password,self)
         self.password.clear();self.worker.finished_with_profile.connect(self._signed_in)
         self.worker.failed.connect(self._sign_in_failed)
@@ -146,7 +149,7 @@ class OnlineAuthDialog(QDialog):
         self._pending_profile=profile
 
     def _finish_login(self):
-        self.login.setEnabled(True);self.google.setEnabled(True);self.login.setText("Войти")
+        self.login.setEnabled(True);self.google.setEnabled(True);self.login.setText(tr("Войти",self.oauth_language))
         if self._close_when_done:
             self._close_when_done=False
             super().reject()
@@ -156,10 +159,10 @@ class OnlineAuthDialog(QDialog):
         if not profile.get("onboarding_completed"):
             QDesktopServices.openUrl(QUrl(self.client.website_url+"/login"))
             self.client.sign_out()
-            self.status.setText("Завершите настройку аккаунта на сайте и войдите снова.")
+            self.status.setText(tr("Завершите настройку аккаунта на сайте и войдите снова.",self.oauth_language))
             return
         self.login.setEnabled(False)
-        self.status.setText("Будим питомца…")
+        self.status.setText(tr("Будим питомца…",self.oauth_language))
         self._fade=QPropertyAnimation(self,b"windowOpacity",self)
         self._fade.setDuration(170);self._fade.setStartValue(1.0);self._fade.setEndValue(0.0)
         self._fade.setEasingCurve(QEasingCurve.Type.InOutCubic)
@@ -198,6 +201,6 @@ class OnlineAuthDialog(QDialog):
                                  "en":"Google sign-in cancelled."}[self.oauth_language])
             return
         if (self.worker and self.worker.isRunning()) or (self._fade and self._fade.state()==QAbstractAnimation.State.Running):
-            self.status.setText("Дождитесь завершения запроса входа.")
+            self.status.setText(tr("Дождитесь завершения запроса входа.",self.oauth_language))
             return
         super().reject()

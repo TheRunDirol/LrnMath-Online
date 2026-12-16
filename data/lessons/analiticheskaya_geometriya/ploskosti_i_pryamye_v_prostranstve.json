@@ -136,5 +136,217 @@
   "estimated_minutes": 30,
   "summary": "Коэффициенты при x,y,z задают нормаль плоскости. Принадлежность точки проверяют подстановкой, а прямую описывают точкой и направлением.",
   "status": "complete",
-  "beginner_guide": "Для плоскости сначала найдите нормальный вектор — он перпендикулярен плоскости. Подстановка координат точки проверяет принадлежность, а скалярное произведение направлений проверяет параллельность или перпендикулярность."
+  "beginner_guide": "Для плоскости сначала найдите нормальный вектор — он перпендикулярен плоскости. Подстановка координат точки проверяет принадлежность, а скалярное произведение направлений проверяет параллельность или перпендикулярность.",
+  "translations": {
+    "kk": {
+      "title": "Кеңістіктегі жазықтықтар мен түзулер",
+      "definition": "Жазықтық Ax+By+Cz+D=0 теңдеуімен беріледі, мұнда (A,B,C) — нөлден өзгеше нормаль вектор. P нүктесі арқылы v бағытында өтетін түзу r=P+tv түрінде жазылады.",
+      "explanation": "Нормаль вектор жазықтықтағы әрбір бағытқа перпендикуляр. Нүктенің жазықтықта жатуын тексеру үшін координаталарын теңдеуге қойыңыз. Түзу үшін t параметрі бағыттаушы вектор бойындағы ығысуды көрсетеді.",
+      "summary": "x,y,z коэффициенттері жазықтықтың нормалін береді. Нүктенің жатуы орнына қою арқылы тексеріледі, ал түзу нүкте мен бағыт арқылы сипатталады.",
+      "beginner_guide": "Жазықтық үшін алдымен оған перпендикуляр нормаль векторды табыңыз. Нүкте координаталарын қою оның жатуын, ал бағыттардың скаляр көбейтіндісі параллельдікті не перпендикулярлықты тексереді.",
+      "learning_objectives": [
+        "Жазықтықтар мен түзулердің анықтамасын және белгілеулерін түсіндіру.",
+        "Explain the definitions and notation of planes and lines in space."
+      ],
+      "prerequisite_knowledge": [
+        "Кеңістіктегі координаталар.",
+        "Векторлардың скаляр көбейтіндісі."
+      ],
+      "practical_applications": [
+        "Үшөлшемді траекторияның жазықтықпен қиылысуын тексеру."
+      ],
+      "notations": [
+        {
+          "meaning": "Жазықтықтың нормаль векторы"
+        },
+        {
+          "meaning": "Бос мүше"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "text": "(A,B,C) векторын нормальдың орнына жазықтықтағы бағыт деп санау."
+        },
+        {
+          "text": "Нүктені D бос мүшесін ескермей тексеру."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "Жазықтықтың нормаль векторы"
+            },
+            {
+              "meaning": "Бос мүше"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Формуланы қолдану жолы",
+          "steps": [
+            "Геометриялық нысандарды анықтап, координаталарын не коэффициенттерін жазыңыз.",
+            "Ax+By+Cz+D=0 қатынасын қолданыңыз.",
+            "Мәліметтерді қойып, есептеңіз және нәтижені есеп мағынасына сай тексеріңіз."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Нормаль вектор жазықтыққа перпендикуляр, бағыттаушы вектор түзу бойымен бейнеленеді."
+      },
+      "examples": [
+        {
+          "problem": "(1,2,3) нүктесі x+y+z−6=0 жазықтығында жата ма?",
+          "solution_steps": [
+            "Координаталарды қоямыз: 1+2+3−6=0.",
+            "Теңдік орындалады."
+          ],
+          "answer": "Иә"
+        },
+        {
+          "problem": "2x−3y+z+5=0 жазықтығының нормаль векторын табыңыз.",
+          "solution_steps": [
+            "x,y,z коэффициенттері нормальды құрайды.",
+            "(2,−3,1) аламыз."
+          ]
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "2x+3y−4z+1=0 жазықтығындағы C коэффициентін табыңыз.",
+          "hint": "C — z алдындағы коэффициент."
+        },
+        {
+          "prompt": "y=2 және z=3 болса, x+y+z=6 жазықтығында x мәнін табыңыз.",
+          "hint": "x=6−2−3=1."
+        },
+        {
+          "prompt": "(1,4,2) арқылы өтетін 2x−y+3z+D=0 жазықтығы үшін D табыңыз.",
+          "hint": "2−4+6+D=0, демек D=−4."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "2x+3y−4z+1=0 жазықтығындағы C коэффициентін табыңыз.",
+          "explanation": "C — z алдындағы коэффициент."
+        },
+        {
+          "question": "y=2 және z=3 болса, x+y+z=6 жазықтығында x мәнін табыңыз.",
+          "explanation": "x=6−2−3=1."
+        },
+        {
+          "question": "(1,4,2) арқылы өтетін 2x−y+3z+D=0 жазықтығы үшін D табыңыз.",
+          "explanation": "2−4+6+D=0, демек D=−4."
+        }
+      ]
+    },
+    "en": {
+      "title": "Planes and lines in space",
+      "definition": "A plane is given by Ax+By+Cz+D=0, where (A,B,C) is a nonzero normal vector. A line through P in direction v is written r=P+tv.",
+      "explanation": "The normal vector is perpendicular to every direction in the plane. Substitute a point's coordinates into the equation to test membership. For a line, parameter t gives displacement along the direction vector.",
+      "summary": "The coefficients of x,y,z give the plane's normal. Test membership by substitution, and describe a line by a point and direction.",
+      "beginner_guide": "For a plane, first find its perpendicular normal vector. Substitution tests whether a point lies on it, while the dot product of directions tests parallelism or perpendicularity.",
+      "learning_objectives": [
+        "Explain the definitions and notation of planes and lines in space.",
+        "Solve basic and multi-step problems on planes and lines in space."
+      ],
+      "prerequisite_knowledge": [
+        "Coordinates in space.",
+        "The dot product of vectors."
+      ],
+      "practical_applications": [
+        "Checking the intersection of a three-dimensional trajectory with a plane."
+      ],
+      "notations": [
+        {
+          "meaning": "Normal vector of the plane"
+        },
+        {
+          "meaning": "Constant term"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "text": "Taking (A,B,C) as a direction in the plane instead of its normal."
+        },
+        {
+          "text": "Testing a point without the constant term D."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "Normal vector of the plane"
+            },
+            {
+              "meaning": "Constant term"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "How to apply the formula",
+          "steps": [
+            "Identify the geometric objects and list their coordinates or coefficients.",
+            "Use the relation Ax+By+Cz+D=0.",
+            "Substitute the data, calculate and check the result against the problem."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "The normal vector is drawn perpendicular to the plane, the direction vector along the line."
+      },
+      "examples": [
+        {
+          "problem": "Does (1,2,3) lie in x+y+z−6=0?",
+          "solution_steps": [
+            "Substitute the coordinates: 1+2+3−6=0.",
+            "The equality holds."
+          ],
+          "answer": "Yes"
+        },
+        {
+          "problem": "Find the normal vector of 2x−3y+z+5=0.",
+          "solution_steps": [
+            "The coefficients of x,y,z form the normal.",
+            "Read off (2,−3,1)."
+          ]
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find coefficient C in 2x+3y−4z+1=0.",
+          "hint": "C is the coefficient of z."
+        },
+        {
+          "prompt": "Find x on x+y+z=6 when y=2 and z=3.",
+          "hint": "x=6−2−3=1."
+        },
+        {
+          "prompt": "Find D for the plane 2x−y+3z+D=0 through (1,4,2).",
+          "hint": "2−4+6+D=0, so D=−4."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find coefficient C in 2x+3y−4z+1=0.",
+          "explanation": "C is the coefficient of z."
+        },
+        {
+          "question": "Find x on x+y+z=6 when y=2 and z=3.",
+          "explanation": "x=6−2−3=1."
+        },
+        {
+          "question": "Find D for the plane 2x−y+3z+D=0 through (1,4,2).",
+          "explanation": "2−4+6+D=0, so D=−4."
+        }
+      ]
+    }
+  }
 }

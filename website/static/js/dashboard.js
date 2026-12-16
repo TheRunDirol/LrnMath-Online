@@ -13,6 +13,13 @@
   let avatarVersion = null, avatarObjectUrl = null, previewObjectUrl = null, cropSource = null;
   let dashboardReady = false, historyVisible = 5, dashboardLoadPromise = null, dashboardReloadRequested = false, attemptsCursor = null;
   let cachedAwards=null;
+  function setDashboardLoading(busy) {
+    const main=$("#dashboard"), skeleton=$("#dashboard-skeleton"), nav=document.querySelector(".dashboard-sidebar nav");
+    main.setAttribute("aria-busy",String(busy));
+    skeleton.hidden=!busy;
+    nav.inert=busy||!dashboardReady;
+    nav.setAttribute("aria-busy",String(busy));
+  }
   function renderPetName(){
     const pet=settings.pet||"Луми", name=settings.pet_name||pet;
     const display=name===pet?(window.LrnLanguage?.translate(pet)||pet):name;
@@ -140,7 +147,8 @@
     return dashboardLoadPromise;
   }
   async function loadOnce() {
-    message($("#dashboard-status"), "Загружаем профиль и статистику…");
+    setDashboardLoading(true);
+    message($("#dashboard-status"), "");
     try {
       // Load identity first, then serialize dashboard requests. Each serverless
       // function instance has a one-connection SQLAlchemy pool with no overflow.
@@ -156,9 +164,6 @@
       activityDays=activity.items || []; profile=me; settings=prefs; historyRows=history.items || []; progressRows=progress.items || [];
       if(prefs.preferences?.language)window.LrnLanguage?.choose(prefs.preferences.language,false);
       $("#website-theme").value=["dark","light","system"].includes(prefs.preferences?.theme)?prefs.preferences.theme:"dark";setWebsiteTheme($("#website-theme").value);
-      dashboardReady = true;
-      showPage();
-      loadNotifications();
       $("#top-username").textContent=me.username || me.email || "Ученик";
       $("#profile-name").textContent=me.username || "Ученик LrnMath";
       $("#profile-caption").textContent=me.education ? `${me.education}${me.study_course ? ` · ${me.study_course}` : ""}` : "Ученик LrnMath";
@@ -215,9 +220,11 @@
       const sortedHistory=[...historyRows].sort((a,b)=>new Date(b.occurred_at)-new Date(a.occurred_at));
       historyRows=sortedHistory; historyVisible=5; renderList($("#history-list"), sortedHistory.slice(0,historyVisible), x=>{const title=({attempt:"Практическая попытка",exam:"Экзамен",progress:"Обновлён прогресс темы",lesson_complete:"Завершён урок",topic_reset:"Сброшен прогресс темы",mistake:"Работа над ошибкой"})[x.type]||"Событие аккаунта";return simpleRow(title,LrnDates.formatDateTime(x.occurred_at));}, "История появится после активности в LrnMath Desktop."); $("#history-more").hidden=historyRows.length<=historyVisible;
       renderChart(Number($("#activity-range").value)); message($("#dashboard-status"), "");
+      dashboardReady=true;showPage();setDashboardLoading(false);loadNotifications();
     } catch(error) {
       log("load_dashboard",error);
       const msg=error.code==="database_schema_outdated"?"Схема облачной базы требует обновления. Обратитесь к администратору.":error.message||"Не удалось загрузить кабинет. Проверь соединение.";
+      setDashboardLoading(false);
       message($("#dashboard-status"),msg,true);
       if(error.status===401) location.replace("/login");
     }
@@ -265,6 +272,7 @@
   }
   function openPage(url) { history.pushState(null,"",url); showPage(); window.scrollTo(0,0); }
   for (const link of links) link.onclick = e => {
+    if (!dashboardReady || $("#dashboard").getAttribute("aria-busy")==="true") { e.preventDefault(); return; }
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault(); openPage(link.href);
   };

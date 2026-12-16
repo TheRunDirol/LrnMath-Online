@@ -136,5 +136,225 @@
   "estimated_minutes": 30,
   "summary": "Простейшее ОДУ первого порядка решают интегрированием правой части и определением C по начальному условию.",
   "status": "complete",
-  "beginner_guide": "Распознайте уравнение по зависимости правой части и возможности разделить переменные. Константу определяйте только после получения общего решения и учёта начального условия."
+  "beginner_guide": "Распознайте уравнение по зависимости правой части и возможности разделить переменные. Константу определяйте только после получения общего решения и учёта начального условия.",
+  "translations": {
+    "kk": {
+      "title": "Бірінші ретті теңдеулер",
+      "learning_objectives": [
+        "«Бірінші ретті теңдеулер» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Бастапқы шарттары бар есептерді шешіп, табылған шешімді тексеру."
+      ],
+      "prerequisite_knowledge": [
+        "ОДТ-ның негізгі ұғымдары.",
+        "Алғашқы функциялар."
+      ],
+      "definition": "Бірінші ретті ОДТ y′ туындысын қамтиды, бірақ жоғары ретті туындылары болмайды. y′=g(x) теңдеуі интегралдау арқылы шешіледі: y=∫g(x)dx+C.",
+      "explanation": "Алдымен теңдеудің түрін анықтаңыз. Оң жағы тек x-ке тәуелді болса, тікелей интегралдаңыз. Жалпы шешімнен кейін бастапқы шартты қолданып, нәтижені дифференциалдау арқылы тексеріңіз.",
+      "notations": [
+        {
+          "meaning": "берілген өзгеру жылдамдығы"
+        },
+        {
+          "meaning": "интегралдау тұрақтысы"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "берілген өзгеру жылдамдығы"
+            },
+            {
+              "meaning": "интегралдау тұрақтысы"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешімді тексеру",
+          "steps": [
+            "Теңдеудің түріне қарай әдісті таңдап, жалпы шешімді табыңыз.",
+            "Нәтижені y=∫g(x)dx+C қатынасымен салыстырыңыз.",
+            "Бастапқы шарттарды қойып, бастапқы теңдеуді дифференциалдау арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "y′=2x, y(0)=1 үшін y(2) табыңыз.",
+          "solution_steps": [
+            "Интегралдаймыз: y=x²+C.",
+            "Бастапқы шарттан C=1.",
+            "y(2)=5."
+          ],
+          "answer": "5"
+        },
+        {
+          "problem": "y′=3, y(1)=4 үшін y(3) табыңыз.",
+          "solution_steps": [
+            "Жалпы шешім y=3x+C.",
+            "4=3+C теңдігінен C=1 аламыз.",
+            "y(3)=10."
+          ],
+          "answer": "10"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Белгілі жылдамдық бойынша жолды қалпына келтіру."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Бастапқы шартты қолданбай тұрып C тұрақтысын алып тастау."
+        },
+        {
+          "text": "Бастапқы шартты жалпы шешімнің орнына бастапқы теңдеуге қою."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "y′=2x үшін y′(3) табыңыз.",
+          "hint": "Оң жаққа x=3 мәнін қойыңыз."
+        },
+        {
+          "prompt": "y′=2x, y(0)=1 үшін y(2) табыңыз.",
+          "hint": "y=x²+1."
+        },
+        {
+          "prompt": "y′=3x², y(1)=2 үшін y(2) табыңыз.",
+          "hint": "y=x³+C; C=1; y(2)=9."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "y′=2x үшін y′(3) табыңыз.",
+          "answer": "6",
+          "explanation": "Оң жаққа x=3 мәнін қойыңыз."
+        },
+        {
+          "question": "y′=2x, y(0)=1 үшін y(2) табыңыз.",
+          "answer": "5",
+          "explanation": "y=x²+1."
+        },
+        {
+          "question": "y′=3x², y(1)=2 үшін y(2) табыңыз.",
+          "answer": "9",
+          "explanation": "y=x³+C; C=1; y(2)=9."
+        }
+      ],
+      "summary": "Ең қарапайым бірінші ретті ОДТ оң жағын интегралдап, бастапқы шарт бойынша C табу арқылы шешіледі.",
+      "beginner_guide": "Теңдеуді оң жақтың тәуелділігі мен айнымалыларды бөлу мүмкіндігі бойынша анықтаңыз. Тұрақтыны жалпы шешімді алып, бастапқы шартты ескергеннен кейін анықтаңыз."
+    },
+    "en": {
+      "title": "First-order equations",
+      "learning_objectives": [
+        "Understand the definition and notation of first-order equations.",
+        "Solve initial-value problems and check the solution."
+      ],
+      "prerequisite_knowledge": [
+        "Basic concepts of ODEs.",
+        "Antiderivatives."
+      ],
+      "definition": "A first-order ODE contains y′ but no higher derivatives. Solve y′=g(x) by integration: y=∫g(x)dx+C.",
+      "explanation": "First identify the equation type. If the right side depends only on x, integrate directly. After finding the general solution, apply the initial condition and check by differentiation.",
+      "notations": [
+        {
+          "meaning": "given rate of change"
+        },
+        {
+          "meaning": "constant of integration"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "given rate of change"
+            },
+            {
+              "meaning": "constant of integration"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Checking the solution",
+          "steps": [
+            "Choose a method based on the equation and find the general solution.",
+            "Compare the result with y=∫g(x)dx+C.",
+            "Apply the initial conditions and check the original equation by differentiation."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "For y′=2x, y(0)=1, find y(2).",
+          "solution_steps": [
+            "Integrate: y=x²+C.",
+            "The initial condition gives C=1.",
+            "y(2)=5."
+          ],
+          "answer": "5"
+        },
+        {
+          "problem": "For y′=3, y(1)=4, find y(3).",
+          "solution_steps": [
+            "The general solution is y=3x+C.",
+            "From 4=3+C we obtain C=1.",
+            "y(3)=10."
+          ],
+          "answer": "10"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Recover distance from a known velocity."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Omit the constant C before applying the initial condition."
+        },
+        {
+          "text": "Substitute the initial condition into the original equation instead of the general solution."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "For y′=2x, find y′(3).",
+          "hint": "Substitute x=3 into the right side."
+        },
+        {
+          "prompt": "For y′=2x, y(0)=1, find y(2).",
+          "hint": "y=x²+1."
+        },
+        {
+          "prompt": "For y′=3x², y(1)=2, find y(2).",
+          "hint": "y=x³+C; C=1; y(2)=9."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "For y′=2x, find y′(3).",
+          "answer": "6",
+          "explanation": "Substitute x=3 into the right side."
+        },
+        {
+          "question": "For y′=2x, y(0)=1, find y(2).",
+          "answer": "5",
+          "explanation": "y=x²+1."
+        },
+        {
+          "question": "For y′=3x², y(1)=2, find y(2).",
+          "answer": "9",
+          "explanation": "y=x³+C; C=1; y(2)=9."
+        }
+      ],
+      "summary": "Solve the simplest first-order ODE by integrating the right side and finding C from the initial condition.",
+      "beginner_guide": "Recognize the equation by the dependence of its right side and whether variables can be separated. Determine the constant after obtaining the general solution and applying the initial condition."
+    }
+  }
 }

@@ -1,4 +1,5 @@
 """Published question practice; answers are checked only by the server."""
+from ui.i18n import bind_message as _bind_ui_message, tr as _ui_tr
 import logging
 from uuid import uuid4
 
@@ -8,6 +9,7 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushB
                                QLineEdit, QCheckBox, QComboBox, QProgressBar)
 
 from core.lesson_ids import stable_id
+from ui.i18n import bind_message, language_state, message, tr
 
 log = logging.getLogger("lrnmath.questions")
 _active_requests = set()
@@ -41,17 +43,18 @@ class PracticeRequest(QThread):
         super().__init__(parent)
         self.client, self.topic_id = client, topic_id
         self.question, self.answer, self.request_id = question, answer, request_id
+        self.language=language_state.language
 
     def run(self):
         if self.isInterruptionRequested():return
         try:
             if self.question is None:
-                from core.preferences import load_preferences
                 result = self.client.api_request("GET", f"/topics/{self.topic_id}/questions",
-                    params={"lang":load_preferences(self.client.database)["language"]})
+                    params={"lang":self.language})
             else:
                 result = self.client.api_request("POST", "/attempts",
                     {"question_id": self.question["id"], "answer": self.answer},
+                    params={"lang":self.language},
                     headers={"Idempotency-Key": self.request_id})
             if not self.isInterruptionRequested():self.done.emit(result)
         except Exception as error:
@@ -133,7 +136,7 @@ class OnlinePracticeWidget(QWidget):
 
     def _load(self):
         if self._request_active or self._disposed:return
-        self.status.setText("Получаем опубликованные вопросы…")
+        _bind_ui_message(self.status, "Получаем опубликованные вопросы…", setter='setText')
         self._request()
 
     def _loaded(self, payload):
@@ -160,7 +163,7 @@ class OnlinePracticeWidget(QWidget):
 
     def _failed(self, message):
         if self._disposed:return
-        self.status.setText(f"Не удалось получить ответ API: {message}. Локальная практика доступна ниже.")
+        bind_message(self.status,"Не удалось получить ответ API. Локальная практика доступна ниже.")
         self.awaiting_grade=False
 
     def _clear_answers(self):
@@ -197,7 +200,7 @@ class OnlinePracticeWidget(QWidget):
         else:
             count = row["question_text"].count("{{blank}}") if kind == "fill_blank" else 1
             for _ in range(max(1, count)):
-                field = QLineEdit(); field.setPlaceholderText("Введите ответ")
+                field = QLineEdit(); _bind_ui_message(field, "Введите ответ", setter='setPlaceholderText')
                 self.answers.addWidget(field); self.inputs.append(field)
         log.info("practice_question_visible id=%s topic_id=%s active=true source=api", row["id"], self.topic_id)
 
@@ -214,19 +217,19 @@ class OnlinePracticeWidget(QWidget):
         if not self.questions or self._request_active or self._disposed or self._grade_complete:return
         answer = self._answer()
         if answer in ("", [], {}) or (isinstance(answer, (dict, list)) and not all(answer.values())):
-            self.feedback.setText("Введите ответ перед проверкой."); return
+            _bind_ui_message(self.feedback, "Введите ответ перед проверкой.", setter='setText'); return
         if self.pending_id is None:
             self.pending_id = str(uuid4()); self.pending_answer = answer
         self.awaiting_grade = True
-        self.status.setText("Проверяем ответ на сервере…")
+        _bind_ui_message(self.status, "Проверяем ответ на сервере…", setter='setText')
         self._request(self.questions[self.index], self.pending_answer)
 
     def _graded(self, result):
         if self._disposed:return
         self.awaiting_grade = False
         self._grade_complete = True
-        self.status.setText("Ответ проверен сервером.")
-        self.feedback.setText(("Верно. " if result.get("is_correct") else "Неверно. ") + (result.get("explanation") or ""))
+        _bind_ui_message(self.status, "Ответ проверен сервером.", setter='setText')
+        self.feedback.setText((tr("Верно. ") if result.get("is_correct") else tr("Неверно. ")) + (result.get("explanation") or ""))
 
     def _next(self):
         if not self.questions or self._request_active or self._disposed:return

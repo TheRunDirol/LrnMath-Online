@@ -11,7 +11,21 @@
       "expected_answer": "1",
       "hint": "Первая производная eˣ в нуле равна 1.",
       "explanation": "Первая производная eˣ в нуле равна 1.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "eˣ функциясының Маклорен қатарындағы x коэффициентін табыңыз.",
+          "hint": "eˣ бірінші туындысының нүктесіндегі нөл мәні 1 тең.",
+          "explanation": "eˣ бірінші туындысының нүктесіндегі нөл мәні 1 тең.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the coefficient of x in the Maclaurin series of eˣ.",
+          "hint": "The first derivative of eˣ at zero equals 1.",
+          "explanation": "The first derivative of eˣ at zero equals 1.",
+          "options": []
+        }
+      }
     },
     {
       "id": "ryady_teylora_i_maklorena_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "1/2",
       "hint": "1/2!=1/2.",
       "explanation": "1/2!=1/2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "eˣ функциясының Маклорен қатарындағы x² коэффициентін табыңыз.",
+          "hint": "1/2!=1/2.",
+          "explanation": "1/2!=1/2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the coefficient of x² in the Maclaurin series of eˣ.",
+          "hint": "1/2!=1/2.",
+          "explanation": "1/2!=1/2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "ryady_teylora_i_maklorena_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "1/24",
       "hint": "Четвёртая производная cos x в нуле равна 1; 4!=24.",
       "explanation": "Четвёртая производная cos x в нуле равна 1; 4!=24.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "cos x функциясының Маклорен қатарындағы x⁴ коэффициентін табыңыз.",
+          "hint": "cos x төртінші туындысының нөлдегі мәні 1 тең; 4!=24.",
+          "explanation": "cos x төртінші туындысының нөлдегі мәні 1 тең; 4!=24.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the coefficient of x⁴ in the Maclaurin series of cos x.",
+          "hint": "The fourth derivative of cos x at zero equals 1; 4!=24.",
+          "explanation": "The fourth derivative of cos x at zero equals 1; 4!=24.",
+          "options": []
+        }
+      }
     }
   ]
 }

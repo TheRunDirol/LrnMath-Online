@@ -11,7 +11,21 @@
       "expected_answer": "3",
       "hint": "R²=9, положительный радиус R=3.",
       "explanation": "R²=9, положительный радиус R=3.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x²+y²+z²=9 сферасының радиусын табыңыз.",
+          "hint": "R²=9, оң радиус R=3.",
+          "explanation": "R²=9, оң радиус R=3.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the radius of the sphere x²+y²+z²=9.",
+          "hint": "R²=9, positive radius R=3.",
+          "explanation": "R²=9, positive radius R=3.",
+          "options": []
+        }
+      }
     },
     {
       "id": "tsilindry_i_sfera_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "7",
       "hint": "Поперечное сечение — окружность радиуса √49=7.",
       "explanation": "Поперечное сечение — окружность радиуса √49=7.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x²+y²=49 цилиндрінің радиусын табыңыз.",
+          "hint": "Көлденең қима — радиусы √49=7 болатын шеңбер.",
+          "explanation": "Көлденең қима — радиусы √49=7 болатын шеңбер.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the radius of the cylinder x²+y²=49.",
+          "hint": "The cross-section is a circle of radius √49=7.",
+          "explanation": "The cross-section is a circle of radius √49=7.",
+          "options": []
+        }
+      }
     },
     {
       "id": "tsilindry_i_sfera_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "8",
       "hint": "R²=64, поэтому R=8.",
       "explanation": "R²=64, поэтому R=8.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(x−2)²+(y+1)²+(z−3)²=64 сферасының радиусын табыңыз.",
+          "hint": "R²=64, сондықтан R=8.",
+          "explanation": "R²=64, сондықтан R=8.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the radius of the sphere (x−2)²+(y+1)²+(z−3)²=64.",
+          "hint": "R²=64, so R=8.",
+          "explanation": "R²=64, so R=8.",
+          "options": []
+        }
+      }
     }
   ]
 }

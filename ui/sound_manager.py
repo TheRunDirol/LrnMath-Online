@@ -14,7 +14,7 @@ class SoundManager(QObject):
     TONES = {
         "click": (660, .045), "correct": (880, .12), "incorrect": (220, .16),
         "test_complete": (660, .12), "xp": (740, .1), "level_up": (880, .2),
-        "achievement": (990, .22),
+        "achievement": (990, .22), "notification": (784, .16),
     }
 
     def __init__(self, db):

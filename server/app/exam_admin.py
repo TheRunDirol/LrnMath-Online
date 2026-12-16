@@ -146,7 +146,7 @@ def start_defined_exam(definition_id):
     selected = SystemRandom().sample(ids, exam.question_count) if exam.shuffle else ids[:exam.question_count]
     # Snapshot all ORM values while the rows are locked; then release the DB
     # connection before signing any private Storage URLs.
-    public = [public_question(by_id[qid][0],resolve_image=False) for qid in selected]
+    public = [public_question(by_id[qid][0],resolve_image=False,exam_display_translations=True) for qid in selected]
     grading = {row["id"]: {**row, "answer": by_id[row["id"]][1].answer,
                            "validator": by_id[row["id"]][1].validator,
                            "explanation": row["explanation"]} for row in public}
@@ -161,6 +161,8 @@ def start_defined_exam(definition_id):
     for row in public:
         row["image_url"]=question_image_download_url(row.get("image_url"))
         grading[row["id"]]["image_url"]=row["image_url"]
+        row.pop("explanation",None)
+        row.pop("hint",None)
     if len(json.dumps(public, ensure_ascii=True).encode()) > 3500000:
         return jsonify(error="Иллюстрации экзамена слишком велики"), 409
     db.session.add(SyncEvent(user_id=g.user_id, event_key="exam-start:" + attempt_id,

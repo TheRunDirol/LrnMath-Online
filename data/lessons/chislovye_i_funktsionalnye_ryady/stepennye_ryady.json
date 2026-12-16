@@ -134,5 +134,223 @@
   "estimated_minutes": 30,
   "summary": "Степенной ряд сходится внутри радиуса R вокруг центра. Границы проверяются отдельно.",
   "status": "complete",
-  "beginner_guide": "Сначала найдите радиус сходимости R по коэффициентам. Внутри интервала ряд сходится абсолютно, снаружи расходится, а обе граничные точки исследуются отдельно."
+  "beginner_guide": "Сначала найдите радиус сходимости R по коэффициентам. Внутри интервала ряд сходится абсолютно, снаружи расходится, а обе граничные точки исследуются отдельно.",
+  "translations": {
+    "kk": {
+      "title": "Дәрежелік қатарлар",
+      "learning_objectives": [
+        "«Дәрежелік қатарлар» тақырыбының анықтамасы мен белгілеулерін түсіндіру.",
+        "Есептерді шешіп, жинақталу шарттарын тексеру."
+      ],
+      "prerequisite_knowledge": [
+        "Даламбер белгісі.",
+        "Сандық қатарлар."
+      ],
+      "definition": "Дәрежелік қатардың түрі Σaₙ(x−x₀)ⁿ. R≥0 саны жинақталу радиусы деп аталады: |x−x₀|<R кезінде қатар абсолютті жинақталады, |x−x₀|>R кезінде жинақталмайды.",
+      "explanation": "R мәнін көбіне жалпы мүшеге Даламбер белгісін қолданып табады. |x−x₀|=R шекаралық нүктелерінде қатарды бөлек тексеру керек: екі шетте әрекеті әртүрлі болуы мүмкін.",
+      "notations": [
+        {
+          "meaning": "қатардың орталығы"
+        },
+        {
+          "meaning": "жинақталу радиусы"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі қатынас",
+          "variables": [
+            {
+              "meaning": "қатардың орталығы"
+            },
+            {
+              "meaning": "жинақталу радиусы"
+            }
+          ],
+          "plain_text": "|x−x₀|<R — жинақталудың ішкі облысы"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Қатардың жалпы мүшесін немесе жіктеу коэффициентін жазыңыз.",
+            "Жинақталудың ішкі аймағы |x−x₀|<R қатынасын қолданыңыз.",
+            "Қорытынды жасамас бұрын жинақталу шартын және рұқсат етілген мәндер облысын тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Σₙ₌₀∞(x/2)ⁿ үшін R табыңыз.",
+          "solution_steps": [
+            "Бұл q=x/2 болатын геометриялық қатар.",
+            "|x/2|<1 шарты |x|<2 шартына теңмәнді."
+          ],
+          "answer": "2"
+        },
+        {
+          "problem": "Σₙ₌₁∞xⁿ/n үшін R табыңыз.",
+          "solution_steps": [
+            "Көршілес модульдер қатынасының шегі |x| тең.",
+            "Ішкі |x|<1 аймағында қатар жинақталады, сондықтан R=1."
+          ],
+          "answer": "1"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Функцияны дәрежелік қатарға жіктеу мүмкін аймақты таңдау."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Жинақталу аралығының шекараларын автоматты түрде қосу."
+        },
+        {
+          "text": "R радиусын бүкіл аралықтың 2R ұзындығымен шатастыру."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Σₙ₌₀∞(x/2)ⁿ үшін R табыңыз.",
+          "hint": "Геометриялық қатар үшін |x/2|<1 қажет."
+        },
+        {
+          "prompt": "Σₙ₌₁∞n(x/3)ⁿ үшін R табыңыз.",
+          "hint": "Көршілес мүшелердің қатынасы |x|/3 шамасына ұмтылады."
+        },
+        {
+          "prompt": "Σₙ₌₁∞xⁿ/n үшін R табыңыз.",
+          "hint": "Қатынас белгісі бойынша ішкі жинақталу |x|<1 кезінде орындалады."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Σₙ₌₀∞(x/2)ⁿ үшін R табыңыз.",
+          "answer": "2",
+          "explanation": "Геометриялық қатар үшін |x/2|<1 қажет."
+        },
+        {
+          "question": "Σₙ₌₁∞n(x/3)ⁿ үшін R табыңыз.",
+          "answer": "3",
+          "explanation": "Көршілес мүшелердің қатынасы |x|/3 шамасына ұмтылады."
+        },
+        {
+          "question": "Σₙ₌₁∞xⁿ/n үшін R табыңыз.",
+          "answer": "1",
+          "explanation": "Қатынас белгісі бойынша ішкі жинақталу |x|<1 кезінде орындалады."
+        }
+      ],
+      "summary": "Дәрежелік қатар орталықтан R радиусының ішінде жинақталады. Шекаралар бөлек тексеріледі.",
+      "beginner_guide": "Алдымен коэффициенттер бойынша R жинақталу радиусын табыңыз. Аралық ішінде қатар абсолютті жинақталады, сыртында жинақталмайды, ал екі шекаралық нүкте жеке зерттеледі."
+    },
+    "en": {
+      "title": "Power series",
+      "learning_objectives": [
+        "Explain the definition and notation of power series.",
+        "Solve problems and check convergence conditions."
+      ],
+      "prerequisite_knowledge": [
+        "Ratio test.",
+        "Numerical series."
+      ],
+      "definition": "A power series has the form Σaₙ(x−x₀)ⁿ. The number R≥0 is its radius of convergence: the series converges absolutely for |x−x₀|<R and diverges for |x−x₀|>R.",
+      "explanation": "Find R, often by applying the ratio test to the general term. Check the endpoints |x−x₀|=R separately: the two ends may behave differently.",
+      "notations": [
+        {
+          "meaning": "center of the series"
+        },
+        {
+          "meaning": "radius of convergence"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main relation",
+          "variables": [
+            {
+              "meaning": "center of the series"
+            },
+            {
+              "meaning": "radius of convergence"
+            }
+          ],
+          "plain_text": "|x−x₀|<R — interior region of convergence"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Write the general term of the series or the expansion coefficient.",
+            "Use |x−x₀|<R for the interior region of convergence.",
+            "Check the convergence condition and the domain before concluding."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Find R for Σₙ₌₀∞(x/2)ⁿ.",
+          "solution_steps": [
+            "This is a geometric series with q=x/2.",
+            "The condition |x/2|<1 is equivalent to |x|<2."
+          ],
+          "answer": "2"
+        },
+        {
+          "problem": "Find R for Σₙ₌₁∞xⁿ/n.",
+          "solution_steps": [
+            "The limit of the ratio of successive absolute values is |x|.",
+            "Inside |x|<1 the series converges, so R=1."
+          ],
+          "answer": "1"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Choose a region where expansion into a power series is valid."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Automatically include the endpoints of the interval of convergence."
+        },
+        {
+          "text": "Confuse the radius R with the full interval length 2R."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find R for Σₙ₌₀∞(x/2)ⁿ.",
+          "hint": "The geometric series requires |x/2|<1."
+        },
+        {
+          "prompt": "Find R for Σₙ₌₁∞n(x/3)ⁿ.",
+          "hint": "The ratio of consecutive terms tends to |x|/3."
+        },
+        {
+          "prompt": "Find R for Σₙ₌₁∞xⁿ/n.",
+          "hint": "By the ratio test, there is interior convergence for |x|<1."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find R for Σₙ₌₀∞(x/2)ⁿ.",
+          "answer": "2",
+          "explanation": "The geometric series requires |x/2|<1."
+        },
+        {
+          "question": "Find R for Σₙ₌₁∞n(x/3)ⁿ.",
+          "answer": "3",
+          "explanation": "The ratio of consecutive terms tends to |x|/3."
+        },
+        {
+          "question": "Find R for Σₙ₌₁∞xⁿ/n.",
+          "answer": "1",
+          "explanation": "By the ratio test, there is interior convergence for |x|<1."
+        }
+      ],
+      "summary": "A power series converges inside radius R around its center. Check the endpoints separately.",
+      "beginner_guide": "First find the radius R from the coefficients. The series converges absolutely inside the interval and diverges outside; examine both endpoints separately."
+    }
+  }
 }

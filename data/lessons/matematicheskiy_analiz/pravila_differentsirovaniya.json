@@ -146,5 +146,241 @@
     "Дифференцирование составной модели, например площади круга при меняющемся радиусе."
   ],
   "summary": "Сначала распознайте структуру выражения. Для произведения дифференцируйте по очереди каждый множитель; для композиции умножьте на производную внутренней функции.",
-  "beginner_guide": "Сначала разберите выражение на сумму, произведение или композицию. Правило цепочки применяется к внешней и внутренней функциям по очереди."
+  "beginner_guide": "Сначала разберите выражение на сумму, произведение или композицию. Правило цепочки применяется к внешней и внутренней функциям по очереди.",
+  "translations": {
+    "kk": {
+      "title": "Дифференциалдау ережелері",
+      "learning_objectives": [
+        "Көбейтінді ережесі мен тізбекті ережені қолдану.",
+        "Функциялар көбейтіндісі мен композициясын ажырату."
+      ],
+      "definition": "f және g функцияларының көбейтіндісін дифференциалдағанда әр көбейткіштің өзгерісі ескеріледі: (fg)′=f′g+fg′. f(g(x)) композициясы үшін тізбекті ереже қолданылады: (f∘g)′=f′(g(x))g′(x).",
+      "explanation": "Есептеуден бұрын өрнектің құрылымын анықтаңыз. x²sin x өрнегінде екі көбейткіш бар, сондықтан көбейтінді ережесі керек. sin(x²) өрнегінде сыртқы функция sin, ішкісі x², сондықтан сыртқы функцияның туындысын ішкі функцияның туындысына көбейту керек.",
+      "notations": [
+        {
+          "meaning": "дифференциалданатын функциялар"
+        },
+        {
+          "meaning": "композиция: алдымен g, содан кейін f"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Дифференциалдау ережелері",
+          "variables": []
+        },
+        {
+          "description": "Көбейтінді ережесі",
+          "variables": [
+            {
+              "meaning": "көбейткіштер"
+            }
+          ],
+          "plain_text": "Көбейтінді ережесі."
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Көбейтінді ережесі",
+          "steps": [
+            "f(x+h)g(x+h)−f(x)g(x) айырмасына f(x+h)g(x) өрнегін қосып, азайтамыз.",
+            "h шамасына бөліп, екі қосылғышты топтаймыз.",
+            "h→0 кезінде f(x)g′(x)+f′(x)g(x) аламыз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "x²sin x туындысын табыңыз.",
+          "solution_steps": [
+            "f=x², g=sin x деп аламыз.",
+            "f′=2x, g′=cos x.",
+            "Көбейтінді ережесі бойынша 2x sin x+x² cos x аламыз."
+          ],
+          "answer": "2x sin x+x² cos x"
+        },
+        {
+          "problem": "sin(x²) туындысын табыңыз.",
+          "solution_steps": [
+            "Сыртқы sin u функциясының туындысы cos u.",
+            "Ішкі u=x² функциясының туындысы 2x.",
+            "Көбейтеміз: 2x cos(x²)."
+          ],
+          "answer": "2x cos(x²)"
+        }
+      ],
+      "visual_interpretation": null,
+      "common_mistakes": [
+        {
+          "text": "(fg)′ өрнегін f′g′ өрнегімен алмастыру."
+        },
+        {
+          "text": "Тізбекті ережеде g′(x) көбейткішін ұмыту."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "5x² туындысын табыңыз.",
+          "hint": "5 тұрақты көбейткіші сақталады: 5·2x=10x."
+        },
+        {
+          "prompt": "x·sin(x) туындысын табыңыз.",
+          "hint": "Көбейтінді ережесі: (x)′sin x+x(sin x)′."
+        },
+        {
+          "prompt": "(x²+1)³ туындысын табыңыз.",
+          "hint": "Тізбекті ереже: 3(x²+1)²·2x."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "5x² туындысын табыңыз.",
+          "answer": "10*x",
+          "explanation": "5 тұрақты көбейткіші сақталады: 5·2x=10x."
+        },
+        {
+          "question": "x·sin(x) туындысын табыңыз.",
+          "answer": "sin(x)+x*cos(x)",
+          "explanation": "Көбейтінді ережесі: (x)′sin x+x(sin x)′."
+        },
+        {
+          "question": "(x²+1)³ туындысын табыңыз.",
+          "answer": "6*x*(x^2+1)^2",
+          "explanation": "Тізбекті ереже: 3(x²+1)²·2x."
+        }
+      ],
+      "prerequisite_knowledge": [
+        "Дәрежелік функцияның, синус пен косинустың туындылары.",
+        "Өрнектерді алгебралық ықшамдау."
+      ],
+      "practical_applications": [
+        "Уақытқа тәуелді екі шаманың көбейтіндісінің өзгеру жылдамдығын табу.",
+        "Құрама модельді, мысалы радиусы өзгеретін дөңгелектің ауданын дифференциалдау."
+      ],
+      "summary": "Алдымен өрнектің құрылымын анықтаңыз. Көбейтіндіде әр көбейткішті кезекпен дифференциалдаңыз, композицияда ішкі функцияның туындысына көбейтіңіз.",
+      "beginner_guide": "Алдымен өрнекті қосынды, көбейтінді немесе композиция ретінде талдаңыз. Тізбек ережесі сыртқы және ішкі функцияларға кезекпен қолданылады.",
+      "legacy_source": {
+        "title": "Дифференциалдау ережелері",
+        "explanation": "Қосындының туындысы туындылардың қосындысына тең, ал тұрақты көбейткішті сыртқа шығаруға болады. Көбейтінді үшін (fg)′=f′g+fg′, композиция үшін тізбекті ереже қолданылады.",
+        "example": "x²·sin x үшін: 2x·sin x + x²·cos x."
+      }
+    },
+    "en": {
+      "title": "Rules of differentiation",
+      "learning_objectives": [
+        "Apply the product and chain rules.",
+        "Distinguish a product of functions from a composition."
+      ],
+      "definition": "When differentiating the product of f and g, account for the change in each factor: (fg)′=f′g+fg′. For the composition f(g(x)), use the chain rule: (f∘g)′=f′(g(x))g′(x).",
+      "explanation": "Identify the structure of the expression before calculating. x²sin x has two factors, so use the product rule. In sin(x²), the outer function is sin and the inner function is x², so multiply the outer derivative by the inner derivative.",
+      "notations": [
+        {
+          "meaning": "differentiable functions"
+        },
+        {
+          "meaning": "composition: first g, then f"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Rules of differentiation",
+          "variables": []
+        },
+        {
+          "description": "Product rule",
+          "variables": [
+            {
+              "meaning": "factors"
+            }
+          ],
+          "plain_text": "Product rule."
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Product rule",
+          "steps": [
+            "Add and subtract f(x+h)g(x) in the difference f(x+h)g(x+h)−f(x)g(x).",
+            "Divide by h and group the two terms.",
+            "As h→0 we obtain f(x)g′(x)+f′(x)g(x)."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Find the derivative of x²sin x.",
+          "solution_steps": [
+            "Let f=x², g=sin x.",
+            "f′=2x, g′=cos x.",
+            "The product rule gives 2x sin x+x² cos x."
+          ],
+          "answer": "2x sin x+x² cos x"
+        },
+        {
+          "problem": "Find the derivative of sin(x²).",
+          "solution_steps": [
+            "The derivative of the outer function sin u is cos u.",
+            "The derivative of the inner function u=x² is 2x.",
+            "Multiply: 2x cos(x²)."
+          ],
+          "answer": "2x cos(x²)"
+        }
+      ],
+      "visual_interpretation": null,
+      "common_mistakes": [
+        {
+          "text": "Replace (fg)′ with f′g′."
+        },
+        {
+          "text": "Forget the factor g′(x) in the chain rule."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the derivative of 5x².",
+          "hint": "The constant factor 5 remains: 5·2x=10x."
+        },
+        {
+          "prompt": "Find the derivative of x·sin(x).",
+          "hint": "Product rule: (x)′sin x+x(sin x)′."
+        },
+        {
+          "prompt": "Find the derivative of (x²+1)³.",
+          "hint": "Chain rule: 3(x²+1)²·2x."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find the derivative of 5x².",
+          "answer": "10*x",
+          "explanation": "The constant factor 5 remains: 5·2x=10x."
+        },
+        {
+          "question": "Find the derivative of x·sin(x).",
+          "answer": "sin(x)+x*cos(x)",
+          "explanation": "Product rule: (x)′sin x+x(sin x)′."
+        },
+        {
+          "question": "Find the derivative of (x²+1)³.",
+          "answer": "6*x*(x^2+1)^2",
+          "explanation": "Chain rule: 3(x²+1)²·2x."
+        }
+      ],
+      "prerequisite_knowledge": [
+        "Derivatives of the power function, sine, and cosine.",
+        "Algebraic simplification of expressions."
+      ],
+      "practical_applications": [
+        "Find the rate of change of the product of two time-dependent quantities.",
+        "Differentiate a composite model, such as the area of a circle with changing radius."
+      ],
+      "summary": "First identify the structure of the expression. For a product, differentiate each factor in turn; for a composition, multiply by the derivative of the inner function.",
+      "beginner_guide": "First analyze the expression as a sum, product, or composition. Apply the chain rule to the outer and inner functions in turn.",
+      "legacy_source": {
+        "title": "Rules of differentiation",
+        "explanation": "The derivative of a sum is the sum of derivatives; a constant factor can be taken outside. For a product use (fg)′=f′g+fg′, and for a composition use the chain rule.",
+        "example": "For x²·sin x: 2x·sin x + x²·cos x."
+      }
+    }
+  }
 }

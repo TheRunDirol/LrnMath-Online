@@ -8,6 +8,7 @@ from pathlib import Path
 from sqlalchemy.exc import SQLAlchemyError
 
 from core.lesson_ids import stable_id
+from core.lesson_language import localized_lesson
 from server.app import create_app
 from server.app.extensions import db
 from server.app.models import AuditLog, ContentRevision, Lesson, Profile, Question, Subject, Topic
@@ -218,8 +219,16 @@ def apply_import(subjects, lessons, questions, *, actor_id, update_existing=Fals
         for _, value in lessons:
             if not db.session.get(Topic, value["topic_id"]):
                 raise ValueError(f"Урок {value.get('id')} ссылается на неизвестную тему")
+            content = {key: item for key, item in value.items() if key != "translations"}
+            translations = {}
+            for code in ("kk", "en"):
+                if (value.get("translations") or {}).get(code):
+                    localized = localized_lesson(value, code)
+                    localized = {key: item for key, item in localized.items() if key != "translations"}
+                    translations[code] = {"title": localized["title"], "content": localized}
             stage("lesson", value["id"], {"topic_id": value["topic_id"],
-                 "title": value["title"], "content": value, "position": 0})
+                 "title": value["title"], "content": content,
+                 "translations": translations, "position": 0})
         for path, catalog, item in questions:
             qid = item["id"]
             topic_id = stable_id(catalog["topic"])

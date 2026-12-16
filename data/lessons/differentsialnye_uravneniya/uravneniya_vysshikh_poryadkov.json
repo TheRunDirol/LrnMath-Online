@@ -136,5 +136,225 @@
   "estimated_minutes": 30,
   "summary": "Уравнение y″=g(x) требует двух интегрирований и двух начальных условий для выбора единственного решения.",
   "status": "complete",
-  "beginner_guide": "Порядок уравнения равен старшей производной. Решение обычно содержит столько произвольных констант, сколько независимых начальных условий нужно задать."
+  "beginner_guide": "Порядок уравнения равен старшей производной. Решение обычно содержит столько произвольных констант, сколько независимых начальных условий нужно задать.",
+  "translations": {
+    "kk": {
+      "title": "Жоғары ретті теңдеулер",
+      "learning_objectives": [
+        "«Жоғары ретті теңдеулер» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Бастапқы шарттары бар есептерді шешіп, табылған шешімді тексеру."
+      ],
+      "prerequisite_knowledge": [
+        "ОДТ-ның негізгі ұғымдары.",
+        "Анықталмаған интегралдар."
+      ],
+      "definition": "Жоғары ретті ОДТ y⁽ⁿ⁾ туындысын қамтиды, n≥2. y″=g(x) теңдеуінің шешімі екі рет ретімен интегралдау арқылы табылады, сондықтан екі еркін тұрақты пайда болады.",
+      "explanation": "Әр интегралдау тұрақты қосады. Екінші ретті теңдеу үшін дербес шешімді анықтауға әдетте екі тәуелсіз бастапқы шарт, мысалы y(x₀) және y′(x₀), қажет.",
+      "notations": [
+        {
+          "meaning": "екінші туынды"
+        },
+        {
+          "meaning": "интегралдау тұрақтылары"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "екінші туынды"
+            },
+            {
+              "meaning": "интегралдау тұрақтылары"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешімді тексеру",
+          "steps": [
+            "Теңдеудің түріне қарай әдісті таңдап, жалпы шешімді табыңыз.",
+            "Нәтижені y″=g(x) ⇒ y′=∫g(x)dx+C₁ қатынасымен салыстырыңыз.",
+            "Бастапқы шарттарды қойып, бастапқы теңдеуді дифференциалдау арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "y″=2, y(0)=0, y′(0)=1 үшін y(2) табыңыз.",
+          "solution_steps": [
+            "Интегралдаймыз: y′=2x+C₁, y′(0)=1 шартынан C₁=1.",
+            "Қайта интегралдаймыз: y=x²+x+C₂; y(0)=0 шартынан C₂=0.",
+            "y(2)=4+2."
+          ],
+          "answer": "6"
+        },
+        {
+          "problem": "y″=6x, y(0)=0, y′(0)=0 үшін y(1) табыңыз.",
+          "solution_steps": [
+            "y′=3x²+C₁, C₁=0.",
+            "y=x³+C₂, C₂=0.",
+            "y(1)=1."
+          ],
+          "answer": "1"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Үдеу мен бастапқы деректер бойынша координатаны қалпына келтіру."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Екі рет интегралдағаннан кейін тек бір тұрақты қосу."
+        },
+        {
+          "text": "y үшін берілген шартты y′ өрнегіне қолдану."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "y″=2 теңдеуінің реті қандай?",
+          "hint": "Ең жоғары туынды — екінші."
+        },
+        {
+          "prompt": "y″=2, y(0)=0, y′(0)=1 үшін y(2) табыңыз.",
+          "hint": "y=x²+x, x=2 кезінде 6 аламыз."
+        },
+        {
+          "prompt": "y″=6x, y(0)=1, y′(0)=2 үшін y(2) табыңыз.",
+          "hint": "y′=3x²+2, y=x³+2x+1, демек y(2)=13."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "y″=2 теңдеуінің реті қандай?",
+          "answer": "2",
+          "explanation": "Ең жоғары туынды — екінші."
+        },
+        {
+          "question": "y″=2, y(0)=0, y′(0)=1 үшін y(2) табыңыз.",
+          "answer": "6",
+          "explanation": "y=x²+x, x=2 кезінде 6 аламыз."
+        },
+        {
+          "question": "y″=6x, y(0)=1, y′(0)=2 үшін y(2) табыңыз.",
+          "answer": "13",
+          "explanation": "y′=3x²+2, y=x³+2x+1, демек y(2)=13."
+        }
+      ],
+      "summary": "y″=g(x) теңдеуі екі рет интегралдауды және жалғыз шешімді таңдау үшін екі бастапқы шартты қажет етеді.",
+      "beginner_guide": "Теңдеудің реті ең жоғары туындының ретіне тең. Шешімде әдетте беруге қажетті тәуелсіз бастапқы шарттар санындай еркін тұрақты болады."
+    },
+    "en": {
+      "title": "Higher-order equations",
+      "learning_objectives": [
+        "Understand the definition and notation of higher-order equations.",
+        "Solve initial-value problems and check the solution."
+      ],
+      "prerequisite_knowledge": [
+        "Basic concepts of ODEs.",
+        "Indefinite integrals."
+      ],
+      "definition": "A higher-order ODE contains a derivative y⁽ⁿ⁾ with n≥2. Solve y″=g(x) by integrating twice in succession, producing two arbitrary constants.",
+      "explanation": "Each integration adds a constant. A second-order equation usually needs two independent initial conditions, such as y(x₀) and y′(x₀), to determine a particular solution.",
+      "notations": [
+        {
+          "meaning": "second derivative"
+        },
+        {
+          "meaning": "constants of integration"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "second derivative"
+            },
+            {
+              "meaning": "constants of integration"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Checking the solution",
+          "steps": [
+            "Choose a method based on the equation and find the general solution.",
+            "Compare the result with y″=g(x) ⇒ y′=∫g(x)dx+C₁.",
+            "Apply the initial conditions and check the original equation by differentiation."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "For y″=2, y(0)=0, y′(0)=1, find y(2).",
+          "solution_steps": [
+            "Integrate: y′=2x+C₁, and y′(0)=1 gives C₁=1.",
+            "Again: y=x²+x+C₂; y(0)=0 gives C₂=0.",
+            "y(2)=4+2."
+          ],
+          "answer": "6"
+        },
+        {
+          "problem": "For y″=6x, y(0)=0, y′(0)=0, find y(1).",
+          "solution_steps": [
+            "y′=3x²+C₁, C₁=0.",
+            "y=x³+C₂, C₂=0.",
+            "y(1)=1."
+          ],
+          "answer": "1"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Recover a coordinate from acceleration and initial data."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Add only one constant after integrating twice."
+        },
+        {
+          "text": "Apply a condition on y to the expression for y′."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "What is the order of y″=2?",
+          "hint": "The highest derivative is second order."
+        },
+        {
+          "prompt": "For y″=2, y(0)=0, y′(0)=1, find y(2).",
+          "hint": "y=x²+x, so at x=2 we obtain 6."
+        },
+        {
+          "prompt": "For y″=6x, y(0)=1, y′(0)=2, find y(2).",
+          "hint": "y′=3x²+2, y=x³+2x+1, so y(2)=13."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "What is the order of y″=2?",
+          "answer": "2",
+          "explanation": "The highest derivative is second order."
+        },
+        {
+          "question": "For y″=2, y(0)=0, y′(0)=1, find y(2).",
+          "answer": "6",
+          "explanation": "y=x²+x, so at x=2 we obtain 6."
+        },
+        {
+          "question": "For y″=6x, y(0)=1, y′(0)=2, find y(2).",
+          "answer": "13",
+          "explanation": "y′=3x²+2, y=x³+2x+1, so y(2)=13."
+        }
+      ],
+      "summary": "The equation y″=g(x) requires two integrations and two initial conditions to select a unique solution.",
+      "beginner_guide": "The order of the equation is the order of its highest derivative. The solution usually contains as many arbitrary constants as independent initial conditions are needed."
+    }
+  }
 }

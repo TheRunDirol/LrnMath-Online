@@ -134,5 +134,221 @@
   "estimated_minutes": 30,
   "summary": "Система ОДУ описывает совместную динамику нескольких величин. Для несвязанных компонент решайте по отдельности, для связанных учитывайте их взаимодействие.",
   "status": "complete",
-  "beginner_guide": "Система описывает несколько меняющихся величин одновременно. Запишите неизвестные как вектор, а затем следите, какие уравнения связывают компоненты и какие значения задаются в начальный момент."
+  "beginner_guide": "Система описывает несколько меняющихся величин одновременно. Запишите неизвестные как вектор, а затем следите, какие уравнения связывают компоненты и какие значения задаются в начальный момент.",
+  "translations": {
+    "kk": {
+      "title": "Дифференциалдық теңдеулер жүйелері",
+      "learning_objectives": [
+        "«Дифференциалдық теңдеулер жүйелері» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Бастапқы шарттары бар есептерді шешіп, табылған шешімді тексеру."
+      ],
+      "prerequisite_knowledge": [
+        "Бірінші ретті теңдеулер.",
+        "Матрицалар және векторлар."
+      ],
+      "definition": "ОДТ жүйесі бірнеше белгісіз функция мен олардың туындыларын бір мезгілде береді. Мысалы, x′=x және y′=−y күйдің екі тәуелсіз компонентін сипаттайды.",
+      "explanation": "Жүйенің әр теңдеуін және әр бастапқы шартын тексеріңіз. Теңдеулер байланыспаса, оларды жеке шешуге болады. Байланысқан сызықтық жүйелерде матрицалар мен меншікті мәндерді қолдану ыңғайлы.",
+      "notations": [
+        {
+          "meaning": "белгісіз функциялар векторы"
+        },
+        {
+          "meaning": "коэффициенттер матрицасы"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "белгісіз функциялар векторы"
+            },
+            {
+              "meaning": "коэффициенттер матрицасы"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешімді тексеру",
+          "steps": [
+            "Теңдеудің түріне қарай әдісті таңдап, жалпы шешімді табыңыз.",
+            "Нәтижені u′=Au қатынасымен салыстырыңыз.",
+            "Бастапқы шарттарды қойып, бастапқы теңдеуді дифференциалдау арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "x′=x, x(0)=1 үшін x(ln 2) табыңыз.",
+          "solution_steps": [
+            "Шешім x=eᵗ.",
+            "t=ln2 кезінде 2 аламыз."
+          ],
+          "answer": "2"
+        },
+        {
+          "problem": "x′=x, y′=−y, x(0)=1,y(0)=2 жүйесі үшін x(0)y(0) табыңыз.",
+          "solution_steps": [
+            "Бастапқы шарттар x(0)=1 және y(0)=2 мәндерін береді.",
+            "Көбейтінді 1·2=2."
+          ],
+          "answer": "2"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Бірнеше өзгеретін шаманы бірлесіп модельдеу."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Бір теңдеуді шешіп, басқа компоненттерді тексеруді ұмыту."
+        },
+        {
+          "text": "Оң жақтарда басқа белгісіздер болғанда компоненттерді тәуелсіз деп санау."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "x′=x, y′=−y жүйесінде x(0)=1 болса, x′(0) табыңыз.",
+          "hint": "x′(0)=x(0)=1."
+        },
+        {
+          "prompt": "y′=−y және y(0)=2 болғанда y′(0) табыңыз.",
+          "hint": "Бастапқы мәнді оң жаққа қоямыз."
+        },
+        {
+          "prompt": "x′=x, y′=−y, x(0)=1,y(0)=2 үшін t=1 кезінде x(t)y(t) табыңыз.",
+          "hint": "x=eᵗ, y=2e⁻ᵗ, көбейтінді кез келген t үшін 2-ге тең."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "x′=x, y′=−y жүйесінде x(0)=1 болса, x′(0) табыңыз.",
+          "answer": "1",
+          "explanation": "x′(0)=x(0)=1."
+        },
+        {
+          "question": "y′=−y және y(0)=2 болғанда y′(0) табыңыз.",
+          "answer": "-2",
+          "explanation": "Бастапқы мәнді оң жаққа қоямыз."
+        },
+        {
+          "question": "x′=x, y′=−y, x(0)=1,y(0)=2 үшін t=1 кезінде x(t)y(t) табыңыз.",
+          "answer": "2",
+          "explanation": "x=eᵗ, y=2e⁻ᵗ, көбейтінді кез келген t үшін 2-ге тең."
+        }
+      ],
+      "summary": "ОДТ жүйесі бірнеше шаманың бірлескен динамикасын сипаттайды. Байланыспаған компоненттерді жеке шешіңіз, байланысқандар үшін олардың өзара әсерін ескеріңіз.",
+      "beginner_guide": "Жүйе бірнеше өзгеретін шаманы бір мезгілде сипаттайды. Белгісіздерді вектор түрінде жазып, компоненттерді қай теңдеулер байланыстыратынын және бастапқы мәндер қандай екенін қадағалаңыз."
+    },
+    "en": {
+      "title": "Systems of differential equations",
+      "learning_objectives": [
+        "Understand the definition and notation of systems of differential equations.",
+        "Solve initial-value problems and check the solution."
+      ],
+      "prerequisite_knowledge": [
+        "First-order equations.",
+        "Matrices and vectors."
+      ],
+      "definition": "A system of ODEs specifies several unknown functions and their derivatives simultaneously. For example, x′=x and y′=−y describe two independent components of a state.",
+      "explanation": "Check each equation and each initial condition. If the equations are uncoupled, solve them separately. Matrices and eigenvalues are useful for coupled linear systems.",
+      "notations": [
+        {
+          "meaning": "vector of unknown functions"
+        },
+        {
+          "meaning": "coefficient matrix"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "vector of unknown functions"
+            },
+            {
+              "meaning": "coefficient matrix"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Checking the solution",
+          "steps": [
+            "Choose a method based on the equation and find the general solution.",
+            "Compare the result with u′=Au.",
+            "Apply the initial conditions and check the original equation by differentiation."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "For x′=x, x(0)=1, find x(ln 2).",
+          "solution_steps": [
+            "The solution is x=eᵗ.",
+            "At t=ln2 we obtain 2."
+          ],
+          "answer": "2"
+        },
+        {
+          "problem": "For x′=x, y′=−y, x(0)=1,y(0)=2, find x(0)y(0).",
+          "solution_steps": [
+            "The initial conditions give x(0)=1 and y(0)=2.",
+            "The product is 1·2=2."
+          ],
+          "answer": "2"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Model several changing quantities jointly."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Solve one equation and forget to check the other components."
+        },
+        {
+          "text": "Treat components as independent when the right-hand sides contain other unknowns."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "In the system x′=x, y′=−y with x(0)=1, find x′(0).",
+          "hint": "x′(0)=x(0)=1."
+        },
+        {
+          "prompt": "For y′=−y and y(0)=2, find y′(0).",
+          "hint": "Substitute the initial value into the right-hand side."
+        },
+        {
+          "prompt": "For x′=x, y′=−y, x(0)=1,y(0)=2, find x(t)y(t) at t=1.",
+          "hint": "x=eᵗ, y=2e⁻ᵗ, so the product equals 2 for any t."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "In the system x′=x, y′=−y with x(0)=1, find x′(0).",
+          "answer": "1",
+          "explanation": "x′(0)=x(0)=1."
+        },
+        {
+          "question": "For y′=−y and y(0)=2, find y′(0).",
+          "answer": "-2",
+          "explanation": "Substitute the initial value into the right-hand side."
+        },
+        {
+          "question": "For x′=x, y′=−y, x(0)=1,y(0)=2, find x(t)y(t) at t=1.",
+          "answer": "2",
+          "explanation": "x=eᵗ, y=2e⁻ᵗ, so the product equals 2 for any t."
+        }
+      ],
+      "summary": "A system of ODEs describes the joint dynamics of several quantities. Solve uncoupled components separately and account for interactions between coupled ones.",
+      "beginner_guide": "A system describes several changing quantities at once. Write the unknowns as a vector, then track which equations connect the components and what initial values are given."
+    }
+  }
 }

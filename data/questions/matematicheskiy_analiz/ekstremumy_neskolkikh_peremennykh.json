@@ -11,7 +11,21 @@
       "expected_answer": "0",
       "hint": "Сумма квадратов неотрицательна и равна 0 в начале координат.",
       "explanation": "Сумма квадратов неотрицательна и равна 0 в начале координат.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x²+y² өрнегінің ең кіші мәнін табыңыз.",
+          "hint": "Квадраттар қосындысы теріс емес және координаталар басында 0 тең.",
+          "explanation": "Квадраттар қосындысы теріс емес және координаталар басында 0 тең.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the minimum value of x²+y².",
+          "hint": "The sum of squares is nonnegative and equals 0 at the origin.",
+          "explanation": "The sum of squares is nonnegative and equals 0 at the origin.",
+          "options": []
+        }
+      }
     },
     {
       "id": "ekstremumy_neskolkikh_peremennykh_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "5",
       "hint": "Квадраты обращаются в ноль при (2,−3).",
       "explanation": "Квадраты обращаются в ноль при (2,−3).",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "(x−2)²+(y+3)²+5 өрнегінің ең кіші мәнін табыңыз.",
+          "hint": "Квадраттар (2,−3) болғанда нөлге тең болады.",
+          "explanation": "Квадраттар (2,−3) болғанда нөлге тең болады.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the minimum value of (x−2)²+(y+3)²+5.",
+          "hint": "The squares vanish when (2,−3).",
+          "explanation": "The squares vanish when (2,−3).",
+          "options": []
+        }
+      }
     },
     {
       "id": "ekstremumy_neskolkikh_peremennykh_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "-13",
       "hint": "Дополните до квадратов: (x−2)²+(y+3)²−13.",
       "explanation": "Дополните до квадратов: (x−2)²+(y+3)²−13.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x²+y²−4x+6y өрнегінің ең кіші мәнін табыңыз.",
+          "hint": "(x−2)²+(y+3)²−13 өрнегінде толық квадраттарды бөліп шығарыңыз.",
+          "explanation": "(x−2)²+(y+3)²−13 өрнегінде толық квадраттарды бөліп шығарыңыз.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the minimum value of x²+y²−4x+6y.",
+          "hint": "Complete the squares: (x−2)²+(y+3)²−13.",
+          "explanation": "Complete the squares: (x−2)²+(y+3)²−13.",
+          "options": []
+        }
+      }
     }
   ]
 }

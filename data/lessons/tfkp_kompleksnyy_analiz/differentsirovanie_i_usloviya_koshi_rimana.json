@@ -134,5 +134,221 @@
   "estimated_minutes": 30,
   "summary": "Комплексная производная требует одного предела для всех направлений. Условия Коши — Римана связывают частные производные действительной и мнимой частей.",
   "status": "complete",
-  "beginner_guide": "Запишите f=u+iv и вычислите четыре частные производные. Уравнения Коши–Римана связывают производные частей, но для вывода о комплексной дифференцируемости нужны условия гладкости."
+  "beginner_guide": "Запишите f=u+iv и вычислите четыре частные производные. Уравнения Коши–Римана связывают производные частей, но для вывода о комплексной дифференцируемости нужны условия гладкости.",
+  "translations": {
+    "kk": {
+      "title": "Дифференциалдау және Коши — Риман шарттары",
+      "learning_objectives": [
+        "«Дифференциалдау және Коши — Риман шарттары» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Тақырыптың негізгі және құрама есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Дербес туындылар.",
+        "Комплекс айнымалының функциялары."
+      ],
+      "definition": "f′(z₀) комплекс туындысы — h→0 кезінде барлық комплекс бағыттар бойынша (f(z₀+h)−f(z₀))/h шегі. f=u(x,y)+iv(x,y) үшін нүктедегі қажетті шарттар: uₓ=vᵧ және uᵧ=−vₓ.",
+      "explanation": "Комплекс дифференциалдануды тексеру үшін u мен v дербес туындыларын есептеп, салыстырыңыз. Маңайда дербес туындылар үздіксіз болса, Коши — Риман шарттары голоморфтылыққа жеткілікті. f(z)=z² үшін олар орындалады, ал f(z)=z-ке түйіндес функциясы үшін орындалмайды.",
+      "notations": [
+        {
+          "meaning": "нақты және жорамал бөліктер"
+        },
+        {
+          "meaning": "дербес туындылар"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "нақты және жорамал бөліктер"
+            },
+            {
+              "meaning": "дербес туындылар"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Комплекс функцияны, облысты және ерекше нүктелерді анықтаңыз.",
+            "Қолданылатын қатынасты жазыңыз: uₓ=vᵧ, uᵧ=−vₓ.",
+            "Комплекс бағыттарды, жолды немесе полюстердің орнын ескеріп есептеңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "f(z)=z² және z=1+2i үшін uₓ табыңыз.",
+          "solution_steps": [
+            "z²=(x²−y²)+i(2xy), демек u=x²−y².",
+            "uₓ=2x; x=1 кезінде 2 аламыз."
+          ],
+          "answer": "2"
+        },
+        {
+          "problem": "f(z)=z² үшін (1,2) нүктесінде vᵧ табыңыз.",
+          "solution_steps": [
+            "v=2xy.",
+            "vᵧ=2x=2, бұл uₓ мәнімен сәйкес келеді."
+          ],
+          "answer": "2"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Комплекс бейнелеуге аналитикалық әдістерді қолдануға болатынын тексеру."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Туындыны тек нақты h өсімшесі бойынша тексеру."
+        },
+        {
+          "text": "Голоморфтылық туралы қорытынды үшін дербес туындылардың тегістігін тексермей Коши — Риман шарттарын қолдану."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "f(z)=z² үшін z=1+i нүктесінде uₓ табыңыз.",
+          "hint": "u=x²−y², uₓ=2x=2."
+        },
+        {
+          "prompt": "f(z)=z² үшін z=2+i нүктесінде vᵧ табыңыз.",
+          "hint": "v=2xy, vᵧ=2x=4."
+        },
+        {
+          "prompt": "f(z)=z² үшін z=1+2i нүктесінде uᵧ табыңыз.",
+          "hint": "u=x²−y², uᵧ=−2y=−4."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "f(z)=z² үшін z=1+i нүктесінде uₓ табыңыз.",
+          "answer": "2",
+          "explanation": "u=x²−y², uₓ=2x=2."
+        },
+        {
+          "question": "f(z)=z² үшін z=2+i нүктесінде vᵧ табыңыз.",
+          "answer": "4",
+          "explanation": "v=2xy, vᵧ=2x=4."
+        },
+        {
+          "question": "f(z)=z² үшін z=1+2i нүктесінде uᵧ табыңыз.",
+          "answer": "-4",
+          "explanation": "u=x²−y², uᵧ=−2y=−4."
+        }
+      ],
+      "summary": "Комплекс туынды барлық бағыт үшін бірдей шекті талап етеді. Коши — Риман шарттары нақты және жорамал бөліктердің дербес туындыларын байланыстырады.",
+      "beginner_guide": "f=u+iv деп жазып, төрт дербес туындыны есептеңіз. Коши–Риман теңдеулері бөліктердің туындыларын байланыстырады, ал комплекс дифференциалдану туралы қорытындыға тегістік шарттары қажет."
+    },
+    "en": {
+      "title": "Differentiation and the Cauchy–Riemann conditions",
+      "learning_objectives": [
+        "Understand the definition and notation of differentiation and the Cauchy–Riemann conditions.",
+        "Solve basic and compound problems on the topic."
+      ],
+      "prerequisite_knowledge": [
+        "Partial derivatives.",
+        "Functions of a complex variable."
+      ],
+      "definition": "The complex derivative f′(z₀) is the limit of (f(z₀+h)−f(z₀))/h as h→0 in all complex directions. For f=u(x,y)+iv(x,y), necessary conditions at the point are uₓ=vᵧ and uᵧ=−vₓ.",
+      "explanation": "To check complex differentiability, compute and compare the partial derivatives of u and v. With continuous partial derivatives in a neighborhood, the Cauchy–Riemann conditions are sufficient for holomorphy. They hold for f(z)=z² but fail for f(z) equal to the conjugate of z.",
+      "notations": [
+        {
+          "meaning": "real and imaginary parts"
+        },
+        {
+          "meaning": "partial derivatives"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "real and imaginary parts"
+            },
+            {
+              "meaning": "partial derivatives"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the complex function, domain, and singular points.",
+            "Write the relation used: uₓ=vᵧ, uᵧ=−vₓ.",
+            "Calculate while accounting for complex directions, the path, or the locations of poles."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "For f(z)=z² and z=1+2i, find uₓ.",
+          "solution_steps": [
+            "z²=(x²−y²)+i(2xy), so u=x²−y².",
+            "uₓ=2x; at x=1 we obtain 2."
+          ],
+          "answer": "2"
+        },
+        {
+          "problem": "For f(z)=z², find vᵧ at (1,2).",
+          "solution_steps": [
+            "v=2xy.",
+            "vᵧ=2x=2, agreeing with uₓ."
+          ],
+          "answer": "2"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Check whether a complex mapping admits analytic methods."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Check the derivative only along real increments h."
+        },
+        {
+          "text": "Use the Cauchy–Riemann conditions to conclude holomorphy without checking regularity of the partial derivatives."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "For f(z)=z², find uₓ at z=1+i.",
+          "hint": "u=x²−y², uₓ=2x=2."
+        },
+        {
+          "prompt": "For f(z)=z², find vᵧ at z=2+i.",
+          "hint": "v=2xy, vᵧ=2x=4."
+        },
+        {
+          "prompt": "For f(z)=z², find uᵧ at z=1+2i.",
+          "hint": "u=x²−y², uᵧ=−2y=−4."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "For f(z)=z², find uₓ at z=1+i.",
+          "answer": "2",
+          "explanation": "u=x²−y², uₓ=2x=2."
+        },
+        {
+          "question": "For f(z)=z², find vᵧ at z=2+i.",
+          "answer": "4",
+          "explanation": "v=2xy, vᵧ=2x=4."
+        },
+        {
+          "question": "For f(z)=z², find uᵧ at z=1+2i.",
+          "answer": "-4",
+          "explanation": "u=x²−y², uᵧ=−2y=−4."
+        }
+      ],
+      "summary": "A complex derivative requires the same limit in every direction. The Cauchy–Riemann conditions relate the partial derivatives of the real and imaginary parts.",
+      "beginner_guide": "Write f=u+iv and calculate the four partial derivatives. The Cauchy–Riemann equations relate the derivatives of the parts, but concluding complex differentiability requires regularity conditions."
+    }
+  }
 }

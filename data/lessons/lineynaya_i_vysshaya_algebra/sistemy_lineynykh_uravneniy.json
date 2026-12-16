@@ -202,5 +202,305 @@
   "estimated_minutes": 35,
   "status": "complete",
   "summary": "Решение системы должно удовлетворять каждому уравнению. Число решений определяется согласованностью системы и рангами матрицы коэффициентов и расширенной матрицы.",
-  "beginner_guide": "Каждое уравнение задаёт множество допустимых точек; решение находится в пересечении ограничений. Сравнение ранга матрицы коэффициентов и расширенной матрицы определяет совместность."
+  "beginner_guide": "Каждое уравнение задаёт множество допустимых точек; решение находится в пересечении ограничений. Сравнение ранга матрицы коэффициентов и расширенной матрицы определяет совместность.",
+  "translations": {
+    "kk": {
+      "title": "Сызықтық теңдеулер жүйелері",
+      "learning_objectives": [
+        "Жүйені Ax=b матрицалық түрінде жазу.",
+        "Жүйелерді үйлесімді және үйлесімсіз, анықталған және анықталмаған деп жіктеу.",
+        "Шешімдер санын анықтау үшін Кронекер — Капелли критерийін қолдану."
+      ],
+      "prerequisite_knowledge": [
+        "Матрицалар, матрицаның рангы және жолдарға жасалатын элементар түрлендірулер."
+      ],
+      "definition": "Сызықтық жүйе — a₁x₁+…+aₙxₙ=b түріндегі теңдеулер жиыны. Кемінде бір шешімі болса, ол үйлесімді. A — коэффициенттер матрицасы, (A|b) — кеңейтілген матрица болсын. Жүйе rank(A)=rank(A|b) болғанда және тек сонда ғана үйлесімді. Ортақ ранг белгісіздер санына тең болса, шешім жалғыз болады.",
+      "explanation": "Әр теңдеу белгісіздерге шектеу қояды. Шектеулерді бір мезгілде орындауға болса, жүйенің шешімі бар. Ранг коэффициенттердегі және бүкіл жүйедегі тәуелсіз ақпаратты салыстырады. Оң жақтарды қосу рангты арттырса, қайшылық пайда болады. Рангтар тең болса, шешімдер бар, ал еркін айнымалылар шешімдер тобын сипаттайды.",
+      "notations": [
+        {
+          "meaning": "Коэффициенттер матрицасы."
+        },
+        {
+          "meaning": "Белгісіздер векторы."
+        },
+        {
+          "meaning": "Оң жақтар векторы."
+        },
+        {
+          "meaning": "Жүйенің кеңейтілген матрицасы."
+        },
+        {
+          "meaning": "Белгісіздер саны."
+        },
+        {
+          "meaning": "Үйлесімді жүйенің ортақ рангы."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Сызықтық теңдеулер жүйесінің ықшам жазылуы.",
+          "variables": [
+            {
+              "meaning": "Коэффициенттер матрицасы."
+            },
+            {
+              "meaning": "Белгісіздер векторы."
+            },
+            {
+              "meaning": "Оң жақтар векторы."
+            }
+          ]
+        },
+        {
+          "description": "Кронекер — Капелли үйлесімділік критерийі.",
+          "variables": [
+            {
+              "meaning": "Кеңейтілген матрица."
+            }
+          ]
+        },
+        {
+          "description": "Үйлесімді жүйеде белгісіздер бойынша толық ранг еркін айнымалыларды жояды.",
+          "variables": [
+            {
+              "meaning": "Жүйенің рангы."
+            },
+            {
+              "meaning": "Белгісіздер саны."
+            }
+          ],
+          "plain_text": "r=n ⇒ шешім жалғыз"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Рангтар арқылы үйлесімділік критерийі",
+          "steps": [
+            "Жолдардың элементар түрлендірулері жүйенің шешімдер жиынын өзгертпейді.",
+            "Сатылы түрдегі [0 … 0 | c], c≠0 жолы 0=c теңдеуін және қайшылықты білдіреді.",
+            "Мұндай жол кеңейтілген матрицаға жетекші элемент қосады, ал коэффициенттер матрицасына қоспайды: rank(A|b)>rank(A).",
+            "Қайшы жол болмаса, жүйе үйлесімді және рангтар тең. Еркін айнымалылар саны n−r болады."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "x+y=5, 2x−y=1 жүйесін зерттеп, шешіңіз.",
+          "solution_steps": [
+            "Коэффициенттер матрицасының рангы 2, кеңейтілген матрицаның да рангы 2, сондықтан жүйе үйлесімді әрі шешімі жалғыз.",
+            "Теңдеулерді қосамыз: 3x=6, бұдан x=2.",
+            "x+y=5 теңдеуіне қоямыз: y=3.",
+            "Екінші теңдеуді тексереміз: 2·2−3=1."
+          ]
+        },
+        {
+          "problem": "x+y=2, 2x+2y=5 жүйесінің үйлесімділігін анықтаңыз.",
+          "solution_steps": [
+            "Коэффициенттер матрицасында екінші жол біріншіден екі есе үлкен, сондықтан rank(A)=1.",
+            "Кеңейтілген матрицада оң жақтардың теңдігі бұзылады: 5 саны 2·2=4 мәніне тең емес.",
+            "Бірінші теңдеудің екі есесін азайтқанда 0=1 аламыз, rank(A|b)=2.",
+            "Рангтар әртүрлі, сондықтан шешім жоқ."
+          ],
+          "answer": "Жүйенің шешімі жоқ."
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Әр теңдеу белгісіздерге шектеу қояды. Шектеулерді бір мезгілде орындауға болса, жүйенің шешімі бар. Ранг коэффициенттердегі және бүкіл жүйедегі тәуелсіз ақпаратты салыстырады. Оң жақтарды қосу рангты арттырса, қайшылық пайда болады. Рангтар тең болса, шешімдер бар, ал еркін айнымалылар шешімдер тобын сипаттайды.",
+        "suggested_visual": "Жазықтықта екі түзуді көрсетіңіз: қиылысу бір шешімге, беттесу шексіз көп шешімге, параллельдік шешімнің болмауына сәйкес келеді."
+      },
+      "practical_applications": [
+        "Ағындарды, ресурстарды және реакцияларды теңгеру сызықтық теңдеулер жүйелерімен беріледі.",
+        "Матрицалық модель көптеген параметрді бірден талдауға мүмкіндік береді."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Тек коэффициенттер матрицасының рангын салыстырып, кеңейтілген матрицаны ұмыту."
+        },
+        {
+          "text": "Үйлесімділік әрқашан жалғыз шешімді білдіреді деп санау."
+        },
+        {
+          "text": "Негізсіз еркін айнымалыларды нөлге теңеу."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "x−y=0, 2x−2y=0 жүйесін жіктеңіз."
+        },
+        {
+          "prompt": "x+y=1, x−y=3 жүйесін жіктеңіз."
+        },
+        {
+          "prompt": "Үш белгісізі және рангы 2 болатын жүйенің жалғыз шешімі болуы мүмкін бе?"
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Жүйе қашан үйлесімді?",
+          "explanation": "Теңдік жоюдан кейін қайшы теңдеулердің жоқтығын білдіреді.",
+          "answer": "rank(A)=rank(A|b) болғанда."
+        },
+        {
+          "question": "n=5 және r=3 болатын үйлесімді жүйеде неше еркін айнымалы бар?",
+          "explanation": "Еркін айнымалылар саны n−r тең."
+        },
+        {
+          "question": "0x+0y=4 жолы нені білдіреді?",
+          "explanation": "Ол нөлдің төртке тең болуын талап етеді.",
+          "answer": "Жүйенің шешімі жоқ."
+        }
+      ],
+      "summary": "Жүйенің шешімі әр теңдеуді қанағаттандыруы керек. Шешімдер саны жүйенің үйлесімділігіне, коэффициенттер матрицасы мен кеңейтілген матрицаның рангтарына байланысты.",
+      "beginner_guide": "Әр теңдеу мүмкін нүктелер жиынын береді, шешім шектеулердің қиылысында жатады. Коэффициенттер матрицасы мен кеңейтілген матрицаның рангтарын салыстыру үйлесімділікті анықтайды."
+    },
+    "en": {
+      "title": "Systems of linear equations",
+      "learning_objectives": [
+        "Write a system in matrix form Ax=b.",
+        "Classify systems as consistent or inconsistent and as having unique or nonunique solutions.",
+        "Apply the Rouché–Capelli criterion to determine the number of solutions."
+      ],
+      "prerequisite_knowledge": [
+        "Matrices, matrix rank and elementary row operations."
+      ],
+      "definition": "A linear system is a collection of equations of the form a₁x₁+…+aₙxₙ=b. It is consistent if it has at least one solution. Let A be the coefficient matrix and (A|b) the augmented matrix. The system is consistent if and only if rank(A)=rank(A|b). If the common rank equals the number of unknowns, the solution is unique.",
+      "explanation": "Each equation imposes a constraint on the unknowns. A system has a solution when all constraints can hold simultaneously. Rank compares the independent information in the coefficients and in the full system. If adding the right-hand sides raises the rank, a contradiction appears. If the ranks agree, solutions exist and free variables describe the family of solutions.",
+      "notations": [
+        {
+          "meaning": "Coefficient matrix."
+        },
+        {
+          "meaning": "Vector of unknowns."
+        },
+        {
+          "meaning": "Vector of right-hand sides."
+        },
+        {
+          "meaning": "Augmented matrix of the system."
+        },
+        {
+          "meaning": "Number of unknowns."
+        },
+        {
+          "meaning": "Common rank of a consistent system."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Compact notation for a system of linear equations.",
+          "variables": [
+            {
+              "meaning": "Coefficient matrix."
+            },
+            {
+              "meaning": "Vector of unknowns."
+            },
+            {
+              "meaning": "Vector of right-hand sides."
+            }
+          ]
+        },
+        {
+          "description": "Rouché–Capelli consistency criterion.",
+          "variables": [
+            {
+              "meaning": "Augmented matrix."
+            }
+          ]
+        },
+        {
+          "description": "For a consistent system, full rank in the unknowns leaves no free variables.",
+          "variables": [
+            {
+              "meaning": "Rank of the system."
+            },
+            {
+              "meaning": "Number of unknowns."
+            }
+          ],
+          "plain_text": "r=n ⇒ the solution is unique"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Consistency criterion using ranks",
+          "steps": [
+            "Elementary row operations preserve the solution set.",
+            "In echelon form a row [0 … 0 | c], c≠0, means 0=c, a contradiction.",
+            "Such a row adds a pivot to the augmented matrix but not the coefficient matrix: rank(A|b)>rank(A).",
+            "Without a contradictory row the system is consistent and the ranks agree. There are n−r free variables."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Analyze and solve x+y=5, 2x−y=1.",
+          "solution_steps": [
+            "The coefficient matrix has rank 2 and the augmented matrix also has rank 2, so the system is consistent with a unique solution.",
+            "Add the equations: 3x=6, hence x=2.",
+            "Substitute into x+y=5 to get y=3.",
+            "Check the second equation: 2·2−3=1."
+          ]
+        },
+        {
+          "problem": "Determine whether x+y=2, 2x+2y=5 is consistent.",
+          "solution_steps": [
+            "In the coefficient matrix the second row is twice the first, so rank(A)=1.",
+            "In the augmented matrix the right-hand sides do not match: 5 is not 2·2=4.",
+            "Subtracting twice the first equation gives 0=1, so rank(A|b)=2.",
+            "The ranks differ, so there is no solution."
+          ],
+          "answer": "The system is inconsistent."
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Each equation imposes a constraint on the unknowns. A system has a solution when all constraints can hold simultaneously. Rank compares the independent information in the coefficients and in the full system. If adding the right-hand sides raises the rank, a contradiction appears. If the ranks agree, solutions exist and free variables describe the family of solutions.",
+        "suggested_visual": "Show two lines in the plane: intersection means one solution, coincidence infinitely many, and distinct parallel lines no solutions."
+      },
+      "practical_applications": [
+        "Balancing flows, resources and reactions can be expressed as systems of linear equations.",
+        "A matrix model allows many parameters to be analyzed at once."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Comparing only coefficient matrix ranks and forgetting the augmented matrix."
+        },
+        {
+          "text": "Assuming consistency always implies uniqueness."
+        },
+        {
+          "text": "Setting free variables to zero without justification."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Classify x−y=0, 2x−2y=0."
+        },
+        {
+          "prompt": "Classify x+y=1, x−y=3."
+        },
+        {
+          "prompt": "Can a system with three unknowns and rank 2 have exactly one solution?"
+        }
+      ],
+      "self_check": [
+        {
+          "question": "When is the system consistent?",
+          "explanation": "Equality means there are no contradictory equations after elimination.",
+          "answer": "When rank(A)=rank(A|b)."
+        },
+        {
+          "question": "How many free variables does a consistent system with n=5 and r=3 have?",
+          "explanation": "The number of free variables is n−r."
+        },
+        {
+          "question": "What does the row 0x+0y=4 mean?",
+          "explanation": "It requires zero to equal four.",
+          "answer": "The system is inconsistent."
+        }
+      ],
+      "summary": "A solution must satisfy every equation. The number of solutions depends on consistency and on the ranks of the coefficient and augmented matrices.",
+      "beginner_guide": "Each equation defines a set of admissible points, and the solution lies in the intersection of the constraints. Comparing the ranks of the coefficient and augmented matrices determines consistency."
+    }
+  }
 }

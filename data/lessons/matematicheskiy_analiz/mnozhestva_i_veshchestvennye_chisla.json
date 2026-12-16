@@ -134,5 +134,221 @@
   "estimated_minutes": 30,
   "summary": "Множества задают принадлежность объектов. Для интервалов внимательно отмечайте включённые и исключённые границы.",
   "status": "complete",
-  "beginner_guide": "Проверяйте принадлежность элемента условиям множества. Объединение означает «хотя бы одному», пересечение — «обоим», дополнение — «всему универсуму, кроме A»."
+  "beginner_guide": "Проверяйте принадлежность элемента условиям множества. Объединение означает «хотя бы одному», пересечение — «обоим», дополнение — «всему универсуму, кроме A».",
+  "translations": {
+    "kk": {
+      "title": "Жиындар және нақты сандар",
+      "learning_objectives": [
+        "«Жиындар және нақты сандар» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Формулалардың қолданылу шарттарын тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Сан түзуі.",
+        "Теңсіздіктер."
+      ],
+      "definition": "Жиын — объектілер жиынтығы; x∈A жазуы x санының A жиынына тиесілі екенін білдіреді. Нақты сандар ℝ рационал және иррационал сандарды қамтиды. (a,b) интервалы a мен b арасындағы сандарды ғана қамтиды, ал [a,b] кесіндісіне шеттері де кіреді.",
+      "explanation": "A∪B бірігуі үшін кемінде бір жиынға, ал A∩B қиылысуы үшін екеуіне де тиесілі болу керек. Сан түзуінде қатаң теңсіздікке ашық, қатаң емес теңсіздікке жабық шекаралар сәйкес келеді.",
+      "notations": [
+        {
+          "meaning": "бірігу"
+        },
+        {
+          "meaning": "қиылысу"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "бірігу"
+            },
+            {
+              "meaning": "қиылысу"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Есепте қандай деректер мен шарттар берілгенін анықтаңыз.",
+            "Сәйкес қатынасты таңдаңыз: [a,b]∩[b,c]={b}, a≤b≤c.",
+            "Есептеп, нәтижені орнына қою немесе кері амал арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "[−2,2] аралығындағы бүтін сандар санын табыңыз.",
+          "solution_steps": [
+            "−2,−1,0,1,2 сандарын тіземіз.",
+            "Бес элемент бар екенін санаймыз."
+          ],
+          "answer": "5"
+        },
+        {
+          "problem": "{1,2,3}∩{2,3,4} жиынының элементтер санын табыңыз.",
+          "solution_steps": [
+            "Ортақ элементтер — 2 және 3.",
+            "Олар екеу."
+          ],
+          "answer": "2"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Математикалық модельдегі параметрдің рұқсат етілген мәндерін сипаттау."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Шеткі нүктелерді санағанда ашық интервал мен кесіндіні шатастыру."
+        },
+        {
+          "text": "Бірігуді қиылысу деп санау."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "[1,3] аралығында неше бүтін сан бар?",
+          "hint": "Олар 1,2,3."
+        },
+        {
+          "prompt": "(−2,2) интервалында неше бүтін сан бар?",
+          "hint": "Қатаң шекаралар −2 мен 2 сандарын қоспайды; −1,0,1 қалады."
+        },
+        {
+          "prompt": "[−3,4]∩(0,5) жиынына неше бүтін сан тиесілі?",
+          "hint": "Қиылысу (0,4]; бүтін сандар 1,2,3,4."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "[1,3] аралығында неше бүтін сан бар?",
+          "answer": "3",
+          "explanation": "Олар 1,2,3."
+        },
+        {
+          "question": "(−2,2) интервалында неше бүтін сан бар?",
+          "answer": "3",
+          "explanation": "Қатаң шекаралар −2 мен 2 сандарын қоспайды; −1,0,1 қалады."
+        },
+        {
+          "question": "[−3,4]∩(0,5) жиынына неше бүтін сан тиесілі?",
+          "answer": "4",
+          "explanation": "Қиылысу (0,4]; бүтін сандар 1,2,3,4."
+        }
+      ],
+      "summary": "Жиындар объектілердің тиістілігін анықтайды. Интервалдарда кіретін және кірмейтін шекараларды мұқият белгілеңіз.",
+      "beginner_guide": "Элементтің жиын шарттарына сәйкестігін тексеріңіз. Бірігу «кемінде біреуіне», қиылысу «екеуіне де», толықтауыш «A-дан басқа бүкіл әмбебап жиынға» дегенді білдіреді."
+    },
+    "en": {
+      "title": "Sets and real numbers",
+      "learning_objectives": [
+        "Understand the definition and notation of sets and real numbers.",
+        "Solve problems on the topic while checking the conditions for applying formulas."
+      ],
+      "prerequisite_knowledge": [
+        "Number line.",
+        "Inequalities."
+      ],
+      "definition": "A set is a collection of objects; x∈A means x belongs to A. The real numbers ℝ include rational and irrational numbers. The interval (a,b) contains numbers strictly between a and b, while [a,b] includes the endpoints.",
+      "explanation": "For A∪B, membership in at least one set suffices; for A∩B, membership in both is required. On the number line, strict inequalities have open endpoints and non-strict inequalities closed endpoints.",
+      "notations": [
+        {
+          "meaning": "union"
+        },
+        {
+          "meaning": "intersection"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "union"
+            },
+            {
+              "meaning": "intersection"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the data and conditions given in the problem.",
+            "Choose the corresponding relation: [a,b]∩[b,c]={b}, a≤b≤c.",
+            "Calculate and check the result by substitution or an inverse operation."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Find the number of integers in [−2,2].",
+          "solution_steps": [
+            "List the numbers −2,−1,0,1,2.",
+            "Count five elements."
+          ],
+          "answer": "5"
+        },
+        {
+          "problem": "Find the number of elements in {1,2,3}∩{2,3,4}.",
+          "solution_steps": [
+            "The common elements are 2 and 3.",
+            "There are two."
+          ],
+          "answer": "2"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Describe admissible parameter values in a mathematical model."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Confuse an open interval with a closed segment when counting endpoints."
+        },
+        {
+          "text": "Take a union for an intersection."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "How many integers are in [1,3]?",
+          "hint": "They are 1,2,3."
+        },
+        {
+          "prompt": "How many integers are in (−2,2)?",
+          "hint": "The strict boundaries exclude −2 and 2; −1,0,1 remain."
+        },
+        {
+          "prompt": "How many integers belong to [−3,4]∩(0,5)?",
+          "hint": "The intersection is (0,4]; the integers are 1,2,3,4."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "How many integers are in [1,3]?",
+          "answer": "3",
+          "explanation": "They are 1,2,3."
+        },
+        {
+          "question": "How many integers are in (−2,2)?",
+          "answer": "3",
+          "explanation": "The strict boundaries exclude −2 and 2; −1,0,1 remain."
+        },
+        {
+          "question": "How many integers belong to [−3,4]∩(0,5)?",
+          "answer": "4",
+          "explanation": "The intersection is (0,4]; the integers are 1,2,3,4."
+        }
+      ],
+      "summary": "Sets specify membership of objects. For intervals, carefully mark included and excluded endpoints.",
+      "beginner_guide": "Check whether an element satisfies the set conditions. Union means “at least one,” intersection “both,” and complement “the whole universe except A.”"
+    }
+  }
 }

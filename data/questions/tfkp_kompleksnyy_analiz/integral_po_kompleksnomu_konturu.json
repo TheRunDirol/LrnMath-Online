@@ -11,7 +11,21 @@
       "expected_answer": "1/2",
       "hint": "Первообразная z²/2; разность 1/2.",
       "explanation": "Первообразная z²/2; разность 1/2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "z dz функциясының 0 нүктесінен 1 нүктесіне дейінгі түзу кесінді бойындағы интегралын табыңыз.",
+          "hint": "Алғашқы функция z²/2; айырма 1/2.",
+          "explanation": "Алғашқы функция z²/2; айырма 1/2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the integral of z dz along the straight segment from 0 to 1.",
+          "hint": "An antiderivative is z²/2; the difference is 1/2.",
+          "explanation": "An antiderivative is z²/2; the difference is 1/2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "integral_po_kompleksnomu_konturu_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "0",
       "hint": "z имеет первообразную z²/2 на всей плоскости.",
       "explanation": "z имеет первообразную z²/2 на всей плоскости.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "∮z dz интегралын кез келген тұйық контур бойымен табыңыз.",
+          "hint": "z функциясының бүкіл жазықтықта алғашқы функциясы z²/2.",
+          "explanation": "z функциясының бүкіл жазықтықта алғашқы функциясы z²/2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find ∮z dz along any closed contour.",
+          "hint": "The function z has antiderivative z²/2 on the entire plane.",
+          "explanation": "The function z has antiderivative z²/2 on the entire plane.",
+          "options": []
+        }
+      }
     },
     {
       "id": "integral_po_kompleksnomu_konturu_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "2*pi",
       "hint": "Интеграл равен 2πi, его модуль 2π.",
       "explanation": "Интеграл равен 2πi, его модуль 2π.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "∮(1/z)dz интегралының модулін бірлік шеңбер бойымен сағат тіліне қарсы бағытта табыңыз.",
+          "hint": "Интеграл 2πi тең, оның модулі 2π тең.",
+          "explanation": "Интеграл 2πi тең, оның модулі 2π тең.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the modulus of the integral ∮(1/z)dz counterclockwise along the unit circle.",
+          "hint": "The integral equals 2πi, and its modulus is 2π.",
+          "explanation": "The integral equals 2πi, and its modulus is 2π.",
+          "options": []
+        }
+      }
     }
   ]
 }

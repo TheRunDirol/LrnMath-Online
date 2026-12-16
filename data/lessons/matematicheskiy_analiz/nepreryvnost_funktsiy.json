@@ -136,5 +136,225 @@
   "estimated_minutes": 30,
   "summary": "Непрерывность в точке требует определённого значения функции и равенства этого значения двухстороннему пределу.",
   "status": "complete",
-  "beginner_guide": "В точке должны существовать значение функции и предел, причём они должны совпасть. Односторонние пределы полезны для поиска скачка и проверки границ области."
+  "beginner_guide": "В точке должны существовать значение функции и предел, причём они должны совпасть. Односторонние пределы полезны для поиска скачка и проверки границ области.",
+  "translations": {
+    "kk": {
+      "title": "Функциялардың үздіксіздігі",
+      "learning_objectives": [
+        "«Функциялардың үздіксіздігі» тақырыбының анықтамасы мен белгілеулерін түсіну.",
+        "Формулалардың қолданылу шарттарын тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Функциялардың шектері.",
+        "Функциялар және графиктер."
+      ],
+      "definition": "f(a) анықталған және x→a кезіндегі lim f(x)=f(a) болса, функция a нүктесінде үздіксіз. Үздіксіз функцияда x шамасының аз өзгерісі f(x) шамасының аз өзгерісін туғызады.",
+      "explanation": "Тексеру үш қадамнан тұрады: f(a) бар ма, екі жақты шек бар ма, олар тең бе. Шек бар болып, нүктедегі мән жоқ немесе шекке тең емес болса, жойылатын үзіліс пайда болады.",
+      "notations": [
+        {
+          "meaning": "тексерілетін нүкте"
+        },
+        {
+          "meaning": "функцияның нүктедегі мәні"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "тексерілетін нүкте"
+            },
+            {
+              "meaning": "функцияның нүктедегі мәні"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Есепте қандай деректер мен шарттар берілгенін анықтаңыз.",
+            "Сәйкес қатынасты таңдаңыз: lim(x→a)f(x)=f(a).",
+            "Есептеп, нәтижені орнына қою немесе кері амал арқылы тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "f(x)=x². x→2 кезіндегі шекті тауып, f(2) мәнімен салыстырыңыз.",
+          "solution_steps": [
+            "Көпмүше үздіксіз.",
+            "Шек 2²=4 және f(2)=4."
+          ],
+          "answer": "4"
+        },
+        {
+          "problem": "x≠1 кезінде g(x)=(x²−1)/(x−1), ал g(1)=3. x→1 кезіндегі шекті табыңыз.",
+          "solution_steps": [
+            "x≠1 кезінде x−1 көбейткішін қысқартамыз: g(x)=x+1.",
+            "Шек 2-ге тең, ол g(1)=3 мәнінен өзгеше."
+          ],
+          "answer": "2"
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Үздіксіз функция графигінде қарастырылатын нүктеде үзіліс жоқ."
+      },
+      "practical_applications": [
+        "Үздіксіз модельде секіріс жоқ екенін тексеру."
+      ],
+      "common_mistakes": [
+        {
+          "text": "f(a) мәнін тексермей, шектің болуы үздіксіздікке жеткілікті деп санау."
+        },
+        {
+          "text": "Бөліктеп берілген функцияның сол және оң жақ шектерін салыстырмау."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "x+2 үшін x→3 кезіндегі lim табыңыз.",
+          "hint": "Сызықтық функция үздіксіз: 3+2=5."
+        },
+        {
+          "prompt": "x≠1 кезінде f(x)=(x²−1)/(x−1). x→1 кезіндегі шекті табыңыз.",
+          "hint": "x−1 көбейткішін қысқартып, x+1→2 аламыз."
+        },
+        {
+          "prompt": "x≠2 үшін f(x)=(x²−4)/(x−2), ал f(2)=c берілген. Үздіксіздік үшін c мәнін табыңыз.",
+          "hint": "Қысқартудан кейінгі шек 2+2=4; мән осы шекке тең болуы керек."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "x+2 үшін x→3 кезіндегі lim табыңыз.",
+          "answer": "5",
+          "explanation": "Сызықтық функция үздіксіз: 3+2=5."
+        },
+        {
+          "question": "x≠1 кезінде f(x)=(x²−1)/(x−1). x→1 кезіндегі шекті табыңыз.",
+          "answer": "2",
+          "explanation": "x−1 көбейткішін қысқартып, x+1→2 аламыз."
+        },
+        {
+          "question": "x≠2 үшін f(x)=(x²−4)/(x−2), ал f(2)=c берілген. Үздіксіздік үшін c мәнін табыңыз.",
+          "answer": "4",
+          "explanation": "Қысқартудан кейінгі шек 2+2=4; мән осы шекке тең болуы керек."
+        }
+      ],
+      "summary": "Нүктедегі үздіксіздік функция мәнінің анықталуын және оның екі жақты шекке тең болуын талап етеді.",
+      "beginner_guide": "Нүктеде функция мәні мен шек бар әрі өзара тең болуы керек. Біржақты шектер секірісті табуға және облыс шекарасын тексеруге көмектеседі."
+    },
+    "en": {
+      "title": "Continuity of functions",
+      "learning_objectives": [
+        "Understand the definition and notation of continuity of functions.",
+        "Solve problems on the topic while checking the conditions for applying formulas."
+      ],
+      "prerequisite_knowledge": [
+        "Limits of functions.",
+        "Functions and graphs."
+      ],
+      "definition": "A function is continuous at a if f(a) is defined and lim f(x)=f(a) as x→a. For a continuous function, a small change in x produces a small change in f(x).",
+      "explanation": "Check three things: whether f(a) exists, whether the two-sided limit exists, and whether they are equal. A removable discontinuity occurs when the limit exists but the value is missing or differs from it.",
+      "notations": [
+        {
+          "meaning": "point being checked"
+        },
+        {
+          "meaning": "function value at the point"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "point being checked"
+            },
+            {
+              "meaning": "function value at the point"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the data and conditions given in the problem.",
+            "Choose the corresponding relation: lim(x→a)f(x)=f(a).",
+            "Calculate and check the result by substitution or an inverse operation."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "For f(x)=x², find the limit as x→2 and compare it with f(2).",
+          "solution_steps": [
+            "A polynomial is continuous.",
+            "The limit is 2²=4 and f(2)=4."
+          ],
+          "answer": "4"
+        },
+        {
+          "problem": "Let g(x)=(x²−1)/(x−1) for x≠1 and g(1)=3. Find the limit as x→1.",
+          "solution_steps": [
+            "For x≠1, cancel x−1 to get g(x)=x+1.",
+            "The limit is 2, which differs from g(1)=3."
+          ],
+          "answer": "2"
+        }
+      ],
+      "visual_interpretation": {
+        "description": "The graph of a continuous function has no break at the point under consideration."
+      },
+      "practical_applications": [
+        "Check for the absence of a jump in a continuous model."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Assume the existence of a limit suffices for continuity without checking f(a)."
+        },
+        {
+          "text": "Fail to compare the left and right limits of a piecewise function."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the limit of x+2 as x→3.",
+          "hint": "The linear function is continuous: 3+2=5."
+        },
+        {
+          "prompt": "For x≠1, f(x)=(x²−1)/(x−1). Find the limit as x→1.",
+          "hint": "Cancel x−1 to obtain x+1→2."
+        },
+        {
+          "prompt": "For x≠2 let f(x)=(x²−4)/(x−2), and f(2)=c. Find c for continuity.",
+          "hint": "After cancellation the limit is 2+2=4; the value must match it."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find the limit of x+2 as x→3.",
+          "answer": "5",
+          "explanation": "The linear function is continuous: 3+2=5."
+        },
+        {
+          "question": "For x≠1, f(x)=(x²−1)/(x−1). Find the limit as x→1.",
+          "answer": "2",
+          "explanation": "Cancel x−1 to obtain x+1→2."
+        },
+        {
+          "question": "For x≠2 let f(x)=(x²−4)/(x−2), and f(2)=c. Find c for continuity.",
+          "answer": "4",
+          "explanation": "After cancellation the limit is 2+2=4; the value must match it."
+        }
+      ],
+      "summary": "Continuity at a point requires a defined function value equal to the two-sided limit.",
+      "beginner_guide": "At the point, the function value and limit must both exist and agree. One-sided limits help find jumps and check domain boundaries."
+    }
+  }
 }

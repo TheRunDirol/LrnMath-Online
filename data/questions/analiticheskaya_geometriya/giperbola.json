@@ -11,7 +11,21 @@
       "expected_answer": "2",
       "hint": "a²=4, значит a=2.",
       "explanation": "a²=4, значит a=2.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x²/4−y²/9=1 гиперболасы үшін a мәнін табыңыз.",
+          "hint": "a²=4, демек a=2.",
+          "explanation": "a²=4, демек a=2.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find a for the hyperbola x²/4−y²/9=1.",
+          "hint": "a²=4, so a=2.",
+          "explanation": "a²=4, so a=2.",
+          "options": []
+        }
+      }
     },
     {
       "id": "giperbola_medium_2",
@@ -21,7 +35,21 @@
       "expected_answer": "5",
       "hint": "c²=9+16=25.",
       "explanation": "c²=9+16=25.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x²/9−y²/16=1 гиперболасы үшін c мәнін табыңыз.",
+          "hint": "c²=9+16=25.",
+          "explanation": "c²=9+16=25.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find c for the hyperbola x²/9−y²/16=1.",
+          "hint": "c²=9+16=25.",
+          "explanation": "c²=9+16=25.",
+          "options": []
+        }
+      }
     },
     {
       "id": "giperbola_hard_3",
@@ -31,7 +59,21 @@
       "expected_answer": "26",
       "hint": "c²=25+144=169, c=13; расстояние 2c=26.",
       "explanation": "c²=25+144=169, c=13; расстояние 2c=26.",
-      "options": []
+      "options": [],
+      "translations": {
+        "kk": {
+          "prompt": "x²/25−y²/144=1 гиперболасының фокустары арасындағы қашықтықты табыңыз.",
+          "hint": "c²=25+144=169, c=13; қашықтық 2c=26.",
+          "explanation": "c²=25+144=169, c=13; қашықтық 2c=26.",
+          "options": []
+        },
+        "en": {
+          "prompt": "Find the distance between the foci of the hyperbola x²/25−y²/144=1.",
+          "hint": "c²=25+144=169, c=13; distance 2c=26.",
+          "explanation": "c²=25+144=169, c=13; distance 2c=26.",
+          "options": []
+        }
+      }
     }
   ]
 }

@@ -134,5 +134,221 @@
   "estimated_minutes": 30,
   "summary": "Для «A или B» сложите вероятности и вычтите пересечение. Для «A и B» используйте условную вероятность; при независимости она упрощается.",
   "status": "complete",
-  "beginner_guide": "При сложении вероятностей вычтите пересечение, иначе общие исходы посчитаны дважды. Для произведения используйте условную вероятность; независимость — отдельное условие, а не автоматическое правило."
+  "beginner_guide": "При сложении вероятностей вычтите пересечение, иначе общие исходы посчитаны дважды. Для произведения используйте условную вероятность; независимость — отдельное условие, а не автоматическое правило.",
+  "translations": {
+    "kk": {
+      "title": "Қосу және көбейту теоремалары",
+      "learning_objectives": [
+        "«Қосу және көбейту теоремалары» тақырыбының негізгі ұғымдарын түсіндіру.",
+        "Бастапқы деректерді жазып, формула шектеулерін тексеріп, тақырып есептерін шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Оқиғалар және классикалық ықтималдық.",
+        "Бөлшектер."
+      ],
+      "definition": "Оқиғалар бірігуінің ықтималдығы олардың ықтималдықтарының қосындысынан қиылысу ықтималдығын азайтқанға тең: P(A∪B)=P(A)+P(B)−P(A∩B). Оқиғалардың қатар болу ықтималдығы P(A∩B)=P(A)P(B|A), егер P(A)>0 болса.",
+      "explanation": "P(A) мен P(B) қосқанда ортақ нәтижелер екі рет саналады, сондықтан қиылысуды азайту керек. Көбейткенде алдымен A, содан кейін A болғандағы B шартты ықтималдығы ескеріледі. Оқиғалар тәуелсіз болса, P(B|A)=P(B).",
+      "notations": [
+        {
+          "meaning": "оқиғалар"
+        },
+        {
+          "meaning": "олардың бірге болу ықтималдығы"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі теңдеу",
+          "variables": [
+            {
+              "meaning": "оқиғалар"
+            },
+            {
+              "meaning": "олардың бірге болу ықтималдығы"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Кездейсоқ шаманы, оқиғаны немесе бағаланатын параметрді анықтаңыз.",
+            "Бастапқы деректерді және P(A∪B)=P(A)+P(B)−P(A∩B) формуласын жазыңыз.",
+            "Мәндерді қойып, шектеулерді тексеріңіз: ықтималдықтар 0 мен 1 арасында, бөлімдер нөлден өзгеше."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "P(A)=1/2, P(B)=1/3, P(A∩B)=1/6. P(A∪B) табыңыз.",
+          "solution_steps": [
+            "1/2 және 1/3 қосамыз.",
+            "1/6 қиылысуын азайтамыз: 3/6+2/6−1/6=4/6."
+          ],
+          "answer": "2/3"
+        },
+        {
+          "problem": "Тәуелсіз оқиғалардың ықтималдықтары 1/2 және 1/4. Екеуінің де ықтималдығын табыңыз.",
+          "solution_steps": [
+            "Тәуелсіз оқиғалар үшін ықтималдықтарды көбейтеміз.",
+            "(1/2)(1/4)=1/8."
+          ],
+          "answer": "1/8"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Екі тәуекелдің бірігуі мен бірге болу ықтималдығын бағалау."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Қиылысатын оқиғалардың ықтималдықтарын қиылысуын азайтпай қосу."
+        },
+        {
+          "text": "Тәуелсіздікті тексермей P(A∩B)=P(A)P(B) ережесін қолдану."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "P(A)=1/2, P(B)=1/3, оқиғалар үйлесімсіз. P(A∪B) табыңыз.",
+          "hint": "Қиылысу бос, сондықтан 1/2+1/3=5/6."
+        },
+        {
+          "prompt": "P(A)=1/2, P(B)=1/3, P(A∩B)=1/6. P(A∪B) табыңыз.",
+          "hint": "1/2+1/3−1/6=2/3."
+        },
+        {
+          "prompt": "P(A)=2/5, P(B|A)=1/4. P(A∩B) табыңыз.",
+          "hint": "(2/5)(1/4)=1/10."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "P(A)=1/2, P(B)=1/3, оқиғалар үйлесімсіз. P(A∪B) табыңыз.",
+          "answer": "5/6",
+          "explanation": "Қиылысу бос, сондықтан 1/2+1/3=5/6."
+        },
+        {
+          "question": "P(A)=1/2, P(B)=1/3, P(A∩B)=1/6. P(A∪B) табыңыз.",
+          "answer": "2/3",
+          "explanation": "1/2+1/3−1/6=2/3."
+        },
+        {
+          "question": "P(A)=2/5, P(B|A)=1/4. P(A∩B) табыңыз.",
+          "answer": "1/10",
+          "explanation": "(2/5)(1/4)=1/10."
+        }
+      ],
+      "summary": "«A немесе B» үшін ықтималдықтарды қосып, қиылысуды азайтыңыз. «A және B» үшін шартты ықтималдықты қолданыңыз; тәуелсіздік кезінде ол жеңілдейді.",
+      "beginner_guide": "Ықтималдықтарды қосқанда қиылысуды азайтыңыз, әйтпесе ортақ нәтижелер екі рет саналады. Көбейтінді үшін шартты ықтималдықты қолданыңыз; тәуелсіздікті бөлек тексеру керек."
+    },
+    "en": {
+      "title": "Addition and multiplication theorems",
+      "learning_objectives": [
+        "Explain the main concepts of the addition and multiplication theorems.",
+        "Solve problems on the topic by recording the data and checking the formula's restrictions."
+      ],
+      "prerequisite_knowledge": [
+        "Events and classical probability.",
+        "Fractions."
+      ],
+      "definition": "The probability of a union is the sum of the probabilities minus their intersection: P(A∪B)=P(A)+P(B)−P(A∩B). The probability of both events is P(A∩B)=P(A)P(B|A), if P(A)>0.",
+      "explanation": "Adding P(A) and P(B) counts common outcomes twice, so subtract the intersection. For multiplication, first account for A, then the conditional probability of B given A. If the events are independent, P(B|A)=P(B).",
+      "notations": [
+        {
+          "meaning": "events"
+        },
+        {
+          "meaning": "probability of their joint occurrence"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main equation",
+          "variables": [
+            {
+              "meaning": "events"
+            },
+            {
+              "meaning": "probability of their joint occurrence"
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Identify the random variable, event, or parameter being estimated.",
+            "Write down the data and the formula P(A∪B)=P(A)+P(B)−P(A∩B).",
+            "Substitute values and check the restrictions: probabilities lie between 0 and 1, and denominators are nonzero."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "P(A)=1/2, P(B)=1/3, P(A∩B)=1/6. Find P(A∪B).",
+          "solution_steps": [
+            "Add 1/2 and 1/3.",
+            "Subtract the intersection 1/6: 3/6+2/6−1/6=4/6."
+          ],
+          "answer": "2/3"
+        },
+        {
+          "problem": "Independent events have probabilities 1/2 and 1/4. Find the probability of both.",
+          "solution_steps": [
+            "For independent events, multiply the probabilities.",
+            "(1/2)(1/4)=1/8."
+          ],
+          "answer": "1/8"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Estimate the probability of either of two risks and of both occurring."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Add probabilities of overlapping events without subtracting the intersection."
+        },
+        {
+          "text": "Apply P(A∩B)=P(A)P(B) without checking independence."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "P(A)=1/2, P(B)=1/3, and the events are mutually exclusive. Find P(A∪B).",
+          "hint": "The intersection is empty, so 1/2+1/3=5/6."
+        },
+        {
+          "prompt": "P(A)=1/2, P(B)=1/3, P(A∩B)=1/6. Find P(A∪B).",
+          "hint": "1/2+1/3−1/6=2/3."
+        },
+        {
+          "prompt": "P(A)=2/5, P(B|A)=1/4. Find P(A∩B).",
+          "hint": "(2/5)(1/4)=1/10."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "P(A)=1/2, P(B)=1/3, and the events are mutually exclusive. Find P(A∪B).",
+          "answer": "5/6",
+          "explanation": "The intersection is empty, so 1/2+1/3=5/6."
+        },
+        {
+          "question": "P(A)=1/2, P(B)=1/3, P(A∩B)=1/6. Find P(A∪B).",
+          "answer": "2/3",
+          "explanation": "1/2+1/3−1/6=2/3."
+        },
+        {
+          "question": "P(A)=2/5, P(B|A)=1/4. Find P(A∩B).",
+          "answer": "1/10",
+          "explanation": "(2/5)(1/4)=1/10."
+        }
+      ],
+      "summary": "For “A or B,” add the probabilities and subtract the intersection. For “A and B,” use conditional probability; independence simplifies it.",
+      "beginner_guide": "When adding probabilities, subtract the intersection or common outcomes are counted twice. Use conditional probability for the product; independence must be checked separately."
+    }
+  }
 }

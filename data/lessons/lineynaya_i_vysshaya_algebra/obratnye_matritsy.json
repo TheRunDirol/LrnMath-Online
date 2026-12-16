@@ -191,5 +191,291 @@
   "estimated_minutes": 35,
   "status": "complete",
   "summary": "Обратная матрица существует только при det(A)≠0. После вычисления проверьте результат умножением AA⁻¹=I.",
-  "beginner_guide": "Обратная матрица отменяет действие A: произведение в обоих порядках должно дать единичную матрицу. Она существует только у квадратной матрицы с ненулевым определителем."
+  "beginner_guide": "Обратная матрица отменяет действие A: произведение в обоих порядках должно дать единичную матрицу. Она существует только у квадратной матрицы с ненулевым определителем.",
+  "translations": {
+    "kk": {
+      "title": "Кері матрицалар",
+      "learning_objectives": [
+        "Анықтауыш бойынша кері матрицаның барын тексеру.",
+        "Екінші ретті матрицаның кері матрицасын тауып, нәтижені көбейту арқылы тексеру.",
+        "Азғындалмаған матрицалық жүйені A⁻¹b арқылы шешу."
+      ],
+      "prerequisite_knowledge": [
+        "Матрицаларды көбейту және бірлік матрица.",
+        "2×2 матрицасының анықтауышы және сызықтық жүйелерді шешу."
+      ],
+      "definition": "Егер AB=BA=I болса, B матрицасы A квадрат матрицасына кері деп аталады. Белгіленуі B=A⁻¹. Кері матрица det(A)≠0 болғанда және тек сонда ғана бар болады.",
+      "explanation": "Кері матрица сызықтық түрлендіруді кері қайтарады: A вектор x-ті b-ға көшірсе, A⁻¹ b-ны бастапқы x-ке қайтарады. Әр матрица қайтымды емес: жазықтықты түзуге сығатын түрлендіруді бірмәнді кері қайтару мүмкін емес. Нөлден өзгеше анықтауыш мұндай сығылуды болдырмайды.",
+      "notations": [
+        {
+          "meaning": "A-ға кері матрица."
+        },
+        {
+          "meaning": "Бірдей ретті бірлік матрица: AI=IA=A."
+        },
+        {
+          "meaning": "A квадрат матрицасының анықтауышы."
+        },
+        {
+          "meaning": "Қосалқы матрица: алгебралық толықтауыштар матрицасының транспозициясы."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Кері матрицаның анықтаушы қасиеті.",
+          "variables": [
+            {
+              "meaning": "Бастапқы квадрат матрица."
+            },
+            {
+              "meaning": "Сол ретті бірлік матрица."
+            }
+          ]
+        },
+        {
+          "description": "2×2 кері матрицасының формуласы, бөлімі нөл болмауы керек.",
+          "variables": [
+            {
+              "meaning": "A=[[a,b],[c,d]] элементтері."
+            },
+            {
+              "meaning": "A анықтауышы."
+            }
+          ]
+        },
+        {
+          "description": "Кері матрицасы бар квадрат матрицаға арналған жалпы формула.",
+          "variables": [
+            {
+              "meaning": "Қосалқы матрица."
+            },
+            {
+              "meaning": "A-ның нөлден өзгеше анықтауышы."
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Екінші ретті матрица формуласы",
+          "steps": [
+            "A=[[a,b],[c,d]], ал кері матрица X=[[p,q],[r,s]] болсын. AX=I шартын қоямыз.",
+            "Көбейткенде ap+br=1, aq+bs=0, cp+dr=0, cq+ds=1 аламыз.",
+            "ad−bc≠0 болса, жүйенің шешімі p=d/(ad−bc), q=−b/(ad−bc), r=−c/(ad−bc), s=a/(ad−bc).",
+            "Демек X=(1/(ad−bc))[[d,−b],[−c,a]]. Орнына қою арқылы XA=I теңдігін де тексереміз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "A=[[2,1],[5,3]] матрицасына кері матрицаны табыңыз.",
+          "solution_steps": [
+            "det(A)=2·3−1·5=1, сондықтан матрица қайтымды.",
+            "Диагональ элементтері 2 мен 3 орнын ауыстырамыз, 1 мен 5 таңбаларын өзгертеміз: [[3,−1],[−5,2]].",
+            "Матрицаны det(A)=1 санына бөлеміз. A⁻¹=[[3,−1],[−5,2]] аламыз.",
+            "Тексеру: AA⁻¹=[[6−5,−2+2],[15−15,−5+6]]=I."
+          ]
+        },
+        {
+          "problem": "A=[[1,2],[3,5]] және b=(5,13) үшін A x=b жүйесін шешіңіз.",
+          "solution_steps": [
+            "det(A)=1·5−2·3=−1; кері матрица бар.",
+            "A⁻¹=(−1)⁻¹[[5,−2],[−3,1]]=[[-5,2],[3,−1]].",
+            "Көбейтеміз: x=A⁻¹b=(-25+26,15−13)=(1,2).",
+            "Тексереміз: A(1,2)=(1+4,3+10)=(5,13)=b."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Кері матрица сызықтық түрлендіруді кері қайтарады: A вектор x-ті b-ға көшірсе, A⁻¹ b-ны бастапқы x-ке қайтарады. Әр матрица қайтымды емес: жазықтықты түзуге сығатын түрлендіруді бірмәнді кері қайтару мүмкін емес. Нөлден өзгеше анықтауыш мұндай сығылуды болдырмайды.",
+        "suggested_visual": "Тордың A матрицасымен түрленуін, кейін A⁻¹ матрицасымен кері қайтуын көрсетіңіз. Азғындалған жағдайда тор сығылады."
+      },
+      "practical_applications": [
+        "Коэффициенттер матрицасы бірдей, оң жақтары әртүрлі бірнеше сызықтық жүйені есептеу арқылы шешу.",
+        "Координаталарды кері түрлендіру және сызықтық өлшеу жүйелерін калибрлеу."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Квадрат емес матрицаны кері айналдыруға тырысу: A⁻¹ анықтамасы сол ретті бірлік матрицаны талап етеді."
+        },
+        {
+          "text": "det(A)≠0 шартын тексеруді ұмыту."
+        },
+        {
+          "text": "2×2 формуласында диагональ элементтерін ауыстырып, диагональдан тыс элементтердің таңбасын өзгертудің орнына төрт элементтің бәрін ауыстыру."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "[[4,1],[7,2]] матрицасына кері матрицаны табыңыз."
+        },
+        {
+          "prompt": "[[2,4],[1,2]] матрицасының қайтымдылығын тексеріңіз."
+        },
+        {
+          "prompt": "[[2,1],[1,1]]x=(7,4) жүйесін шешіңіз."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Квадрат матрицаның қайтымдылығы үшін қандай шарт қажетті және жеткілікті?",
+          "explanation": "Анықтауыш нөл болса, жолдар сызықтық тәуелді және түрлендіру ақпаратты жоғалтады, сондықтан кері бейнелеу жоқ."
+        },
+        {
+          "question": "AA⁻¹=I теңдігі нені білдіреді?",
+          "explanation": "Алдымен A⁻¹ қолданылады, ал A-мен матрицалық көбейтінді кез келген векторды өзгеріссіз қайтарады.",
+          "answer": "Кері түрлендіру A әрекетін кері қайтарады."
+        },
+        {
+          "question": "[[1,2],[2,4]] матрицасы қайтымды ма?",
+          "explanation": "Анықтауыш 1·4−2·2=0, сондықтан бағандар тәуелді.",
+          "answer": "Жоқ."
+        }
+      ],
+      "summary": "Кері матрица тек det(A)≠0 болғанда бар. Есептеген соң AA⁻¹=I көбейтіндісімен тексеріңіз.",
+      "beginner_guide": "Кері матрица A әрекетін жояды: екі реттегі көбейтінді де бірлік матрицаны беруі керек. Ол тек анықтауышы нөлден өзгеше квадрат матрицада бар."
+    },
+    "en": {
+      "title": "Inverse matrices",
+      "learning_objectives": [
+        "Check for an inverse using the determinant.",
+        "Find the inverse of a second-order matrix and verify it by multiplication.",
+        "Solve a nonsingular matrix system using A⁻¹b."
+      ],
+      "prerequisite_knowledge": [
+        "Matrix multiplication and the identity matrix.",
+        "The determinant of a 2×2 matrix and solving linear systems."
+      ],
+      "definition": "A matrix B is the inverse of a square matrix A if AB=BA=I. It is denoted B=A⁻¹. An inverse exists if and only if det(A)≠0.",
+      "explanation": "The inverse matrix reverses a linear transformation: if A maps x to b, A⁻¹ returns b to the original x. Not every matrix is invertible: a transformation that flattens a plane into a line cannot be reversed uniquely. A nonzero determinant rules out such flattening.",
+      "notations": [
+        {
+          "meaning": "Matrix inverse to A."
+        },
+        {
+          "meaning": "Identity matrix of the same order: AI=IA=A."
+        },
+        {
+          "meaning": "Determinant of the square matrix A."
+        },
+        {
+          "meaning": "Adjugate matrix: the transpose of the matrix of cofactors."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Defining property of the inverse matrix.",
+          "variables": [
+            {
+              "meaning": "Original square matrix."
+            },
+            {
+              "meaning": "Identity matrix of the same order."
+            }
+          ]
+        },
+        {
+          "description": "Formula for the inverse of a 2×2 matrix; the denominator must be nonzero.",
+          "variables": [
+            {
+              "meaning": "Entries of A=[[a,b],[c,d]]."
+            },
+            {
+              "meaning": "Determinant of A."
+            }
+          ]
+        },
+        {
+          "description": "General formula for an invertible square matrix.",
+          "variables": [
+            {
+              "meaning": "Adjugate matrix."
+            },
+            {
+              "meaning": "Nonzero determinant of A."
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Formula for a second-order matrix",
+          "steps": [
+            "Let A=[[a,b],[c,d]] and the inverse be X=[[p,q],[r,s]]. Require AX=I.",
+            "Multiplication gives ap+br=1, aq+bs=0, cp+dr=0, cq+ds=1.",
+            "When ad−bc≠0 the solution is p=d/(ad−bc), q=−b/(ad−bc), r=−c/(ad−bc), s=a/(ad−bc).",
+            "Thus X=(1/(ad−bc))[[d,−b],[−c,a]]. Substitution also verifies XA=I."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Find the inverse of A=[[2,1],[5,3]].",
+          "solution_steps": [
+            "det(A)=2·3−1·5=1, so the matrix is invertible.",
+            "Swap diagonal entries 2 and 3 and negate 1 and 5: [[3,−1],[−5,2]].",
+            "Divide this matrix by det(A)=1. We get A⁻¹=[[3,−1],[−5,2]].",
+            "Check: AA⁻¹=[[6−5,−2+2],[15−15,−5+6]]=I."
+          ]
+        },
+        {
+          "problem": "Solve A x=b for A=[[1,2],[3,5]] and b=(5,13).",
+          "solution_steps": [
+            "det(A)=1·5−2·3=−1; the inverse exists.",
+            "A⁻¹=(−1)⁻¹[[5,−2],[−3,1]]=[[-5,2],[3,−1]].",
+            "Multiply: x=A⁻¹b=(-25+26,15−13)=(1,2).",
+            "Check: A(1,2)=(1+4,3+10)=(5,13)=b."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "The inverse matrix reverses a linear transformation: if A maps x to b, A⁻¹ returns b to the original x. Not every matrix is invertible: a transformation that flattens a plane into a line cannot be reversed uniquely. A nonzero determinant rules out such flattening.",
+        "suggested_visual": "Show the grid transformed by A, then restored by A⁻¹. In the singular case the grid is flattened."
+      },
+      "practical_applications": [
+        "Solving several linear systems with the same coefficient matrix and different right-hand sides.",
+        "Inverse coordinate transformations and calibration of linear measurement systems."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Trying to invert a nonsquare matrix: the definition of A⁻¹ requires an identity matrix of the same order."
+        },
+        {
+          "text": "Forgetting to check det(A)≠0."
+        },
+        {
+          "text": "In the 2×2 formula, swapping all four entries instead of exchanging diagonal entries and negating off-diagonal entries."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the inverse of [[4,1],[7,2]]."
+        },
+        {
+          "prompt": "Check whether [[2,4],[1,2]] is invertible."
+        },
+        {
+          "prompt": "Solve [[2,1],[1,1]]x=(7,4)."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "What condition is necessary and sufficient for a square matrix to be invertible?",
+          "explanation": "If the determinant is zero, the rows are linearly dependent and the transformation loses information, so there is no inverse."
+        },
+        {
+          "question": "What does AA⁻¹=I mean?",
+          "explanation": "Apply A⁻¹ first, and the product with A returns every vector unchanged.",
+          "answer": "The inverse transformation undoes A."
+        },
+        {
+          "question": "Is [[1,2],[2,4]] invertible?",
+          "explanation": "The determinant is 1·4−2·2=0, so the columns are dependent.",
+          "answer": "No."
+        }
+      ],
+      "summary": "An inverse exists only when det(A)≠0. After computing it, check by multiplying AA⁻¹=I.",
+      "beginner_guide": "The inverse undoes A: multiplication in either order must give the identity. It exists only for a square matrix with nonzero determinant."
+    }
+  }
 }

@@ -198,5 +198,307 @@
   "estimated_minutes": 35,
   "status": "complete",
   "summary": "Группа описывает одну операцию с обратимыми элементами, кольцо — сложение и умножение, поле добавляет деление на ненулевые элементы. Проверяйте аксиомы для указанного множества и операций.",
-  "beginner_guide": "Проверяйте структуру через операции и аксиомы: в группе одна операция, в кольце две, а поле дополнительно допускает деление на ненулевой элемент. Контрпример к одной аксиоме уже опровергает принадлежность."
+  "beginner_guide": "Проверяйте структуру через операции и аксиомы: в группе одна операция, в кольце две, а поле дополнительно допускает деление на ненулевой элемент. Контрпример к одной аксиоме уже опровергает принадлежность.",
+  "translations": {
+    "kk": {
+      "title": "Топтар, сақиналар және өрістер",
+      "learning_objectives": [
+        "Алгебралық құрылымды оның амалдары мен аксиомалары бойынша тексеру.",
+        "Топты, сақинаны және өрісті ажырату.",
+        "Сандық жиындардың стандартты мысалдарын жіктеу."
+      ],
+      "prerequisite_knowledge": [
+        "Жиындар, бинарлық амалдар және қосу мен көбейтудің қасиеттері.",
+        "Бүтін сандардың бөлінгіштігі және кері элементтер."
+      ],
+      "definition": "Топ — ассоциативті бір амалы, бейтарап элементі және кері элементтері бар жиын; амал коммутативті болса, топ абельдік болады. Сақинада абельдік топ құрайтын қосу және қосуға қатысты үлестірімді ассоциативті көбейту бар. Өріс — әрбір нөлден өзге элементінің көбейтуге қатысты кері элементі бар, бірлігі бар коммутативті сақина.",
+      "explanation": "Бұл құрылымдар жалпы есептеу ережелерін сипаттайды. Топта қосып, кері элемент арқылы амалдың әсерін жоюға болады. Сақинада екі үйлесімді амал бар, бірақ бөлу мүмкін болмауы мүмкін. Өрісте кез келген нөлден өзге санға бөлуге болады. Таңдалған жиын мен амалдарды тексеру керек: бүтін сандар көбейтуге қатысты топ құрмайды, өйткені 2 санының бүтін кері элементі жоқ.",
+      "notations": [
+        {
+          "meaning": "Бинарлық * амалы бар G жиыны."
+        },
+        {
+          "meaning": "Бейтарап элемент: e*a=a*e=a."
+        },
+        {
+          "meaning": "Кері элемент: a*a⁻¹=e."
+        },
+        {
+          "meaning": "Қосу және көбейту амалдары бар сақина."
+        },
+        {
+          "meaning": "Өрістің нөлден өзге элементтері көбейтуге қатысты абельдік топ құрайды."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Топ амалының ассоциативтілігі.",
+          "variables": [
+            {
+              "meaning": "Жиын элементтері."
+            }
+          ]
+        },
+        {
+          "description": "Қосуға қатысты қарама-қарсы элементтің болуы.",
+          "variables": [
+            {
+              "meaning": "Қосудың бейтарап элементі."
+            }
+          ]
+        },
+        {
+          "description": "Көбейтудің қосуға қатысты үлестірімділігі.",
+          "variables": [
+            {
+              "meaning": "Сақина элементтері."
+            }
+          ]
+        },
+        {
+          "description": "Өрістің әрбір нөлден өзге элементінің кері элементі болу шарты.",
+          "variables": [
+            {
+              "meaning": "Көбейтудің бірлік элементі."
+            }
+          ],
+          "plain_text": "a≠0 ⇒ a⁻¹ бар: aa⁻¹=1"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Z₆ көбейтуге қатысты неліктен өріс емес",
+          "steps": [
+            "Z₆ ішінде 6 модулі бойынша 0,1,2,3,4,5 қалдық кластарын қарастырамыз.",
+            "2 мен 3 нөлден өзгеше, бірақ 2·3=6≡0 (mod 6). Бұлар — нөлдің бөлгіштері.",
+            "Егер 2 санының кері u элементі болса, 2·3=0 теңдігін u-ға көбейтіп, 3=0 алар едік, бұл — қайшылық.",
+            "Демек, нөлден өзге элементтердің бәрі бірдей кері элементке ие емес, сондықтан Z₆ өріс емес."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Бүтін сандар қосуға қатысты топ құрай ма, тексеріңіз.",
+          "solution_steps": [
+            "Екі бүтін санның қосындысы да бүтін, яғни тұйықтық орындалады.",
+            "Қосу ассоциативті және коммутативті.",
+            "Бейтарап 0 элементі Z жиынына жатады.",
+            "Әрбір n∈Z үшін оған қарама-қарсы −n саны да бүтін."
+          ],
+          "answer": "Иә, (Z,+) — абельдік топ."
+        },
+        {
+          "problem": "Q өріс пе? Нөлден өзге рационал санға кері элементті түсіндіріңіз.",
+          "solution_steps": [
+            "Рационал сандардың қосындысы, айырмасы және көбейтіндісі рационал болады.",
+            "q=m/n≠0 үшін n/m саны рационал және q·(n/m)=1.",
+            "Көбейту коммутативті, ассоциативті және оның 1 бірлігі бар; көбейту қосуға қатысты үлестірімді."
+          ],
+          "answer": "Иә, рационал сандар Q өріс құрайды."
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Бұл құрылымдар жалпы есептеу ережелерін сипаттайды. Топта қосып, кері элемент арқылы амалдың әсерін жоюға болады. Сақинада екі үйлесімді амал бар, бірақ бөлу мүмкін болмауы мүмкін. Өрісте кез келген нөлден өзге санға бөлуге болады. Таңдалған жиын мен амалдарды тексеру керек: бүтін сандар көбейтуге қатысты топ құрмайды, өйткені 2 санының бүтін кері элементі жоқ.",
+        "suggested_visual": "Шағын жиындар үшін амал кестелерін құрып, бейтарап және кері элементтерді белгілеу, Z₆ пен Z₅ құрылымдарын салыстыру."
+      },
+      "practical_applications": [
+        "Абстрактілі құрылымдар дәлелденген қасиеттерді матрицаларға, модуль бойынша қалдықтарға және симметрияларға қолдануға мүмкіндік береді.",
+        "Ақырлы қалдықтар өрістері кодтау мен қателер теориясының негізінде жатыр; топтар симметрияларды сипаттайды."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Жиын мен амалды көрсетпей аксиомаларды тексеру."
+        },
+        {
+          "text": "Көбейтудің болуы өріс болуға жеткілікті деп санау."
+        },
+        {
+          "text": "Тұйықтықты ұмыту: амал нәтижесі жиында қалуы керек."
+        },
+        {
+          "text": "Нөлдік және бірлік элементтерді шатастыру."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "N={1,2,…} натурал сандары қосуға қатысты топ құрай ма?"
+        },
+        {
+          "prompt": "Z кәдімгі + және · амалдарымен сақина бола ма?"
+        },
+        {
+          "prompt": "Неліктен Z₅ 5 модулі бойынша амалдармен өріс болады?"
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Көбейтуге қатысты қандай қасиет өрісті сақинадан ажыратады?",
+          "explanation": "Осы қасиет нөлден өзге элементке бөлуді қамтамасыз етеді.",
+          "answer": "Әрбір нөлден өзге элементтің көбейтуге қатысты кері элементі бар."
+        },
+        {
+          "question": "(Z,+) тобында 2 санының кері элементі бар ма?",
+          "explanation": "Мұндағы топ амалы — қосу, сондықтан кері элемент қосуға қатысты алынады.",
+          "answer": "Иә, −2."
+        },
+        {
+          "question": "Неліктен бүтін сандар көбейтуге қатысты топ емес?",
+          "explanation": "Мысалы, 2x=1 теңдеуін қанағаттандыратын бүтін x жоқ.",
+          "answer": "Элементтердің көпшілігінің Z ішінде кері элементі жоқ."
+        }
+      ],
+      "summary": "Топ кері элементтері бар бір амалды, сақина қосу мен көбейтуді сипаттайды, ал өріс нөлден өзге элементтерге бөлуді де мүмкін етеді. Берілген жиын мен амалдар үшін аксиомаларды тексеріңіз.",
+      "beginner_guide": "Құрылымды амалдары мен аксиомалары арқылы тексеріңіз: топта бір амал, сақинада екі амал бар, ал өрісте нөлден өзге элементке бөлуге де болады. Бір аксиомаға қарсы мысал келтірудің өзі құрылымның тиісті түрге жатпайтынын көрсетеді."
+    },
+    "en": {
+      "title": "Groups, rings, and fields",
+      "learning_objectives": [
+        "Check an algebraic structure using its operations and axioms.",
+        "Distinguish a group, a ring, and a field.",
+        "Classify standard examples of number sets."
+      ],
+      "prerequisite_knowledge": [
+        "Sets, binary operations, and properties of addition and multiplication.",
+        "Divisibility of integers and inverse elements."
+      ],
+      "definition": "A group is a set with an associative operation, an identity, and inverses; if the operation is commutative, the group is abelian. A ring has addition forming an abelian group and associative multiplication distributive over addition. A field is a commutative ring with unity in which every nonzero element has a multiplicative inverse.",
+      "explanation": "These structures describe general rules of calculation. In a group, one can combine elements and undo an operation using an inverse. A ring has two compatible operations, but division may be unavailable. In a field, division by any nonzero number is possible. Check the particular set and operations: integers under multiplication do not form a group because 2 has no integer multiplicative inverse.",
+      "notations": [
+        {
+          "meaning": "Set G with binary operation *."
+        },
+        {
+          "meaning": "Identity element: e*a=a*e=a."
+        },
+        {
+          "meaning": "Inverse element: a*a⁻¹=e."
+        },
+        {
+          "meaning": "A ring with addition and multiplication."
+        },
+        {
+          "meaning": "The nonzero elements of a field form an abelian group under multiplication."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Associativity of the group operation.",
+          "variables": [
+            {
+              "meaning": "Elements of the set."
+            }
+          ]
+        },
+        {
+          "description": "Existence of an additive inverse.",
+          "variables": [
+            {
+              "meaning": "The additive identity."
+            }
+          ]
+        },
+        {
+          "description": "Distributivity of multiplication over addition.",
+          "variables": [
+            {
+              "meaning": "Elements of the ring."
+            }
+          ]
+        },
+        {
+          "description": "The condition that every nonzero field element is invertible.",
+          "variables": [
+            {
+              "meaning": "The multiplicative identity."
+            }
+          ],
+          "plain_text": "a≠0 ⇒ a⁻¹ exists: aa⁻¹=1"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Why Z₆ under multiplication is not a field",
+          "steps": [
+            "In Z₆ consider the residue classes 0,1,2,3,4,5 modulo 6.",
+            "The numbers 2 and 3 are nonzero, but 2·3=6≡0 (mod 6). They are zero divisors.",
+            "If 2 had an inverse u, multiplying 2·3=0 by u would give 3=0, a contradiction.",
+            "Thus not every nonzero element is invertible, and Z₆ is not a field."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Check whether the integers form a group under addition.",
+          "solution_steps": [
+            "The sum of two integers is an integer, so closure holds.",
+            "Addition is associative and commutative.",
+            "The identity 0 belongs to Z.",
+            "For each n∈Z, its additive inverse −n is also an integer."
+          ],
+          "answer": "Yes, (Z,+) is an abelian group."
+        },
+        {
+          "problem": "Is Q a field? Explain the inverse of a nonzero rational number.",
+          "solution_steps": [
+            "The sum, difference, and product of rational numbers are rational.",
+            "For q=m/n≠0, its inverse n/m is rational and q·(n/m)=1.",
+            "Multiplication is commutative and associative and has identity 1; it distributes over addition."
+          ],
+          "answer": "Yes, the rational numbers Q form a field."
+        }
+      ],
+      "visual_interpretation": {
+        "description": "These structures describe general rules of calculation. In a group, one can combine elements and undo an operation using an inverse. A ring has two compatible operations, but division may be unavailable. In a field, division by any nonzero number is possible. Check the particular set and operations: integers under multiplication do not form a group because 2 has no integer multiplicative inverse.",
+        "suggested_visual": "Build operation tables for small sets and mark identities and inverses; compare Z₆ and Z₅."
+      },
+      "practical_applications": [
+        "Abstract structures let us apply proved properties to matrices, residues modulo an integer, and symmetries.",
+        "Finite fields underpin coding and error theory; groups describe symmetries."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Checking axioms without specifying the set and operation."
+        },
+        {
+          "text": "Assuming multiplication alone is enough for a field."
+        },
+        {
+          "text": "Forgetting closure: the result of the operation must remain in the set."
+        },
+        {
+          "text": "Confusing the zero and identity elements."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Do the natural numbers N={1,2,…} form a group under addition?"
+        },
+        {
+          "prompt": "Is Z a ring with the usual + and ·?"
+        },
+        {
+          "prompt": "Why is Z₅ with operations modulo 5 a field?"
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Which property distinguishes a field from a ring regarding multiplication?",
+          "explanation": "This property makes division by a nonzero element possible.",
+          "answer": "Every nonzero element has a multiplicative inverse."
+        },
+        {
+          "question": "Does 2 have an inverse in the group (Z,+)?",
+          "explanation": "The group operation here is addition, so the inverse is additive.",
+          "answer": "Yes, −2."
+        },
+        {
+          "question": "Why are the integers not a group under multiplication?",
+          "explanation": "For example, there is no integer x satisfying 2x=1.",
+          "answer": "Most elements have no inverse in Z."
+        }
+      ],
+      "summary": "A group describes one operation with inverses, a ring describes addition and multiplication, and a field also permits division by nonzero elements. Check the axioms for the specified set and operations.",
+      "beginner_guide": "Check the structure through its operations and axioms: a group has one operation, a ring has two, and a field also permits division by nonzero elements. A counterexample to one axiom already rules out membership in the class."
+    }
+  }
 }

@@ -186,5 +186,283 @@
   "estimated_minutes": 35,
   "status": "complete",
   "summary": "Ранг — число линейно независимых строк или столбцов. Его удобно находить приведением матрицы к ступенчатому виду и подсчётом ненулевых строк.",
-  "beginner_guide": "Ранг — число независимых строк или столбцов. Приведите матрицу к ступенчатому виду и сосчитайте ненулевые ведущие строки."
+  "beginner_guide": "Ранг — число независимых строк или столбцов. Приведите матрицу к ступенчатому виду и сосчитайте ненулевые ведущие строки.",
+  "translations": {
+    "kk": {
+      "title": "Матрицаның рангы",
+      "learning_objectives": [
+        "Рангты сызықтық тәуелсіз жолдар немесе бағандар саны ретінде анықтау.",
+        "Матрицаны сатылы түрге келтіріп, рангын табу.",
+        "Рангты жүйенің тәуелсіз теңдеулерімен байланыстыру."
+      ],
+      "prerequisite_knowledge": [
+        "Жолдарға жасалатын элементар түрлендірулер.",
+        "Сызықтық тәуелділік және минорлардың анықтауыштары."
+      ],
+      "definition": "A матрицасының рангы — оның сызықтық тәуелсіз жолдарының ең үлкен саны, ол сызықтық тәуелсіз бағандардың ең үлкен санына тең. Бұл нөлден өзгеше минордың ең үлкен ретіне де тең. Сатылы түрге келтіргенде ранг жетекші элементтер санына тең болады.",
+      "explanation": "Ранг кестедегі тәуелсіз ақпарат мөлшерін өлшейді. Қайталанатын жол жаңа шектеу қоспайды, ал бар жолдың еселігі рангты арттырмайды. Жолдардың қайтымды түрлендірулері сызықтық тәуелділіктерді сақтап, нөлден өзгеше жолдар санын көруге мүмкіндік береді.",
+      "notations": [
+        {
+          "meaning": "A матрицасының рангы."
+        },
+        {
+          "meaning": "Рангтың қысқаша жазылуы."
+        },
+        {
+          "meaning": "Сатылы матрица жолының нөлден өзгеше жетекші элементі."
+        },
+        {
+          "meaning": "k ретті минор: таңдалған k×k ішкі матрицаның анықтауышы."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Рангтың минорлық критерийі.",
+          "variables": [
+            {
+              "meaning": "k ретті кейбір ішкі матрицаның анықтауышы."
+            }
+          ],
+          "plain_text": "rank(A) = max{k: k ретті нөлден өзге минор бар}"
+        },
+        {
+          "description": "Сатылы түр бойынша критерий.",
+          "variables": [
+            {
+              "meaning": "Нөлден өзгеше жолдың алғашқы нөлден өзгеше элементі."
+            }
+          ],
+          "plain_text": "rank(A) = жетекші элементтер саны"
+        },
+        {
+          "description": "Ранг жолдар мен бағандар санынан аспайды.",
+          "variables": [
+            {
+              "meaning": "Жолдар саны."
+            },
+            {
+              "meaning": "Бағандар саны."
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Жолдардың элементар түрлендірулері неге рангты сақтайды",
+          "steps": [
+            "Жолдарды алмастыру тек олардың ретін өзгертеді.",
+            "Жолды нөлден өзгеше санға көбейту сызықтық тәуелділікті өзгертпейді.",
+            "Басқа жолдың еселігін қосу жолдар жүйесін қайтымды түрлендіру арқылы ауыстырады.",
+            "Сондықтан бастапқы матрицаның рангы сатылы түрдегі нөлден өзгеше жолдар санына тең."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "[[1,2,1],[2,4,2],[1,1,0]] матрицасының рангын табыңыз.",
+          "solution_steps": [
+            "Екінші жолдан бірінші жолдың 2 есесін азайтамыз: екінші жол нөл болады.",
+            "Үшінші жолдан бірінші жолды азайтсақ, [0,−1,−1] шығады.",
+            "Сатылы түрде жетекші элементтері әртүрлі бағандарда орналасқан екі нөлден өзгеше жол бар.",
+            "Демек, ранг 2."
+          ]
+        },
+        {
+          "problem": "[[1,0,2,1],[0,1,−1,3],[0,0,0,0]] матрицасының рангын табыңыз.",
+          "solution_steps": [
+            "Матрица қазірдің өзінде сатылы түрде.",
+            "Бірінші және екінші жолдар нөлден өзгеше, үшіншісі нөл.",
+            "Жетекші элементтер саны екіге тең."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Ранг кестедегі тәуелсіз ақпарат мөлшерін өлшейді. Қайталанатын жол жаңа шектеу қоспайды, ал бар жолдың еселігі рангты арттырмайды. Жолдардың қайтымды түрлендірулері сызықтық тәуелділіктерді сақтап, нөлден өзгеше жолдар санын көруге мүмкіндік береді.",
+        "suggested_visual": "Гаусс әдісінің әр қадамында жетекші элементтерді белгілеңіз, тәуелді жолды басқа жолдардың комбинациясы ретінде көрсетіңіз."
+      },
+      "practical_applications": [
+        "Деректердегі артық өлшемдер мен белгілерді алып тастау.",
+        "Жүйені шешпес бұрын тәуелсіз шектеулер санын анықтау."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Сатылы түрге келтірмей нөлден өзгеше жолдарды санау."
+        },
+        {
+          "text": "Рангты бағандар санымен шатастыру: ранг екі өлшемнен де кіші болуы мүмкін."
+        },
+        {
+          "text": "Жетекші элементті таңдағанда жолды нөлге бөлу."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "[[1,2],[2,4]] матрицасының рангын табыңыз."
+        },
+        {
+          "prompt": "[[1,0,0],[0,1,0],[0,0,1],[1,1,1]] матрицасының рангын табыңыз."
+        },
+        {
+          "prompt": "3×5 матрицасының рангы 4. Бұл мүмкін бе?"
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Сатылы түр бойынша рангты қалай анықтайды?",
+          "explanation": "Сатылы түрде әр нөлден өзгеше жол бір тәуелсіз бағыт қосады.",
+          "answer": "Нөлдік емес жолдарды (немесе жетекші элементтерді) санау."
+        },
+        {
+          "question": "4×7 матрицасының рангы 5 бола ала ма?",
+          "explanation": "Ранг min(4,7)=4 мәнінен аспайды.",
+          "answer": "Жоқ."
+        },
+        {
+          "question": "Жолға басқа жолдың санға көбейтіндісін қосқанда ранг өзгере ме?",
+          "explanation": "Бұл қайтымды элементар жол түрлендіруі.",
+          "answer": "Өзгермейді."
+        }
+      ],
+      "summary": "Ранг — сызықтық тәуелсіз жолдар немесе бағандар саны. Оны матрицаны сатылы түрге келтіріп, нөлден өзгеше жолдарды санау арқылы табу ыңғайлы.",
+      "beginner_guide": "Ранг — тәуелсіз жолдар немесе бағандар саны. Матрицаны сатылы түрге келтіріп, нөлден өзгеше жетекші жолдарды санаңыз."
+    },
+    "en": {
+      "title": "Matrix rank",
+      "learning_objectives": [
+        "Determine rank as the number of linearly independent rows or columns.",
+        "Find rank by reducing a matrix to echelon form.",
+        "Relate rank to independent equations in a system."
+      ],
+      "prerequisite_knowledge": [
+        "Elementary row operations.",
+        "Linear dependence and determinants of minors."
+      ],
+      "definition": "The rank of A is the maximum number of linearly independent rows, equal to the maximum number of linearly independent columns. It is also the largest order of a nonzero minor. In echelon form, rank equals the number of pivots.",
+      "explanation": "Rank measures the amount of independent information in a table. A repeated row adds no constraint, and a multiple of an existing row does not increase rank. Reversible row operations preserve linear dependencies and reveal the number of nonzero rows.",
+      "notations": [
+        {
+          "meaning": "Rank of A."
+        },
+        {
+          "meaning": "Short notation for rank."
+        },
+        {
+          "meaning": "The leading nonzero entry of an echelon row."
+        },
+        {
+          "meaning": "Minor of order k: determinant of a selected k×k submatrix."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Minor criterion for rank.",
+          "variables": [
+            {
+              "meaning": "Determinant of a submatrix of order k."
+            }
+          ],
+          "plain_text": "rank(A) = max{k: a nonzero minor of order k exists}"
+        },
+        {
+          "description": "Echelon form criterion.",
+          "variables": [
+            {
+              "meaning": "First nonzero entry of a nonzero row."
+            }
+          ],
+          "plain_text": "rank(A) = number of pivot entries"
+        },
+        {
+          "description": "Rank is no greater than the number of rows or columns.",
+          "variables": [
+            {
+              "meaning": "Number of rows."
+            },
+            {
+              "meaning": "Number of columns."
+            }
+          ]
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Why elementary row operations preserve rank",
+          "steps": [
+            "Swapping rows only changes their order.",
+            "Multiplying a row by a nonzero number preserves linear dependence.",
+            "Adding a multiple of another row is a reversible transformation of the row system.",
+            "Thus the rank of the original matrix equals the number of nonzero rows in echelon form."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Find the rank of [[1,2,1],[2,4,2],[1,1,0]].",
+          "solution_steps": [
+            "Subtract 2 times the first row from the second: the second becomes zero.",
+            "Subtract the first row from the third to obtain [0,−1,−1].",
+            "The echelon form has two nonzero rows with pivots in different columns.",
+            "Thus the rank is 2."
+          ]
+        },
+        {
+          "problem": "Find the rank of [[1,0,2,1],[0,1,−1,3],[0,0,0,0]].",
+          "solution_steps": [
+            "The matrix is already in echelon form.",
+            "The first and second rows are nonzero, and the third is zero.",
+            "There are two pivots."
+          ]
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Rank measures the amount of independent information in a table. A repeated row adds no constraint, and a multiple of an existing row does not increase rank. Reversible row operations preserve linear dependencies and reveal the number of nonzero rows.",
+        "suggested_visual": "Highlight pivots during each step of Gaussian elimination and show a dependent row as a combination of the others."
+      },
+      "practical_applications": [
+        "Removing redundant measurements and features from data.",
+        "Determining the number of independent constraints before solving a system."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Counting nonzero rows before reducing to echelon form."
+        },
+        {
+          "text": "Confusing rank with the number of columns: rank may be smaller than both dimensions."
+        },
+        {
+          "text": "Dividing a row by zero when choosing a pivot."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the rank of [[1,2],[2,4]]."
+        },
+        {
+          "prompt": "Find the rank of [[1,0,0],[0,1,0],[0,0,1],[1,1,1]]."
+        },
+        {
+          "prompt": "A 3×5 matrix has rank 4. Is this possible?"
+        }
+      ],
+      "self_check": [
+        {
+          "question": "How do you determine rank from echelon form?",
+          "explanation": "In echelon form each nonzero row adds exactly one independent direction.",
+          "answer": "Count the nonzero rows or pivot entries."
+        },
+        {
+          "question": "Can a 4×7 matrix have rank 5?",
+          "explanation": "Rank cannot exceed min(4,7)=4.",
+          "answer": "No."
+        },
+        {
+          "question": "Does adding a multiple of another row change rank?",
+          "explanation": "This is a reversible elementary row operation.",
+          "answer": "It does not change."
+        }
+      ],
+      "summary": "Rank is the number of linearly independent rows or columns. Find it by reducing the matrix to echelon form and counting nonzero rows.",
+      "beginner_guide": "Rank is the number of independent rows or columns. Reduce the matrix to echelon form and count its nonzero pivot rows."
+    }
+  }
 }

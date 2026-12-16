@@ -134,5 +134,223 @@
   "estimated_minutes": 30,
   "summary": "Коэффициенты ряда Тейлора определяются производными в центре. Ряд Маклорена использует центр 0.",
   "status": "complete",
-  "beginner_guide": "В центре разложения функция заменяется полиномом, совпадающим с ней по значениям производных. Маклорен — частный случай с центром в нуле; после получения ряда проверьте область сходимости."
+  "beginner_guide": "В центре разложения функция заменяется полиномом, совпадающим с ней по значениям производных. Маклорен — частный случай с центром в нуле; после получения ряда проверьте область сходимости.",
+  "translations": {
+    "kk": {
+      "title": "Тейлор және Маклорен қатарлары",
+      "learning_objectives": [
+        "«Тейлор және Маклорен қатарлары» тақырыбының анықтамасы мен белгілеулерін түсіндіру.",
+        "Есептерді шешіп, жинақталу шарттарын тексеру."
+      ],
+      "prerequisite_knowledge": [
+        "Тейлор формуласы.",
+        "Дәрежелік қатарлар."
+      ],
+      "definition": "Функцияның a маңындағы Тейлор қатары — Σₙ₌₀∞f⁽ⁿ⁾(a)(x−a)ⁿ/n! шексіз қосындысы, егер ол функцияға жинақталса. Маклорен қатары — a=0 болатын дербес жағдай.",
+      "explanation": "Орталықта туындыларды ретімен есептеп, әрқайсысын сәйкес факториалға бөліңіз. Қатар формалды түрде құрылғанның өзінде, оның функцияға теңдігін тексеру үшін жинақталу облысы мен қалдықты зерттеу қажет.",
+      "notations": [
+        {
+          "meaning": "нөлдегі n-ші туынды"
+        },
+        {
+          "meaning": "факториал"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Негізгі қатынас",
+          "variables": [
+            {
+              "meaning": "нөлдегі n-ші туынды"
+            },
+            {
+              "meaning": "факториал"
+            }
+          ],
+          "plain_text": "f(x)=Σ f⁽ⁿ⁾(0)xⁿ/n! f функциясына жинақталғанда"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Шешу тәртібі",
+          "steps": [
+            "Қатардың жалпы мүшесін немесе жіктеу коэффициентін жазыңыз.",
+            "f функциясына жинақталғанда f(x)=Σ f⁽ⁿ⁾(0)xⁿ/n! қатынасын қолданыңыз.",
+            "Қорытынды жасамас бұрын жинақталу шартын және рұқсат етілген мәндер облысын тексеріңіз."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "eˣ Маклорен қатарындағы x² коэффициентін табыңыз.",
+          "solution_steps": [
+            "eˣ екінші туындысы нөлде 1-ге тең.",
+            "2!=2 санына бөлеміз."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "sin x қатарындағы x³ коэффициентін табыңыз.",
+          "solution_steps": [
+            "sin x үшінші туындысы нөлде −1-ге тең.",
+            "3!=6 санына бөлеміз."
+          ],
+          "answer": "-1/6"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Есептеулерде функцияларды көпмүшелермен жуықтау."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Коэффициентті есептегенде n! факториалын ұмыту."
+        },
+        {
+          "text": "Жинақталу облысынан тыс жерде қатар функцияға тең деп жорамалдау."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "eˣ Маклорен қатарындағы x коэффициентін табыңыз.",
+          "hint": "eˣ бірінші туындысы нөлде 1-ге тең."
+        },
+        {
+          "prompt": "eˣ Маклорен қатарындағы x² коэффициентін табыңыз.",
+          "hint": "1/2!=1/2."
+        },
+        {
+          "prompt": "cos x Маклорен қатарындағы x⁴ коэффициентін табыңыз.",
+          "hint": "cos x төртінші туындысы нөлде 1-ге тең; 4!=24."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "eˣ Маклорен қатарындағы x коэффициентін табыңыз.",
+          "answer": "1",
+          "explanation": "eˣ бірінші туындысы нөлде 1-ге тең."
+        },
+        {
+          "question": "eˣ Маклорен қатарындағы x² коэффициентін табыңыз.",
+          "answer": "1/2",
+          "explanation": "1/2!=1/2."
+        },
+        {
+          "question": "cos x Маклорен қатарындағы x⁴ коэффициентін табыңыз.",
+          "answer": "1/24",
+          "explanation": "cos x төртінші туындысы нөлде 1-ге тең; 4!=24."
+        }
+      ],
+      "summary": "Тейлор қатарының коэффициенттері орталықтағы туындылармен анықталады. Маклорен қатарында орталық 0 болады.",
+      "beginner_guide": "Жіктеу орталығында функция туындыларының мәндері сәйкес келетін көпмүшемен алмастырылады. Маклорен — орталығы нөлдегі дербес жағдай; қатарды алғаннан кейін жинақталу облысын тексеріңіз."
+    },
+    "en": {
+      "title": "Taylor and Maclaurin series",
+      "learning_objectives": [
+        "Explain the definition and notation of Taylor and Maclaurin series.",
+        "Solve problems and check convergence conditions."
+      ],
+      "prerequisite_knowledge": [
+        "Taylor's formula.",
+        "Power series."
+      ],
+      "definition": "The Taylor series of a function about a is the infinite sum Σₙ₌₀∞f⁽ⁿ⁾(a)(x−a)ⁿ/n!, if it converges to the function. The Maclaurin series is the case a=0.",
+      "explanation": "Calculate successive derivatives at the center and divide each by the corresponding factorial. Even for a formally constructed series, equality to the function requires checking the convergence region and remainder.",
+      "notations": [
+        {
+          "meaning": "n-th derivative at zero"
+        },
+        {
+          "meaning": "factorial"
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Main relation",
+          "variables": [
+            {
+              "meaning": "n-th derivative at zero"
+            },
+            {
+              "meaning": "factorial"
+            }
+          ],
+          "plain_text": "f(x)=Σ f⁽ⁿ⁾(0)xⁿ/n! when the series converges to f"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Solution procedure",
+          "steps": [
+            "Write the general term of the series or the expansion coefficient.",
+            "Use f(x)=Σ f⁽ⁿ⁾(0)xⁿ/n! where the series converges to f.",
+            "Check the convergence condition and the domain before concluding."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Find the coefficient of x² in the Maclaurin series of eˣ.",
+          "solution_steps": [
+            "The second derivative of eˣ at zero is 1.",
+            "Divide by 2!=2."
+          ],
+          "answer": "1/2"
+        },
+        {
+          "problem": "Find the coefficient of x³ in the series for sin x.",
+          "solution_steps": [
+            "The third derivative of sin x at zero is −1.",
+            "Divide by 3!=6."
+          ],
+          "answer": "-1/6"
+        }
+      ],
+      "visual_interpretation": null,
+      "practical_applications": [
+        "Approximate functions by polynomials in computations."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Forget n! when calculating the coefficient."
+        },
+        {
+          "text": "Assume the series equals the function outside its convergence region."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Find the coefficient of x in the Maclaurin series of eˣ.",
+          "hint": "The first derivative of eˣ at zero is 1."
+        },
+        {
+          "prompt": "Find the coefficient of x² in the Maclaurin series of eˣ.",
+          "hint": "1/2!=1/2."
+        },
+        {
+          "prompt": "Find the coefficient of x⁴ in the Maclaurin series of cos x.",
+          "hint": "The fourth derivative of cos x at zero is 1; 4!=24."
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Find the coefficient of x in the Maclaurin series of eˣ.",
+          "answer": "1",
+          "explanation": "The first derivative of eˣ at zero is 1."
+        },
+        {
+          "question": "Find the coefficient of x² in the Maclaurin series of eˣ.",
+          "answer": "1/2",
+          "explanation": "1/2!=1/2."
+        },
+        {
+          "question": "Find the coefficient of x⁴ in the Maclaurin series of cos x.",
+          "answer": "1/24",
+          "explanation": "The fourth derivative of cos x at zero is 1; 4!=24."
+        }
+      ],
+      "summary": "Taylor series coefficients are determined by derivatives at the center. The Maclaurin series has center 0.",
+      "beginner_guide": "At the expansion center, replace the function with a polynomial matching its derivative values. Maclaurin is the case centered at zero; check the convergence region after obtaining the series."
+    }
+  }
 }

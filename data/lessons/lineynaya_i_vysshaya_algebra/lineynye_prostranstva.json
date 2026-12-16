@@ -186,5 +186,287 @@
   "estimated_minutes": 35,
   "status": "complete",
   "summary": "Линейное пространство допускает сложение векторов и умножение на скаляр. Базис задаёт независимые направления, через которые можно выразить каждый вектор пространства.",
-  "beginner_guide": "Проверьте замкнутость относительно сложения и умножения на число. Векторы не обязаны быть стрелками: многочлены и матрицы тоже образуют пространства при выполнении правил."
+  "beginner_guide": "Проверьте замкнутость относительно сложения и умножения на число. Векторы не обязаны быть стрелками: многочлены и матрицы тоже образуют пространства при выполнении правил.",
+  "translations": {
+    "kk": {
+      "title": "Сызықтық кеңістіктер",
+      "learning_objectives": [
+        "Ішкі кеңістікті нөлдің болуымен және сызықтық комбинацияларға қатысты тұйықтығымен тексеру.",
+        "Сызықтық тәуелсіздікті, тудыруды және базисті ажырату.",
+        "Берілген базисте вектор координаталарын табу."
+      ],
+      "prerequisite_knowledge": [
+        "Векторлық амалдар және біртекті жүйелерді шешу.",
+        "Матрица бағандарының сызықтық тәуелділігі."
+      ],
+      "definition": "F өрісі үстіндегі векторлық (сызықтық) кеңістік — векторларды қосу және скалярға көбейту амалдары анықталған, коммутативті аддитивті топ аксиомалары мен скалярлық көбейтудің үлестірімділік қасиеттерін қанағаттандыратын жиын. Ішкі кеңістік — сызықтық комбинацияларға қатысты тұйық бос емес ішкі жиын.",
+      "explanation": "Тек геометриялық бағытталған кесінділерді ғана қарастыру міндетті емес. Векторлар көпмүшелер, матрицалар немесе функциялар болуы мүмкін. Қосу және санға көбейту ережелері маңызды. Базис — кеңістіктің барлық векторын құрайтын тәуелсіз бағыттардың ең аз жиыны, ал базис элементтерінің саны — өлшемділік.",
+      "notations": [
+        {
+          "meaning": "Берілген векторлардың барлық сызықтық комбинациялары."
+        },
+        {
+          "meaning": "Σcᵢvᵢ=0 теңдігі барлық cᵢ=0 болғанда ғана орындалады."
+        },
+        {
+          "meaning": "Кеңістікті тудыратын сызықтық тәуелсіз жүйе."
+        },
+        {
+          "meaning": "V кеңістігінің өлшемділігі — кез келген базистегі элементтер саны."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Сызықтық тәуелсіздіктің анықтамасы.",
+          "variables": [
+            {
+              "meaning": "Скаляр коэффициенттер."
+            },
+            {
+              "meaning": "Жүйе векторлары."
+            }
+          ],
+          "plain_text": "Σcᵢvᵢ=0 ⇒ барлық cᵢ=0"
+        },
+        {
+          "description": "Кеңістікті тудыру шарты.",
+          "variables": [
+            {
+              "meaning": "Сызықтық комбинациялар жиыны."
+            }
+          ]
+        },
+        {
+          "description": "Ақырлы өлшемді кеңістіктің өлшемділігі.",
+          "variables": [
+            {
+              "meaning": "Векторлық кеңістік."
+            }
+          ],
+          "plain_text": "dim(V) = базис элементтерінің саны"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Ішкі кеңістік критерийі",
+          "steps": [
+            "Ішкі кеңістікте нөлдік вектор болуы керек. Бұл 0-ге көбейтуге қатысты тұйықтықтан шығады.",
+            "u және v W-ға тиесілі болса, қосуға қатысты тұйықтық u+v∈W береді.",
+            "Скалярға көбейтуге қатысты тұйықтықтан λu∈W шығады.",
+            "Бұлар бірге мына шартқа тең: кез келген u,v∈W және α,β∈F үшін αu+βv векторы да W-да жатады."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "W={(x,y,z): x+y+z=0} жиыны R³ ішкі кеңістігі бола ма, тексеріңіз.",
+          "solution_steps": [
+            "Нөлдік вектор 0+0+0=0 теңдігін қанағаттандырады.",
+            "u,v∈W, ал α,β сандар болсын. αu+βv координаталарының қосындысы α·0+β·0=0.",
+            "Демек, кез келген сызықтық комбинация қайтадан W-да жатады, бұл ішкі кеңістік.",
+            "R³ кеңістігіндегі бір тәуелсіз сызықтық шарт өлшемділікті 2 етіп қалдырады."
+          ],
+          "answer": "W — өлшемі 2 болатын ішкі кеңістік."
+        },
+        {
+          "problem": "v₁=(1,0,1), v₂=(0,1,1), v₃=(1,1,2) векторлары R³ базисі бола ма?",
+          "solution_steps": [
+            "v₃=v₁+v₂ екенін байқаймыз, сондықтан үш вектор сызықтық тәуелді.",
+            "Осы бағандары бар матрицаның рангы 2, ал R³ базисі үшін ранг 3 болуы керек.",
+            "Демек, бұл жиын базис емес. Алғашқы екі вектор өздері тудыратын жазықтықтың базисін құрайды."
+          ],
+          "answer": "Жоқ, векторлар сызықтық тәуелді."
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Векторлар тек геометриялық бағытталған кесінділер емес. Олар көпмүшелер, матрицалар немесе функциялар болуы мүмкін. Қосу және санға көбейту ережелері маңызды. Базис — кеңістіктің барлық векторын құрайтын тәуелсіз бағыттардың ең аз жиыны, ал базис элементтерінің саны — өлшемділік.",
+        "suggested_visual": "Жазықтықтағы немесе кеңістіктегі тәуелсіз базис бағыттарын және тәуелді векторды қалғандарының комбинациясы ретінде көрсетіңіз."
+      },
+      "practical_applications": [
+        "Базистер деректерді тәуелсіз координаталарға дейін ықшамдайды.",
+        "Сызықтық теңдеулердің шешімдер кеңістігі мен көпмүшелер кеңістігі дифференциалдық теңдеулерде, статистикада және есептеулерде кездеседі."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Координаталар басынан өтетін кез келген жиынды тұйықтығын тексермей ішкі кеңістік деп санау."
+        },
+        {
+          "text": "Тудырушы жүйені сызықтық тәуелсіз жүйемен шатастыру."
+        },
+        {
+          "text": "Тәуелді немесе бүкіл кеңістікті тудырмайтын жиынды базис деп атау."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "y=2x түзуі R² ішкі кеңістігі бола ма?"
+        },
+        {
+          "prompt": "(1,2) және (−2,−4) тәуелді ме?"
+        },
+        {
+          "prompt": "Дәрежесі 2-ден аспайтын көпмүшелер кеңістігінің өлшемділігі қандай?"
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Ішкі кеңістік үшін қандай екі қасиет тексеріледі?",
+          "explanation": "Мұндай тұйықтық қосу мен кез келген скалярға көбейтуді қамтиды.",
+          "answer": "Нөлдік векторды қамту және сызықтық комбинацияларға қатысты тұйықтық."
+        },
+        {
+          "question": "Тәуелді жиын базис бола ала ма?",
+          "explanation": "Базисте әр вектор базис векторлары бойынша бірмәнді жіктелуі керек.",
+          "answer": "Жоқ."
+        },
+        {
+          "question": "dim(P₂)=3 нені білдіреді?",
+          "explanation": "Мысалы, (1,x,x²) базисінде координаталар көпмүшенің коэффициенттері болады.",
+          "answer": "Дәрежесі ≤2 әрбір көпмүше таңдалған базисте үш координатамен беріледі."
+        }
+      ],
+      "summary": "Сызықтық кеңістік векторларды қосуға және скалярға көбейтуге мүмкіндік береді. Базис арқылы кеңістіктің әр векторын өрнектеуге болатын тәуелсіз бағыттарды береді.",
+      "beginner_guide": "Қосу мен санға көбейтуге қатысты тұйықтықты тексеріңіз. Векторлар міндетті түрде бағытталған кесінділер емес. Ережелер орындалса, көпмүшелер мен матрицалар да кеңістік құрайды."
+    },
+    "en": {
+      "title": "Vector spaces",
+      "learning_objectives": [
+        "Test a subspace by checking zero and closure under linear combinations.",
+        "Distinguish linear independence, spanning and a basis.",
+        "Find the coordinates of a vector in a given basis."
+      ],
+      "prerequisite_knowledge": [
+        "Vector operations and solving homogeneous systems.",
+        "Linear dependence of matrix columns."
+      ],
+      "definition": "A vector (linear) space over a field F is a set with vector addition and scalar multiplication satisfying the axioms of a commutative additive group and distributivity of scalar multiplication. A subspace is a nonempty subset closed under linear combinations.",
+      "explanation": "Vectors need not be geometric arrows. They can be polynomials, matrices or functions. The rules of addition and multiplication by a number matter. A basis is a minimal set of independent directions from which every vector can be formed. The number of basis elements is the dimension.",
+      "notations": [
+        {
+          "meaning": "All linear combinations of the given vectors."
+        },
+        {
+          "meaning": "The equality Σcᵢvᵢ=0 holds only when all cᵢ=0."
+        },
+        {
+          "meaning": "A linearly independent system spanning the space."
+        },
+        {
+          "meaning": "The dimension of V is the number of elements in any basis."
+        }
+      ],
+      "formulas": [
+        {
+          "description": "Definition of linear independence.",
+          "variables": [
+            {
+              "meaning": "Scalar coefficients."
+            },
+            {
+              "meaning": "Vectors of the system."
+            }
+          ],
+          "plain_text": "Σcᵢvᵢ=0 ⇒ all cᵢ=0"
+        },
+        {
+          "description": "Condition for spanning the space.",
+          "variables": [
+            {
+              "meaning": "Set of linear combinations."
+            }
+          ]
+        },
+        {
+          "description": "Dimension of a finite-dimensional space.",
+          "variables": [
+            {
+              "meaning": "Vector space."
+            }
+          ],
+          "plain_text": "dim(V) = number of basis elements"
+        }
+      ],
+      "derivations": [
+        {
+          "title": "Subspace criterion",
+          "steps": [
+            "A subspace must contain the zero vector, as follows from closure under multiplication by 0.",
+            "If u and v belong to W, closure under addition gives u+v∈W.",
+            "Closure under scalar multiplication gives λu∈W.",
+            "Together these are equivalent to requiring αu+βv∈W for any u,v∈W and α,β∈F."
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "problem": "Check whether W={(x,y,z): x+y+z=0} is a subspace of R³.",
+          "solution_steps": [
+            "The zero vector satisfies 0+0+0=0.",
+            "Let u,v∈W and α,β be scalars. The sum of coordinates of αu+βv is α·0+β·0=0.",
+            "Thus every linear combination lies in W, so W is a subspace.",
+            "One independent linear constraint in R³ leaves dimension 2."
+          ],
+          "answer": "W is a subspace of dimension 2."
+        },
+        {
+          "problem": "Do v₁=(1,0,1), v₂=(0,1,1), v₃=(1,1,2) form a basis of R³?",
+          "solution_steps": [
+            "Notice v₃=v₁+v₂, so the three vectors are linearly dependent.",
+            "The matrix with these columns has rank 2, but a basis of R³ requires rank 3.",
+            "The set is therefore not a basis of R³. The first two vectors form a basis of the plane they span."
+          ],
+          "answer": "No, the vectors are linearly dependent."
+        }
+      ],
+      "visual_interpretation": {
+        "description": "Vectors need not be geometric arrows. They can be polynomials, matrices or functions. The rules of addition and multiplication by a number matter. A basis is a minimal set of independent directions from which every vector can be formed. The number of basis elements is the dimension.",
+        "suggested_visual": "Show independent basis directions in the plane or space and a dependent vector as a combination of the others."
+      },
+      "practical_applications": [
+        "Bases reduce data descriptions to independent coordinates.",
+        "Solution spaces of linear equations and spaces of polynomials arise in differential equations, statistics and computation."
+      ],
+      "common_mistakes": [
+        {
+          "text": "Calling any set through the origin a subspace without checking closure."
+        },
+        {
+          "text": "Confusing a spanning set with a linearly independent set."
+        },
+        {
+          "text": "Calling a dependent set or one that does not span the space a basis."
+        }
+      ],
+      "practice_tasks": [
+        {
+          "prompt": "Is the line y=2x a subspace of R²?"
+        },
+        {
+          "prompt": "Are (1,2) and (−2,−4) dependent?"
+        },
+        {
+          "prompt": "What is the dimension of the space of polynomials of degree at most 2?"
+        }
+      ],
+      "self_check": [
+        {
+          "question": "Which two properties are checked for a subspace?",
+          "explanation": "This closure includes addition and multiplication by any scalar.",
+          "answer": "Containing zero and closure under linear combinations."
+        },
+        {
+          "question": "Can a dependent set be a basis?",
+          "explanation": "In a basis every vector must have a unique expansion in basis vectors.",
+          "answer": "No."
+        },
+        {
+          "question": "What does dim(P₂)=3 mean?",
+          "explanation": "For example, in the basis (1,x,x²), the coordinates are the polynomial's coefficients.",
+          "answer": "Each polynomial of degree ≤2 is specified by three coordinates in the chosen basis."
+        }
+      ],
+      "summary": "A vector space allows vector addition and scalar multiplication. A basis gives independent directions in which every vector of the space can be expressed.",
+      "beginner_guide": "Check closure under addition and multiplication by a number. Vectors need not be arrows. Polynomials and matrices also form spaces when the rules hold."
+    }
+  }
 }
