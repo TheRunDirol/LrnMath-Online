@@ -36,7 +36,7 @@ async function loadMaterials(background = false) {
   items = updated;
   selection = Math.max(0, updated.findIndex(item => item.id === old?.id && item.kind === old?.kind));
   $("learn-item").replaceChildren(...items.map((item,i) => new Option(
-    item.kind === "lesson" ? item.title : `Задание: ${item.question_text.slice(0,100)}`, i)));
+    item.kind === "lesson" ? item.title : `${window.LrnLanguage?.translate("Задание")||"Задание"}: ${item.question_text.slice(0,100)}`, i)));
   $("learn-item").value = String(selection);
   showItem();
 }
@@ -92,6 +92,22 @@ function showItem() {
   };
   root.append(submit, message);
 }
+function examDisplayQuestion(question) {
+  const language=window.LrnLanguage?.get?.()||"ru";
+  const variants=question.display_translations;
+  if(!variants)return question;
+  const selected=variants[language]||{}, original=variants.ru||{};
+  const hasText=value=>typeof value==="string"&&value.trim().length>0;
+  let fallback=!hasText(selected.prompt);
+  const options=(question.options||[]).map(option=>{
+    if(typeof option==="string")return option;
+    const key=String(option.id), label=selected.options?.[key], base=original.options?.[key];
+    if(!hasText(label))fallback=true;
+    return {...option,text:hasText(label)?label:hasText(base)?base:option.text};
+  });
+  return {...question,question_text:hasText(selected.prompt)?selected.prompt:hasText(original.prompt)?original.prompt:question.question_text,
+    options,translation_fallback:fallback};
+}
 function openExam() {
   $("learn-item").parentElement.hidden = true;
   $("learn-controls").hidden = true;
@@ -102,12 +118,14 @@ function openExam() {
     entry.className = "content-block";
     entry.append(element("strong", `${t("question")} ${index+1} ${t("ofTasks")} ${pendingExam.questions.length}`));
     const saved = pendingExam.answers && Object.hasOwn(pendingExam.answers, question.id) ? pendingExam.answers[question.id] : null;
-    const read = renderQuestion(entry,question,saved);
-    entry.addEventListener("input", () => {
+    const read = renderQuestion(entry,examDisplayQuestion(question),saved);
+    const recordAnswer = () => {
       pendingExam.answers ||= Object.create(null);
       Object.defineProperty(pendingExam.answers, question.id, {value:read(), enumerable:true, writable:true, configurable:true});
       saveExam();
-    });
+    };
+    entry.addEventListener("input",recordAnswer);
+    entry.addEventListener("change",recordAnswer);
     root.append(entry);
     return () => ({question_id:question.id, answer:read()});
   });
@@ -185,7 +203,20 @@ $("learn-topic").onchange = () => loadMaterials().catch(result);
 $("learn-item").onchange = event => { selection = Number(event.target.value); showItem(); };
 $("start-exam").onclick = startExam;
 window.addEventListener("lrn-language-changed",()=>{
-  if(!api||pendingExam)return;
+  if(!api)return;
+  if(pendingExam){
+    // Preserve incomplete answers too: read() returns null until all fields are filled.
+    const root=$("learn-material");
+    const fields=()=>[...root.querySelectorAll(".student-answer input,.student-answer select")];
+    const values=fields().map(field=>({value:field.value,checked:field.checked}));
+    openExam();
+    fields().forEach((field,index)=>{
+      if(!values[index])return;
+      if(field.type==="checkbox"||field.type==="radio")field.checked=values[index].checked;
+      else field.value=values[index].value;
+    });
+    return;
+  }
   const subjectId=$("learn-subject").value,topicId=$("learn-topic").value;
   api("/subjects").then(async payload=>{
     $("learn-subject").replaceChildren(...payload.items.map(item=>new Option(item.name,item.id)));

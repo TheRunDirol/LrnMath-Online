@@ -15,7 +15,7 @@
   };
   const legacy = {"Бакалавр":"Бакалавриат","Средняя школа":"Начальная и средняя школа","Высшая школа":"Старшая школа"};
   const keys=Object.keys(courses);
-  const lang=(localStorage.getItem("lrnmath_language")||"ru").toLowerCase();
+  let lang=(localStorage.getItem("lrnmath_language")||"ru").toLowerCase();
   function canonical(value){return legacy[value]||value||"";}
   function bind(educationId,courseId){
     let education=document.getElementById(educationId),course=document.getElementById(courseId);
@@ -37,9 +37,16 @@
       course.required=Boolean(allowed?.length);
     };
     education.addEventListener("change",()=>update(true));update();
-    return {education,course,update};
+    return {education,course,update,localize:()=>{
+      const selected=education.value;
+      education.replaceChildren(new Option("—",""),...keys.map((key,i)=>new Option((labels[lang]||labels.ru)[i],key)));
+      education.value=selected;update();
+    }};
   }
   const on=bind("on-education","on-course");
   const dashboard=bind("education","study-course");
   window.LrnEducation={canonical,courses,refresh:()=>{on?.update();dashboard?.update();}};
+  window.addEventListener("lrn-language-changed",event=>{
+    lang=event.detail.language;on?.localize();dashboard?.localize();
+  });
 })();

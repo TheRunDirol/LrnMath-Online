@@ -1,5 +1,5 @@
 (() => {
-  const locales=["ru","kk","en"],language=(localStorage.getItem("lrnmath_language")||"ru").toLowerCase();
+  const locales=["ru","kk","en"];let language=(localStorage.getItem("lrnmath_language")||"ru").toLowerCase();
   const display=Object.fromEntries(locales.map(locale=>[locale,new Intl.DisplayNames([locale],{type:"region"})]));
   const countryName=(code,locale=language)=>{try{return display[locale]?.of(code)||code;}catch{return code;}};
   const widgets=new Map();let countries=[];
@@ -55,4 +55,9 @@
     countries.sort((a,b)=>a.names[language].localeCompare(b.names[language],language));return countries;
   });
   window.LrnCountries={ready,name:countryName,setValue,focus:id=>{const widget=widgets.get(id);if(widget){widget.selected.disabled=false;widget.search.disabled=false;widget.search.focus();}},disable:id=>{const widget=widgets.get(id);if(widget){widget.selected.disabled=true;widget.search.disabled=true;}}};
+  window.addEventListener("lrn-language-changed",event=>{
+    language=locales.includes(event.detail.language)?event.detail.language:"ru";
+    countries.sort((a,b)=>a.names[language].localeCompare(b.names[language],language));
+    for(const widget of widgets.values())widget.close();
+  });
 })();

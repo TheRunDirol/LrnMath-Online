@@ -1,5 +1,6 @@
 export const byId = id => document.getElementById(id);
 const t=(key,fallback)=>window.LrnLanguage?.t?.(key)||fallback;
+const tr=text=>window.LrnLanguage?.translate?.(text)||text;
 export const element = (tag, text) => {
   const node = document.createElement(tag);
   if (text != null) node.textContent = text;
@@ -47,7 +48,7 @@ function graph(name, interactive) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 420 210");
   svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", "График " + functions[name]);
+  svg.setAttribute("aria-label", tr("График") + " " + functions[name]);
   const line = document.createElementNS(svg.namespaceURI, "polyline");
   line.setAttribute("fill", "none"); line.setAttribute("stroke", "#24d9ed"); line.setAttribute("stroke-width", "2");
   const axes = document.createElementNS(svg.namespaceURI, "path");
@@ -60,13 +61,13 @@ function graph(name, interactive) {
     const samples = Array.from({length: 121}, (_, i) => coefficient * evaluate(-3 + i / 20));
     const maximum = Math.max(1, ...samples.map(Math.abs));
     line.setAttribute("points", samples.map((y, i) => `${10 + i * 400 / 120},${105 - y * 89 / maximum}`).join(" "));
-    caption.textContent = `y = ${coefficient} × ${functions[name]} · x от −3 до 3 · y от ${(-maximum).toFixed(1)} до ${maximum.toFixed(1)}`;
+    caption.textContent = `y = ${coefficient} × ${functions[name]} · ${tr("Диапазон x: −3…3")} · y: ${(-maximum).toFixed(1)}…${maximum.toFixed(1)}`;
   };
   render(1);
   if (interactive) {
     const slider = element("input");
     Object.assign(slider, {type:"range", min:"-3", max:"3", step:"0.25", value:"1"});
-    const label = element("label", "Коэффициент функции");
+    const label = element("label", tr("Коэффициент функции"));
     label.append(slider);
     slider.addEventListener("input", () => render(Number(slider.value)));
     figure.append(label);
@@ -307,7 +308,7 @@ export function renderLesson(root, content = {}) {
       if (!values?.length) return;
       const block = element("section");
       block.className = "content-block";
-      block.append(element("h3", title), ...values);
+      block.append(element("h3", tr(title)), ...values);
       root.append(block);
     };
     const paragraphs = values => (values || []).filter(Boolean).map(value => lessonRichText(value));
@@ -324,7 +325,7 @@ export function renderLesson(root, content = {}) {
       ...paragraphs((item.steps || []).map((step, index) => `${index + 1}. ${step}`))]));
     section("Разобранные примеры", (content.examples || []).flatMap(item => [lessonRichText(item.problem,"h4"),
       ...paragraphs((item.solution_steps || []).map((step, index) => `${index + 1}. ${step}`)),
-      ...paragraphs(item.answer ? [`Ответ: ${item.answer}`] : [])]));
+      ...paragraphs(item.answer ? [`${tr("Ответ")}: ${item.answer}`] : [])]));
     section("Геометрический смысл", paragraphs([content.visual_interpretation?.description]));
     const diagram = content.subject_id === "analiticheskaya_geometriya" && geometryDiagram(content.topic_id);
     if (diagram) root.append(diagram);
@@ -345,10 +346,29 @@ export function renderLesson(root, content = {}) {
   const videos=content.blocks.filter(block=>block?.type==="video"&&youtubeEmbedUrl(block.url))
     .sort((a,b)=>Number(b.language===videoLanguage)-Number(a.language===videoLanguage)||
       (Number(a.position)||0)-(Number(b.position)||0));
+  const preferredVideos=videos.filter(block=>(block.language||"ru")===videoLanguage);
+  const shownVideos=preferredVideos.length?preferredVideos:videos;
+  const lessonBlocks=content.blocks.filter(block=>block?.type!=="video");
+  const objectives=Array.isArray(content.learning_objectives)?content.learning_objectives:[];
+  const prerequisites=Array.isArray(content.prerequisite_knowledge)?content.prerequisite_knowledge:[];
+  let introCount=Math.min(lessonBlocks.length,objectives.length+prerequisites.length);
+  if(!introCount){
+    for(const block of lessonBlocks.slice(0,2)){
+      if(!["heading","text"].includes(block.type)||/^(определение|объяснение|definition|explanation|анықтама)/i.test(block.text||""))break;
+      introCount++;
+    }
+  }
+  let introRoot=null;
   if(videos.length){
-    const shell=element("div"),main=element("div"),aside=element("aside");
-    shell.className="lesson-video-layout";main.className="lesson-video-text";aside.className="lesson-video-sidebar";
-    for(const block of videos){
+    const shell=element("div"),aside=element("aside"),cards=[];
+    shell.className="lesson-video-layout";aside.className="lesson-video-sidebar";
+    if(introCount){introRoot=element("div");introRoot.className="lesson-video-text";shell.append(introRoot);}
+    if(!preferredVideos.length){
+      aside.append(element("p",({ru:"На выбранном языке видео пока нет. Доступны ролики на других языках.",
+        kk:"Таңдалған тілде видео жоқ. Басқа тілдегі бейнелер қолжетімді.",
+        en:"No video is available in the selected language. Other languages are shown."})[videoLanguage]||""));
+    }
+    for(const block of shownVideos){
       const card=element("section"),title=element("h3",block.title||t("videoLesson","Видеоурок"));
       card.className="lesson-video-card";
       const embed=youtubeEmbedUrl(block.url),videoId=embed.split("/").pop();
@@ -362,16 +382,30 @@ export function renderLesson(root, content = {}) {
         preview.replaceWith(frame);
       },{once:true});
       const link=element("a",t("watchYoutube","Открыть на YouTube"));link.href=block.url;link.target="_blank";link.rel="noopener noreferrer";
-      card.append(title,element("small",({ru:"Русский",kk:"Қазақша",en:"English"})[block.language]||""),preview,link);aside.append(card);
+      card.append(title,element("small",({ru:"Русский",kk:"Қазақша",en:"English"})[block.language]||""),preview,link);cards.push(card);
     }
-    shell.append(main,aside);root.append(shell);root=main;
+    if(cards.length>1){
+      const controls=element("div"),previous=element("button","‹"),position=element("span"),next=element("button","›");
+      controls.className="lesson-video-switcher";previous.type=next.type="button";
+      previous.setAttribute("aria-label",tr("Предыдущее видео"));next.setAttribute("aria-label",tr("Следующее видео"));
+      let selected=0;
+      function select(index){selected=(index+cards.length)%cards.length;cards.forEach((card,i)=>{card.hidden=i!==selected;});position.textContent=`${selected+1}/${cards.length}`;}
+      previous.addEventListener("click",()=>select(selected-1));next.addEventListener("click",()=>select(selected+1));
+      controls.append(previous,position,next);aside.append(controls);select(0);
+    }
+    aside.append(...cards);
+    if(introRoot){shell.append(aside);root.append(shell);}
+    else{aside.classList.add("lesson-video-standalone");root.append(aside);}
   }
+  let contentIndex=0;
   for (const block of content.blocks) {
-    if (block.type === "heading") root.append(lessonRichText(block.text,"h3"));
-    if (block.type === "text") root.append(lessonRichText(block.text));
-    if (block.type === "definition") root.append(lessonRichText(block.term,"h4"), lessonRichText(block.text));
-    if (block.type === "formula") root.append(formula(block.latex));
-    if (block.type === "image") { const node = image(block.url); if (node) root.append(node); }
+    if(block.type==="video")continue;
+    const target=introRoot&&contentIndex<introCount?introRoot:root;contentIndex++;
+    if (block.type === "heading") target.append(lessonRichText(block.text,"h3"));
+    if (block.type === "text") target.append(lessonRichText(block.text));
+    if (block.type === "definition") target.append(lessonRichText(block.term,"h4"), lessonRichText(block.text));
+    if (block.type === "formula") target.append(formula(block.latex));
+    if (block.type === "image") { const node = image(block.url); if (node) target.append(node); }
     if (block.type === "table" && Array.isArray(block.rows)) {
       const wrapper = element("div"); wrapper.className = "table-scroll";
       const table = element("table");
@@ -380,15 +414,15 @@ export function renderLesson(root, content = {}) {
         for (const cellText of row) {const cell=element(index === 0 ? "th" : "td");appendInline(cell,cellText);tr.append(cell);}
         table.append(tr);
       }
-      wrapper.append(table); root.append(wrapper);
+      wrapper.append(table); target.append(wrapper);
     }
-    if (block.type === "graph" || block.type === "module") root.append(graph(block.function, block.type === "module"));
-    if (block.type === "python") root.append(element("pre", block.code));
+    if (block.type === "graph" || block.type === "module") target.append(graph(block.function, block.type === "module"));
+    if (block.type === "python") target.append(element("pre", block.code));
     if (block.type === "example" || block.type === "checkpoint") {
       const details = element("details");
       details.append(lessonRichText(block.text,"summary"),
                      lessonRichText(block.type === "example" ? block.solution : block.answer));
-      root.append(details);
+      target.append(details);
     }
   }
 }
@@ -444,7 +478,7 @@ export function questionControls(question, initialAnswer = null) {
       ? inputs.map(input => input.value.trim()) : null};
   }
   const input = element("input");
-  input.setAttribute("aria-label", "Ответ");
+  input.setAttribute("aria-label", tr("Ответ"));
   input.placeholder = t("answerPlaceholder","Введите ответ");
   if (typeof initialAnswer === "string") input.value = initialAnswer;
   if (question.question_type === "numeric") input.inputMode = "decimal";
@@ -498,7 +532,7 @@ function sampledGraph(block) {
   const figure = element("figure"); figure.className = "question-graph";
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 560 300"); svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", "График y=" + block.expression);
+  svg.setAttribute("aria-label", tr("График") + " y=" + block.expression);
   const xs = block.points.map(point => point[0]), ys = block.points.map(point => point[1]);
   const lowX = Math.min(...xs), highX = Math.max(...xs), lowY = Math.min(...ys), highY = Math.max(...ys);
   const padY = Math.max((highY - lowY) * .08, 1e-6);
@@ -526,5 +560,5 @@ function scatter(points) {
     const dot=document.createElementNS(svg.namespaceURI,"circle"); dot.setAttribute("cx",mx(point.x)); dot.setAttribute("cy",my(point.y)); dot.setAttribute("r","5"); dot.setAttribute("fill","#24d9ed"); svg.append(dot);
     if (point.label) { const label=document.createElementNS(svg.namespaceURI,"text"); label.setAttribute("x",mx(point.x)+7); label.setAttribute("y",my(point.y)-7); label.setAttribute("fill","#e8f5ff"); label.textContent=point.label; svg.append(label); }
   }
-  figure.append(svg,element("figcaption","Координатные точки")); return figure;
+  figure.append(svg,element("figcaption",tr("Координатные точки"))); return figure;
 }

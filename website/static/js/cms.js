@@ -362,7 +362,7 @@ function collect() {
 async function write(actionName, version) {
   const id = $("material-id").value.trim();
   if (!/^[A-Za-z0-9_.-]{1,160}$/.test(id)) throw Error("Укажите ID из латинских букв, цифр, точек и дефисов");
-  if (actionName !== "draft" && !confirm(`${labels[actionName]} материала «${id}»?`)) return;
+  if (actionName !== "draft" && !confirm(window.LrnLanguage.translate(`${labels[actionName]} материала «${id}»?`))) return;
   if (!current.id && materials.some(item => item.kind === current.kind && item.id === id)) throw Error("Материал с таким ID уже есть");
   const snapshot = ["draft","publish"].includes(actionName) ? collect() : undefined;
   const kind = current.kind;
@@ -416,7 +416,7 @@ $("preview-local-import").onclick = async () => {
   } catch (error) { output.textContent = error.message; }
 };
 $("apply-local-import").onclick = async () => {
-  if (!confirm("Импортировать новые материалы как закрытые черновики? Опубликованные версии не изменятся.")) return;
+  if (!confirm(window.LrnLanguage.translate("Импортировать новые материалы как закрытые черновики? Опубликованные версии не изменятся."))) return;
   const button = $("apply-local-import"), output = $("local-import-report");
   button.disabled = true;
   try {
@@ -453,17 +453,17 @@ $("import-questions").onchange = async event => {
       !Array.isArray(entry.snapshot)) || new Set(entries.map(entry => entry.id)).size !== entries.length) {
       throw Error("Файл должен содержать до 100 вопросов с уникальными ID и содержимым");
     }
-    if (confirm(`Сохранить черновики для ${entries.length} вопросов?`)) await runBatch(entries, entry => entry.snapshot);
+    if (confirm(window.LrnLanguage.translate(`Сохранить черновики для ${entries.length} вопросов?`))) await runBatch(entries, entry => entry.snapshot);
   } catch (error) { $("batch-status").textContent = error.message; }
 };
 $("batch-difficulty").onclick = async () => {
   try {
     const rows = filteredMaterials().filter(item => item.kind === "question");
     if (!rows.length) throw Error("Фильтр не нашёл вопросов");
-    const difficulty = prompt("Сложность: easy, medium или hard", "medium");
+    const difficulty = prompt(window.LrnLanguage.translate("Сложность: easy, medium или hard"), "medium");
     if (difficulty === null) return;
     if (!["easy","medium","hard"].includes(difficulty)) throw Error("Укажите допустимую сложность");
-    if (confirm(`Сохранить изменение сложности для ${rows.length} вопросов в черновиках?`)) {
+    if (confirm(window.LrnLanguage.translate(`Сохранить изменение сложности для ${rows.length} вопросов в черновиках?`))) {
       await runBatch(rows, (_, snapshot) => ({...snapshot, difficulty}));
     }
   } catch (error) { $("batch-status").textContent = error.message; }

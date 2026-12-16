@@ -46,8 +46,8 @@ boot(async(api,catalog,subjects)=>{
       status.append(element("small",`RU · KZ ${translationBadge(item.translations,"kk",["front","back"])} · ENG ${translationBadge(item.translations,"en",["front","back"])}`));
       actions.append(button("Редактировать",handle(()=>open(item))));
       actions.append(button(item.is_published?"Снять с публикации":"Опубликовать",handle(async()=>{await api("/admin/flashcards/"+encodeURIComponent(item.id),{method:"PATCH",body:{is_published:!item.is_published,is_archived:false}});await load();})));
-      if(!item.is_archived)actions.append(button("Архивировать",handle(async()=>{if(!confirm("Архивировать карточку? История изучения пользователей сохранится."))return;await api("/admin/flashcards/"+encodeURIComponent(item.id),{method:"PATCH",body:{is_published:false,is_archived:true}});await load();})));
-      actions.append(button("Удалить",handle(async()=>{if(!confirm("Удалить карточку? При наличии истории изучения сервер не позволит удалить её."))return;await api("/admin/flashcards/"+encodeURIComponent(item.id),{method:"DELETE"});await load();})));
+      if(!item.is_archived)actions.append(button("Архивировать",handle(async()=>{if(!confirm(window.LrnLanguage.translate("Архивировать карточку? История изучения пользователей сохранится.")))return;await api("/admin/flashcards/"+encodeURIComponent(item.id),{method:"PATCH",body:{is_published:false,is_archived:true}});await load();})));
+      actions.append(button("Удалить",handle(async()=>{if(!confirm(window.LrnLanguage.translate("Удалить карточку? При наличии истории изучения сервер не позволит удалить её.")))return;await api("/admin/flashcards/"+encodeURIComponent(item.id),{method:"DELETE"});await load();})));
       row.append(front,topic,status,actions);rows.append(row);
     }
     if(!response.total){const row=element("tr"),empty=element("td","Карточки по выбранным фильтрам не найдены.");empty.colSpan=4;row.append(empty);rows.append(row);}

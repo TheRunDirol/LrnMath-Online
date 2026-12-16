@@ -53,7 +53,7 @@ async function loadUsers() {
     const actions = el("td");
     actions.append(button("Сохранить",async () => {
       const active = state.value === "active";
-      if ((role.value !== user.role || active !== user.is_active) && !confirm("Сохранить изменение доступа?")) return;
+      if ((role.value !== user.role || active !== user.is_active) && !confirm(window.LrnLanguage.translate("Сохранить изменение доступа?"))) return;
       const body = {role:role.value,is_active:active};
       if (name.value !== (user.username || "")) body.username = name.value;
       await api(`/admin/users/${encodeURIComponent(user.id)}`,{method:"PATCH",body:JSON.stringify(body)});
@@ -312,7 +312,7 @@ async function loadAchievements(){
       const targetWrap=el("label","Необходимое значение"),target=el("input");target.name="condition_target";target.type="number";target.min="1";target.max="1000000";target.value=item.condition_target;targetWrap.append(target);form.append(targetWrap);
       const activeWrap=el("label","Активно"),active=el("input");active.name="is_active";active.type="checkbox";active.checked=item.is_active;activeWrap.append(active);form.append(activeWrap);
       const save=el("button","Сохранить");save.type="submit";const cancel=button("Отмена",loadAchievements,"button-ghost");form.append(save,cancel);form.onsubmit=async event=>{event.preventDefault();save.disabled=true;try{const body=Object.fromEntries(new FormData(form));body.xp_reward=Number(body.xp_reward);body.condition_target=Number(body.condition_target);body.is_active=active.checked;await api(`/admin/achievements/${encodeURIComponent(item.id)}`,{method:"PATCH",body:JSON.stringify(body)});await loadAchievements();}catch(error){document.querySelector("#achievements-note").textContent=error.message;}finally{save.disabled=false;}};row.replaceChildren(form);
-    }),button("Удалить",async()=>{if(!confirm("Удалить это достижение? История уже получивших пользователей защищена."))return;await api(`/admin/achievements/${encodeURIComponent(item.id)}`,{method:"DELETE"});await loadAchievements();},"button-ghost"));
+    }),button("Удалить",async()=>{if(!confirm(window.LrnLanguage.translate("Удалить это достижение? История уже получивших пользователей защищена.")))return;await api(`/admin/achievements/${encodeURIComponent(item.id)}`,{method:"DELETE"});await loadAchievements();},"button-ghost"));
     row.append(title,description,meta,actions);return row;
   }));
 }

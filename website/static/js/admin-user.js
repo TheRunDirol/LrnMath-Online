@@ -3,6 +3,7 @@ const status=document.querySelector("#admin-status");
 const pageStatus=document.querySelector("#user-page-status");
 const root=document.querySelector("#user-profile");
 const node=(tag,text="")=>{const value=document.createElement(tag);value.textContent=text??"";return value;};
+const rawNode=(tag,text)=>{const result=node(tag,text);result.dataset.noLocalize="";return result;};
 let auth,session,userId;
 async function api(path,options={}){
   const latest=await auth.auth.getSession();
@@ -40,7 +41,7 @@ async function load(){
     if(/^https:\/\//i.test(p.avatar_url)){const image=document.createElement("img");image.src=p.avatar_url;image.alt="Аватар пользователя";avatar.replaceChildren(image);}
     else if(p.avatar_url.startsWith("storage:")){const image=document.createElement("img");image.alt="Аватар пользователя";image.src=`/api/v1/admin/users/${encodeURIComponent(userId)}/avatar`;image.onload=()=>{};avatar.replaceChildren(image);}
   }
-  const identity=node("div");identity.append(node("span",p.role==="admin"?"АДМИНИСТРАТОР":"ПОЛЬЗОВАТЕЛЬ"),node("h1",p.username||(!p.email?"Удалённый пользователь":"Без имени")),node("p",p.email||"Email не указан"),node("p",`${p.email_verification_available?(p.email_confirmed_at?"Email подтверждён":"Email не подтверждён"):"Статус Email недоступен"} · ${p.is_active?"Активен":"Заблокирован"}`));
+  const identity=node("div");identity.append(node("span",p.role==="admin"?"АДМИНИСТРАТОР":"ПОЛЬЗОВАТЕЛЬ"),(p.username?rawNode:node)("h1",p.username||(!p.email?"Удалённый пользователь":"Без имени")),(p.email?rawNode:node)("p",p.email||"Email не указан"),node("p",`${p.email_verification_available?(p.email_confirmed_at?"Email подтверждён":"Email не подтверждён"):"Статус Email недоступен"} · ${p.is_active?"Активен":"Заблокирован"}`));
   hero.append(avatar,identity);root.append(hero);
   const deletion=section("Удаление аккаунта",["Учебные материалы и журнал действий сохранятся. Личные данные будут удалены без возможности восстановления."]);
   const remove=node("button","Удалить аккаунт");remove.type="button";remove.className="button-ghost";

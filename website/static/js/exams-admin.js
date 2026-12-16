@@ -29,7 +29,7 @@ boot(async (api, catalog, subjects) => {
       const actions = element("td");
       actions.append(button("Редактировать", handle(() => open(item), "editor-error")));
       if (!item.archived) actions.append(button("Архивировать", handle(async () => {
-        if (!confirm("Архивировать экзамен? Начатые попытки сохранятся.")) return;
+        if (!confirm(window.LrnLanguage.translate("Архивировать экзамен? Начатые попытки сохранятся."))) return;
         await api("/admin/exams/" + encodeURIComponent(item.id), {method:"DELETE"});
         await load();
       })));

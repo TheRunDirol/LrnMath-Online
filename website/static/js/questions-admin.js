@@ -82,7 +82,7 @@ boot(async (api, catalog, subjects) => {
       actions.append(button("Редактировать", () => open(item)),
         button("Дублировать", handle(async () => { await api(path + "/duplicate", {method:"POST"}); await load(); })),
         button("Удалить из активных", handle(async () => {
-          if (!confirm("Архивировать вопрос? Его ID и история ответов сохранятся.")) return;
+          if (!confirm(window.LrnLanguage.translate("Архивировать вопрос? Его ID и история ответов сохранятся."))) return;
           await api(path, {method:"DELETE"});
           await load();
         })));
@@ -334,7 +334,7 @@ boot(async (api, catalog, subjects) => {
     updateSelection();
   };
   $("archive").onclick = handle(async () => {
-    if (confirm("Архивировать выбранные вопросы?")) await api("/admin/questions/bulk-archive", {method:"POST", body:{ids:[...selected]}});
+    if (confirm(window.LrnLanguage.translate("Архивировать выбранные вопросы?"))) await api("/admin/questions/bulk-archive", {method:"POST", body:{ids:[...selected]}});
     await load();
   });
   $("export").onclick = handle(async () => {
@@ -369,7 +369,7 @@ boot(async (api, catalog, subjects) => {
     if (response.valid) { draft = items; $("import-confirm").disabled = false; }
   }, "import-report");
   $("import-confirm").onclick = handle(async () => {
-    if (!draft || !confirm("Сохранить проверенный пакет вопросов?")) return;
+    if (!draft || !confirm(window.LrnLanguage.translate("Сохранить проверенный пакет вопросов?"))) return;
     const response = await api("/admin/questions/import", {method:"POST",body:{items:draft,confirm:true}});
     if (response.errors) { reportImport(response); return; }
     $("import-dialog").close();

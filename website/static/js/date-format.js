@@ -1,6 +1,6 @@
-/* One browser-local Russian date formatter for all Website views. */
+/* Browser-local date formatting in the selected application language. */
 (() => {
-  const months = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+  const locale=()=>({ru:"ru-RU",kk:"kk-KZ",en:"en-GB"})[window.LrnLanguage?.get?.()||localStorage.getItem("lrnmath_language")]||"ru-RU";
   function parse(value) {
     if (value === null || value === undefined || value === "") return null;
     if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : { date: value, dateOnly: false };
@@ -14,15 +14,13 @@
   function format(value, withTime, fallback = "—") {
     const parsed = parse(value); if (!parsed) return fallback;
     const d = parsed.date;
-    const parts = new Intl.DateTimeFormat("ru-RU", {day:"numeric", month:"long", year:"numeric"}).formatToParts(d);
-    const part = type => parts.find(item => item.type === type)?.value || "";
-    const label = `${part("day")} ${part("month")} ${part("year")} г.`;
-    return withTime && !parsed.dateOnly ? `${label}, ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}` : label;
+    const options={day:"numeric",month:"long",year:"numeric"};
+    if(withTime&&!parsed.dateOnly)Object.assign(options,{hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+    return new Intl.DateTimeFormat(locale(),options).format(d);
   }
   function formatPeriod(value, fallback = "—") {
     const parsed = parse(value); if (!parsed) return fallback;
-    const parts = new Intl.DateTimeFormat("ru-RU", {day:"numeric", month:"long"}).formatToParts(parsed.date);
-    return `${parts.find(item=>item.type==="day")?.value||""} ${parts.find(item=>item.type==="month")?.value||""}`;
+    return new Intl.DateTimeFormat(locale(),{day:"numeric",month:"long"}).format(parsed.date);
   }
   window.LrnDates = Object.freeze({ formatDate: (value, fallback) => format(value, false, fallback), formatDateTime: (value, fallback) => format(value, true, fallback), formatPeriod });
 })();
