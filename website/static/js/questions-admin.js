@@ -19,7 +19,16 @@ boot(async (api, catalog, subjects) => {
   const form = $("question-form");
   const fields = form.elements;
   const languages=mountLanguageTabs(form,["title","question_text","explanation","hint"],
-    {title:"Название вопроса",question_text:"Текст задания",options:"Варианты по одному на строку",explanation:"Объяснение решения",hint:"Подсказка"});
+    {title:"Название вопроса",question_text:"Текст задания",options:"Переводы вариантов ответа",explanation:"Объяснение решения",hint:"Подсказка"},
+    {optionRows:()=>["choice","multi_choice"].includes(fields.question_type.value)
+      ?[...$("answer-editor").querySelectorAll("[data-option-row]")]:[],
+      onShow:code=>{$("answer-editor").hidden=code!=="ru";}});
+  form.addEventListener("invalid",event=>{
+    if(event.target.closest("#answer-editor"))languages.show("ru");
+  },true);
+  const optionObserver=new MutationObserver(()=>languages.refreshOptions());
+  optionObserver.observe($("answer-editor"),{childList:true,subtree:true});
+  $("answer-editor").addEventListener("input",()=>languages.refreshOptions());
   let current = null;
   let result = {page:1, pages:1, items:[]};
   let page = 1;
@@ -213,6 +222,7 @@ boot(async (api, catalog, subjects) => {
       function add(left = "", right = "", correct = false) {
         const row = element("div");
         row.className = "bank-pair";
+        if(kind!=="matching")row.dataset.optionRow="";
         const option = field(row, kind === "matching" ? "Элемент" : "Вариант", {value:left, required:true, maxLength:1000});
         const key = kind === "matching" ? field(row, "Соответствие", {value:right, required:true, maxLength:1000})
           : field(row, "Верный ответ", {type:kind === "choice" ? "radio" : "checkbox", name:"correct-answer", checked:correct});
@@ -260,7 +270,6 @@ boot(async (api, catalog, subjects) => {
     for (const name of ["title", "question_text", "explanation", "hint", "subject_id", "difficulty", "question_type"]) {
       fields[name].value = item?.[name] ?? ({difficulty:"medium", question_type:"choice"}[name] || "");
     }
-    languages.load(item?.translations || {});
     topicsFor(fields.topic_id, catalog, fields.subject_id.value, "Выберите тему");
     fields.topic_id.value = item?.topic_id || "";
     fields.points.value = item?.points ?? 1;
@@ -271,6 +280,7 @@ boot(async (api, catalog, subjects) => {
     drawContentBlocks();
     fields.question_text.oninput = null;
     answerEditor(item);
+    languages.load(item?.translations || {});
     $("preview-panel").hidden = true;
     feedback("editor-title", item ? "Редактирование вопроса" : "Новый вопрос");
     feedback("editor-error", "");

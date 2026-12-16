@@ -60,6 +60,7 @@
       if (!["/login", "/register"].includes(link.dataset.originalHref || link.getAttribute("href"))) continue;
       if (!link.dataset.originalHref) link.dataset.originalHref = link.getAttribute("href");
       link.href = session ? "/dashboard" : link.dataset.originalHref;
+      link.classList.toggle("account-link", Boolean(session));
       link.textContent = session ? "Личный кабинет" : link.dataset.originalHref === "/login" ? "Войти" : "Регистрация";
       if (session && link.dataset.originalHref === "/register") link.hidden = true;
       else link.hidden = false;

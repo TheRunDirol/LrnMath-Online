@@ -32,7 +32,7 @@ boot(async(api,catalog,subjects)=>{
   async function open(item){
     state.item=item;$("editor-title").textContent="Редактирование карточки";
     fields.subject_id.value=item.subject_id;topicsFor(fields.topic_id,catalog,item.subject_id,"Выберите тему");fields.topic_id.value=item.topic_id;
-    fields.front.value=item.front;fields.back.value=item.back;fields.description.value=item.description||"";fields.formulas.value=(item.formulas||[]).join("\n");fields.is_published.checked=item.is_published;
+    fields.front.value=item.front;fields.back.value=item.back;fields.description.value=item.description||"";fields.formulas.value=(item.formulas||[]).join("\n");
     languages.load(item.translations||{});
     setImage(item.image_url,item.image_preview_url);$("editor").scrollIntoView({behavior:"smooth",block:"start"});
   }

@@ -1,6 +1,14 @@
 .admin-page{min-height:100vh;background:radial-gradient(ellipse at 72% -25%,#123264 0,transparent 48%),#070f20}
 .admin-page .site-top{position:sticky;top:0;z-index:20;height:72px;padding:0 26px;background:#081327ef;border-bottom:1px solid #1d3152;backdrop-filter:blur(16px)}
 .admin-page .site-top nav{gap:18px}
+.admin-page .site-top{gap:18px}
+.admin-page .site-top nav{display:flex;flex:1;min-width:0;align-items:center;justify-content:center;gap:7px;overflow-x:auto;scrollbar-width:thin}
+.admin-page .site-top nav a{flex:none;white-space:nowrap;padding:8px 10px;border-radius:9px}
+.admin-page .site-top nav a:hover,.admin-page .site-top nav a:focus-visible{background:#123b70;outline:none}
+.admin-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex:none;min-width:0}
+.admin-header-actions #admin-status{display:block;max-width:165px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.admin-language-host{display:inline-flex}
+@media(max-width:1050px){.admin-page .site-top{height:auto;min-height:72px;flex-wrap:wrap;padding:10px 16px}.admin-page .site-top nav{order:3;flex-basis:100%;justify-content:flex-start}.admin-header-actions{margin-left:auto}.admin-sidebar{top:120px}}
 .admin-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:calc(100vh - 72px)}
 .admin-sidebar{position:sticky;top:72px;height:calc(100vh - 72px);padding:24px 14px;border-right:1px solid #1d3152;background:#081327d9;overflow:auto}
 .admin-sidebar>strong{display:block;padding:0 12px 14px;color:#7894b7;font-size:10px;letter-spacing:.12em}

@@ -1113,6 +1113,48 @@ XP и рейтинг|XP және рейтинг|XP and ranking
     "Ellipse"
   ]
 });
+  siteCopy["Искра"]=["Ұшқын","Spark"];
+  const achievementCopy={
+    "first-correct":["Первое решение","Алғашқы шешім","First solution","Верно решить проверенное задание","Тексерілген тапсырманы дұрыс шешу","Solve a verified task correctly"],
+    "first-topic":["Первые шаги","Алғашқы қадамдар","First steps","Завершить первую тему","Алғашқы тақырыпты аяқтау","Complete the first topic"],
+    "ten-answers":["Начинающий математик","Жас математик","Beginning mathematician","Решить 10 проверенных заданий","10 тексерілген тапсырманы шешу","Solve 10 verified tasks"],
+    "fifty-answers":["Практик","Тәжірибеші","Practitioner","Решить 50 проверенных заданий","50 тексерілген тапсырманы шешу","Solve 50 verified tasks"],
+    "excellent-topic":["Отличник","Үздік","Top student","Набрать не менее 90% в теме после 5 проверенных ответов","5 тексерілген жауаптан кейін тақырып бойынша кемінде 90% жинау","Reach at least 90% in a topic after 5 verified answers"],
+    "perfect-ten":["Без ошибок","Қатесіз","Error-free","Правильно ответить на 10 последних задания подряд","Соңғы 10 тапсырмаға қатарынан дұрыс жауап беру","Answer the last 10 tasks correctly in a row"],
+    "five-topics":["Исследователь","Зерттеуші","Explorer","Завершить 5 тем","5 тақырыпты аяқтау","Complete 5 topics"],
+    "three-day-streak":["Марафонец","Марафоншы","Marathoner","Заниматься 3 дня подряд","3 күн қатарынан оқу","Study for 3 consecutive days"],
+    "exam-pass":["Экзаменатор","Емтихан алушы","Examiner","Сдать экзамен с результатом не ниже 60%","Емтиханды кемінде 60% нәтижемен тапсыру","Pass an exam with at least 60%"],
+    "discipline-master":["Мастер дисциплины","Пән шебері","Subject master","Завершить все темы одной дисциплины","Бір пәннің барлық тақырыбын аяқтау","Complete every topic in one subject"],
+    "veteran":["Ветеран","Ардагер","Veteran","Накопить 500 XP","500 XP жинау","Earn 500 XP"]
+  };
+  const legacyAchievementDescriptions={
+    "Верно решите первое задание":["Алғашқы тапсырманы дұрыс шешіңіз","Solve the first task correctly"],
+    "Завершите первую тему":["Алғашқы тақырыпты аяқтаңыз","Complete the first topic"],
+    "Решите 10 заданий":["10 тапсырманы шешіңіз","Solve 10 tasks"],
+    "Решите 50 заданий":["50 тапсырманы шешіңіз","Solve 50 tasks"],
+    "Наберите не менее 90% в теме после 5 проверенных ответов":["5 тексерілген жауаптан кейін тақырып бойынша кемінде 90% жинаңыз","Reach at least 90% in a topic after 5 verified answers"],
+    "Ответьте правильно на 10 последних заданий подряд":["Соңғы 10 тапсырмаға қатарынан дұрыс жауап беріңіз","Answer the last 10 tasks correctly in a row"],
+    "Завершите 5 тем":["5 тақырыпты аяқтаңыз","Complete 5 topics"],
+    "Занимайтесь 3 дня подряд":["3 күн қатарынан оқыңыз","Study for 3 consecutive days"],
+    "Сдайте экзамен на оценку не ниже 3":["Емтиханды кемінде 3 бағасына тапсырыңыз","Pass an exam with a grade of at least 3"],
+    "Завершите все темы одной дисциплины":["Бір пәннің барлық тақырыбын аяқтаңыз","Complete every topic in one subject"],
+    "Накопите 500 XP":["500 XP жинаңыз","Earn 500 XP"]
+  };
+  function achievementText(item,language=current){
+    const result={name:item.name,description:item.description};
+    const row=achievementCopy[item.id], index=language==="kk"?0:1;
+    if(!row||language==="ru")return result;
+    if(item.name===row[0])result.name=row[index+1];
+    if(item.description===row[3])result.description=row[index+4];
+    else if(legacyAchievementDescriptions[item.description])result.description=legacyAchievementDescriptions[item.description][index];
+    return result;
+  }
+  const achievementNodes=new Set();
+  function bindAchievement(node,item,field,prefix=""){
+    node.dataset.noLocalize="";
+    node.textContent=prefix+(achievementText(item)[field]||"");
+    achievementNodes.add({node,item,field,prefix});
+  }
   const siteNodes=new WeakMap(), siteAttributes=new WeakMap();
   const protectedCopy='script,style,textarea,pre,code,.katex,.language-menu,[data-i18n],[data-no-localize],#learn-content,#top-username,#profile-name,#pet-name';
   const dynamicCopy=[
@@ -1237,12 +1279,16 @@ XP и рейтинг|XP және рейтинг|XP and ranking
   }
   const originalPageTitle=document.title;
   let current=localStorage.getItem("lrnmath_language")||"ru";if(!names[current])current="ru";
-  let host=document.querySelector(".header-actions,.site-top .user-menu,.site-top nav,header nav");
+  let host=document.querySelector("[data-language-host]")||document.querySelector(".header-actions,.site-top .user-menu,.site-top nav,header nav");
   if(!host){host=document.createElement("div");host.className="language-floating-host";document.body.prepend(host);}
   const menu=document.createElement("div");menu.className="language-menu";
   const toggle=document.createElement("button");toggle.type="button";toggle.className="button-ghost";toggle.setAttribute("aria-label","Выбрать язык");toggle.setAttribute("aria-expanded","false");
   const options=document.createElement("div");options.className="language-options";options.hidden=true;
   function apply(){
+    for(const entry of achievementNodes){
+      if(!entry.node.isConnected){achievementNodes.delete(entry);continue;}
+      entry.node.textContent=entry.prefix+(achievementText(entry.item)[entry.field]||"");
+    }
     document.documentElement.lang=current;toggle.textContent=`🌐 ${current.toUpperCase()}`;
     toggle.setAttribute("aria-label",current==="ru"?"Выбрать язык":authText["Выбрать язык"][current==="kk"?0:1]);
     for(const [selector,key] of [["#login-panel h2","login"],["#register-card h2","register"],["#login","signIn"],["#create-account","create"],["#settings h2","settings"]]){
@@ -1266,7 +1312,7 @@ XP и рейтинг|XP және рейтинг|XP and ranking
   toggle.onclick=()=>{options.hidden=!options.hidden;toggle.setAttribute("aria-expanded",String(!options.hidden));};
   document.addEventListener("pointerdown",event=>{if(!menu.contains(event.target)){options.hidden=true;toggle.setAttribute("aria-expanded","false");}});
   menu.append(toggle,options);host.prepend(menu);
-  window.LrnLanguage={choose,attachSave:callback=>{window.LrnLanguage.save=callback;},get:()=>current,t:key=>ui[current]?.[key]||ui.ru[key]||key,
+  window.LrnLanguage={choose,achievement:achievementText,bindAchievement,attachSave:callback=>{window.LrnLanguage.save=callback;},get:()=>current,t:key=>ui[current]?.[key]||ui.ru[key]||key,
     translate:source=>current==="ru"?source:siteTranslate(source,current==="kk"?0:1),
     refresh:()=>{applyPublicText();localizeSite();}};
   apply();

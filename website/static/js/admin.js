@@ -299,6 +299,8 @@ async function loadAchievements(){
   root.replaceChildren(...data.items.map(item=>{
     const row=el("article");row.className="exam-row";
     const title=el("b",`${item.icon||"✦"} ${item.name}`),description=el("p",item.description||"Без описания"),meta=el("small",`ID: ${item.id} · ${item.condition_type}: ${item.condition_target} · награда ${item.xp_reward} XP · получили ${item.earned_count} · ${item.is_active?"Активно":"Неактивно"}`);
+    window.LrnLanguage.bindAchievement(title,item,"name",`${item.icon||"✦"} `);
+    if(item.description)window.LrnLanguage.bindAchievement(description,item,"description");
     const actions=el("div");actions.className="dashboard-actions";
     actions.append(button("Редактировать",()=>{
       const form=el("form");form.className="admin-inline-edit";

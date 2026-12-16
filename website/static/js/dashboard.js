@@ -12,6 +12,26 @@
   let session = null, profile = null, settings = {}, historyRows = [], progressRows = [], refreshHandle = null, selectedPet="Луми";
   let avatarVersion = null, avatarObjectUrl = null, previewObjectUrl = null, cropSource = null;
   let dashboardReady = false, historyVisible = 5, dashboardLoadPromise = null, dashboardReloadRequested = false, attemptsCursor = null;
+  let cachedAwards=null;
+  function renderPetName(){
+    const pet=settings.pet||"Луми", name=settings.pet_name||pet;
+    const display=name===pet?(window.LrnLanguage?.translate(pet)||pet):name;
+    $("#pet-name").textContent=display;
+    $("#pet-image").alt=display;
+  }
+  function renderAchievements(){
+    if(!cachedAwards)return;
+    renderList($("#achievement-list"),cachedAwards,x=>{
+      const translated=window.LrnLanguage?.achievement(x)||x;
+      const el=document.createElement("article");el.className="achievement-item";
+      const icon=document.createElement("i");icon.textContent=x.icon||"✦";
+      const b=document.createElement("b");b.textContent=translated.name;b.dataset.noLocalize="";
+      const small=document.createElement("small");small.dataset.noLocalize="";
+      small.textContent=translated.description+" · "+(x.earned_at?LrnDates.formatDate(x.earned_at):x.progress+" / "+x.target);
+      el.append(icon,b,small);return el;
+    },"Полученных достижений пока нет.");
+  }
+  window.addEventListener("lrn-language-changed",()=>{if(dashboardReady){renderPetName();renderAchievements();}});
   const clean = (value) => String(value || "").replace(/\b(?:sb_secret_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_.-]+)\b/g, "[REDACTED]").slice(0, 240);
   function log(stage, error) { console.error("[LrnMath dashboard]", { stage, status: error?.status || null, code: error?.code || null, message: clean(error?.message || error) }); }
   function message(node, text, error = false) { if (node) { node.textContent = text || ""; node.classList.toggle("error", error); } }
@@ -164,7 +184,7 @@
       const petType=prefs.pet||"Луми";selectedPet=petType;
       const petChoice=document.querySelector(`input[name="account-pet"][value="${CSS.escape(petType)}"]`);if(petChoice)petChoice.checked=true;
       const petImages={"Луми":"lumi.svg","Луна":"luna.svg","Искра":"iskra.svg","Пиксель":"pixel-mascot.svg"};
-      $("#pet-name").textContent=prefs.pet_name || petType;
+      renderPetName();
       $("#pet-image").src="/static/images/"+(petImages[petType]||petImages["Луми"]);
       $("#pet-image").alt=`${prefs.pet_name || petType} — ${petType}`;
       $("#pet-icon").hidden=true;
@@ -189,7 +209,7 @@
         "Выполненных заданий пока нет.");
       const awards = new Map((achievements.catalog || []).map(x=>[x.id,x]));
       for(const earned of achievements.items || []) awards.set(earned.id,{...awards.get(earned.id),...earned});
-      renderList($("#achievement-list"), [...awards.values()], x=>{const el=document.createElement("article");el.className="achievement-item";const icon=document.createElement("i");icon.textContent=x.icon||"✦";const b=document.createElement("b");b.textContent=x.name;b.dataset.noLocalize="";const small=document.createElement("small");small.textContent=x.description+" · "+(x.earned_at?LrnDates.formatDate(x.earned_at):x.progress+" / "+x.target);el.append(icon,b,small);return el;}, "Полученных достижений пока нет.");
+      cachedAwards=[...awards.values()];renderAchievements();
       const enriched=await enrichTopics(progressRows);
       renderList($("#topic-list"), enriched, x=>{const el=document.createElement("article");el.className="topic-row";const head=document.createElement("div");head.className="topic-row-head";const name=document.createElement("b");name.textContent=x.name;name.dataset.noLocalize="";const val=document.createElement("span");val.textContent=`${x.completed?"Завершено · ":""}${Math.round(Number(x.progress)||0)}%`;head.append(name,val);const bar=document.createElement("div");bar.className="topic-bar";const fill=document.createElement("span");fill.style.width=`${Math.max(0,Math.min(100,Number(x.progress)||0))}%`;bar.append(fill);const status=document.createElement("small");status.className="muted";status.textContent=`Статус: ${x.completed?"завершена":x.answered?"изучается":"не начата"} · Последняя активность: ${x.last_activity?LrnDates.formatDateTime(x.last_activity):"нет"}`;const detail=document.createElement("small");detail.className="muted";detail.textContent=`Уникальных заданий: ${x.answered||0} из ${x.total||0} · Верно: ${x.correct||0} · Неверно: ${x.incorrect||0}`;const resume=document.createElement("a");resume.className="topic-continue";resume.textContent="Открыть тему";resume.href="/learn.html?"+new URLSearchParams({subject:x.subject_id,topic:x.topic_id});el.append(head,bar,status,detail,resume);return el;}, "Темы пока недоступны.");
       const sortedHistory=[...historyRows].sort((a,b)=>new Date(b.occurred_at)-new Date(a.occurred_at));
@@ -323,7 +343,7 @@
   $("#avatar-crop-cancel").addEventListener("click",()=>{cropDialog.close();$("#avatar-file").value="";if(previewObjectUrl){URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=null;}const menu=$("#avatar-pencil").closest("details");if(menu)menu.open=false;});
   $("#avatar-crop-apply").addEventListener("click",()=>{cropCanvas.toBlob(blob=>{if(!blob){message($("#profile-status"),"Не удалось подготовить фотографию.",true);return;}if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=URL.createObjectURL(blob);$("#avatar-preview").src=previewObjectUrl;$("#avatar-preview").hidden=false;$("#avatar-placeholder").hidden=true;cropDialog.close();saveAvatar(new File([blob],"profile.jpg",{type:"image/jpeg"}));},"image/jpeg",.9);});
   $("#avatar-delete").addEventListener("click",async()=>{const button=$("#avatar-delete");button.disabled=true;message($("#profile-status"),"Удаляем фотографию…");try{await api("/me/avatar",{method:"DELETE"});await load();message($("#profile-status"),"Сохранено");}catch(error){log("avatar_delete",error);message($("#profile-status"),error.message||"Не удалось удалить фотографию.",true);}finally{button.disabled=false;const menu=$("#avatar-pencil").closest("details");if(menu)menu.open=false;}});
-  for(const option of document.querySelectorAll('input[name="account-pet"]'))option.addEventListener("change",async()=>{if(!option.checked)return;const status=$("#account-pet-status"),pet=option.value;message(status,"Сохраняем выбор…");for(const input of document.querySelectorAll('input[name="account-pet"]'))input.disabled=true;try{await api("/me/settings",{method:"PATCH",body:JSON.stringify({pet,pet_name:pet})});selectedPet=pet;const petImages={"Луми":"lumi.svg","Луна":"luna.svg","Искра":"iskra.svg","Пиксель":"pixel-mascot.svg"};$("#pet-name").textContent=pet;$("#pet-image").src="/static/images/"+(petImages[pet]||petImages["Луми"]);$("#pet-image").alt=`${pet} — выбранный ИИ-питомец`;message(status,"Выбранный питомец сохранён и синхронизируется с Desktop.");}catch(error){log("pet_update",error);for(const input of document.querySelectorAll('input[name="account-pet"]'))input.checked=input.value===selectedPet;message(status,error.message||"Не удалось сохранить выбор питомца.",true);}finally{for(const input of document.querySelectorAll('input[name="account-pet"]'))input.disabled=false;}});
+  for(const option of document.querySelectorAll('input[name="account-pet"]'))option.addEventListener("change",async()=>{if(!option.checked)return;const status=$("#account-pet-status"),pet=option.value;message(status,"Сохраняем выбор…");for(const input of document.querySelectorAll('input[name="account-pet"]'))input.disabled=true;try{await api("/me/settings",{method:"PATCH",body:JSON.stringify({pet,pet_name:pet})});selectedPet=pet;const petImages={"Луми":"lumi.svg","Луна":"luna.svg","Искра":"iskra.svg","Пиксель":"pixel-mascot.svg"};settings={...settings,pet,pet_name:pet};renderPetName();$("#pet-image").src="/static/images/"+(petImages[pet]||petImages["Луми"]);message(status,"Выбранный питомец сохранён и синхронизируется с Desktop.");}catch(error){log("pet_update",error);for(const input of document.querySelectorAll('input[name="account-pet"]'))input.checked=input.value===selectedPet;message(status,error.message||"Не удалось сохранить выбор питомца.",true);}finally{for(const input of document.querySelectorAll('input[name="account-pet"]'))input.disabled=false;}});
   $("#change-password-form").addEventListener("submit",async event=>{event.preventDefault();const form=event.currentTarget,button=$("#change-password-submit"),oldPassword=$("#current-password").value,newPassword=$("#new-password").value;
     if(newPassword.length<8||!/[a-z]/.test(newPassword)||!/[A-Z]/.test(newPassword)||!/[0-9]/.test(newPassword)){message($("#settings-status"),"Пароль должен содержать не менее 8 символов, строчные и заглавные буквы и цифру.",true);return;}
     if(newPassword!==$("#confirm-new-password").value){message($("#settings-status"),"Новые пароли не совпадают.",true);return;}
