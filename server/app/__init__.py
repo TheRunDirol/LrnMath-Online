@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 from flask import Flask, jsonify, send_from_directory, redirect, make_response, request, Response, stream_with_context
 from limits.errors import StorageError
@@ -13,6 +14,13 @@ from .routes import api, require_admin
 from . import cms, question_admin, exam_admin, site_analytics, desktop_catalog, flashcard_admin, admin_notifications, account_deletion, support
 
 WEBSITE_DIR=Path(__file__).resolve().parents[2]/"website"
+
+def desktop_release_url():
+    """Accept only direct GitHub release asset URLs."""
+    value = os.getenv("LRNMATH_INSTALLER_URL", "").strip()
+    pattern = (r"https://github\.com/[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+/releases/"
+               r"(?:download/[A-Za-z0-9_.-]+|latest/download)/[A-Za-z0-9_.-]+\.exe")
+    return value if re.fullmatch(pattern, value, re.IGNORECASE) else ""
 
 
 def public_supabase_key(value):
@@ -195,6 +203,30 @@ def create_app(test_config=None):
     @app.get("/download/desktop")
     @limiter.limit("10 per hour")
     def download_desktop():
+        release_url = desktop_release_url()
+        if release_url:
+            from flask import redirect
+            from uuid import UUID, uuid4
+            from .models import SiteEvent
+            try:
+                visitor_id = str(UUID(request.cookies.get("lrnm_visitor", "")))
+                new_visitor = False
+            except (ValueError, TypeError, AttributeError):
+                visitor_id, new_visitor = str(uuid4()), True
+            try:
+                db.session.add(SiteEvent(event_key=str(uuid4()), event_type="download",
+                                         visitor_id=visitor_id, path="/download/desktop"))
+                db.session.commit()
+            except SQLAlchemyError:
+                db.session.rollback()
+                app.logger.info("Download analytics unavailable")
+            response = redirect(release_url, code=302)
+            response.headers["Cache-Control"] = "no-store"
+            if new_visitor:
+                response.set_cookie("lrnm_visitor", visitor_id, max_age=31536000,
+                                    httponly=True, secure=request.is_secure or request.headers.get("X-Forwarded-Proto", "").split(",", 1)[0].strip() == "https",
+                                    samesite="Lax", path="/")
+            return response
         configured=os.getenv("LRNMATH_INSTALLER_PATH","").strip()
         installer=Path(configured).expanduser() if configured else None
         if not installer or installer.suffix.lower()!=".exe" or not installer.is_file():
@@ -246,7 +278,7 @@ def create_app(test_config=None):
                    "supabasePublishableKey": key,
                    "authConfigured": bool(key and app.config["SUPABASE_AUTH_CONFIGURED"]),
                    "backendConfigured": bool(key and app.config["ONLINE_AUTH_CONFIGURED"]),
-                   "installerAvailable": bool(installer_path and installer_path.is_file() and installer_path.suffix.lower()==".exe")}
+                   "installerAvailable": bool(desktop_release_url() or (installer_path and installer_path.is_file() and installer_path.suffix.lower()==".exe"))}
         return Response("window.LRNMATH_CONFIG=" + json.dumps(payload) + ";", mimetype="application/javascript",
                         headers={"Cache-Control": "no-store"})
     @app.errorhandler(404)
