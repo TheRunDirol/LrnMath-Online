@@ -52,9 +52,13 @@ def create_support_ticket():
         for content in attachments:
             db.session.add(SupportAttachment(id=str(uuid4()), ticket_id=ticket.id, content_type="image/jpeg", content=content))
         db.session.commit()
-    except SQLAlchemyError:
+    except SQLAlchemyError as error:
         db.session.rollback()
-        return jsonify(error="Не удалось сохранить заявку."), 503
+        original = getattr(error, "orig", None)
+        state = getattr(original, "sqlstate", None)
+        current_app.logger.warning("Support ticket storage failed type=%s sqlstate=%s", type(error).__name__, state)
+        return jsonify(error="Служба поддержки временно недоступна. Попробуйте позже.",
+                       code="support_storage_unavailable"), 503
     return jsonify(id=ticket.id), 201
 
 

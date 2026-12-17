@@ -65,6 +65,10 @@
       if (session && link.dataset.originalHref === "/register") link.hidden = true;
       else link.hidden = false;
     }
+    const actions=document.querySelector(".header-actions");
+    const language=actions?.querySelector("[data-language-host]");
+    const account=actions?.querySelector(".account-link:not([hidden])")||actions?.querySelector('a[href="/login"]');
+    if(language&&account)actions.insertBefore(language,account);
     window.LrnLanguage?.refresh?.();
   }
   client.auth.getSession().then(({ data, error }) => {

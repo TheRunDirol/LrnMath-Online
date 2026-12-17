@@ -9,6 +9,7 @@
   // The public landing page is static HTML. Keep its source text in one place so
   // switching back to Russian restores the original nodes without a reload.
   const publicText={
+    "Служба поддержки":["Қолдау қызметі","Support"],
     "Возможности":["Мүмкіндіктер","Features"],"О проекте":["Жоба туралы","About"],"Интерфейс":["Интерфейс","Interface"],"Скачать":["Жүктеу","Download"],"Войти":["Кіру","Sign in"],"Регистрация":["Тіркелу","Register"],"Личный кабинет":["Жеке кабинет","Dashboard"],
     "Изучай математику":["Математиканы үйрен","Learn mathematics"],"с ИИ и своим":["ЖИ және өз","with AI and your"],"питомцем":["серігіңмен","companion"],
     "LrnMath Desktop · высшая математика":["LrnMath Desktop · жоғары математика","LrnMath Desktop · higher mathematics"],
