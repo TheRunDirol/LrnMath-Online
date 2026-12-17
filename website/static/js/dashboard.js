@@ -2,6 +2,19 @@
   const $ = (s) => document.querySelector(s);
   const cfg = window.LRNMATH_CONFIG || {};
   if (!cfg.authConfigured || !cfg.supabaseUrl || !cfg.supabasePublishableKey || !window.supabase) { location.replace("/login"); return; }
+  if (cfg.installerAvailable) {
+    const panel = $("#download");
+    const button = panel?.querySelector("button[disabled]");
+    if (button) {
+      const link = document.createElement("a");
+      link.className = "button";
+      link.href = "/download/desktop";
+      link.textContent = "Скачать установщик Windows";
+      button.replaceWith(link);
+      const description = panel.querySelector("p");
+      if (description) description.textContent = "Скачайте LrnMath Desktop для Windows.";
+    }
+  }
   const authStorage = {
     getItem: async (key) => window.sessionStorage.getItem(key) || window.localStorage.getItem(key),
     setItem: async (key,value) => { const target=window.sessionStorage.getItem(key) ? window.sessionStorage : window.localStorage;target.setItem(key,value);(target===window.sessionStorage?window.localStorage:window.sessionStorage).removeItem(key); },
@@ -13,6 +26,11 @@
   let avatarVersion = null, avatarObjectUrl = null, previewObjectUrl = null, cropSource = null;
   let dashboardReady = false, historyVisible = 5, dashboardLoadPromise = null, dashboardReloadRequested = false, attemptsCursor = null;
   let cachedAwards=null;
+  let usernameLoading = true;
+  function showUsernameLoading() {
+    if (usernameLoading) $("#top-username").textContent = window.LrnLanguage?.translate("Загрузка…") || "Загрузка…";
+  }
+  showUsernameLoading();
   function setDashboardLoading(busy) {
     const main=$("#dashboard"), skeleton=$("#dashboard-skeleton"), nav=document.querySelector(".dashboard-sidebar nav");
     main.setAttribute("aria-busy",String(busy));
@@ -38,7 +56,7 @@
       el.append(icon,b,small);return el;
     },"Полученных достижений пока нет.");
   }
-  window.addEventListener("lrn-language-changed",()=>{if(dashboardReady){renderPetName();renderAchievements();}});
+  window.addEventListener("lrn-language-changed",()=>{showUsernameLoading();if(dashboardReady){renderPetName();renderAchievements();}});
   const clean = (value) => String(value || "").replace(/\b(?:sb_secret_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_.-]+)\b/g, "[REDACTED]").slice(0, 240);
   function log(stage, error) { console.error("[LrnMath dashboard]", { stage, status: error?.status || null, code: error?.code || null, message: clean(error?.message || error) }); }
   function message(node, text, error = false) { if (node) { node.textContent = text || ""; node.classList.toggle("error", error); } }
@@ -153,6 +171,7 @@
       // Load identity first, then serialize dashboard requests. Each serverless
       // function instance has a one-connection SQLAlchemy pool with no overflow.
       const me = await api("/me");
+      $("#top-username").textContent = me.username || me.email || "Ученик";
       const dashboard = await apiBatch([
         ["stats","/me/stats"], ["progress","/me/progress"], ["exams","/me/exams"],
         ["achievements","/me/achievements"], ["history","/me/history"], ["prefs","/me/settings"],
@@ -392,6 +411,10 @@
   if(googleVerified)deleteDialog.showModal();
   let deletingAccount=false;
   deleteForm.onsubmit=async event=>{event.preventDefault();if(deletingAccount)return;deletingAccount=true;deleteSubmit.disabled=true;deleteCancel.disabled=true;try{await api("/me/delete-account",{method:"POST",body:JSON.stringify({confirmation:deleteConfirmation.value,...(googleVerified?{oauth_reauthenticated:true}:{password:deletePassword.value})})});await auth.auth.signOut();location.replace("/");}catch(error){message($("#settings-status"),error.message,true);deleteDialog.close();}finally{deletePassword.value="";deleteSubmit.disabled=false;deleteCancel.disabled=false;deletingAccount=false;}};
-  auth.auth.getSession().then(({data,error})=>{if(error)throw error;session=data.session;if(!session){location.replace("/login");return;}load();}).catch(error=>{log("restore_session",error);location.replace("/login");});
+  auth.auth.getSession().then(({data,error})=>{if(error)throw error;session=data.session;if(!session){location.replace("/login");return;}
+    usernameLoading=false;
+    $("#top-username").textContent=session.user?.email||"—";
+    load();
+  }).catch(error=>{log("restore_session",error);location.replace("/login");});
   auth.auth.onAuthStateChange((event,current)=>{session=current;if(!current&&event==="SIGNED_OUT")location.replace("/login");});
 })();

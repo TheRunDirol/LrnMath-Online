@@ -9,6 +9,10 @@
   // The public landing page is static HTML. Keep its source text in one place so
   // switching back to Russian restores the original nodes without a reload.
   const publicText={
+    "Скачать установщик Windows":["Windows орнатқышын жүктеу","Download Windows installer"],
+    "Скачайте LrnMath Desktop для Windows.":["Windows үшін LrnMath Desktop жүктеп алыңыз.","Download LrnMath Desktop for Windows."],
+    "Обзор":["Шолу","Overview"],
+    "Приложение":["Қолданба","Application"],
     "Расскажите о проблеме. Мы ответим на указанную почту.":["Мәселе туралы айтыңыз. Көрсетілген электрондық поштаға жауап береміз.","Tell us about the issue. We will reply to the email address you provide."],
     "Отправить заявку":["Өтінім жіберу","Submit a request"],
     "Тема":["Тақырып","Topic"],
