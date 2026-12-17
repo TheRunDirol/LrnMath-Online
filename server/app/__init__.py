@@ -1,5 +1,7 @@
 import os
 import re
+import time
+import requests
 from pathlib import Path
 from flask import Flask, jsonify, send_from_directory, redirect, make_response, request, Response, stream_with_context
 from limits.errors import StorageError
@@ -17,7 +19,8 @@ WEBSITE_DIR=Path(__file__).resolve().parents[2]/"website"
 
 def desktop_release_url():
     """Accept only direct GitHub release asset URLs."""
-    value = os.getenv("LRNMATH_INSTALLER_URL", "").strip()
+    value = (os.getenv("LRNMATH_INSTALLER_URL", "").strip() or
+             "https://github.com/TheRunDirol/LrnMath-Online/releases/latest/download/LrnMath-Setup.exe")
     pattern = (r"https://github\.com/[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+/releases/"
                r"(?:download/[A-Za-z0-9_.-]+|latest/download)/[A-Za-z0-9_.-]+\.exe")
     return value if re.fullmatch(pattern, value, re.IGNORECASE) else ""
@@ -266,6 +269,36 @@ def create_app(test_config=None):
                                 secure=request.is_secure or request.headers.get("X-Forwarded-Proto","").split(",",1)[0].strip()=="https",
                                 samesite="Lax",path="/")
         return response
+    @app.get("/desktop-release")
+    @limiter.exempt
+    def desktop_release():
+        release_url = desktop_release_url()
+        if not release_url:
+            return jsonify(published_at=None), 200
+        cached = app.extensions.get("lrnmath_release_metadata")
+        if cached and cached[0] > time.monotonic():
+            return jsonify(published_at=cached[1])
+        match = re.fullmatch(
+            r"https://github\.com/([A-Za-z0-9_-]+)/([A-Za-z0-9_.-]+)/releases/"
+            r"(?:download/([A-Za-z0-9_.-]+)|latest/download)/([A-Za-z0-9_.-]+\.exe)",
+            release_url, re.IGNORECASE)
+        if not match:
+            return jsonify(published_at=None), 200
+        owner, repo, tag, asset_name = match.groups()
+        suffix = f"tags/{tag}" if tag else "latest"
+        try:
+            result = requests.get(f"https://api.github.com/repos/{owner}/{repo}/releases/{suffix}",
+                                  headers={"Accept": "application/vnd.github+json"}, timeout=(2, 4))
+            result.raise_for_status()
+            release = result.json()
+            published = release.get("published_at") if any(
+                item.get("name") == asset_name for item in release.get("assets", [])) else None
+            if published and not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", published):
+                published = None
+            app.extensions["lrnmath_release_metadata"] = (time.monotonic() + 900, published)
+            return jsonify(published_at=published)
+        except (requests.RequestException, ValueError, AttributeError):
+            return jsonify(published_at=None), 200
     @app.get("/config.js")
     @limiter.exempt
     def website_config():
