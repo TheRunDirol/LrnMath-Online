@@ -5,6 +5,18 @@
   const input = form.querySelector("[name=images]");
   const previews = form.querySelector(".support-previews");
   let attachments = [];
+  const translate = source => window.LrnLanguage?.translate(source) || source;
+  let statusSource = "";
+  function showStatus(source) {
+    statusSource = source;
+    status.textContent = translate(source);
+  }
+  function refreshLanguage() {
+    if (statusSource) status.textContent = translate(statusSource);
+    previews.querySelectorAll(".support-remove").forEach(button =>
+      button.setAttribute("aria-label", translate("Удалить вложение")));
+  }
+  window.addEventListener("lrn-language-changed", refreshLanguage);
 
   function render() {
     previews.replaceChildren();
@@ -21,7 +33,7 @@
       remove.type = "button";
       remove.className = "support-remove";
       remove.textContent = "×";
-      remove.setAttribute("aria-label", "Удалить вложение");
+      remove.setAttribute("aria-label", translate("Удалить вложение"));
       remove.addEventListener("click", () => {
         URL.revokeObjectURL(item.url);
         attachments = attachments.filter(entry => entry !== item);
@@ -45,7 +57,7 @@
       attachments.push({file, url: URL.createObjectURL(file)});
     }
     input.value = "";
-    status.textContent = invalid ? "До 3 изображений, каждое до 1 МБ (PNG, JPEG, WebP)." : "";
+    showStatus(invalid ? "До 3 изображений, каждое до 1 МБ (PNG, JPEG, WebP)." : "");
     render();
   });
 
@@ -57,7 +69,7 @@
     body.delete("images");
     for (const item of attachments) body.append("images", item.file, item.file.name);
     button.disabled = true;
-    status.textContent = "Отправляем заявку…";
+    showStatus("Отправляем заявку…");
     try {
       const response = await fetch("/api/v1/support/tickets", {method: "POST", body});
       const data = await response.json();
@@ -66,9 +78,9 @@
       attachments.forEach(item => URL.revokeObjectURL(item.url));
       attachments = [];
       render();
-      status.textContent = "Заявка отправлена. После рассмотрения администратор ответит на указанную почту.";
+      showStatus("Заявка отправлена. После рассмотрения администратор ответит на указанную почту.");
     } catch (error) {
-      status.textContent = error.message || "Ошибка отправки. Попробуйте позже.";
+      showStatus(error.message || "Ошибка отправки. Попробуйте позже.");
     } finally {
       button.disabled = false;
     }
