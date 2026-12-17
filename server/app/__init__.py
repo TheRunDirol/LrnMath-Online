@@ -90,6 +90,14 @@ def create_app(test_config=None):
     @limiter.exempt
     def website_home():
         return send_from_directory(WEBSITE_DIR, "index.html")
+    @app.get("/auth/desktop")
+    @app.get("/auth/desktop-complete")
+    @limiter.exempt
+    def desktop_oauth_page():
+        response = make_response(send_from_directory(WEBSITE_DIR, "desktop-oauth.html"))
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        return response
     @app.get("/admin")
     @limiter.exempt
     def admin_home():
