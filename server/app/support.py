@@ -49,6 +49,8 @@ def create_support_ticket():
     ticket = SupportTicket(id=str(uuid4()), email=email, category=category, message=message, status="open")
     try:
         db.session.add(ticket)
+        # Insert the parent first even when the ORM models have no relationship.
+        db.session.flush()
         for content in attachments:
             db.session.add(SupportAttachment(id=str(uuid4()), ticket_id=ticket.id, content_type="image/jpeg", content=content))
         db.session.commit()
@@ -57,8 +59,12 @@ def create_support_ticket():
         original = getattr(error, "orig", None)
         state = getattr(original, "sqlstate", None)
         current_app.logger.warning("Support ticket storage failed type=%s sqlstate=%s", type(error).__name__, state)
+        reason = ("schema_missing" if state == "42P01" else
+                  "permission_denied" if state == "42501" else
+                  "connection_unavailable" if type(error).__name__ in {"OperationalError", "TimeoutError"} else
+                  "database_error")
         return jsonify(error="Служба поддержки временно недоступна. Попробуйте позже.",
-                       code="support_storage_unavailable"), 503
+                       code="support_storage_unavailable", reason=reason), 503
     return jsonify(id=ticket.id), 201
 
 
