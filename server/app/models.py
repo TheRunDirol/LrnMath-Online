@@ -3,6 +3,26 @@ import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB
 from .extensions import db
 
+
+class SupportTicket(db.Model):
+    __tablename__ = "support_tickets"
+    id = db.Column(db.String(36), primary_key=True)
+    email = db.Column(db.String(320), nullable=False)
+    category = db.Column(db.String(40), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(20), nullable=False, default="open")
+    reply = db.Column(db.Text)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
+    replied_at = db.Column(db.DateTime(timezone=True))
+
+
+class SupportAttachment(db.Model):
+    __tablename__ = "support_attachments"
+    id = db.Column(db.String(36), primary_key=True)
+    ticket_id = db.Column(db.String(36), db.ForeignKey("support_tickets.id", ondelete="CASCADE"), nullable=False, index=True)
+    content_type = db.Column(db.String(30), nullable=False)
+    content = db.Column(db.LargeBinary, nullable=False)
+
 class Profile(db.Model):
     __tablename__ = "profiles"
     id = db.Column(db.String(36), primary_key=True)

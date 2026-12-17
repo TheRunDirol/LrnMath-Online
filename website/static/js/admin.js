@@ -347,6 +347,7 @@ const tabs=[
   ["learning","Учебная статистика",["exams-section","achievements-section","pets-section"],[loadPlatform,loadAchievements,loadXp]],
   ["ai","ИИ, аналитика и ошибки",["ai-diagnostics-section"],[loadAiDiagnostics]],
   ["notifications","Уведомления",["notifications-admin-section"],[loadAdminNotifications]],
+  ["support","Служба поддержки",["support-admin-section"],[loadSupport]],
   ["audit","Журнал действий",["audit-section"],[loadAudit]],
   ["system","Состояние системы",["platform-section"],[loadPlatform,loadSystemHealth]],
 ];
