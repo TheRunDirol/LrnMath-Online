@@ -1,6 +1,8 @@
 """Optional Supabase/API client with a durable, local SQLite event outbox."""
 import json
 import os
+import re
+import sys
 import base64
 import binascii
 from pathlib import Path
@@ -74,6 +76,10 @@ class OnlineClient:
         self.api_base=selected_api.rstrip("/")
         self._missing_route_until={}
         self._diagnostic("api_target_configuration",None,f"{self.api_environment}_selected")
+        if getattr(sys, "frozen", False) and (not self.supabase_url or not self.anon_key):
+            self._load_bundled_auth_config()
+            if not self.supabase_url or not self.anon_key:
+                self._load_public_auth_config()
         self.auth_configured = bool(self.supabase_url and self.anon_key)
         self._session_lock = threading.RLock()
         self._cancel_requests = threading.Event()
@@ -97,6 +103,59 @@ class OnlineClient:
         self.conn.commit()
         self.catalog=CatalogStore(self.conn)
 
+    @staticmethod
+    def _public_key(key):
+        if not isinstance(key, str):
+            return False
+        if key.startswith("sb_publishable_"):
+            return True
+        try:
+            payload = key.split(".")[1]
+            claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+            return claims.get("role") == "anon"
+        except (IndexError, ValueError, TypeError, binascii.Error):
+            return False
+
+    def _apply_public_auth_config(self, config):
+        url, key = config.get("supabaseUrl", ""), config.get("supabasePublishableKey", "")
+        parsed = urlsplit(url)
+        if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+            return
+        if not self._public_key(key):
+            return
+        if self.supabase_url and self.supabase_url.rstrip("/") != url.rstrip("/"):
+            return
+        self.supabase_url = self.supabase_url or url.rstrip("/")
+        self.anon_key = self.anon_key or key
+
+    def _load_bundled_auth_config(self):
+        root = getattr(sys, "_MEIPASS", None)
+        if not root:
+            return
+        try:
+            path = Path(root) / "desktop-public-config.json"
+            if path.is_file():
+                self._apply_public_auth_config(json.loads(path.read_text(encoding="utf-8")))
+        except (OSError, ValueError, TypeError):
+            _logger.warning("Bundled public sign-in configuration unavailable")
+
+    def _load_public_auth_config(self):
+        """Read the same public configuration used by the website."""
+        target = urlsplit(self.website_url)
+        if target.scheme != "https" or not target.hostname or target.username or target.password:
+            return
+        try:
+            response = requests.get(self.website_url + "/config.js", timeout=(3, 5), allow_redirects=False)
+            if response.status_code != 200 or len(response.content) > 16384:
+                return
+            match = re.fullmatch(r"\s*window\.LRNMATH_CONFIG\s*=\s*(\{.*\})\s*;?\s*", response.text, re.S)
+            if not match:
+                return
+            config = json.loads(match.group(1))
+            self._apply_public_auth_config(config)
+        except (requests.RequestException, ValueError, TypeError):
+            _logger.warning("Public sign-in configuration unavailable")
+
     def sign_up(self, email, password):
         return self._auth_request("signup", {"email": email, "password": password})
 
@@ -113,7 +172,11 @@ class OnlineClient:
                                     {"auth_code": code, "code_verifier": verifier})
         if not result.get("access_token") or not result.get("refresh_token"):
             raise OnlineAPIError("Supabase не вернул полноценную сессию Google.")
-        self._save_session(result)
+        try:
+            self._save_session(result)
+        except Exception as error:
+            error.oauth_stage = "session_storage"
+            raise
         return result
 
     def reset_password(self,email):
@@ -281,8 +344,7 @@ class OnlineClient:
                 requests.post(self.supabase_url + "/auth/v1/logout",
                     headers=self._supabase_headers(token), timeout=12)
         finally:
-            try:keyring.delete_password(self.session_service, "session")
-            except keyring.errors.PasswordDeleteError:pass
+            self._clear_session()
 
     def _auth_request(self, route, payload):
         if not self.supabase_url or not self.anon_key:
@@ -356,7 +418,44 @@ class OnlineClient:
                  "expires_at":float(expiry or 0),"user_id":str(user_id or ""),"token_type":data.get("token_type","bearer")}
         if not session["user_id"]:raise OnlineAPIError("Supabase не вернул идентификатор владельца сессии.")
         if not session["refresh_token"]:raise OnlineSessionExpiredError("В сессии отсутствует refresh token. Войдите в аккаунт повторно.")
-        with self._session_lock:keyring.set_password(self.session_service,"session",json.dumps(session))
+        # Windows Credential Manager limits the size of each credential blob.
+        # Store large JWT sessions in separate protected entries, publishing the
+        # manifest last so an interrupted write cannot corrupt the old session.
+        raw = json.dumps(session, ensure_ascii=True)
+        with self._session_lock:
+            old = keyring.get_password(self.session_service, "session")
+            generation = uuid.uuid4().hex
+            chunks = [raw[i:i + 800] for i in range(0, len(raw), 800)]
+            written = []
+            try:
+                for index, chunk in enumerate(chunks):
+                    name = f"session:{generation}:{index}"
+                    keyring.set_password(self.session_service, name, chunk)
+                    written.append(name)
+                keyring.set_password(self.session_service, "session", json.dumps(
+                    {"version": 2, "generation": generation, "count": len(chunks)}))
+            except Exception:
+                for name in written:
+                    try: keyring.delete_password(self.session_service, name)
+                    except keyring.errors.KeyringError: pass
+                raise
+            self._delete_session_chunks(old)
+
+    def _delete_session_chunks(self, raw):
+        try:
+            manifest = json.loads(raw) if raw else {}
+        except (ValueError, TypeError):
+            return
+        if not isinstance(manifest, dict) or manifest.get("version") != 2:
+            return
+        generation, count = manifest.get("generation"), manifest.get("count")
+        if not isinstance(generation, str) or not re.fullmatch(r"[0-9a-f]{32}", generation):
+            return
+        if not isinstance(count, int) or not 0 < count <= 100:
+            return
+        for index in range(count):
+            try: keyring.delete_password(self.session_service, f"session:{generation}:{index}")
+            except keyring.errors.KeyringError: pass
 
     @staticmethod
     def _token_claim(token, name):
@@ -376,6 +475,16 @@ class OnlineClient:
             self._clear_session()
             if required:raise OnlineSessionExpiredError("Локальная сессия повреждена. Войдите повторно.")
             return None
+        if isinstance(session, dict) and session.get("version") == 2:
+            generation, count = session.get("generation"), session.get("count")
+            valid = (isinstance(generation, str) and re.fullmatch(r"[0-9a-f]{32}", generation)
+                     and isinstance(count, int) and 0 < count <= 100)
+            try:
+                parts = [keyring.get_password(self.session_service, f"session:{generation}:{i}")
+                         for i in range(count)] if valid else []
+                session = json.loads("".join(parts)) if parts and all(parts) else None
+            except (ValueError, TypeError):
+                session = None
         if not isinstance(session,dict) or not session.get("access_token"):
             self._clear_session()
             if required:raise OnlineSessionExpiredError("Локальная сессия недействительна. Войдите повторно.")
@@ -384,8 +493,10 @@ class OnlineClient:
 
     def _clear_session(self):
         with self._session_lock:
+            raw = keyring.get_password(self.session_service, "session")
             try:keyring.delete_password(self.session_service,"session")
             except keyring.errors.PasswordDeleteError:pass
+            self._delete_session_chunks(raw)
 
     def session_user_id(self):
         session=self._read_session(required=False)
@@ -451,7 +562,7 @@ class OnlineClient:
         return data["access_token"]
 
     def has_session(self):
-        return bool(keyring.get_password(self.session_service, "session"))
+        return bool(self._read_session(required=False))
 
     def link_consent_key(self):
         profile=self.database.get_json_setting("online:profile",{}) or {}
@@ -572,6 +683,20 @@ class OnlineClient:
         known_awards = {item["id"] for item in self.database.get_json_setting("online:verified_achievements", [])}
         new_achievements = sum(item["id"] not in known_awards for item in cloud.get("achievements", []))
         self._apply_cloud_changes(cloud)
+        try:
+            pending_position=self.conn.execute("SELECT 1 FROM online_outbox WHERE synced_at IS NULL AND owner_user_id=? AND event_type='learning_position' LIMIT 1",(user_id,)).fetchone()
+            if not pending_position:
+                remote=self.api_request("GET","/me/learning-position").get("position")
+                if isinstance(remote,dict) and remote.get("subject") and remote.get("topic"):
+                    local=self.database.get_json_setting("ui:last_topic",{}) or {}
+                    if str(remote.get("updated_at") or "")>str(local.get("updated_at") or ""):
+                        self.database.set_json_setting("ui:last_topic",{
+                            "subject":remote["subject"],"topic":remote["topic"],
+                            "tab":remote.get("tab") if remote.get("tab") in {"Теория","Практика"} else "Теория",
+                            "updated_at":remote.get("updated_at")})
+        except (OnlineNetworkError, OnlineAPIError, ValueError, TypeError, AttributeError) as error:
+            _logger.warning("learning_position_sync_skipped status=%s code=%s",
+                getattr(error,"status_code",None),getattr(error,"code",None))
         try:self._refresh_avatar_cache()
         except (OnlineNetworkError, OnlineAPIError) as error:
             _logger.warning("avatar_cache_refresh_failed status=%s code=%s",getattr(error,"status_code",None),getattr(error,"code",None))
@@ -581,6 +706,35 @@ class OnlineClient:
                 self.database.set_json_setting("online:achievement_catalog",awards)
         except (OnlineNetworkError, OnlineAPIError) as error:
             _logger.warning("achievement_catalog_refresh_failed status=%s code=%s",getattr(error,"status_code",None),getattr(error,"code",None))
+        try:
+            last_check=self.database.get_json_setting("online:daily_quests_checked_at",0) or 0
+            if rows or time.time()-float(last_check)>600:
+                quests=self.api_request("POST","/me/daily-quests/claim")
+                if isinstance(quests,dict) and isinstance(quests.get("progress"),dict):
+                    self.database.set_json_setting("online:daily_quests",quests)
+                    self.database.set_json_setting("online:daily_quests_checked_at",time.time())
+                    if type(quests.get("xp_total")) is int and quests["xp_total"] >= 0:
+                        self.conn.execute("UPDATE profile SET xp=? WHERE id=1", (quests["xp_total"],))
+                        self.conn.commit()
+        except (OnlineNetworkError, OnlineAPIError, ValueError, TypeError) as error:
+            _logger.warning("daily_quest_sync_skipped status=%s code=%s",
+                getattr(error,"status_code",None),getattr(error,"code",None))
+        try:
+            year=datetime.now().year
+            created=str(cloud_profile.get("created_at") or "")
+            first_year=int(created[:4]) if created[:4].isdigit() else year
+            first_year=max(2020,min(first_year,year))
+            for calendar_year in range(first_year,year+1):
+                cache_key=f"online:activity_calendar:{calendar_year}"
+                previous=self.database.get_json_setting(cache_key,{}) or {}
+                interval=600 if calendar_year==year else 86400
+                if (calendar_year==year and rows) or time.time()-float(previous.get("fetched_at",0))>interval:
+                    snapshot=self.api_request("GET","/me/activity-calendar",params={"year":calendar_year})
+                    if isinstance(snapshot,dict) and isinstance(snapshot.get("days"),dict):
+                        self.database.set_json_setting(cache_key,{**snapshot,"fetched_at":time.time()})
+        except (OnlineNetworkError, OnlineAPIError, ValueError, TypeError) as error:
+            _logger.warning("activity_calendar_sync_skipped status=%s code=%s",
+                getattr(error,"status_code",None),getattr(error,"code",None))
         return {"sent": len(rows), "synced": len(accepted) if rows else 0, "pending": self.pending_count(),
                 "status": "online", "catalog":catalog_result,
                 "more_activity": len(cloud.get("activities", [])) == 500,
@@ -781,8 +935,11 @@ class OnlineClient:
                     answer = payload["answer"]
                     if not isinstance(answer, str):
                         answer = json.dumps(answer, ensure_ascii=False)
-                    self.conn.execute("INSERT INTO attempts(subject,topic,prompt,answer,expected,correct) VALUES(?,?,?,?,?,?)",
-                        (payload["subject"], payload["topic"], payload["prompt"], answer, payload.get("expected", ""), int(bool(payload.get("is_correct")))))
+                    occurred_at=event.get("occurred_at")
+                    if not isinstance(occurred_at,str) or len(occurred_at)>40:
+                        occurred_at=datetime.now(timezone.utc).isoformat()
+                    self.conn.execute("INSERT INTO attempts(subject,topic,prompt,answer,expected,correct,created_at) VALUES(?,?,?,?,?,?,?)",
+                        (payload["subject"], payload["topic"], payload["prompt"], answer, payload.get("expected", ""), int(bool(payload.get("is_correct"))), occurred_at))
                     self.conn.execute("INSERT OR IGNORE INTO progress(subject,topic) VALUES(?,?)",(payload["subject"],payload["topic"]))
                     qid=payload.get("question_id")
                     if isinstance(qid,str) and qid:

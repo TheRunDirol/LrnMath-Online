@@ -538,6 +538,145 @@ def learning_awards():
     return catalog
 
 
+def daily_quest_state(*, claim=False):
+    """Derive daily challenges from server-verified activity and XP only.
+
+    Rewards use XpEvent's existing per-user idempotency key. Unverified
+    Desktop records never qualify, even when they are present in the outbox.
+    """
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+    from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+    insert = sqlite_insert if db.engine.dialect.name == "sqlite" else pg_insert
+    profile = db.session.get(Profile, g.user_id)
+    zone = ZoneInfo("Asia/Almaty" if profile and profile.country_code == "KZ" else "UTC")
+    now = datetime.now(timezone.utc)
+    local_start = now.astimezone(zone).replace(hour=0, minute=0, second=0, microsecond=0)
+    begin = local_start.astimezone(timezone.utc)
+    end = (local_start + timedelta(days=1)).astimezone(timezone.utc)
+    day_key = local_start.date().isoformat()
+    # Topic completion XP is created only after the server checks theory and
+    # practice requirements. A bare client-supplied lesson_complete event is
+    # intentionally insufficient to earn a daily reward.
+    lessons = int(db.session.query(db.func.count(XpEvent.id)).filter(
+        XpEvent.user_id == g.user_id, XpEvent.reason == "topic_complete",
+        XpEvent.is_historical.is_(False), XpEvent.created_at >= begin,
+        XpEvent.created_at < end).scalar() or 0)
+    tasks = int(db.session.query(db.func.count(db.distinct(UserAnswer.question_id))).filter(
+        UserAnswer.user_id == g.user_id, UserAnswer.is_correct.is_(True),
+        UserAnswer.created_at >= begin, UserAnswer.created_at < end).scalar() or 0)
+    base_xp = int(db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount), 0)).filter(
+        XpEvent.user_id == g.user_id, XpEvent.is_historical.is_(False),
+        XpEvent.created_at >= begin, XpEvent.created_at < end,
+        ~XpEvent.reason.like("daily:%")).scalar() or 0)
+    progress = {"lesson": min(lessons, 1), "tasks": min(tasks, 5), "xp": min(base_xp, 50)}
+    targets = {"lesson": 1, "tasks": 5, "xp": 50}
+    rewards = {"lesson": 10, "tasks": 20, "xp": 15, "all": 25}
+    eligible = {key for key in targets if progress[key] >= targets[key]}
+    if len(eligible) == 3:
+        eligible.add("all")
+    if claim:
+        for key in eligible:
+            db.session.execute(insert(XpEvent).values(
+                user_id=g.user_id, amount=rewards[key], reason=f"daily:{key}",
+                idempotency_key=f"daily:{day_key}:{key}", created_at=now,
+            ).on_conflict_do_nothing(index_elements=["user_id", "idempotency_key"]))
+    earned = {value for (value,) in db.session.query(XpEvent.reason).filter(
+        XpEvent.user_id == g.user_id,
+        XpEvent.idempotency_key.in_([f"daily:{day_key}:{key}" for key in rewards])).all()}
+    return {"day": day_key, "timezone": zone.key, "progress": progress,
+            "targets": targets, "rewards": rewards,
+            "claimed": sorted(key for key in rewards if f"daily:{key}" in earned),
+            "next_reset_at": end.isoformat()}
+
+
+@api.get("/me/daily-quests")
+@require_user
+def my_daily_quests():
+    return jsonify(daily_quest_state())
+
+
+@api.post("/me/daily-quests/claim")
+@require_user
+def claim_daily_quests():
+    state = daily_quest_state(claim=True)
+    db.session.commit()
+    state["xp_total"] = int(db.session.query(db.func.coalesce(db.func.sum(XpEvent.amount), 0)).filter(
+        XpEvent.user_id == g.user_id).scalar() or 0)
+    return jsonify(state)
+
+
+@api.get("/me/learning-position")
+@require_user
+def my_learning_position():
+    settings = db.session.get(UserSetting, g.user_id)
+    return jsonify(position=(settings.preferences or {}).get("learning_position") if settings else None)
+
+
+@api.get("/me/activity-calendar")
+@require_user
+def my_activity_calendar():
+    try:
+        year = int(request.args.get("year", datetime.now(timezone.utc).year))
+    except (TypeError, ValueError):
+        return jsonify(error="Некорректный год"), 400
+    if year < 2020 or year > datetime.now(timezone.utc).year + 1:
+        return jsonify(error="Некорректный год"), 400
+    profile = db.session.get(Profile, g.user_id)
+    zone = ZoneInfo("Asia/Almaty" if profile and profile.country_code == "KZ" else "UTC")
+    begin = datetime(year, 1, 1, tzinfo=zone).astimezone(timezone.utc)
+    end = datetime(year + 1, 1, 1, tzinfo=zone).astimezone(timezone.utc)
+    days = {}
+    def bucket(instant):
+        value = instant if instant.tzinfo else instant.replace(tzinfo=timezone.utc)
+        day = value.astimezone(zone).date().isoformat()
+        return days.setdefault(day, {"tasks": 0, "lessons": 0, "xp": 0, "events": []})
+    answers = (db.session.query(UserAnswer.created_at, UserAnswer.is_correct, Subject.name, Topic.name)
+        .join(Question, UserAnswer.question_id == Question.id)
+        .join(Topic, Question.topic_id == Topic.id)
+        .join(Subject, Topic.subject_id == Subject.id)
+        .filter(UserAnswer.user_id == g.user_id, UserAnswer.created_at >= begin,
+                UserAnswer.created_at < end).order_by(UserAnswer.created_at).all())
+    for occurred_at, correct, subject, topic in answers:
+        item = bucket(occurred_at)
+        item["tasks"] += 1
+        if len(item["events"]) < 100:
+            item["events"].append({"kind": "task", "subject": subject,
+                                   "topic": topic, "correct": bool(correct)})
+    rewards = (db.session.query(XpEvent.created_at, XpEvent.amount, XpEvent.reason)
+        .filter(XpEvent.user_id == g.user_id, XpEvent.created_at >= begin,
+                XpEvent.created_at < end, XpEvent.is_historical.is_(False))
+        .order_by(XpEvent.created_at).all())
+    for occurred_at, amount, reason in rewards:
+        item = bucket(occurred_at)
+        item["xp"] += int(amount or 0)
+        if reason == "topic_complete":
+            item["lessons"] += 1
+            if len(item["events"]) < 100:
+                item["events"].append({"kind": "lesson", "subject": "", "topic": "", "correct": True})
+    return jsonify(year=year, timezone=zone.key, days=days)
+
+
+@api.put("/me/learning-position")
+@require_user
+def update_learning_position():
+    body = request.get_json(silent=True) or {}
+    source_subject = str(body.get("subject_id") or "")[:160]
+    source_topic = str(body.get("topic_id") or "")[:160]
+    subject = db.session.get(Subject, source_subject)
+    topic = db.session.get(Topic, source_topic)
+    if not subject or not topic or topic.subject_id != subject.id:
+        return jsonify(error="Тема не найдена"), 404
+    position = {"subject_id": subject.id, "topic_id": topic.id,
+                "subject": subject.name, "topic": topic.name,
+                "tab": body.get("tab") if body.get("tab") in {"Теория", "Практика"} else "Теория",
+                "updated_at": datetime.now(timezone.utc).isoformat()}
+    setting = db.session.get(UserSetting, g.user_id) or UserSetting(user_id=g.user_id)
+    setting.preferences = {**(setting.preferences or {}), "learning_position": position}
+    db.session.add(setting)
+    db.session.commit()
+    return jsonify(position=position)
+
+
 @api.get("/me/achievements")
 @require_user
 def my_achievements():
@@ -820,7 +959,8 @@ def get_settings():
     item = UserSetting.query.get(g.user_id)
     pet=UserPet.query.get(g.user_id)
     selected=pet.pet_type if pet else (item.pet if item else "Луми")
-    return jsonify(pet=selected,pet_name=pet.display_name if pet else selected,pet_state=pet.state if pet else {},preferences=normalize_shared_preferences(item.preferences or {}) if item else {},pet_saved=bool(item and pet),mode_saved=bool(item and (item.preferences or {}).get("desktop_mode")),math_level=(item.preferences or {}).get("math_level") if item else None)
+    return jsonify(pet=selected,pet_name=pet.display_name if pet else selected,pet_state=pet.state if pet else {},preferences=normalize_shared_preferences(item.preferences or {}) if item else {},pet_saved=bool(item and pet),mode_saved=bool(item and (item.preferences or {}).get("desktop_mode")),math_level=(item.preferences or {}).get("math_level") if item else None,
+                   learning_position=(item.preferences or {}).get("learning_position") if item else None)
 
 @api.patch("/me/settings")
 @require_user
@@ -2093,6 +2233,24 @@ def sync_push():
                         expected="",locally_correct=False,is_historical=False))
                 payload=stored
                 db.session.add(UserActivity(user_id=g.user_id,event_key=event["id"],event_type="attempt",payload=stored))
+        elif kind=="learning_position" and isinstance(payload, dict):
+            source_subject = str(payload.get("subject") or "")[:160]
+            source_topic = str(payload.get("topic") or "")[:160]
+            subject = Subject.query.filter((Subject.id == source_subject) | (Subject.name == source_subject)).first()
+            topic = (Topic.query.filter(Topic.subject_id == subject.id)
+                     .filter((Topic.id == source_topic) | (Topic.name == source_topic)).first()) if subject else None
+            if topic:
+                position = {"subject_id": subject.id, "topic_id": topic.id,
+                            "subject": subject.name, "topic": topic.name,
+                            "tab": payload.get("tab") if payload.get("tab") in {"Теория", "Практика"} else "Теория",
+                            "updated_at": datetime.now(timezone.utc).isoformat()}
+                setting = db.session.get(UserSetting, g.user_id) or UserSetting(user_id=g.user_id)
+                setting.preferences = {**(setting.preferences or {}), "learning_position": position}
+                db.session.add(setting)
+            else:
+                position = {"verification": "catalog_reference_missing"}
+            payload = position
+            db.session.add(UserActivity(user_id=g.user_id,event_key=event["id"],event_type=kind,payload=position))
         elif kind=="profile":
             user=Profile.query.get(g.user_id)
             if user is None:

@@ -1,6 +1,7 @@
 import {authenticatedApi, byId as $, element, renderLesson, renderQuestion, renderMarkdown} from "./content-ui.js";
 
 let api, items = [], selection = 0, userId, pendingExam, refreshId = 0, topicProgress=[];
+let lastReportedPosition = "";
 const answerDrafts=new Map();let activeRead=null,activeQuestionId=null,showItemController=null;
 const status = $("learn-status");
 const result = error => { status.textContent = error?.message || ""; };
@@ -28,6 +29,13 @@ async function loadMaterials(background = false) {
   if (!id) { items = []; showItem(); return; }
   const [topic, questions, progress] = await Promise.all([api(`/topics/${segment(id)}`),api(`/topics/${segment(id)}/questions`),api("/me/progress")]);
   if (requestId !== refreshId || pendingExam) return;
+  const positionKey = `${$("learn-subject").value}:${id}`;
+  if (!background && positionKey !== lastReportedPosition) {
+    lastReportedPosition = positionKey;
+    api("/me/learning-position", {method:"PUT", body:JSON.stringify({
+      subject_id:$("learn-subject").value, topic_id:id, tab:"Теория"})})
+      .catch(() => { if (lastReportedPosition === positionKey) lastReportedPosition = ""; });
+  }
   topicProgress=progress.items||[];
   const updated = [...topic.lessons.map(lesson => ({...lesson, kind:"lesson"})),
                    ...questions.items.map(question => ({...question, kind:"question"}))];

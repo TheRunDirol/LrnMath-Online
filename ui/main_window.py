@@ -21,6 +21,9 @@ from core.lesson_loader import LessonLoader
 from ui.exam_page import ExamPage
 from ui.pet_chat import PetChatDialog
 from ui.formula_widget import FormulaWidget
+from ui.formula_reference import FormulaReference
+from ui.scientific_calculator import ScientificCalculator
+from ui.activity_calendar import ActivityCalendar, DailyQuests
 from ui.math_text import MathTextWidget, lesson_math_markup
 from ui.matrix_transform import MatrixTransformWidget
 from core.lesson_ids import stable_id
@@ -217,6 +220,13 @@ class MainWindow(QMainWindow):
         self.topic_search=QLineEdit();self.topic_search.setObjectName("TopSearch");_bind_ui_message(self.topic_search, "Поиск по темам…   Ctrl+K", setter='setPlaceholderText');self.topic_search.addAction(icon("search",17),QLineEdit.ActionPosition.LeadingPosition);self.topic_search.setMaximumWidth(560);self.topic_search.setMinimumWidth(150);search_l.addWidget(self.topic_search,1);search_l.addStretch(1);top_l.addWidget(search_holder,1)
         self.notification_button=QToolButton(top);self.notification_button.setObjectName("Ghost");self.notification_button.setIcon(icon("bell",20));_bind_ui_message(self.notification_button, "Уведомления", setter='setToolTip');_bind_ui_message(self.notification_button, "Уведомления", setter='setAccessibleName');self.notification_button.setMinimumSize(40,34)
         self.notification_menu=QMenu(self.notification_button);self.notification_menu.aboutToShow.connect(self._populate_notification_menu);self.notification_button.setMenu(self.notification_menu);self.notification_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup);top_l.addWidget(self.notification_button,0)
+        self.calculator_window=None
+        self.calculator_button=QToolButton(top);self.calculator_button.setObjectName("Ghost")
+        self.calculator_button.setIcon(icon("calculator",20))
+        self.calculator_button.setToolTip(tr("Калькулятор"))
+        self.calculator_button.setMinimumSize(40,34)
+        self.calculator_button.clicked.connect(self.open_calculator)
+        top_l.addWidget(self.calculator_button,0)
         self.ai_toggle=QPushButton("ИИ чат",top);self.ai_toggle.setObjectName("AiRestore");self.ai_toggle.setIcon(icon("brain",18,"#00dce9"));_bind_ui_message(self.ai_toggle, "Открыть ИИ-помощника", setter='setToolTip');self.ai_toggle.setMinimumSize(102,32);self.ai_toggle.clicked.connect(self.toggle_ai_panel);top_l.addWidget(self.ai_toggle,0)
         self._set_search_language()
         self.topic_search.returnPressed.connect(self._open_searched_topic)
@@ -230,7 +240,7 @@ class MainWindow(QMainWindow):
         self.quick_label=QLabel("ОБУЧЕНИЕ"); self.quick_label.setObjectName("Section"); sl.addWidget(self.quick_label)
         self.nav=QTreeWidget(); self.nav.setHeaderHidden(True); self.nav.setIndentation(10); self.nav.setIconSize(QSize(19,19)); self.nav.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); self.nav.setUniformRowHeights(False); sl.addWidget(self.nav,1)
         self.nav_icon_items=[]
-        menu_items=[("Главная панель","home","home"),("ИИ-аналитика и ошибки","stats","brain"),("Экспертная оценка","expert","brain"),("Фибоначчи и Игра 2584","fib","spiral"),("LrnMath GRAPH (2D/3D)","lab","activity"),("Конспекты","notes","book_open"),("Работа над ошибками","mistakes","clipboard_list")]
+        menu_items=[("Главная панель","home","home"),("ИИ-аналитика и ошибки","stats","brain"),("Экспертная оценка","expert","brain"),("Фибоначчи и Игра 2584","fib","spiral"),("LrnMath GRAPH (2D/3D)","lab","activity"),("Справочник формул","formulas","book_open"),("Конспекты","notes","book_open"),("Работа над ошибками","mistakes","clipboard_list")]
         for label,key,icon_name in menu_items:
             if key=="notes": label=f"Конспекты ({self.db.conn.execute('SELECT COUNT(*) FROM notes').fetchone()[0]})"
             item=QTreeWidgetItem([label]); item.setIcon(0,icon(icon_name,19)); item.setData(0,Qt.ItemDataRole.UserRole,(key,None)); self.nav.addTopLevelItem(item); self.nav_icon_items.append((item,icon_name))
@@ -273,7 +283,8 @@ class MainWindow(QMainWindow):
         if self._workspace_sizes_user:self.columns.setSizes(self._workspace_saved_sizes)
         self.columns.splitterMoved.connect(self._workspace_splitter_moved)
         self.pages={}; self.page_factories={"home":self.home_page,"stats":self.stats_page,"fib":self.fibonacci_page,
-            "expert":self.expert_page,"lab":self.lab_page,"notes":self.notes_page,"profile":self.profile_page,"settings":self.settings_page}
+            "expert":self.expert_page,"lab":self.lab_page,"notes":self.notes_page,"profile":self.profile_page,"settings":self.settings_page,
+            "plan":self.learning_plan_page,"formulas":self.formula_page}
         self.subject_pages={}; self.topic_pages={}; self.topic_tabs={}; self.lesson_cache={}; self.mistakes_pages={}; self.exam_page_scrolls={}
         self.exam_pages={}
         self._ensure_page("home")
@@ -486,7 +497,8 @@ class MainWindow(QMainWindow):
 
     def _open_named_page(self,key):
         title={"home":"Главная панель","stats":"Статистика","fib":"Фибоначчи","lab":"Математическая лаборатория",
-            "notes":"Конспекты","profile":"Профиль","settings":"Настройки"}.get(key,key)
+            "notes":"Конспекты","profile":"Профиль","settings":"Настройки",
+            "plan":"Мой учебный план","formulas":"Справочник формул"}.get(key,key)
         self._open_cached_page(self.pages,key,title,lambda:self._page_scroll(self.page_factories[key]()),
             after=(self.refresh_home if key=="home" else self.refresh_stats if key=="stats"
                    else self.refresh_profile_page if key=="profile" else self._reopen_notes if key=="notes" else None))
@@ -634,6 +646,9 @@ class MainWindow(QMainWindow):
             workspace=lab_page.widget().findChild(MathLabWidget)
             if workspace: workspace.adapt_to_width(width-sidebar_width-56)
         if hasattr(self,"home_grid") and self.stack.currentWidget()==self.pages.get("home") and getattr(self,"home_columns",None)!=(4 if width>=1180 else 2): self.refresh_home()
+        if hasattr(self,"home_tools"):
+            available=width-sidebar_width-(self.ai_panel.width() if hasattr(self,"ai_panel") and self.ai_panel.isVisible() else 0)
+            self.home_tools.setDirection(QBoxLayout.Direction.LeftToRight if available>=700 else QBoxLayout.Direction.TopToBottom)
         if hasattr(self,"stats_content") and self.stack.currentWidget()==self.pages.get("stats") and getattr(self,"stats_columns",None)!=(4 if width>=1180 else 2): self.refresh_stats()
         super().resizeEvent(event)
         self._update_profile_name()
@@ -1337,17 +1352,84 @@ class MainWindow(QMainWindow):
         self.db.update_pet(name)
         self.ai_chat.set_pet_name(name)
         self.refresh_chrome();self.refresh_profile_page();self._request_online_sync()
+    def open_calculator(self):
+        if self.calculator_window is None:
+            self.calculator_window=ScientificCalculator(self)
+        self.calculator_window.show()
+        self.calculator_window.raise_()
+        self.calculator_window.activateWindow()
+
+    def formula_page(self):
+        return FormulaReference(self.db,SUBJECTS,self.lesson_loader)
+
+    def learning_plan_page(self):
+        page,layout=self.page_shell(tr("Мой учебный план"))
+        recommendation=None
+        for subject in SUBJECTS:
+            for topic in subject["topics"]:
+                if not self._topic_mastery(subject["name"],topic)["completed"]:
+                    recommendation=(subject["name"],topic)
+                    break
+            if recommendation:break
+        if recommendation:
+            subject,topic=recommendation
+            recommended=bind_message(QPushButton(),"Следующий урок: {topic}",
+                                     topic=lambda:topic_title(subject,topic))
+            recommended.setObjectName("Accent")
+            recommended.clicked.connect(lambda:self.show_topic(subject,topic))
+            layout.addWidget(recommended)
+        for subject in SUBJECTS:
+            box=QFrame();box.setObjectName("Card");body=QVBoxLayout(box)
+            heading=QLabel(tr(subject["name"]));heading.setObjectName("KpiCaption")
+            body.addWidget(heading)
+            for topic in subject["topics"]:
+                progress=self._topic_mastery(subject["name"],topic)
+                row=QPushButton(f"{topic_title(subject['name'],topic)} · {progress['percent']}%")
+                row.clicked.connect(lambda _=False,s=subject["name"],t=topic:self.show_topic(s,t))
+                body.addWidget(row)
+            layout.addWidget(box)
+        layout.addStretch()
+        return page
+
     def home_page(self):
         page,lay=self.page_shell("")
         hero=QFrame(); hero.setObjectName("Hero"); hl=QVBoxLayout(hero); hl.setContentsMargins(22,20,22,19); hl.setSpacing(9)
-        eyebrow=QLabel("LrnMath  ·  ВЫСШАЯ МАТЕМАТИКА"); eyebrow.setObjectName("Eyebrow"); hl.addWidget(eyebrow)
-        title=QLabel("Платформа Высшей Математики LrnMath"); title.setWordWrap(True); title.setStyleSheet("font-size:26px;font-weight:800;color:#00dce9"); hl.addWidget(title)
-        desc=QLabel("Полный академический курс от Линейной Алгебры до ТФКП и Теории Вероятностей. Изучайте теорию, практикуйтесь и отслеживайте реальный прогресс."); desc.setWordWrap(True); desc.setStyleSheet("color:#9ca5b4;font-size:11px"); hl.addWidget(desc)
-        actions=QHBoxLayout(); start=QPushButton("Начать: Линейная алгебра"); start.setIcon(icon("play",18,"#07151b")); start.setObjectName("Gradient"); start.clicked.connect(lambda:self.show_topic(SUBJECTS[0]["name"],SUBJECTS[0]["topics"][0])); actions.addWidget(start,0,Qt.AlignmentFlag.AlignLeft)
-        graph=QPushButton("LrnMath GRAPH"); graph.setIcon(icon("activity",18)); graph.clicked.connect(lambda:self._open_named_page("lab")); actions.addWidget(graph,0,Qt.AlignmentFlag.AlignLeft); actions.addStretch(); hl.addLayout(actions); lay.addWidget(hero)
+        eyebrow=bind_message(QLabel(),"ПЕРСОНАЛЬНОЕ ОБУЧЕНИЕ"); eyebrow.setObjectName("Eyebrow"); hl.addWidget(eyebrow)
+        self.home_welcome=QLabel(); self.home_welcome.setObjectName("Title");hl.addWidget(self.home_welcome)
+        actions=QHBoxLayout()
+        start=bind_message(QPushButton(),"Начать обучение");start.setObjectName("Gradient")
+        start.clicked.connect(self.continue_learning);actions.addWidget(start)
+        plan=bind_message(QPushButton(),"Мой учебный план");plan.clicked.connect(lambda:self._open_named_page("plan"));actions.addWidget(plan)
+        actions.addStretch();hl.addLayout(actions);lay.addWidget(hero)
         self.home_grid=QGridLayout(); self.home_grid.setSpacing(10); lay.addLayout(self.home_grid)
+        continue_card=QFrame();continue_card.setObjectName("Card");continue_layout=QVBoxLayout(continue_card)
+        continue_layout.addWidget(bind_message(QLabel(),"Продолжить обучение"))
+        self.home_last_subject=QLabel();continue_layout.addWidget(self.home_last_subject)
+        self.home_last_topic=QLabel();continue_layout.addWidget(self.home_last_topic)
+        self.home_last_progress=QLabel();continue_layout.addWidget(self.home_last_progress)
+        self.home_subject_bar=QProgressBar();self.home_subject_bar.setTextVisible(False);continue_layout.addWidget(self.home_subject_bar)
+        resume=bind_message(QPushButton(),"Продолжить");resume.clicked.connect(self.continue_learning);continue_layout.addWidget(resume)
+        lay.addWidget(continue_card)
+        self.home_quests=DailyQuests(self.db)
+        lay.addWidget(self.home_quests)
+        self.home_activity=ActivityCalendar(self.db)
+        lay.addWidget(self.home_activity)
         progress_card=QFrame(); progress_card.setObjectName("Card"); pl=QVBoxLayout(progress_card); pl.setContentsMargins(15,12,15,12); pl.setSpacing(7); ptitle=QLabel("ПРОГРЕСС КУРСА"); ptitle.setObjectName("KpiCaption"); pl.addWidget(ptitle); self.home_progress=QLabel(); self.home_progress.setObjectName("Muted"); pl.addWidget(self.home_progress); self.course_bar=QProgressBar(); self.course_bar.setTextVisible(False); pl.addWidget(self.course_bar); lay.addWidget(progress_card)
+        tools=QBoxLayout(QBoxLayout.Direction.LeftToRight)
+        self.home_tools=tools
+        for label,action in (("Калькулятор",self.open_calculator),
+                             ("Справочник формул",lambda:self._open_named_page("formulas")),
+                             ("LrnMath GRAPH",lambda:self._open_named_page("lab"))):
+            button=bind_message(QPushButton(),label);button.setMinimumHeight(70);button.clicked.connect(action);tools.addWidget(button)
+        lay.addLayout(tools)
         lay.addStretch(); return page
+
+    def continue_learning(self):
+        saved=self.db.get_json_setting("ui:last_topic",{}) or {}
+        subject=saved.get("subject");topic=saved.get("topic")
+        if not any(item["name"]==subject and topic in item["topics"] for item in SUBJECTS):
+            subject,topic=SUBJECTS[0]["name"],SUBJECTS[0]["topics"][0]
+        self.show_topic(subject,topic)
     def refresh_home(self):
         while self.home_grid.count():
             item=self.home_grid.takeAt(0); widget=item.widget()
@@ -1359,13 +1441,29 @@ class MainWindow(QMainWindow):
                 state=self.db.topic_learning_progress(item["name"],topic,[q.id for q in questions])
                 total_questions+=state["total"];mastered_questions+=state["mastered"]
         days=plural_count(p["streak"],{"ru":("день","дня","дней"),"kk":("күн",),"en":("day","days")})
-        values=[("ОПЫТ (XP)",p['xp'],"Накопленный опыт"),("ДИСЦИПЛИНЫ",len(SUBJECTS),"В учебной программе"),("ПИТОМЕЦ",p['pet'],"Ваш спутник обучения"),("СЕРИЯ ОБУЧЕНИЯ",days,"Дни занятий подряд")]
+        self.home_welcome.setText(message("Добро пожаловать, {name}!",name=p["name"]))
+        values=[("ОПЫТ (XP)",p['xp'],"Накопленный опыт"),("ДИСЦИПЛИНЫ",len(SUBJECTS),"В учебной программе"),("СЕРИЯ ОБУЧЕНИЯ",days,"Дни занятий подряд"),("УРОВЕНЬ",p["xp"]//100+1,"Уровень аккаунта")]
+        saved=self.db.get_json_setting("ui:last_topic",{}) or {}
+        subject=saved.get("subject");topic=saved.get("topic")
+        if not any(item["name"]==subject and topic in item["topics"] for item in SUBJECTS):
+            subject,topic=SUBJECTS[0]["name"],SUBJECTS[0]["topics"][0]
+        selected=next(item for item in SUBJECTS if item["name"]==subject)
+        mastered=total=0
+        for current_topic in selected["topics"]:
+            state=self._topic_mastery(subject,current_topic);mastered+=state["mastered"];total+=state["total"]
+        self.home_last_subject.setText(tr(subject))
+        self.home_last_topic.setText(topic_title(subject,topic))
+        self.home_last_progress.setText(message("Освоено уникальных заданий: {count} из {total}",
+                                                 count=mastered,total=total))
+        self.home_subject_bar.setRange(0,max(1,total));self.home_subject_bar.setValue(mastered)
         columns=4 if self.width()>=1180 else 2
         self.home_columns=columns
         for i,(a,b,c) in enumerate(values): self.home_grid.addWidget(card(a,b,c),i//columns,i%columns)
         self.home_progress.setText(message("Освоено уникальных заданий: {count} из {total} · {attempts} попыток на устройстве",
             count=mastered_questions,total=total_questions,attempts=s["attempts"]))
         self.course_bar.setRange(0,max(1,total_questions));self.course_bar.setValue(mastered_questions);self.course_bar.setFormat(f"{round(mastered_questions*100/total_questions) if total_questions else 0}%")
+        self.home_activity.refresh()
+        self.home_quests.refresh()
         self.refresh_chrome()
 
     def _active_topic_questions(self,subject,topic):
@@ -1448,10 +1546,25 @@ class MainWindow(QMainWindow):
     def show_topic(self,subject,topic):
         if not self._allow_exam_navigation(self.topic_pages.get((subject,topic))):return
         self.current=(subject,topic); self.ai_chat.topic=topic
+        previous=self.db.get_json_setting("ui:last_topic",{}) or {}
+        tab=previous.get("tab") if (previous.get("subject"),previous.get("topic"))==(subject,topic) else "Теория"
+        self.db.set_last_topic(subject,topic,tab)
         lesson_key=(subject,topic)
         self._open_cached_page(self.topic_pages,lesson_key,f"Тема: {topic}",
             lambda:self._page_scroll(self._build_topic_page(subject,topic,self._topic_lesson(subject,topic))),
-            after=lambda:(self._set_topic_chat_context(subject,topic),self._refresh_topic_gate(subject,topic)))
+            after=lambda:(self._set_topic_chat_context(subject,topic),self._refresh_topic_gate(subject,topic),
+                          self._restore_topic_tab(subject,topic)))
+
+    def _restore_topic_tab(self,subject,topic):
+        saved=self.db.get_json_setting("ui:last_topic",{}) or {}
+        if (saved.get("subject"),saved.get("topic"))!=(subject,topic):return
+        tabs_state=self.topic_tabs.get((subject,topic))
+        if not tabs_state:return
+        tabs,lazy_tabs=tabs_state
+        for index,state in lazy_tabs.items():
+            if state["label"]==saved.get("tab"):
+                tabs.setCurrentIndex(index)
+                return
 
     def _topic_lesson(self,subject,topic):
         lesson_key=(subject,topic,self.preferences.get("language","ru"))
@@ -1532,6 +1645,8 @@ class MainWindow(QMainWindow):
             if callable(settle):settle()
         state=lazy_tabs.get(index)
         if state is None:return
+        if self.current and state["label"] in {"Теория","Практика"}:
+            self.db.set_last_topic(self.current[0],self.current[1],state["label"])
         if state["loaded"]:
             request_id=self.page_loading.begin(state["label"],lambda:self._topic_tab_changed(tabs,index,lazy_tabs))
             QTimer.singleShot(16,lambda:self.page_loading.complete(request_id))

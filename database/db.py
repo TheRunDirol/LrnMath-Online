@@ -202,6 +202,20 @@ class Database:
                 if changed:
                     self._queue_online_event("settings", {"preferences": changed})
 
+    def set_last_topic(self, subject, topic, tab="Теория"):
+        """Persist a course position using untranslated catalogue identifiers."""
+        previous = self.get_json_setting("ui:last_topic", {}) or {}
+        if (previous.get("subject"), previous.get("topic"), previous.get("tab")) == (subject, topic, tab):
+            return
+        position = {"subject": subject, "topic": topic,
+                    "tab": tab if tab in {"Теория", "Практика"} else "Теория",
+                    "updated_at": datetime.now(timezone.utc).isoformat()}
+        with self.conn:
+            self.conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)",
+                              ("ui:last_topic", json.dumps(position, ensure_ascii=False)))
+            if self.get_json_setting("online:active_user_id"):
+                self._queue_online_event("learning_position", position)
+
     def delete_setting(self, key):
         with self.conn:
             self.conn.execute("DELETE FROM settings WHERE key=?", (key,))

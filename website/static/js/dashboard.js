@@ -191,6 +191,18 @@
       const xp=Number(stats.xp)||0, level=Number(stats.level)||1, within=xp%100;
       $("#profile-level").textContent=level; $("#profile-xp").textContent=xp.toLocaleString("ru-RU"); $("#xp-fill").style.width=`${within}%`;
       $("#xp-next").textContent=`${100-within} XP до следующего уровня`;
+      const lastPosition = prefs.learning_position;
+      const oldResume = document.getElementById("dashboard-resume-lesson");
+      oldResume?.remove();
+      if (lastPosition?.subject_id && lastPosition?.topic_id) {
+        const resume = document.createElement("a");
+        resume.id = "dashboard-resume-lesson";
+        resume.className = "button button-small button-ghost";
+        resume.style.marginTop = "12px";
+        resume.href = "/learn.html?" + new URLSearchParams({subject:lastPosition.subject_id, topic:lastPosition.topic_id});
+        resume.textContent = window.LrnLanguage?.translate?.("Продолжить обучение") || "Продолжить обучение";
+        $("#xp-next").after(resume);
+      }
       const answered=Number(stats.answered)||0;
       $("#metric-topics").textContent=Number(stats.completed_topics)||0; $("#metric-answers").textContent=answered;
       const verified = Number(stats.verified_answers) || 0;
