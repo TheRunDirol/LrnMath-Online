@@ -9,6 +9,9 @@
   // The public landing page is static HTML. Keep its source text in one place so
   // switching back to Russian restores the original nodes without a reload.
   const publicText={
+    "Выбрать изображения":["Суреттерді таңдау","Choose images"],
+    "Удалить вложение":["Тіркемені жою","Remove attachment"],
+    "Изображения (до 3 файлов по 1 МБ)":["Суреттер (3 файлға дейін, әрқайсысы 1 МБ)","Images (up to 3 files, 1 MB each)"],
     "Служба поддержки":["Қолдау қызметі","Support"],
     "Возможности":["Мүмкіндіктер","Features"],"О проекте":["Жоба туралы","About"],"Интерфейс":["Интерфейс","Interface"],"Скачать":["Жүктеу","Download"],"Войти":["Кіру","Sign in"],"Регистрация":["Тіркелу","Register"],"Личный кабинет":["Жеке кабинет","Dashboard"],
     "Изучай математику":["Математиканы үйрен","Learn mathematics"],"с ИИ и своим":["ЖИ және өз","with AI and your"],"питомцем":["серігіңмен","companion"],
