@@ -12,7 +12,7 @@ import requests
 from PySide6.QtWidgets import QApplication, QMessageBox, QProgressDialog
 from PySide6.QtCore import Qt
 
-CURRENT_VERSION = "1.0.4"
+CURRENT_VERSION = "1.0.5"
 RELEASE_API = "https://api.github.com/repos/TheRunDirol/LrnMath-Online/releases/latest"
 ASSET_NAME = "LrnMath-Setup.exe"
 

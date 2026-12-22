@@ -24,7 +24,7 @@ from ui.formula_widget import FormulaWidget
 from ui.formula_reference import FormulaReference
 from ui.scientific_calculator import ScientificCalculator
 from ui.activity_calendar import ActivityCalendar, DailyQuests
-from ui.math_text import MathTextWidget, assessment_math_markup, lesson_math_markup
+from ui.math_text import MathTextWidget, assessment_math_markup
 from ui.matrix_transform import MatrixTransformWidget
 from core.lesson_ids import stable_id
 from ui.math_lab import MathLabWidget
@@ -43,7 +43,6 @@ from core.catalog import CatalogStore
 from core import notifications as desktop_notifications
 from ui.ai_wave_panel import AiWavePanel
 from ui.pet_assets import pet_pixmap
-from ui.profile_details import ProfileDetailsDialog
 from ui.youtube_preview import YouTubePreview
 from ui.i18n import (bind_combo, bind_message, format_datetime as format_ru_datetime,
                      format_date as format_ru_date, bind_instruction, completion_message, language_state, message, on_language_changed, plural_count, retranslate_widgets, topic_title, tr)
@@ -1203,8 +1202,9 @@ class MainWindow(QMainWindow):
         self.profile_created=QLabel();self.profile_created.setObjectName("Muted");box.addWidget(self.profile_created)
         self.profile_education=QLabel();self.profile_education.setObjectName("Muted");box.addWidget(self.profile_education)
         self.profile_country=QLabel();self.profile_country.setObjectName("Muted");box.addWidget(self.profile_country)
-        details_button=QPushButton("Изменить образование и страну");details_button.setObjectName("Ghost")
-        details_button.clicked.connect(self._edit_profile_details);box.addWidget(details_button,0,Qt.AlignmentFlag.AlignLeft)
+        details_button=QPushButton();details_button.setObjectName("Ghost")
+        _bind_ui_message(details_button, "Изменить профиль", setter="setText")
+        details_button.clicked.connect(self._open_profile_on_website);box.addWidget(details_button,0,Qt.AlignmentFlag.AlignLeft)
         layout.addWidget(identity)
 
         self.profile_metrics=QGridLayout();self.profile_metrics.setSpacing(10);layout.addLayout(self.profile_metrics)
@@ -1228,12 +1228,10 @@ class MainWindow(QMainWindow):
         layout.addWidget(pet)
         layout.addStretch();self.refresh_profile_page();return page
 
-    def _edit_profile_details(self):
-        if not self.online_client.has_session():
-            self.statusBar().showMessage("Для изменения профиля войдите в аккаунт.",5000);return
-        account=self.db.get_json_setting("online:profile",{}) or {}
-        dialog=ProfileDetailsDialog(self.online_client,account,self)
-        if dialog.exec():self.refresh_profile_page()
+    def _open_profile_on_website(self):
+        url=QUrl("https://lrn-math-ai-online.vercel.app/dashboard?page=profile")
+        if not QDesktopServices.openUrl(url):
+            self.statusBar().showMessage(tr("Не удалось открыть страницу профиля."),5000)
 
     def _begin_logout(self):
         if getattr(self,"_logout_pending",False):return
@@ -1768,8 +1766,8 @@ class MainWindow(QMainWindow):
             return content
 
         def text_block(content, value, muted=False):
-            label=MathTextWidget(lesson_math_markup(value))
-            label.set_content_font_size(15)
+            label=MathTextWidget(assessment_math_markup(value))
+            label.set_content_font_size(16)
             label.setObjectName("Muted" if muted else "MathText")
             content.addWidget(label)
             return label
@@ -1851,7 +1849,7 @@ class MainWindow(QMainWindow):
         if visual_data or visualization:
             content=section("6. Геометрическая интерпретация", "#5bd8d0")
             if visualization:
-                explanation=MathTextWidget(lesson_math_markup(description or f"Схема показывает ключевую конструкцию темы «{topic}». Изменяйте параметры и сопоставляйте изображение с формулами и разобранными примерами выше."));explanation.setMinimumHeight(150)
+                explanation=MathTextWidget(assessment_math_markup(description or f"Схема показывает ключевую конструкцию темы «{topic}». Изменяйте параметры и сопоставляйте изображение с формулами и разобранными примерами выше."));explanation.setMinimumHeight(150)
                 visual_caption=QLabel(suggestion or f"Интерактивная схема: {topic}");visual_caption.setObjectName("Muted");visual_caption.setWordWrap(True)
                 visual_host=QWidget();visual_layout=QVBoxLayout(visual_host);visual_layout.setContentsMargins(0,0,0,0);visual_layout.addWidget(visual_caption);visual_layout.addWidget(visualization,1)
                 content.addWidget(_ResponsiveLessonSplit(explanation,visual_host))
@@ -1878,11 +1876,11 @@ class MainWindow(QMainWindow):
         content=section("Вопросы для самопроверки")
         if lesson["self_check"]:
             for question in lesson["self_check"]:
-                row=QHBoxLayout(); prompt=MathTextWidget(lesson_math_markup(question["question"])); row.addWidget(prompt,1)
+                row=QHBoxLayout(); prompt=MathTextWidget(assessment_math_markup(question["question"])); prompt.set_content_font_size(16); row.addWidget(prompt,1)
                 reveal=QPushButton("Показать ответ"); reveal.setObjectName("Ghost"); row.addWidget(reveal)
-                answer=MathTextWidget(lesson_math_markup(question["answer"])); answer.setObjectName("Muted"); answer.hide()
+                answer=MathTextWidget(assessment_math_markup(question["answer"])); answer.set_content_font_size(16); answer.setObjectName("Muted"); answer.hide()
                 if question.get("explanation"):
-                    answer.set_text(lesson_math_markup(question["answer"]+"\n\n"+tr("Почему: ")+question["explanation"]))
+                    answer.set_text(assessment_math_markup(question["answer"]+"\n\n"+tr("Почему: ")+question["explanation"]))
                 reveal.clicked.connect(lambda _=False,button=reveal,label=answer: (label.setVisible(not label.isVisible()),button.setText(tr("Скрыть ответ" if label.isVisible() else "Показать ответ"))))
                 content.addLayout(row); content.addWidget(answer)
         else: text_block(content, tr("Вопросы для самопроверки ещё готовятся."), True)
