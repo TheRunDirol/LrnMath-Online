@@ -6,12 +6,15 @@ import os
 import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
-from dotenv import load_dotenv
+from dotenv import dotenv_values
 
 # Only the public Supabase project settings may enter a Desktop bundle.
-load_dotenv(Path(SPECPATH) / ".env", override=False)
-public_url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
-public_key = (os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY") or "").strip()
+# Read the source file without loading AI or server secrets into the build process.
+public_settings = dotenv_values(Path(SPECPATH) / ".env")
+public_url = str(os.getenv("SUPABASE_URL") or public_settings.get("SUPABASE_URL") or "").strip().rstrip("/")
+public_key = str(os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY")
+                 or public_settings.get("SUPABASE_PUBLISHABLE_KEY")
+                 or public_settings.get("SUPABASE_ANON_KEY") or "").strip()
 public_key_ok = public_key.startswith("sb_publishable_")
 if not public_key_ok and public_key:
     try:

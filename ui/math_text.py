@@ -7,13 +7,14 @@ import base64
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import QApplication, QFrame, QLabel, QSizePolicy, QTextBrowser, QTextEdit, QVBoxLayout, QWidget
 
-from ui.formula_widget import FormulaWidget, formula_data_uri, normalize_math, _MATRIX_ENV, _matrix_parts
+from ui.formula_widget import FormulaWidget, formula_data_uri, matrix_data_uri, normalize_math, _MATRIX_ENV, _matrix_parts
 
 
 _MATH = re.compile(r"(\$\$[\s\S]*?\$\$|\\begin\{(?P<math_env>pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|matrix|smallmatrix|array|cases|aligned|aligned\*|gathered|gather|gather\*|align|align\*|equation|equation\*|multline)\}(?:\{[^{}]*\})?[\s\S]*?\\end\{(?P=math_env)\}|\\\[[\s\S]*?\\\]|\$[^$\n]+\$|\\\([^\n]+?\\\))")
 _LESSON_FRACTION=re.compile(r"(?<![\w.])(\([^()\n]+\)|[+\-]?(?:\d+(?:[.,]\d+)?|[^\W\d_][\w₀-₉]*))\s*/\s*(\([^()\n]+\)|[+\-]?(?:\d+(?:[.,]\d+)?|[^\W\d_][\w₀-₉]*))(?![\w.])",re.UNICODE)
 _LESSON_DATE=re.compile(r"(?<!\d)\d{1,4}[./-]\d{1,2}[./-]\d{1,4}(?!\d)")
 _LESSON_MATH=re.compile(r"\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([^\n]*?\\\)|\$[^$\n]+\$|\\begin\{([A-Za-z*]+)\}[\s\S]*?\\end\{\1\}")
+_PLAIN_MATRIX=re.compile(r"(?<![\w\\])(?:(?P<det>det)\s*\(\s*)?(?P<matrix>\[\s*\[[^\[\]\n]+\](?:\s*,\s*\[[^\[\]\n]+\])+\s*\])\s*(?(det)\))")
 
 def lesson_math_markup(value):
     """Render slash fractions in authored math prose without rewriting date-like text."""
@@ -28,6 +29,31 @@ def lesson_math_markup(value):
     for index,token in enumerate(date_tokens):source=source.replace(f"LESSONDATE{index}TOKEN",token)
     for index,token in enumerate(math_tokens):source=source.replace(f"LESSONMATH{index}TOKEN",token)
     return source
+
+
+def assessment_math_markup(value):
+    """Format plain matrix notation for display without altering stored answers."""
+    source=str(value or "")
+    protected=[]
+    def protect(match):
+        protected.append(match.group(0))
+        return f"LRNPROTECTED{len(protected)-1}TOKEN"
+    source=_LESSON_MATH.sub(protect,source)
+    def matrix(match):
+        rows=re.findall(r"\[([^\[\]]+)\]",match.group("matrix"))
+        cells=[[cell.strip() for cell in row.split(",")] for row in rows]
+        if (not 2<=len(cells)<=6 or not 2<=len(cells[0])<=6 or
+                any(len(row)!=len(cells[0]) or any(not re.fullmatch(r"[\w.+\-*/^() ]{1,30}",cell) for cell in row) for row in cells)):
+            return match.group(0)
+        environment="vmatrix" if match.group("det") else "pmatrix"
+        body=r"\\".join(" & ".join(row) for row in cells)
+        return "$\\begin{"+environment+"}"+body+"\\end{"+environment+"}$"
+    source=_PLAIN_MATRIX.sub(matrix,source)
+    source=re.sub(r"(?<![\w\\])det\s*\(\s*([A-Za-z][A-Za-z0-9_]*)\s*\)",
+                  lambda match:r"$\det("+match.group(1)+")$",source)
+    for index,token in enumerate(protected):
+        source=source.replace(f"LRNPROTECTED{index}TOKEN",token)
+    return lesson_math_markup(source)
 
 
 class _RichTextBlock(QTextBrowser):
@@ -91,7 +117,8 @@ def _markdown_html(text, color="#e7edf6"):
             if cursor<len(raw_lines) and re.match(r"^\s+.+$",raw_lines[cursor]) and not re.match(r"^\s*(?:[-*+]|\d+[.)])\s+",raw_lines[cursor]):
                 items[-1]+="<br>"+inline(raw_lines[cursor].strip());cursor+=1
         tag="ol" if ordered else "ul"
-        return f"<{tag} style='margin:0 0 10px;padding-left:22px;line-height:1.45'>"+"".join(item+"</li>" for item in items)+f"</{tag}>",cursor
+        start_value=f" start='{int(marker.group(2)[:-1])}'" if ordered else ""
+        return f"<{tag}{start_value} style='margin:0 0 10px;padding-left:22px;line-height:1.45'>"+"".join(item+"</li>" for item in items)+f"</{tag}>",cursor
     while index<len(raw_lines):
         raw=raw_lines[index]
         if not raw.strip():
@@ -178,6 +205,9 @@ class MathTextWidget(QWidget):
         latex=normalize_math(latex)
         try:
             if _MATRIX_ENV.search(latex):
+                matrix_image=matrix_data_uri(latex,self._theme)
+                if matrix_image:
+                    return '<img alt="'+html.escape(token,quote=True)+'" src="'+matrix_image+'" style="display:inline-block;vertical-align:middle;max-width:100%;object-fit:contain">'
                 parts=_matrix_parts(latex)
                 if parts:
                     _env, rows, _separators, left, right, prefix, suffix = parts

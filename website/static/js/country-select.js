@@ -49,7 +49,7 @@
     widget.selected.value=code||"";widget.search.value=code?countryName(code):"";widget.close();
     if(notify)widget.selected.dispatchEvent(new Event("change",{bubbles:true}));
   }
-  create("#on-birth","on-country");create("#birth-date","country-code");create("#reg-email","reg-country");
+  create("#on-birth","on-country");create("#birth-date","country-code");
   const ready=fetch("/api/v1/countries").then(response=>{if(!response.ok)throw new Error("Не удалось загрузить список стран");return response.json();}).then(data=>{
     countries=(data.items||[]).map(item=>({code:item.code,names:Object.fromEntries(locales.map(locale=>[locale,countryName(item.code,locale)]))}));
     countries.sort((a,b)=>a.names[language].localeCompare(b.names[language],language));return countries;

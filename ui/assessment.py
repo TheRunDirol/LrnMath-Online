@@ -26,7 +26,7 @@ from core.exam_rules import grade_for
 from core.questions import Question, check_question_answer, questions_for_topic
 from database.db import Database
 from ui.formula_widget import FormulaWidget
-from ui.math_text import MathTextWidget, lesson_math_markup
+from ui.math_text import MathTextWidget, assessment_math_markup, lesson_math_markup
 from ui.question_content import GraphMaterial, table_material, code_material
 from ui.matrix_transform import MatrixTransformWidget
 
@@ -112,7 +112,9 @@ def _option_row(layout,host,control,option):
     row=QWidget(host); line=QHBoxLayout(row); line.setContentsMargins(0,1,0,1); line.setSpacing(8)
     control.setText(""); line.addWidget(control,0,Qt.AlignmentFlag.AlignTop)
     content=QVBoxLayout(); content.setContentsMargins(0,0,0,0); content.setSpacing(4)
-    content.addWidget(MathTextWidget(lesson_math_markup(str(option.get("text",""))),max_width=560))
+    option_text=MathTextWidget(assessment_math_markup(str(option.get("text",""))),max_width=560)
+    option_text.set_content_font_size(16)
+    content.addWidget(option_text)
     image_path=_local_image_path(option.get("image"))
     if image_path:
         pixmap=QPixmap(str(image_path))
@@ -237,7 +239,7 @@ def _add_explanation_content(layout,source):
     cursor=0
     for match in image_pattern.finditer(text):
         before=text[cursor:match.start()]
-        if before.strip():layout.addWidget(MathTextWidget(lesson_math_markup(before)))
+        if before.strip():layout.addWidget(MathTextWidget(assessment_math_markup(before)))
         path=_local_image_path(match.group(2))
         if path:
             pixmap=QPixmap(str(path))
@@ -251,7 +253,7 @@ def _add_explanation_content(layout,source):
             unavailable=QLabel("Иллюстрация в сохранённом объяснении недоступна.");unavailable.setWordWrap(True);unavailable.setObjectName("Muted");layout.addWidget(unavailable)
         cursor=match.end()
     remaining=text[cursor:]
-    if remaining.strip():layout.addWidget(MathTextWidget(lesson_math_markup(remaining)))
+    if remaining.strip():layout.addWidget(MathTextWidget(assessment_math_markup(remaining)))
 
 
 class AssessmentSessionWidget(QWidget):
@@ -379,7 +381,7 @@ class AssessmentSessionWidget(QWidget):
         self.visual_layout = QVBoxLayout(self.visual_host); self.visual_layout.setContentsMargins(0,0,0,0); self.visual_layout.setSpacing(0); qlayout.addWidget(self.visual_host)
         self.answer_host = QWidget(); self.answer_host.setMinimumSize(0,0); self.answer_host.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Maximum)
         self.answer_layout = QVBoxLayout(self.answer_host); self.answer_layout.setContentsMargins(0,0,0,0); self.answer_layout.setSpacing(0); qlayout.addWidget(self.answer_host)
-        self.hint_label = QLabel(); self.hint_label.setWordWrap(True); self.hint_label.setObjectName("Muted"); self.hint_label.hide(); qlayout.addWidget(self.hint_label)
+        self.hint_label = MathTextWidget(""); self.hint_label.set_content_font_size(16); self.hint_label.setObjectName("Muted"); self.hint_label.hide(); qlayout.addWidget(self.hint_label)
         self.answer_status = QLabel("Выбор сохранится при переходе. Результаты будут показаны после завершения.")
         self.answer_status.setObjectName("Muted"); self.answer_status.setWordWrap(True); qlayout.addWidget(self.answer_status)
         if self.mode == "practice":
@@ -424,7 +426,7 @@ class AssessmentSessionWidget(QWidget):
             return
         width=max(0,self.splitter.contentsRect().width())
         height=max(0,self.splitter.contentsRect().height())
-        vertical=width<900
+        vertical=width<690
         orientation=Qt.Orientation.Vertical if vertical else Qt.Orientation.Horizontal
         if self.splitter.orientation()!=orientation:
             self.splitter.setOrientation(orientation)
@@ -438,7 +440,7 @@ class AssessmentSessionWidget(QWidget):
             self.navigation_scroll.setMinimumHeight(0)
             self.question_scroll.setMinimumHeight(0)
             available=max(0,width)
-            nav_width=min(290,max(220,int(available*.22)))
+            nav_width=min(290,max(210,int(available*.24)))
             self.splitter.setSizes([max(0,available-nav_width),nav_width])
 
     def _rebuild_navigation(self):
@@ -517,7 +519,7 @@ class AssessmentSessionWidget(QWidget):
         _bind_ui_message(self.answered_label,"{count} из {total} отвечено",count=chosen,total=len(self.questions))
         self.progress_bar.setValue(chosen)
         self.question_layout.removeWidget(self.question_title); self.question_title.deleteLater()
-        self.question_title=MathTextWidget(lesson_math_markup(question.prompt)); self.question_layout.insertWidget(0,self.question_title)
+        self.question_title=MathTextWidget(assessment_math_markup(question.prompt)); self.question_title.set_content_font_size(17); self.question_layout.insertWidget(0,self.question_title)
         difficulty=_ui_tr({"easy":"Лёгкая","medium":"Средняя","hard":"Сложная"}.get(question.difficulty,question.difficulty))
         meta=f"{topic_title(question.subject,question.topic)} · {difficulty}" if self.mode=="exam" else message(
             "Вопрос {index} · {difficulty}",index=self.index+1,difficulty=difficulty)
@@ -531,7 +533,7 @@ class AssessmentSessionWidget(QWidget):
             if hasattr(control,"toggled"):control.toggled.connect(self._answer_changed)
             elif hasattr(control,"currentIndexChanged"):control.currentIndexChanged.connect(self._answer_changed)
             else:control.textChanged.connect(self._answer_changed)
-        if self.hint_button: self.hint_button.setEnabled(bool(question.hint)); self.hint_label.clear(); self.hint_label.hide()
+        if self.hint_button: self.hint_button.setEnabled(bool(question.hint)); self.hint_label.set_text(""); self.hint_label.hide()
         self.answer_status.setText(tr("Выбор сохранён. Проверка будет после завершения." if initial else "Выберите или введите ответ. Результат будет известен после завершения."))
         self.previous_button.setEnabled(self.index>0); self.next_button.setEnabled(self.index<len(self.questions)-1)
         self.visual_host.setVisible(bool(self.visual_layout.count()))
@@ -570,7 +572,7 @@ class AssessmentSessionWidget(QWidget):
     def show_hint(self):
         question=self.questions[self.index]
         if question.hint:
-            self.hint_label.setText(message("Подсказка: {hint}",hint=question.hint)); self.hint_label.show()
+            self.hint_label.set_text(assessment_math_markup(message("Подсказка: {hint}",hint=question.hint))); self.hint_label.show()
 
     def _answer_counts(self):
         selected=sum(bool(self.answers.get(question.id)) for question in self.questions)
@@ -767,13 +769,13 @@ class TheorySelfCheckWidget(QWidget):
 
     def _set_self_check_prompt(self,text):
         old=self.prompt; self.prompt_layout=old.parentWidget().layout(); self.prompt_layout.removeWidget(old); old.deleteLater()
-        self.prompt=MathTextWidget(lesson_math_markup(text)); self.prompt.setStyleSheet("font-weight:750"); self.prompt_layout.insertWidget(1,self.prompt)
+        self.prompt=MathTextWidget(assessment_math_markup(text)); self.prompt.set_content_font_size(16); self.prompt.setStyleSheet("font-weight:750"); self.prompt_layout.insertWidget(1,self.prompt)
 
     def _set_feedback(self,text):
         while self.feedback_layout.count():
             item=self.feedback_layout.takeAt(0); widget=item.widget()
             if widget: widget.hide(); widget.setParent(None); widget.deleteLater()
-        if text:self.feedback_layout.addWidget(MathTextWidget(lesson_math_markup(text)))
+        if text:self.feedback_layout.addWidget(MathTextWidget(assessment_math_markup(text)))
 
     def draw(self):
         self.state["index"]=self.index; self.question=self._question()
@@ -908,7 +910,7 @@ class AssessmentResultWidget(QWidget):
                             source_prompt=original.source_prompt)
         question=localize_question(_question_from_dict(data),language_state.language)
         prompt_box=self._detail_section("Задание")
-        prompt=MathTextWidget(lesson_math_markup(f"{index+1}. {question.prompt}")); prompt.setStyleSheet("font-weight:750;font-size:15px");prompt_box.addWidget(prompt)
+        prompt=MathTextWidget(assessment_math_markup(f"{index+1}. {question.prompt}")); prompt.set_content_font_size(16); prompt.setStyleSheet("font-weight:750");prompt_box.addWidget(prompt)
         if question.translation_fallback:
             prompt_box.addWidget(QLabel(message("Показан исходный текст ({code})",code=question.source_language.upper())))
         if question.image or question.visualization or question.materials:
@@ -982,12 +984,12 @@ class MistakeReviewItem(QFrame):
         self.heading=QLabel(f"{tr(mistake.get('subject'))} · {topic_title(mistake.get('subject'),mistake.get('topic'))}"); self.heading.setObjectName("Eyebrow"); layout.addWidget(self.heading)
         state_text={"open":"Не исправлено","later":"Повторить позже","resolved":"Исправлено"}.get(mistake.get("status"),"Не исправлено")
         self.state_badge=QLabel(); bind_message(self.state_badge,state_text); self.state_badge.setObjectName("Muted"); layout.addWidget(self.state_badge)
-        self.prompt=MathTextWidget(lesson_math_markup(self.question.prompt)); self.prompt.setStyleSheet("font-weight:750"); layout.addWidget(self.prompt)
+        self.prompt=MathTextWidget(assessment_math_markup(self.question.prompt)); self.prompt.set_content_font_size(17); self.prompt.setStyleSheet("font-weight:750"); layout.addWidget(self.prompt)
         _add_question_visual(layout,self.question)
         self.previous=QLabel(); bind_message(self.previous,"Последний ответ: {answer}",answer=lambda:_answer_display(self.question,mistake.get("last_answer"))); self.previous.setObjectName("Muted"); self.previous.setWordWrap(True); layout.addWidget(self.previous)
         if mistake.get("status")=="resolved":
             self.expected=QLabel(); bind_message(self.expected,"Правильный ответ: {answer}",answer=lambda:_answer_display(self.question,_expected_value(self.question))); self.expected.setWordWrap(True); self.expected.setStyleSheet("color:#65dfb1;font-weight:650"); layout.addWidget(self.expected)
-            self.explanation=MathTextWidget(lesson_math_markup(tr("Объяснение: ")+self.question.explanation)); layout.addWidget(self.explanation)
+            self.explanation=MathTextWidget(assessment_math_markup(tr("Объяснение: ")+self.question.explanation)); self.explanation.set_content_font_size(16); layout.addWidget(self.explanation)
             self.input=None; self.feedback=None; self.check=None; self.resolve=None; self.defer=None
             on_language_changed(self,self._change_language)
             return
@@ -1005,11 +1007,11 @@ class MistakeReviewItem(QFrame):
         self.question=localize_question(self._source_question,language)
         subject=self.mistake.get("subject"); topic=self.mistake.get("topic")
         self.heading.setText(f"{tr(subject)} · {topic_title(subject,topic)}")
-        self.prompt.set_text(lesson_math_markup(self.question.prompt))
+        self.prompt.set_text(assessment_math_markup(self.question.prompt))
         bind_message(self.previous,"Последний ответ: {answer}",answer=lambda:_answer_display(self.question,self.mistake.get("last_answer")))
         if self.input is None:
             bind_message(self.expected,"Правильный ответ: {answer}",answer=lambda:_answer_display(self.question,_expected_value(self.question)))
-            self.explanation.set_text(lesson_math_markup(tr("Объяснение: ")+self.question.explanation))
+            self.explanation.set_text(assessment_math_markup(tr("Объяснение: ")+self.question.explanation))
             return
         answer=self.input.answer()
         previous=self.input

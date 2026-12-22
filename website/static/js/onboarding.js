@@ -35,15 +35,17 @@
     $("#on-birth").value = profile.birth_date || "";
     window.LrnCountries?.ready.then(() => { window.LrnCountries.setValue("on-country",profile.country_code || ""); }).catch(() => status("Не удалось загрузить список стран. Повторите загрузку страницы."));
     $("#on-education").value = window.LrnEducation?.canonical(profile.education) || profile.education || "";
-    $("#on-course").value = profile.study_course || "";
     window.LrnEducation?.refresh();
+    window.LrnEducation?.setValue("on-course", profile.study_course || "");
     $("#on-math").value = settings.math_level || "";
     const pet = allowedPets.has(settings.pet) ? settings.pet : "";
     const petRadio = [...document.querySelectorAll('input[name="on-pet"]')].find((el) => el.value === pet);
     if (petRadio) petRadio.checked = true;
   }
   function currentStep() {
-    if (!(profile.username && profile.birth_date && profile.country_code && profile.education && settings.math_level)) return 1;
+    const allowed = window.LrnEducation?.courses[window.LrnEducation?.canonical(profile.education)];
+    if (!(profile.username && profile.birth_date && profile.country_code && profile.education && settings.math_level)
+        || (allowed?.length && !profile.study_course)) return 1;
     if (!settings.pet_saved) return 2;
     return 3;
   }
@@ -52,23 +54,26 @@
     try {
       const [p, s] = await Promise.all([initialProfile || api("/me"), api("/me/settings")]);
       profile = p; settings = s;
-      if (p.onboarding_completed) { location.reload(); return; }
+      if (p.onboarding_completed) { location.replace("/dashboard"); return true; }
       fillForm();
       section.hidden = false;
       const account = $("#account"); if (account) account.hidden = false;
       const auth = $("#auth"); if (auth) auth.hidden = true;
       document.querySelectorAll("#account > section:not(#onboarding)").forEach((el) => { el.hidden = true; });
+      const retry = $("#onboarding-retry"); if (retry) retry.hidden = true;
       setStep(currentStep()); status("");
+      return true;
     } catch (error) {
       section.hidden = false;
       status(error.message + " Проверьте соединение и нажмите «Повторить загрузку».");
       const retry = $("#onboarding-retry"); if (retry) retry.hidden = false;
+      return false;
     } finally { busy(false); }
   }
   async function run(action, next) {
     if (working) return;
     busy(true); status("Сохраняем…");
-    try { await action(); await refresh(); if (next) setStep(next); }
+    try { await action(); if (next === "dashboard") { location.replace("/dashboard"); return; } if (await refresh() && next) setStep(Math.min(next, currentStep())); }
     catch (error) { status(error.message); }
     finally { busy(false); }
   }
@@ -77,7 +82,7 @@
     const math = $("#on-math").value;
     if (!allowedMath.has(math)) { status("Выберите уровень математики."); return; }
     run(async () => {
-      const body = { username: $("#on-username").value.trim(), birth_date: $("#on-birth").value || null, country_code: $("#on-country").value || null, education: $("#on-education").value.trim(), study_course: $("#on-course").value.trim() };
+      const body = { username: $("#on-username").value.trim(), birth_date: $("#on-birth").value || null, country_code: $("#on-country").value || null, education: $("#on-education").value.trim(), study_course: window.LrnEducation?.getValue("on-course") || "" };
       await api("/me", { method: "PATCH", body: JSON.stringify(body) });
       await api("/me/settings", { method: "PATCH", body: JSON.stringify({ preferences: { math_level: math } }) });
     }, 2);
@@ -90,11 +95,12 @@
   $("#onboarding-confirm")?.addEventListener("click", () => run(async () => {
     const verified = await api("/me");
     const prefs = await api("/me/settings");
-    if (!(verified.username && verified.birth_date && verified.country_code && verified.education && prefs.pet_saved && allowedMath.has(prefs.math_level))) throw new Error("Не все настройки сохранены. Вернитесь к незаполненному шагу.");
+    const allowed = window.LrnEducation?.courses[window.LrnEducation?.canonical(verified.education)];
+    if (!(verified.username && verified.birth_date && verified.country_code && verified.education && prefs.pet_saved && allowedMath.has(prefs.math_level))
+        || (allowed?.length && !verified.study_course)) throw new Error("Не все настройки сохранены. Вернитесь к незаполненному шагу.");
     await api("/me", { method: "PATCH", body: JSON.stringify({ onboarding_completed: true }) });
-    location.reload();
-  }));
-  $("#onboarding-retry")?.addEventListener("click", refresh);
+  }, "dashboard"));
+  $("#onboarding-retry")?.addEventListener("click", () => refresh());
   window.addEventListener("lrn-profile-loaded", (event) => {
     session = event.detail?.session || null;
     if (!session) { section.hidden = true; return; }

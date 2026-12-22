@@ -9,8 +9,8 @@ from matplotlib import rc_context
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 from matplotlib.transforms import Bbox
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QPixmap
+from PySide6.QtCore import Qt, QBuffer, QIODevice
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 
@@ -104,6 +104,69 @@ def formula_data_uri(latex, display=False, theme="dark"):
     if _MATRIX_ENV.search(latex):return None
     image = _render_formula(latex, 17 if display else 14, "#182c43" if theme == "light" else "#f3f2fa")
     return "data:image/png;base64," + base64.b64encode(image).decode("ascii") if image else None
+
+
+@lru_cache(maxsize=256)
+def matrix_data_uri(latex, theme="dark"):
+    """Draw an aligned matrix as one image so rich text cannot split its rows."""
+    parts=_matrix_parts(normalize_math(latex))
+    if not parts:return None
+    _env,rows,_separators,left,right,prefix,suffix=parts
+    if prefix or suffix or len(rows)>8 or len(rows[0])>8:return None
+    font=QFont("Cambria Math",15)
+    metrics=QFontMetrics(font)
+    cells=[]; widths=[0]*len(rows[0]); heights=[]
+    for row in rows:
+        rendered=[]; row_height=metrics.height()
+        for column,cell in enumerate(row):
+            uri=formula_data_uri(cell,True,theme) if cell else None
+            picture=QImage.fromData(base64.b64decode(uri.split(",",1)[1])) if uri else QImage()
+            cell_width=picture.width() if not picture.isNull() else metrics.horizontalAdvance(cell or " ")
+            cell_height=picture.height() if not picture.isNull() else metrics.height()
+            widths[column]=max(widths[column],cell_width)
+            row_height=max(row_height,cell_height)
+            rendered.append((picture,cell))
+        cells.append(rendered);heights.append(row_height)
+    gap=14; row_gap=6; side=18 if left or right else 8
+    width=sum(widths)+gap*(len(widths)-1)+side*2
+    height=sum(heights)+row_gap*(len(heights)-1)+12
+    if width>2400 or height>1600:return None
+    image=QImage(width,height,QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(Qt.GlobalColor.transparent)
+    painter=QPainter(image);painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    color=QColor("#182c43" if theme=="light" else "#f3f2fa")
+    painter.setPen(QPen(color,2));painter.setFont(font)
+    y=6
+    for row_index,row in enumerate(cells):
+        x=side
+        for column,(picture,cell) in enumerate(row):
+            cell_width=picture.width() if not picture.isNull() else metrics.horizontalAdvance(cell or " ")
+            cell_height=picture.height() if not picture.isNull() else metrics.height()
+            cell_x=x+(widths[column]-cell_width)//2
+            cell_y=y+(heights[row_index]-cell_height)//2
+            if picture.isNull():painter.drawText(cell_x,cell_y+metrics.ascent(),cell)
+            else:painter.drawImage(cell_x,cell_y,picture)
+            x+=widths[column]+gap
+        y+=heights[row_index]+row_gap
+    top,bottom=4,height-4
+    def delimiter(symbol,x,mirror=False):
+        if symbol in ("|","‖"):
+            painter.drawLine(x,top,x,bottom)
+            if symbol=="‖":painter.drawLine(x+(3 if not mirror else -3),top,x+(3 if not mirror else -3),bottom)
+        elif symbol in ("[","]"):
+            painter.drawLine(x,top,x,bottom)
+            end=x+(5 if not mirror else -5)
+            painter.drawLine(x,top,end,top);painter.drawLine(x,bottom,end,bottom)
+        elif symbol in ("(",")"):
+            path=QPainterPath();path.moveTo(x+(6 if not mirror else -6),top)
+            path.cubicTo(x-(3 if not mirror else -3),top+height*.25,x-(3 if not mirror else -3),bottom-height*.25,x+(6 if not mirror else -6),bottom)
+            painter.drawPath(path)
+    if left:delimiter(left,7)
+    if right:delimiter(right,width-8,True)
+    painter.end()
+    buffer=QBuffer();buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+    image.save(buffer,"PNG")
+    return "data:image/png;base64,"+base64.b64encode(bytes(buffer.data())).decode("ascii")
 
 
 class FormulaWidget(QWidget):

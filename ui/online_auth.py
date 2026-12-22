@@ -1,6 +1,7 @@
 """Email/password sign-in dialog with links to the canonical website auth flow."""
 from ui.i18n import bind_message as _bind_ui_message, tr as _ui_tr
 import threading
+import re
 from PySide6.QtCore import QUrl, QThread, Signal, QPropertyAnimation, QEasingCurve, QAbstractAnimation, Qt
 from PySide6.QtGui import QDesktopServices, QIcon
 from pathlib import Path
@@ -44,7 +45,12 @@ class GoogleSignInWorker(QThread):
         try:
             google_sign_in(self.client, self.browser_url.emit, self.cancelled)
             if not self.cancelled.is_set():
-                self.finished_with_profile.emit(self.client.get_profile(cache=False))
+                try:
+                    profile = self.client.get_profile(cache=False)
+                except Exception as error:
+                    error.oauth_stage = "profile"
+                    raise
+                self.finished_with_profile.emit(profile)
         except OAuthCancelled:
             pass
         except Exception as error:
@@ -190,7 +196,18 @@ class OnlineAuthDialog(QDialog):
         elif isinstance(error,OnlineAPIError):
             message=str(error) if error.status_code in (400,401,403) else "Сервис входа временно недоступен. Попробуйте позже."
         else:message="Не удалось завершить вход. Проверьте подключение и повторите попытку."
-        self.status.setText(message if google_flow else message+self._diagnostic_text(error))
+        if google_flow:
+            stage = getattr(error, "oauth_stage", None)
+            labels = {"code_exchange": "PKCE", "session_storage": "Keyring", "profile": "API /me"}
+            if stage in labels:
+                status = getattr(error, "status_code", None)
+                code = getattr(error, "code", None)
+                # Never display provider messages or arbitrary response bodies.
+                safe_code = code if isinstance(code, str) and re.fullmatch(r"[a-zA-Z0-9_]{1,64}", code) else "—"
+                message += f"\n{labels[stage]} · HTTP {status if isinstance(status, int) else '—'} · {safe_code}"
+            self.status.setText(message)
+        else:
+            self.status.setText(message+self._diagnostic_text(error))
 
     def reject(self):
         if isinstance(self.worker,GoogleSignInWorker) and self.worker.isRunning():

@@ -1,9 +1,9 @@
 ﻿#define AppName "LrnMath"
 #ifndef DesktopSource
-  #define DesktopSource "..\dist\desktop-update\LrnMath"
+  #error Pass /DDesktopSource with the newly built Desktop directory.
 #endif
 #ifndef AppVersion
-  #define AppVersion "1.0.3"
+  #define AppVersion "1.0.4"
 #endif
 
 [Setup]

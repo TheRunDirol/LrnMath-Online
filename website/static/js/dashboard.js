@@ -233,7 +233,7 @@
       $("#username").value=me.username || ""; $("#birth-date").value=me.birth_date || "";
       const education=$("#education"); education.querySelector("[data-legacy]")?.remove();
       if(me.education && ![...education.options].some(option=>option.value===me.education)) { const option=new Option(me.education,me.education); option.dataset.legacy="true"; education.add(option); }
-      education.value=window.LrnEducation?.canonical(me.education)||me.education||""; $("#study-course").value=me.study_course || ""; courseVisibility();
+      education.value=window.LrnEducation?.canonical(me.education)||me.education||""; courseVisibility(); window.LrnEducation?.setValue("study-course",me.study_course || "");
       window.LrnCountries?.ready.then(() => { window.LrnCountries.setValue("country-code",me.country_code || ""); }).catch(() => message($("#profile-status"),"Не удалось загрузить список стран.",true));
       renderList($("#exam-list"), exams.items || [], x=>simpleRow(x.is_historical ? "Экзамен · результат не полностью подтверждён" : `${x.score}% · ${x.correct_answers}/${x.total_questions}`,LrnDates.formatDateTime(x.completed_at)), "Результатов экзаменов пока нет.");
       renderList($("#subject-performance"), (discipline.items || []).filter(item => item.completed_topics || item.verified_answers),
@@ -338,26 +338,29 @@
   const profileFieldSelectors={username:"#username",birth_date:"#birth-date",country_code:"#country-code",education:"#education",study_course:"#study-course"};
   async function saveProfileField(key){
     const field=$(profileFieldSelectors[key]),button=document.querySelector(`[data-profile-edit="${key}"]`),old=profile?.[key]??"";
-    const value=key==="birth_date"?(field.value||null):field.value.trim();
-    if(value===(old||null)){field.disabled=true;if(key==="country_code")window.LrnCountries?.disable("country-code");button.disabled=false;return;}
-    button.disabled=true;field.disabled=true;message($("#profile-status"),"Сохраняем…");
+    const value=key==="birth_date"?(field.value||null):key==="study_course"?(window.LrnEducation?.getValue("study-course")||""):field.value.trim();
+    if(value===(old||null)){field.disabled=true;if(key==="country_code")window.LrnCountries?.disable("country-code");if(key==="study_course")window.LrnEducation?.setDisabled("study-course",true);button.disabled=false;return;}
+    button.disabled=true;field.disabled=true;if(key==="study_course")window.LrnEducation?.setDisabled("study-course",true);message($("#profile-status"),"Сохраняем…");
     try{
       const saved=await api("/me",{method:"PATCH",body:JSON.stringify({[key]:value})});
       profile={...profile,...saved};
-      if(key==="education")$("#study-course").value=saved.study_course||"";
+      if(key==="education")window.LrnEducation?.setValue("study-course",saved.study_course||"");
       if(key==="username"){$("#profile-name").textContent=value||"Ученик LrnMath";$("#top-username").textContent=value||profile.email||"Ученик";}
       if(key==="education"){$("#profile-caption").textContent=value?`${value}${profile.study_course?` · ${profile.study_course}`:""}`:"Ученик LrnMath";courseVisibility();}
       if(key==="study_course"){$("#profile-caption").textContent=profile.education?`${profile.education}${value?` · ${value}`:""}`:"Ученик LrnMath";}
       message($("#profile-status"),"Сохранено");
-    }catch(error){field.value=old||"";log("profile_field_update",error);message($("#profile-status"),error.message||"Не удалось сохранить профиль.",true);}
-    finally{field.disabled=true;if(key==="country_code")window.LrnCountries?.disable("country-code");button.disabled=false;}
+    }catch(error){if(key==="study_course")window.LrnEducation?.setValue("study-course",old||"");else field.value=old||"";log("profile_field_update",error);message($("#profile-status"),error.message||"Не удалось сохранить профиль.",true);}
+    finally{field.disabled=true;if(key==="country_code")window.LrnCountries?.disable("country-code");if(key==="study_course")window.LrnEducation?.setDisabled("study-course",true);button.disabled=false;}
   }
   for(const [key,selector] of Object.entries(profileFieldSelectors)){
     const field=$(selector),button=document.querySelector(`[data-profile-edit="${key}"]`);
-    button.addEventListener("click",()=>{field.disabled=false;if(key==="country_code")window.LrnCountries?.focus("country-code");else{field.focus();if(field.select)field.select();}});
-    field.addEventListener("change",()=>{if(!field.disabled)saveProfileField(key);});
-    field.addEventListener("keydown",event=>{if(event.key==="Escape"){field.value=profile?.[key]||"";field.disabled=true;button.disabled=false;}});
+    button.addEventListener("click",()=>{field.disabled=false;if(key==="country_code")window.LrnCountries?.focus("country-code");else{if(key==="study_course")window.LrnEducation?.setDisabled("study-course",false);field.focus();if(field.select)field.select();}});
+    field.addEventListener("change",()=>{if(field.disabled)return;if(key==="study_course"&&field.value==="__other__"){$("#study-course-custom").focus();return;}saveProfileField(key);});
+    field.addEventListener("keydown",event=>{if(event.key==="Escape"){if(key==="study_course")window.LrnEducation?.setValue("study-course",profile?.[key]||"");else field.value=profile?.[key]||"";field.disabled=true;button.disabled=false;}});
   }
+  const customCourse=$("#study-course-custom");
+  customCourse?.addEventListener("blur",()=>{if(!$("#study-course").disabled&&customCourse.value.trim())saveProfileField("study_course");});
+  customCourse?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();if(customCourse.value.trim())saveProfileField("study_course");}else if(event.key==="Escape"){window.LrnEducation?.setValue("study-course",profile?.study_course||"");window.LrnEducation?.setDisabled("study-course",true);}});
   $("#profile-form").addEventListener("submit",event=>event.preventDefault());
   $("#history-more").addEventListener("click",()=>{const start=historyVisible;historyVisible+=5;for(const row of historyRows.slice(start,historyVisible)){const title=({attempt:"Практическая попытка",exam:"Экзамен",progress:"Обновлён прогресс темы",lesson_complete:"Завершён урок",topic_reset:"Сброшен прогресс темы",mistake:"Работа над ошибкой"})[row.type]||"Событие аккаунта";$("#history-list").append(simpleRow(title,LrnDates.formatDateTime(row.occurred_at)));}$("#history-more").hidden=historyRows.length<=historyVisible;});
   async function saveAvatar(file){

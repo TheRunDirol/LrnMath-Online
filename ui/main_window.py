@@ -24,7 +24,7 @@ from ui.formula_widget import FormulaWidget
 from ui.formula_reference import FormulaReference
 from ui.scientific_calculator import ScientificCalculator
 from ui.activity_calendar import ActivityCalendar, DailyQuests
-from ui.math_text import MathTextWidget, lesson_math_markup
+from ui.math_text import MathTextWidget, assessment_math_markup, lesson_math_markup
 from ui.matrix_transform import MatrixTransformWidget
 from core.lesson_ids import stable_id
 from ui.math_lab import MathLabWidget
@@ -635,7 +635,9 @@ class MainWindow(QMainWindow):
         width=event.size().width(); compact=width<940; old_sidebar_width=self.sidebar.width();sidebar_width=64 if compact else max(205,min(250,int(width*.19))); self.sidebar.setFixedWidth(sidebar_width)
         self._set_compact_navigation(compact)
         if hasattr(self,"ai_panel"):
-            show_ai=(self._ai_closing_animation or self.preferences.get("ai_panel_open",True)) and (width>=1000 or getattr(self,"_ai_force_open",False) or self._ai_closing_animation)
+            preferred_ai_width=max(280,min(380,round(width*.24)))
+            content_width=width-sidebar_width-preferred_ai_width-24
+            show_ai=(self._ai_closing_animation or self.preferences.get("ai_panel_open",True)) and (content_width>=740 or getattr(self,"_ai_force_open",False) or self._ai_closing_animation)
             self.ai_panel.setVisible(show_ai and (not self._ai_collapsed or self._ai_closing_animation))
             self.ai_toggle.setToolTip("Свернуть ИИ-помощника" if self.ai_panel.isVisible() else "Открыть ИИ-помощника")
             if not self.ai_toggle.isVisible(): self.ai_panel.setMinimumWidth(250 if width<1250 else 290)
@@ -2122,12 +2124,12 @@ class MainWindow(QMainWindow):
         page._settle_flashcard_animation=settle_animation
         def draw():
             item=cards[state["index"]];state["shown"]=False;sides.setCurrentWidget(front_page);side_opacity.setOpacity(1.0);card_scroll.verticalScrollBar().setValue(0);know.hide();repeat.hide()
-            kind.setText(tr(item["kind"]));question.set_text(item["front"]);description.set_text(item.get("description", ""));description.setVisible(bool(item.get("description")))
+            kind.setText(tr(item["kind"]));question.set_text(assessment_math_markup(item["front"]));description.set_text(assessment_math_markup(item.get("description", "")));description.setVisible(bool(item.get("description")))
             center_content(question,True)
             image_path=item.get("image");pixmap=QPixmap(image_path) if image_path else QPixmap()
             if not pixmap.isNull():image_label.setPixmap(pixmap.scaled(640,260,Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.SmoothTransformation));image_label.show()
             else:image_label.clear();image_label.hide()
-            answer= item["back"];answer_label.set_text(answer);short_answer=len(answer.strip())<150 and "\n" not in answer.strip()
+            answer= item["back"];answer_label.set_text(assessment_math_markup(answer));short_answer=len(answer.strip())<150 and "\n" not in answer.strip()
             center_content(answer_label,short_answer);_bind_ui_message(flip, "Показать ответ", setter='setText')
             decision_keys=[value.get("id") or f"local:{position}" for position,value in enumerate(cards)]
             known=sum((state["decisions"].get(key,{}).get("result") if isinstance(state["decisions"].get(key),dict) else state["decisions"].get(key))=="known" for key in decision_keys)

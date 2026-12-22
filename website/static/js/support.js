@@ -73,7 +73,10 @@
     try {
       const response = await fetch("/api/v1/support/tickets", {method: "POST", body});
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Не удалось отправить заявку.");
+      if (!response.ok) {
+        console.warn("Support request failed", {status: response.status, code: data.code || null, reason: data.reason || null});
+        throw new Error(data.error || "Не удалось отправить заявку.");
+      }
       form.reset();
       attachments.forEach(item => URL.revokeObjectURL(item.url));
       attachments = [];

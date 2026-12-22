@@ -15,6 +15,7 @@ from ui.style import build_stylesheet
 from ui.icons import icon, icon_size
 from core.preferences import load_preferences, resolve_theme
 from core.runtime_environment import load_runtime_environment
+from core.desktop_update import install_required_update
 from ui.i18n import install_language_support, language_state, tr
 
 class Welcome(QDialog):
@@ -73,6 +74,11 @@ def main():
     app.setWindowIcon(QIcon(str(Path(__file__).resolve().parent/"assets/lrnmath.svg")))
     # The first-run dialog must use the same palette as the post-logout dialog.
     app.setStyleSheet(build_stylesheet("dark",100,13))
+    update_result = install_required_update()
+    if update_result == "installed":
+        return 0
+    if update_result == "blocked":
+        return 1
     db=Database()
     language_state.set_language(load_preferences(db)["language"])
     online=OnlineClient(db)

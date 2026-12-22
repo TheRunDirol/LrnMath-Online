@@ -5,7 +5,7 @@ import pytest
 from PySide6.QtWidgets import QApplication, QTextBrowser
 from PySide6.QtGui import QTextTable
 
-from ui.math_text import MathTextWidget, _markdown_html
+from ui.math_text import MathTextWidget, _markdown_html, assessment_math_markup
 
 
 @pytest.fixture(scope="module")
@@ -25,6 +25,28 @@ def test_bullet_and_ordered_lists_keep_first_and_all_items_once():
     for text in ("first step", "second step", "third step"):
         assert count_occurrences(ordered, text) == 1
     assert "<ul" in bullet and "<ol" in ordered
+
+
+def test_separate_numbered_steps_keep_their_source_number():
+    assert "<ol start='2'" in _markdown_html("2. second step")
+    assert "<ol start='3'" in _markdown_html("3. third step")
+
+
+def test_plain_matrix_notation_is_formatted_without_changing_explicit_math():
+    assert r"$\begin{vmatrix}-2 & 3\\4 & 1\end{vmatrix}$" in assessment_math_markup(
+        "Вычислите det([[-2, 3], [4, 1]])."
+    )
+    assert r"$\begin{pmatrix}a & b\\c & d\end{pmatrix}$" in assessment_math_markup("A=[[a,b],[c,d]]")
+    original=r"$\begin{pmatrix}1&2\\3&4\end{pmatrix}$"
+    assert assessment_math_markup(original) == original
+
+
+def test_plain_determinant_is_drawn_as_one_aligned_image(app):
+    widget=MathTextWidget(assessment_math_markup("Вычислите det([[1, 2, 0], [0, 3, 1], [2, 0, 1]])."))
+    browser=widget.findChild(QTextBrowser)
+    assert browser is not None
+    assert "data:image/png;base64" in browser.toHtml()
+    assert browser.toHtml().count("data:image/png;base64") == 1
 
 
 def test_nested_lists_keep_parent_child_order_and_each_line_once():

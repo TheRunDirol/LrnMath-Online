@@ -255,12 +255,10 @@
 
     const username = $("#reg-username").value.trim();
     const email = $("#reg-email").value.trim();
-    const countryCode = $("#reg-country").value;
     const password = $("#reg-password").value;
     const confirmPassword = $("#reg-confirm").value;
     if (!usernamePattern.test(username)) return message(status, "Проверьте формат никнейма.", true);
     if (!email || !$("#reg-email").checkValidity()) return message(status, "Введите корректный email.", true);
-    if (!countryCode) return message(status, "Выберите страну из списка.", true);
     if (!$("#reg-consent")?.checked) return message(status, "Подтвердите согласие на создание аккаунта и хранение данных.", true);
     if (!passwordValid(password)) return message(status, "Пароль должен содержать не менее 8 символов, строчные и заглавные буквы и цифру.", true);
     if (password !== confirmPassword) return message(status, "Пароли не совпадают.", true);
@@ -280,7 +278,7 @@
       const { data, error } = await client.auth.signUp({
         email,
         password,
-        options: { data: { username, country_code: countryCode }, emailRedirectTo: redirectTo },
+        options: { data: { username }, emailRedirectTo: redirectTo },
       });
       if (error) throw error;
       if (!data?.user) throw new Error("Supabase не вернул созданного пользователя.");
