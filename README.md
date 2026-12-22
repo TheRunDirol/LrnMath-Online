@@ -50,3 +50,6 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 Для облачного входа нужны `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` и серверный `DATABASE_URL` в `.env`. Пример остальных настроек находится в [.env.example](.env.example). Секретные ключи нельзя добавлять в Git или клиентский код. Миграции не запускаются автоматически; перед их применением проверяйте целевую базу. Подробности об импорте учебного каталога — в [docs/local-content-import.md](docs/local-content-import.md).
+
+## ССЫЛКА НА САЙТ С ДЕПЛОЕМ VERCEL
+https://lrn-math-ai-online.vercel.app/
