@@ -382,13 +382,21 @@ async function audit(reset = false) {
 async function init() {
   api = await authenticatedApi();
   const me = await api("/me");
-  if (me.role !== "admin") throw Error("Этот раздел доступен только администратору");
+  if (!["admin","manager"].includes(me.role)) throw Error("Этот раздел доступен только администратору");
   const [subjectList, topicList] = await Promise.all([api("/admin/subjects"),api("/admin/topics")]);
   subjects = subjectList.items; topics = topicList.items;
+  if(me.role==="manager"){
+    $("catalog-tree").closest("section").hidden=true;
+    $("new-question").hidden=true;
+    $("filter-kind").value="lesson";
+    $("filter-kind").disabled=true;
+    $("preview-local-import").closest("details").hidden=true;
+    $("audit-log").closest("section").hidden=true;
+  }
   drawCatalog();
   $("filter-subject").replaceChildren(new Option("Все дисциплины",""),...subjects.map(item => new Option(item.name,item.id)));
   refreshTopics();
-  await Promise.all([refreshList(),audit(true)]);
+  await Promise.all([refreshList(),me.role==="admin" && audit(true)]);
   $("content-status").textContent = "";
   $("cms").hidden = false;
 }

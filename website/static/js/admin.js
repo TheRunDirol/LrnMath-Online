@@ -46,7 +46,7 @@ async function loadUsers() {
     userInfo.append(avatar,name);userCell.append(userInfo);
     const role = el("select");
     role.setAttribute("aria-label","Роль");
-    role.append(new Option("Пользователь","user"),new Option("Администратор","admin")); role.value = user.role;
+    role.append(new Option("Пользователь","user"),new Option("Руководитель","manager"),new Option("Администратор","admin")); role.value = user.role;
     const state = el("select");
     state.setAttribute("aria-label","Состояние аккаунта");
     state.append(new Option("Активен","active"),new Option("Заблокирован","blocked")); state.value = user.is_active ? "active" : "blocked";
@@ -68,6 +68,11 @@ async function loadUsers() {
     row.append(el("td",`${Number(user.xp||0).toLocaleString("ru-RU")} XP · ур. ${user.level||1}`));
     row.append(el("td",LrnDates.formatDateTime(user.last_activity,"Нет данных")));
     for(const content of [role,state]){const cell=el("td");cell.append(content);row.append(cell);}
+    if(isManager){
+      name.readOnly=true;
+      role.disabled=state.disabled=true;
+      actions.firstElementChild.remove();
+    }
     row.append(actions); rows.append(row);
   }
   document.querySelector("#users").replaceChildren(table);
@@ -147,7 +152,7 @@ async function loadPlatform() {
   };
   list("#admin-exams",data.exams,row => `${LrnDates.formatDateTime(row.completed_at)} · ${row.profile} · ${row.verified ? row.score + "%" : "Требуется проверка"}`);
   list("#admin-pets",data.pets,row => `${row.name} · выбрали: ${row.count}`);
-  list("#admin-platform",[data.settings],row => `Email Auth: ${row.email_auth ? "настроен" : "не настроен"} · общее хранилище лимитов: ${row.shared_rate_limits ? "Redis" : "не настроено"}`);
+  if(!isManager)list("#admin-platform",[data.settings],row => `Email Auth: ${row.email_auth ? "настроен" : "не настроен"} · общее хранилище лимитов: ${row.shared_rate_limits ? "Redis" : "не настроено"}`);
 }
 async function loadSystemHealth(){
   const root=document.querySelector("#admin-system-health"),note=document.querySelector("#system-health-note");
@@ -317,6 +322,7 @@ async function loadAchievements(){
       const activeWrap=el("label","Активно"),active=el("input");active.name="is_active";active.type="checkbox";active.checked=item.is_active;activeWrap.append(active);form.append(activeWrap);
       const save=el("button","Сохранить");save.type="submit";const cancel=button("Отмена",loadAchievements,"button-ghost");form.append(save,cancel);form.onsubmit=async event=>{event.preventDefault();save.disabled=true;try{const body=Object.fromEntries(new FormData(form));body.xp_reward=Number(body.xp_reward);body.condition_target=Number(body.condition_target);body.is_active=active.checked;await api(`/admin/achievements/${encodeURIComponent(item.id)}`,{method:"PATCH",body:JSON.stringify(body)});await loadAchievements();}catch(error){document.querySelector("#achievements-note").textContent=error.message;}finally{save.disabled=false;}};row.replaceChildren(form);
     }),button("Удалить",async()=>{if(!confirm(window.LrnLanguage.translate("Удалить это достижение? История уже получивших пользователей защищена.")))return;await api(`/admin/achievements/${encodeURIComponent(item.id)}`,{method:"DELETE"});await loadAchievements();},"button-ghost"));
+    if(isManager)actions.replaceChildren();
     row.append(title,description,meta,actions);return row;
   }));
 }
@@ -340,6 +346,7 @@ async function loadAdminNotifications(){
   const data=await api("/admin/notifications"),root=document.querySelector("#admin-notification-history");
   root.replaceChildren(...(data.items.length?data.items.map(item=>{const row=el("article");row.className="exam-row";row.append(el("b",item.title),el("p",item.body),el("small",`${LrnDates.formatDateTime(item.created_at)} · получателей: ${item.recipient_count} · администратор ${item.actor_id}`));return row;}):[el("p","Отправленных уведомлений пока нет.")]));
 }
+let isManager=false;
 const tabs=[
   ["overview","Обзор платформы",["overview"],[loadOverview,loadSiteAnalytics]],
   ["visits","Посещаемость",["site-analytics-section"],[loadSiteAnalytics]],
@@ -352,7 +359,9 @@ const tabs=[
   ["system","Состояние системы",["platform-section"],[loadPlatform,loadSystemHealth]],
 ];
 const loadedTasks=new Set();let activeTab="overview",tabLoadQueue=Promise.resolve();
+const managerTabs=new Set(["users","notifications","learning","visits"]);
 function showAdminTab(name,force=false){
+  if(isManager&&!managerTabs.has(name))name="users";
   const selected=tabs.find(tab=>tab[0]===name)||tabs[0];activeTab=selected[0];
   for(const tab of tabs)for(const id of tab[2])document.getElementById(id).hidden=!selected[2].includes(id);
   document.querySelector("#overview-note").hidden=activeTab!=="overview";
@@ -380,10 +389,20 @@ async function start(){
   const {data,error}=await authClient.auth.getSession();if(error)throw error;session=data.session;
   if(!session)throw new Error("Войдите в аккаунт с правами администратора.");
   const profile=await api("/me");
-  if(profile.role!=="admin"){document.querySelector("main").replaceChildren(el("section","Доступ запрещён. Панель доступна только администраторам."));throw new Error("Недостаточно прав для просмотра панели.");}
+  isManager=profile.role==="manager";
+  if(!isManager && profile.role!=="admin"){document.querySelector("main").replaceChildren(el("section","Доступ запрещён. Панель доступна только администраторам."));throw new Error("Недостаточно прав для просмотра панели.");}
   status.textContent="Администратор · права проверяются сервером при каждой операции.";
   const nav=document.querySelector(".admin-sidebar nav");
-  nav.replaceChildren(...tabs.map(([id,title])=>{const link=el("a",title);link.href="#"+id;return link;}));
+  if(isManager){
+    status.textContent="Руководитель";
+    document.querySelectorAll('a[href="/admin/questions"]').forEach(link=>link.remove());
+    for(const [id,,sections] of tabs){
+      if(!managerTabs.has(id)) for(const section of sections) document.getElementById(section).hidden=true;
+    }
+
+    document.querySelector("#achievement-form").hidden=true;
+  }
+  nav.replaceChildren(...tabs.filter(([id])=>!isManager||managerTabs.has(id)).map(([id,title])=>{const link=el("a",title);link.href="#"+id;return link;}));
   nav.onclick=event=>{const link=event.target.closest("a[href^='#']");if(!link)return;event.preventDefault();history.replaceState(null,"",link.hash);showAdminTab(link.hash.slice(1)).catch(fail);};
   window.addEventListener("hashchange",()=>showAdminTab(location.hash.slice(1)).catch(fail));
   await showAdminTab(location.hash.slice(1));

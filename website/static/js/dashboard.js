@@ -186,7 +186,7 @@
       $("#top-username").textContent=me.username || me.email || "Ученик";
       $("#profile-name").textContent=me.username || "Ученик LrnMath";
       $("#profile-caption").textContent=me.education ? `${me.education}${me.study_course ? ` · ${me.study_course}` : ""}` : "Ученик LrnMath";
-      $("#profile-role").textContent=me.role==="admin"?"♛ Администратор":"Студент";
+      $("#profile-role").textContent=me.role==="admin"?"♛ Администратор":me.role==="manager"?"Руководитель":"Студент";
       await renderAvatar(me);
       const xp=Number(stats.xp)||0, level=Number(stats.level)||1, within=xp%100;
       $("#profile-level").textContent=level; $("#profile-xp").textContent=xp.toLocaleString("ru-RU"); $("#xp-fill").style.width=`${within}%`;
@@ -216,7 +216,7 @@
       $("#metric-achievements").textContent=Number(stats.achievements)||0;
       for(const period of ["today","week","month","all"]){const node=$("#time-"+period);if(node)node.textContent=learningTime.has_data?formatDuration(learningTime.seconds?.[period]||0):"Нет данных";}
       $("#time-updated").textContent=`Учтено время при открытой вкладке и активности · ${LrnDates.formatDateTime(learningTime.updated_at)}`;
-      $("#admin-shortcut").hidden=me.role!=="admin";
+      $("#admin-shortcut").hidden=!["admin","manager"].includes(me.role);
       const petType=prefs.pet||"Луми";selectedPet=petType;
       const petChoice=document.querySelector(`input[name="account-pet"][value="${CSS.escape(petType)}"]`);if(petChoice)petChoice.checked=true;
       const petImages={"Луми":"lumi.svg","Луна":"luna.svg","Искра":"iskra.svg","Пиксель":"pixel-mascot.svg"};

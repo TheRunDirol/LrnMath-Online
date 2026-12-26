@@ -229,12 +229,16 @@ def publish_snapshot(kind, material_id, snapshot, item):
 def cms_index():
     items = {}
     for kind, model in MODELS.items():
+        if getattr(g,"user_role",None) == "manager" and kind != "lesson":
+            continue
         for row in model.query.order_by(model.id):
             published = row.is_published if kind == "lesson" else row.is_active
             items[kind, row.id] = dict(kind=kind, id=row.id, topic_id=row.topic_id, published=published,
                                       title=row.title if kind == "lesson" else row.question_text)
     latest = db.session.query(db.func.max(ContentRevision.id)).group_by(ContentRevision.kind, ContentRevision.material_id)
     for row in ContentRevision.query.filter(ContentRevision.id.in_(latest.statement)):
+        if getattr(g,"user_role",None) == "manager" and row.kind != "lesson":
+            continue
         key = row.kind, row.material_id
         item = items.setdefault(key, dict(kind=row.kind, id=row.material_id, published=False))
         title_field = "title" if row.kind == "lesson" else "question_text"
@@ -408,7 +412,7 @@ def cms_platform():
         pets=[dict(name=name, count=count) for name, count in pets],
         exams=[dict(id=row.id, profile=row.user_id, score=row.score, verified=not row.is_historical,
                     completed_at=row.completed_at.isoformat()) for row in exams],
-        settings={"email_auth": bool(current_app.config.get("SUPABASE_AUTH_CONFIGURED")),
+        settings={} if getattr(g,"user_role",None)=="manager" else {"email_auth": bool(current_app.config.get("SUPABASE_AUTH_CONFIGURED")),
                   "shared_rate_limits": str(current_app.config.get("RATELIMIT_STORAGE_URI", "")).startswith(("rediss:", "redis:"))},
     )
 

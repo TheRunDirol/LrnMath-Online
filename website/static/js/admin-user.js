@@ -28,8 +28,8 @@ async function load(){
   auth=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey);
   const current=await auth.auth.getSession();if(current.error)throw current.error;session=current.data.session;
   if(!session)throw new Error("Войдите в аккаунт администратора.");
-  const me=await api("/me");if(me.body.role!=="admin")throw new Error("Просмотр доступен только администраторам.");
-  status.textContent="Администратор · профиль открыт только для чтения";
+  const me=await api("/me");if(!["admin","manager"].includes(me.body.role))throw new Error("Просмотр доступен только администраторам.");
+  status.textContent=me.body.role==="manager"?"Руководитель":"Администратор · профиль открыт только для чтения";
   userId=decodeURIComponent(location.pathname.split("/").filter(Boolean).at(-1)||"");
   if(!userId)throw new Error("Не указан пользователь.");
   const {body:d}=await api(`/admin/users/${encodeURIComponent(userId)}`),p=d.profile;
@@ -41,8 +41,9 @@ async function load(){
     if(/^https:\/\//i.test(p.avatar_url)){const image=document.createElement("img");image.src=p.avatar_url;image.alt="Аватар пользователя";avatar.replaceChildren(image);}
     else if(p.avatar_url.startsWith("storage:")){const image=document.createElement("img");image.alt="Аватар пользователя";image.src=`/api/v1/admin/users/${encodeURIComponent(userId)}/avatar`;image.onload=()=>{};avatar.replaceChildren(image);}
   }
-  const identity=node("div");identity.append(node("span",p.role==="admin"?"АДМИНИСТРАТОР":"ПОЛЬЗОВАТЕЛЬ"),(p.username?rawNode:node)("h1",p.username||(!p.email?"Удалённый пользователь":"Без имени")),(p.email?rawNode:node)("p",p.email||"Email не указан"),node("p",`${p.email_verification_available?(p.email_confirmed_at?"Email подтверждён":"Email не подтверждён"):"Статус Email недоступен"} · ${p.is_active?"Активен":"Заблокирован"}`));
+  const identity=node("div");identity.append(node("span",p.role==="admin"?"АДМИНИСТРАТОР":p.role==="manager"?"Руководитель":"ПОЛЬЗОВАТЕЛЬ"),(p.username?rawNode:node)("h1",p.username||(!p.email?"Удалённый пользователь":"Без имени")),(p.email?rawNode:node)("p",p.email||"Email не указан"),node("p",`${p.email_verification_available?(p.email_confirmed_at?"Email подтверждён":"Email не подтверждён"):"Статус Email недоступен"} · ${p.is_active?"Активен":"Заблокирован"}`));
   hero.append(avatar,identity);root.append(hero);
+  if(me.body.role==="admin"){
   const deletion=section("Удаление аккаунта",["Учебные материалы и журнал действий сохранятся. Личные данные будут удалены без возможности восстановления."]);
   const remove=node("button","Удалить аккаунт");remove.type="button";remove.className="button-ghost";
   const dialog=document.createElement("dialog");dialog.className="account-delete-dialog";
@@ -53,6 +54,7 @@ async function load(){
   form.append(confirmation,password,submit,cancel);dialog.append(form);document.body.append(dialog);remove.onclick=()=>dialog.showModal();
   let deleting=false;form.onsubmit=async event=>{event.preventDefault();if(deleting)return;deleting=true;submit.disabled=true;cancel.disabled=true;try{await api(`/admin/users/${encodeURIComponent(userId)}/delete-account`,{method:"POST",body:JSON.stringify({confirmation:confirmation.value,password:password.value})});dialog.close();location.replace("/admin#users");}catch(error){pageStatus.textContent=error.message;dialog.close();}finally{password.value="";submit.disabled=false;cancel.disabled=false;deleting=false;}};
   deletion.append(remove);root.append(deletion);
+  }
   root.append(section("Основная информация",[
     `Регистрация: ${LrnDates.formatDateTime(p.created_at,"не указана")}`,
     `Последняя активность: ${LrnDates.formatDateTime(d.last_activity,"нет данных")}`,

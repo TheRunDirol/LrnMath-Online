@@ -246,6 +246,7 @@ def validate(data, previous=None):
     return item
 
 
+@api.post("/admin/flashcards/image")
 @api.post("/admin/questions/image")
 @require_admin
 @limiter.limit("20 per hour")
@@ -327,6 +328,15 @@ def query_questions():
               "text": Question.question_text, "type": Question.question_type,
               "topic": Question.topic_id}.get(request.args.get("sort"), Question.id)
     return query.order_by(column.desc() if request.args.get("direction") == "desc" else column.asc(), Question.id)
+
+
+@api.get("/admin/exams/candidates")
+@require_admin
+def exam_candidates():
+    page = query_questions().filter(Question.is_active.is_(True)).paginate(
+        page=max(1, request.args.get("page", 1, type=int)), per_page=25, error_out=False)
+    return jsonify(items=[dict(id=q.id, title=q.title, question_text=q.question_text) for q in page.items],
+                   page=page.page, pages=max(1, page.pages))
 
 
 @api.get("/admin/questions")

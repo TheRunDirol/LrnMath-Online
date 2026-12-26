@@ -61,7 +61,7 @@ boot(async(api,catalog,subjects)=>{
   $("publish").addEventListener("click",handle(async()=>{await save(true);}));
   $("preview-button").addEventListener("click",()=>{$("preview-panel").hidden=false;state.previewBack=false;renderPreview();});
   $("flip-preview").addEventListener("click",()=>{state.previewBack=!state.previewBack;renderPreview();});
-  $("upload-image").addEventListener("click",handle(async()=>{const file=$("image-file").files[0];if(!file)throw Error("Выберите JPG, PNG или WebP");if(file.size>4*1024*1024)throw Error("Максимальный размер изображения — 4 МБ");const body=new FormData();body.append("image",file);const response=await api("/admin/questions/image",{method:"POST",formData:body});setImage(response.image_url,response.image_preview_url);}));
+  $("upload-image").addEventListener("click",handle(async()=>{const file=$("image-file").files[0];if(!file)throw Error("Выберите JPG, PNG или WebP");if(file.size>4*1024*1024)throw Error("Максимальный размер изображения — 4 МБ");const body=new FormData();body.append("image",file);const response=await api("/admin/flashcards/image",{method:"POST",formData:body});setImage(response.image_url,response.image_preview_url);}));
   $("remove-image").addEventListener("click",()=>setImage(null));
   await load();
 });

@@ -83,7 +83,7 @@ boot(async (api, catalog, subjects) => {
     const query = new URLSearchParams({subject_id:f.subject_id.value, active:"true", page,
       search:$("find-question").value.trim(), sort:"title"});
     topics.forEach(id => query.append("topic_ids", id));
-    const result = await api("/admin/questions?" + query);
+    const result = await api("/admin/exams/candidates?" + query);
     if (run !== requestId || !$("editor").open) return;
     page = result.page;
     $("prev").disabled = page <= 1; $("next").disabled = page >= result.pages;

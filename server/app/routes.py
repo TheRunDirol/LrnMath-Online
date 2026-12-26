@@ -42,7 +42,7 @@ api = Blueprint("api_v1", __name__, url_prefix="/api/v1")
 _USERNAME_RE=re.compile(r"^[A-Za-z0-9_.-]{3,32}$")
 
 def _public_role(value):
-    return "admin" if value == "admin" else "user"
+    return value if value in ("admin", "manager") else "user"
 
 def _supabase_auth_users():
     """Read Auth metadata for admin reporting; secret credentials never leave Flask."""
@@ -779,11 +779,36 @@ def delete_note(note_id):
     db.session.add(UserActivity(user_id=g.user_id,event_key=str(uuid4()),event_type="note",payload={"id":note_id,"deleted":True}))
     db.session.commit(); return "",204
 
+# Each grant covers only the decorated operation, including its HTTP method.
+_MANAGER_OPERATIONS = frozenset("""
+    admin_users admin_user_detail admin_user_xp_history admin_user_avatar admin_user_activity
+    admin_audience admin_achievements admin_xp_ledger cms_platform site_analytics
+    admin_notification_history create_admin_notification
+    admin_subjects admin_topics admin_lessons admin_create_lesson admin_update_lesson
+    cms_index cms_detail cms_write
+    list_exams create_exam edit_exam archive_exam exam_candidates
+    list_flashcards get_flashcard create_flashcard update_flashcard delete_flashcard
+    assessment_workspace
+""".split())
+
+
+def _manager_allowed(operation, kind):
+    if operation in {"cms_detail", "cms_write"}:
+        return kind == "lesson"
+    if operation == "upload_question_illustration":
+        return request.url_rule.rule == "/api/v1/admin/flashcards/image"
+    if operation == "assessment_workspace":
+        return kind in {"exams", "flashcards"}
+    return operation in _MANAGER_OPERATIONS
+
+
 def require_admin(fn):
     @wraps(fn)
     @require_user
     def wrapped(*args, **kwargs):
-        if getattr(g,"user_role",None) != "admin" or not getattr(g,"user_is_active",False):
+        role = getattr(g, "user_role", None)
+        allowed = role == "admin" or (role == "manager" and _manager_allowed(fn.__name__, kwargs.get("kind")))
+        if not allowed or not getattr(g, "user_is_active", False):
             return jsonify(error="Недостаточно прав"), 403
         return fn(*args, **kwargs)
     return wrapped
@@ -1457,8 +1482,8 @@ def submit_exam():
 def admin_users():
     query=Profile.query
     role=request.args.get("role")
-    if role=="admin":query=query.filter_by(role="admin")
-    elif role=="user":query=query.filter(Profile.role!="admin")
+    if role in ("admin","manager"):query=query.filter_by(role=role)
+    elif role=="user":query=query.filter(~Profile.role.in_(("admin","manager")))
     status=request.args.get("status")
     if status=="active":query=query.filter_by(is_active=True)
     elif status=="blocked":query=query.filter_by(is_active=False)
@@ -1887,7 +1912,7 @@ def admin_update_user(user_id):
     if user.deletion_started_at is not None:
         return jsonify(error="Удаление аккаунта уже начато. Восстановление доступа недоступно"),409
     data=request.get_json(silent=True) or {}
-    if "role" in data and data["role"] not in {"user","admin"}:
+    if "role" in data and data["role"] not in {"user","admin","manager"}:
         return jsonify(error="Недопустимая роль"),400
     if "is_active" in data and not isinstance(data["is_active"],bool):return jsonify(error="is_active должен быть логическим значением"),400
     if "username" in data:
@@ -1904,7 +1929,7 @@ def admin_update_user(user_id):
         admins=Profile.query.filter_by(role="admin",is_active=True).with_for_update().all()
         if len(admins)<=1:return jsonify(error="Нельзя отключить или понизить последнего активного администратора"),409
     old_role, was_active = user.role, user.is_active
-    if "role" in data: user.role="admin" if data["role"]=="admin" else "student"
+    if "role" in data: user.role="student" if data["role"]=="user" else data["role"]
     if "is_active" in data: user.is_active=bool(data["is_active"])
     actions = []
     if user.role != old_role:
