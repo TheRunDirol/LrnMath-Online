@@ -647,6 +647,8 @@ class AssessmentSessionWidget(QWidget):
         self.store.clear_session(self.mode,self.subject,self.topic,self.source)
         if self.mode=="practice":
             self.store.save_result(result)
+            if self.source=="ai" and self.on_complete:
+                self.on_complete(result)
             for item in items:
                 question=next(question for question in self.questions if question.id==item["question_id"])
                 self.db.record_attempt(self.subject,question.topic,question.prompt,
@@ -687,7 +689,7 @@ class AssessmentSessionWidget(QWidget):
             history_callback=self.on_history
         result_page=AssessmentResultWidget(
             record, on_mistakes=(lambda:self.on_mistakes(record.get("session_id"))) if self.on_mistakes and not historical else None,
-            on_repeat=self.start_new_session if is_current and self.mode=="practice" else None,
+            on_repeat=self.start_new_session if is_current and self.mode=="practice" and self.source!="ai" else None,
             on_history=history_callback,on_back=(lambda:self.pages.setCurrentWidget(return_to)) if historical and return_to else None,
             on_topics=self.on_topics,
         )

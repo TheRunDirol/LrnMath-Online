@@ -534,14 +534,16 @@ def test_admin_achievement_crud_and_xp_leaderboard_use_real_database_rows(app):
         db.session.add(XpEvent(user_id="crud-user",amount=240,reason="practice",idempotency_key="xp-ledger"))
         db.session.commit()
     with app.test_request_context("/api/v1/admin/achievements",method="POST",json={
-        "id":"reviewer","name":"Рецензент","description":"Проверяемое условие","icon":"✦","xp_reward":15}):
+        "condition_type":"correct_answers","condition_target":5,"name":"Рецензент","description":"Проверяемое условие","icon":"✦","xp_reward":15}):
         g.user_id="crud-admin";created,status=unwrap(admin_create_achievement)()
-    assert status==201 and created.json["id"]=="reviewer"
-    with app.test_request_context("/api/v1/admin/achievements/reviewer",method="PATCH",json={"name":"Рецензент 2"}):
-        g.user_id="crud-admin";assert unwrap(admin_update_achievement)("reviewer").json["ok"]
+    assert status==201
+    key=created.json["id"]
+    assert key.startswith("custom-")
+    with app.test_request_context(f"/api/v1/admin/achievements/{key}",method="PATCH",json={"name":"Рецензент 2"}):
+        g.user_id="crud-admin";assert unwrap(admin_update_achievement)(key).json["ok"]
     with app.test_request_context("/api/v1/admin/achievements"):
         g.user_id="crud-admin";items=unwrap(admin_achievements)().json["items"]
-    assert next(item for item in items if item["id"]=="reviewer")["name"]=="Рецензент 2"
+    assert next(item for item in items if item["id"]==key)["name"]=="Рецензент 2"
     with app.test_request_context("/api/v1/admin/xp?q=Learner"):
         g.user_id="crud-admin";ledger=unwrap(admin_xp_ledger)().json
     assert ledger["total"]==1 and ledger["leaders"][0]["xp"]==240
@@ -550,12 +552,12 @@ def test_admin_achievement_crud_and_xp_leaderboard_use_real_database_rows(app):
         g.user_id="crud-admin";overview=unwrap(admin_overview)().json
     assert {item["range"]:item["users"] for item in overview["xp_distribution"]}["100–499"]==1
     assert {item["level"]:item["users"] for item in overview["level_distribution"]}[3]==1
-    with app.test_request_context("/api/v1/admin/achievements/reviewer",method="DELETE"):
-        g.user_id="crud-admin";removed=unwrap(admin_delete_achievement)("reviewer")
+    with app.test_request_context(f"/api/v1/admin/achievements/{key}",method="DELETE"):
+        g.user_id="crud-admin";removed=unwrap(admin_delete_achievement)(key)
     assert removed.json["ok"]
     with app.app_context():
-        assert db.session.get(Achievement,"reviewer") is None
-        assert AuditLog.query.filter_by(target_id="reviewer").count()==3
+        assert db.session.get(Achievement,key) is None
+        assert AuditLog.query.filter_by(target_id=key).count()==3
 
 
 def test_admin_notifications_are_persisted_and_isolated_per_recipient(app):

@@ -188,6 +188,42 @@ class GeminiStudyIntegrationTests(unittest.TestCase):
         with self.assertRaises(RuntimeError) as raised:gateway.chat("test",[],"system")
         self.assertNotIn(key,str(raised.exception))
 
+    def test_completed_partial_ai_set_clears_only_its_own_cache(self):
+        db=Database(":memory:")
+        widget=AiPracticeWidget(db,SUBJECTS,self.SUBJECT,self.TOPIC)
+        widget.count_box.setCurrentText("5")
+        widget.pending_config=widget._config()
+        key=widget._cache_id_for(widget.pending_config)
+        payload=self.matrix_payload(3)
+        db.set_json_setting(CACHE_KEY,{key:payload,"other":payload})
+        widget.start_partial()
+        self.assertEqual(len(widget.active_session.questions),3)
+        widget.active_session.finish_session()
+        self.assertEqual(db.get_json_setting(CACHE_KEY),{"other":payload})
+        widget._return_to_config()
+        self.assertFalse(widget.partial_button.isVisible())
+        self.assertNotIn("3/5",widget.generate_button.text())
+        db.conn.close()
+
+    def test_matrix_choice_batch_preserves_distinct_operands(self):
+        batch=self.matrix_payload(5)
+        for i,item in enumerate(batch["questions"]):
+            item["difficulty"]="easy"
+            item["answer_type"]="choice"
+            item["options"]=[{"id":key,"text":str(2*i+3+j)} for j,key in enumerate("ABCD")]
+            item["expected_answer"]="A"
+        calls=[]
+        class Gateway:
+            def generate_json(self,prompt,*args,**kwargs):
+                calls.append(prompt)
+                return batch
+        results=[]
+        worker=GeminiGenerationWorker("batch",self.SUBJECT,self.TOPIC,5,"easy","choice",Gateway)
+        worker.generated.connect(lambda _,result:results.append(result))
+        worker.run()
+        self.assertEqual(len(calls),1)
+        self.assertEqual(len(results[0]["questions"]),5)
+
     def test_explicit_mock_generation_runs_in_qthread_then_caches_verified_questions(self):
         db=Database(":memory:"); payload=self.matrix_payload(5); calls=[]
         outer=self
@@ -216,9 +252,19 @@ class GeminiStudyIntegrationTests(unittest.TestCase):
         widget.generate()
         self.assertIsNotNone(widget.worker); self.assertTrue(widget.generate_button.isEnabled() is False)
         widget.worker.wait(5000); self.app.processEvents(); self.app.processEvents()
-        self.assertEqual([item[0] for item in calls],[2,2,1]); self.assertIsNotNone(widget.active_session)
+        self.assertEqual([item[0] for item in calls],[5]); self.assertIsNotNone(widget.active_session)
         self.assertEqual(len(widget.active_session.questions),5)
         self.assertTrue(db.get_json_setting(CACHE_KEY))
+        widget.active_session.finish_session()
+        self.assertEqual(db.get_json_setting(CACHE_KEY),{})
+        widget._return_to_config()
+        self.assertIsNone(widget.active_session)
+        self.assertTrue(widget.partial_button.isHidden())
+        calls.clear()
+        widget.generate()
+        self.assertIsNotNone(widget.worker)
+        widget.worker.wait(5000); self.app.processEvents(); self.app.processEvents()
+        self.assertEqual([item[0] for item in calls],[5])
         widget.active_session.shutdown(); db.conn.close()
 
     def test_generated_explanation_and_lesson_content_contracts(self):

@@ -7,7 +7,7 @@ from difflib import SequenceMatcher
 import re
 import time
 from uuid import uuid4
-from PySide6.QtCore import QThread, Signal
+from PySide6.QtCore import QThread, Signal, QTimer
 from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QLabel, QMessageBox,
     QPushButton, QProgressBar, QStackedWidget, QVBoxLayout, QWidget)
 from core.ai_diagnostics import error_category, record_ai_operation
@@ -24,7 +24,7 @@ from ui.assessment import AssessmentSessionWidget
 from ui.i18n import bind_combo, bind_message, topic_title, tr
 
 
-CACHE_KEY = "ai_practice_cache_v1"
+CACHE_KEY = "ai_practice_cache_v2"
 
 
 class PracticeState(str,Enum):
@@ -64,8 +64,8 @@ class GeminiGenerationWorker(QThread, AICancellableWorker):
 
     @staticmethod
     def _fingerprint(prompt):
-        value=re.sub(r"\d+(?:[.,]\d+)?","#",str(prompt or "").casefold())
-        return " ".join(re.findall(r"[a-zа-яё#]+",value))
+        value=str(prompt or "").casefold().replace("−","-")
+        return " ".join(re.findall(r"[^\W_]+|[+*/^=<>-]",value))
 
     @classmethod
     def _is_duplicate_or_near_duplicate(cls,prompt,previous_prompts):
@@ -74,6 +74,9 @@ class GeminiGenerationWorker(QThread, AICancellableWorker):
         for previous in previous_prompts:
             candidate=cls._fingerprint(previous)
             if current==candidate:return True
+            # Distinct operands are meaningful even when the instructions match.
+            if re.findall(r"\d+|[+*/^=<>-]",current)!=re.findall(r"\d+|[+*/^=<>-]",candidate):
+                continue
             if min(len(current),len(candidate))<28:continue
             if SequenceMatcher(None,current,candidate,autojunk=False).ratio()>=0.90:return True
             left,right=set(current.split()),set(candidate.split())
@@ -84,8 +87,8 @@ class GeminiGenerationWorker(QThread, AICancellableWorker):
         started=time.monotonic(); started_at=datetime.now(timezone.utc).isoformat(timespec="seconds")
         model=active_model()
         payload={"subject_id":stable_id(self.subject),"topic_id":stable_id(self.topic),"questions":self.existing}
-        chunk_size=3 if self.answer_type=="mixed" else 2
-        max_model_calls=max(6,min(16,self.count*2+4))
+        chunk_size=self.count
+        max_model_calls=4
         model_calls=0
         last_error=""
         terminal_transport_error=False
@@ -111,7 +114,12 @@ class GeminiGenerationWorker(QThread, AICancellableWorker):
                 if self.answer_type=="mixed" and existing_types:
                     prompt+="\nУже присутствуют типы ответа: "+", ".join(existing_types)+". Для разнообразия добавь тип, которого ещё нет, если он поддерживается схемой."
                 compact_retry=False;made_progress=False
-                token_budget=min(9000,3000+1800*chunk)
+                token_budget=min(16000,1800+900*chunk)
+                prompt+=f"\nВерни сразу ровно {chunk} элементов questions с разными исходными данными. Только два коротких шага на задание. Без visualization. Не повторяй текст вариантов в условии."
+                if self.topic=="Метод Гаусса":
+                    prompt+=" Задавай один числовой вопрос о результате исключения. Например, после R2 ← R2 - 2R1 для строк [1,2,3] и [2,7,9] спроси второй элемент новой строки. Включи в условие точное выражение 7-2*2 с другими числами для каждого задания, verification.kind=expression_value, verification.expression совпадает с выражением. Не требуй ввода всей системы."
+                if self.answer_type=="choice":
+                    prompt+=" Для choice используй четыре разных числа без LaTeX, ID A,B,C,D. expected_answer содержит букву, final_answer содержит число. Для определителя используй determinant с matrix и запись [[a,b],[c,d]] с конкретными числами в условии."
                 for attempt in range(2):
                     if model_calls>=max_model_calls:break
                     try:
@@ -181,10 +189,10 @@ class GeminiGenerationWorker(QThread, AICancellableWorker):
                         raw_error=str(exc)
                         lowered=raw_error.casefold()
                         last_error=raw_error[:350]
-                        truncated="обрезан" in lowered
+                        truncated=any(token in lowered for token in ("обрезан","truncated","json повреждён","лимит длины"))
                         timed_out=any(token in lowered for token in ("504","deadline_exceeded","deadline expired","timed out","timeout"))
                         if chunk>1 and (timed_out or truncated):
-                            chunk_size=max(1,chunk//2) if timed_out else 1
+                            chunk_size=max(1,chunk//2)
                             self.state_changed.emit(self.request_id,PracticeState.GENERATING.value,
                                 f"Ответ не поместился в лимит. Повторяем меньшей порцией: {chunk_size} задание.")
                             break
@@ -246,11 +254,11 @@ class AiPracticeWidget(QWidget):
         self.config_page=QWidget(); layout=QVBoxLayout(self.config_page); layout.setContentsMargins(0,0,0,0); layout.setSpacing(10)
         card=QFrame(); card.setObjectName("Card"); box=QVBoxLayout(card); box.setContentsMargins(16,14,16,16); box.setSpacing(10)
         title=QLabel("AI-практика · новые проверяемые задания"); title.setStyleSheet("font-size:17px;font-weight:800"); box.addWidget(title)
-        note=QLabel("Задания создаются небольшими порциями и проверяются локально до показа; экзамены используют только основной банк.")
+        note=QLabel("Задания проверяются локально до показа. Экзамены используют только основной банк.")
         note.setWordWrap(True); note.setObjectName("Muted"); box.addWidget(note)
         row=QHBoxLayout(); self.subject_box=QComboBox(); self.topic_box=QComboBox(); self.difficulty_box=QComboBox()
         self.difficulty_box.addItem("Лёгкая", "easy"); self.difficulty_box.addItem("Средняя", "medium"); self.difficulty_box.addItem("Сложная", "hard")
-        self.count_box=QComboBox(); self.count_box.addItems(["15", "5", "8", "10"])
+        self.count_box=QComboBox(); self.count_box.addItems(["5", "8", "10", "15"])
         self.type_box=QComboBox(); self.type_box.addItem("Смешанный", "mixed"); self.type_box.addItem("Числовой ответ", "numeric"); self.type_box.addItem("Один вариант ответа", "choice"); self.type_box.addItem("Несколько вариантов", "multi_choice")
         for label, control in (("Дисциплина",self.subject_box),("Тема",self.topic_box),("Сложность",self.difficulty_box),("Заданий",self.count_box),("Тип",self.type_box)):
             column=QVBoxLayout(); caption=QLabel(label); caption.setObjectName("Muted"); column.addWidget(caption); column.addWidget(control); row.addLayout(column,1)
@@ -258,6 +266,13 @@ class AiPracticeWidget(QWidget):
         controls=QHBoxLayout(); self.generate_button=QPushButton("Создать задания и начать"); self.generate_button.setObjectName("Accent")
         self.partial_button=QPushButton("Начать с проверенными заданиями"); self.partial_button.hide()
         controls.addWidget(self.generate_button); controls.addWidget(self.partial_button); box.addLayout(controls)
+        self.stop_button=QPushButton("Остановить")
+        self.stop_button.hide()
+        controls.addWidget(self.stop_button)
+        self.stop_button.clicked.connect(self._stop_generation)
+        self.deadline=QTimer(self)
+        self.deadline.setSingleShot(True)
+        self.deadline.timeout.connect(lambda:self._stop_generation(True))
         self.status=QLabel("Новые задания по выбранной теме будут созданы и сразу откроются для решения."); self.status.setWordWrap(True); self.status.setObjectName("Muted"); box.addWidget(self.status)
         self.state_label=QLabel("Состояние: ожидание"); self.state_label.setObjectName("Eyebrow"); box.addWidget(self.state_label)
         self.loading=QProgressBar(); self.loading.setRange(0,0); self.loading.setTextVisible(False); self.loading.setFixedHeight(5); self.loading.hide(); box.addWidget(self.loading)
@@ -272,6 +287,14 @@ class AiPracticeWidget(QWidget):
         index=self.topic_box.findData(default_topic)
         if index>=0:self.topic_box.setCurrentIndex(index)
         self.generate_button.clicked.connect(self.generate); self.partial_button.clicked.connect(self.start_partial)
+        for box in (self.subject_box,self.topic_box,self.count_box,self.difficulty_box,self.type_box):
+            box.currentIndexChanged.connect(self._reset_controls)
+
+    def _reset_controls(self):
+        if self.worker:return
+        self.partial_button.hide()
+        bind_message(self.generate_button,"Создать задания и начать")
+        self._set_state(PracticeState.IDLE,"")
 
     def _fill_topics(self,*_):
         self.topic_box.clear(); name=self.subject_box.currentData()
@@ -293,7 +316,7 @@ class AiPracticeWidget(QWidget):
         return base if language=="ru" else base+"|"+language
 
     def generate(self):
-        if self.worker and self.worker.isRunning(): return
+        if self.worker: return
         self.partial_button.hide()
         subject,topic,count,difficulty,kind=self._config()
         self.pending_language=load_preferences(self.db)["language"]
@@ -321,6 +344,9 @@ class AiPracticeWidget(QWidget):
         for control in (self.subject_box,self.topic_box,self.difficulty_box,self.count_box,self.type_box):
             control.setEnabled(False)
         self.request_id=uuid4().hex; self.loading.show()
+        self.stop_button.show()
+        self.deadline.start(90000)
+        self.loading.setRange(0,0)
         self._set_state(PracticeState.REQUESTING,
             "Подключаемся к ИИ. Уже проверено {count} из {total}; нужно получить ещё {remaining} заданий.",count=len(existing),total=count,remaining=count-len(existing))
         self.worker=GeminiGenerationWorker(self.request_id,subject,topic,count,difficulty,kind,self.gateway_factory,lesson,existing,self,
@@ -336,9 +362,23 @@ class AiPracticeWidget(QWidget):
             bind_message(self.status,message,**values)
         else:self.status.setText(message)
 
+    def _stop_generation(self,expired=False):
+        if not self.worker or not self.request_id:return
+        self.request_id=""
+        self.deadline.stop()
+        self.worker.cancel_ai_request()
+        self.loading.hide()
+        self.stop_button.hide()
+        if expired:
+            self._failed("", "timeout")
+        else:
+            self._set_state(PracticeState.FAILED,"Генерация остановлена")
+
     def _worker_state_changed(self,request_id,state,message):
         if request_id!=self.request_id:return
         self._set_state(PracticeState(state),message)
+        if self.loading.maximum()>0:
+            self.status.setText(f"{self.status.text()} · {self.loading.value()}/{self.loading.maximum()}")
 
     def _generated(self,request_id,payload):
         if request_id!=self.request_id:return
@@ -362,6 +402,8 @@ class AiPracticeWidget(QWidget):
         config=getattr(self,"pending_config",self._config())
         try:
             cache={**self._cache(),self._cache_id_for(config):payload}; self.db.set_json_setting(CACHE_KEY,cache)
+            self.loading.setRange(0,total)
+            self.loading.setValue(ready)
             self._set_state(PracticeState.SAVING,"Проверено {count} из {total}. Сохраняем эту часть и продолжаем генерацию недостающих заданий.",count=ready,total=total)
         except Exception as exc:
             self._set_state(PracticeState.FAILED,f"Ошибка локального сохранения: {exc}")
@@ -398,12 +440,15 @@ class AiPracticeWidget(QWidget):
             bind_message(self.partial_button,"Начать только с {count} проверенными заданиями",count=ready)
             self.partial_button.show()
         else:
-            self._set_state(PracticeState.FAILED,"Не удалось создать проверенные задания. Причина: {reason}.",reason=lambda:tr(reason) if tr(reason)!=reason else tr("Произошла непредвиденная ошибка. Попробуйте позже."))
+            if reason==raw_reason[:400]:
+                reason="Сервис ИИ не вернул задания. Проверьте подключение и выбранную модель."
+            self._set_state(PracticeState.FAILED,"Не удалось создать проверенные задания. Причина: {reason}",reason=lambda:tr(reason))
 
     def start_partial(self):
         config=getattr(self,"pending_config",self._config())
         payload=self._cache().get(self._cache_id_for(config),{})
         if not payload.get("questions"):return
+        if self.worker:self._stop_generation()
         try:
             self._open_payload(payload,config,allow_partial=True)
             self.partial_button.hide()
@@ -412,6 +457,8 @@ class AiPracticeWidget(QWidget):
         except Exception as exc:self._set_state(PracticeState.FAILED,f"Не удалось открыть проверенные задания: {exc}")
 
     def _worker_finished(self):
+        self.deadline.stop()
+        self.stop_button.hide()
         worker=self.worker; self.worker=None
         if worker:worker.deleteLater()
         self.loading.hide()
@@ -429,7 +476,14 @@ class AiPracticeWidget(QWidget):
                 answer_type=row["answer_type"],expected_answer=row["expected_answer"],explanation=row["explanation"],
                 hint=row["hint"],difficulty=row["difficulty"],options=tuple(row["options"]),visualization=row["visualization"],
                 source_language=getattr(self,"pending_language",None) or load_preferences(self.db)["language"]))
+        cache_id=self._cache_id_for(config)
+        def completed(_result):
+            cache=self._cache()
+            cache.pop(cache_id,None)
+            self.db.set_json_setting(CACHE_KEY,cache)
+            self._reset_controls()
         self.active_session=AssessmentSessionWidget(self.db,questions,mode="practice",subject=subject,topic=topic,
+            on_complete=completed,
             source="ai",sound_manager=self.sound_manager,on_mistakes=self.on_mistakes,
             on_topics=self._return_to_config,on_xp_changed=self.on_xp_changed)
         self.root.addWidget(self.active_session); self.root.setCurrentWidget(self.active_session)
@@ -437,4 +491,11 @@ class AiPracticeWidget(QWidget):
 
     def _return_to_config(self):
         self.root.setCurrentWidget(self.config_page)
+        if self.active_session and self.active_session.result is not None:
+            session=self.active_session
+            self.active_session=None
+            self.root.removeWidget(session)
+            session.shutdown()
+            session.deleteLater()
+            self._reset_controls()
 

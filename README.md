@@ -49,6 +49,7 @@ PostgreSQL и SQLite выполняют разные задачи: **сайт р
 ## Локальный запуск на Windows
 
 ```powershell
+py -m venv .venv
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 .venv\Scripts\python.exe -m flask --app server.run run --host 127.0.0.1 --port 5000
@@ -62,5 +63,31 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 
 Для облачного входа нужны `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` и серверный `DATABASE_URL` в `.env`. Пример остальных настроек находится в [.env.example](.env.example). Секретные ключи нельзя добавлять в Git или клиентский код. Миграции не запускаются автоматически; перед их применением проверяйте целевую базу. Подробности об импорте учебного каталога — в [docs/local-content-import.md](docs/local-content-import.md).
 
-## ССЫЛКА НА САЙТ С ДЕПЛОЕМ VERCEL
-https://lrn-math-ai-online.vercel.app/
+
+## Учебный сценарий и архитектура
+
+Студент может повторить определение, решить задачу и найти ошибки в истории попыток. В лаборатории доступны графики и геометрия. Администратор управляет заданиями, переводами и обращениями. Эти функции связывают самостоятельную работу на Windows с общим профилем.
+
+![Главная панель Desktop](website/static/images/desktop-home.png)
+![Лаборатория](website/static/images/desktop-math-lab.png)
+
+Сайт и Desktop обращаются к Flask API. Supabase Auth выдаёт сессию. Сервер проверяет JWT и права, затем работает с PostgreSQL через SQLAlchemy. Для повторной отправки одной попытки клиент сохраняет ключ Idempotency-Key. Локальные материалы и SQLite позволяют работать с учебными данными отдельно от облачной БД.
+
+## База и проверка
+
+Для отдельной пустой базы разработки PostgreSQL укажите DATABASE_URL в локальном .env. Для входа настройте тестовый проект Supabase по .env.example. Перед изменением схемы сверьте адрес базы. Из корня проекта в PowerShell выполните
+
+```powershell
+.venv\Scripts\python.exe -m flask --app server.app:create_app db current
+.venv\Scripts\python.exe -m flask --app server.app:create_app db upgrade
+.venv\Scripts\python.exe -m pip install pytest
+.venv\Scripts\python.exe -m pytest tests/test_online_api.py -q -k "health_is_public or profile_requires or admin_achievement_crud"
+```
+
+Проверки используют SQLite в памяти. Реальные почтовые отправления и вход через Google требуют отдельной конфигурации.
+
+## Команда и ссылки
+
+Хакимов Аян отвечает за Backend, Сисенова Сабина за Frontend.
+
+[Сайт](https://lrn-math-ai-online.vercel.app/) · [Figma](https://www.figma.com/design/ZanMJ3jSO6rxAJi9ahg8im/LrnMath-%E2%80%94-Interactive-Prototype?node-id=0-1) · [Установщик](https://github.com/TheRunDirol/LrnMath-Online/releases/latest)

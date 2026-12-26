@@ -74,3 +74,4 @@ data/ai_diagnostics.jsonl
 .env*
 build-onefile/
 dist-onefile/
+EXAM_FINAL_2026/
